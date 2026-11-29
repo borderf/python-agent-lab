@@ -109,6 +109,8 @@ print("budget-left", deadline - clock)
 
 预期输出为 `attempt 1 remaining 10`、`attempt 2 remaining 6`、`attempt 3 remaining -1`、`budget-left -1`。执行过程在每次尝试前重算剩余预算，并把退避计入同一时钟；边界是逻辑时钟只解释顺序，真实实现必须用 `time.monotonic()`，且网络读取可能分多块，单次 read timeout 仍不等于总时长。
 
+假设整体还剩 300 ms，上游建议 1 秒后重试，客户端此时应结束本次任务或把后续交给后台调度。即使单次 HTTP 超时设为 2 秒，当前请求也只有 300 ms 可用。验收记录里把尝试次数、剩余时间和停止原因放在一起。
+
 ### 2.4 客户端由明确的所有者创建和关闭
 
 `AsyncClient` 复用连接池，适合覆盖一组调用。它应在应用或适配器边界创建、注入并关闭；测试用 `MockTransport` 固定响应和异常，避免真实网络。替身证明客户端逻辑，不证明真实 DNS、TLS、认证或服务可用性。

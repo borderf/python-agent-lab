@@ -94,6 +94,8 @@ setFilters((current) => ({ ...current, status: "paid" })); // 基于最新快照
 
 本章第4部分的SearchPage使用同一份输入、提交与结果状态。能由现有值计算出来的条件不另存一份，例如是否允许提交；来源打开通过回调交给已授权的来源入口，不在卡片里猜一个路由。
 
+是否显示引用按钮可以从 `items.length` 和当前状态推导。若再用 effect 复制一份 `hasEvidence`，切换查询时两份状态可能短暂不一致。直接在渲染时推导可见性，独立保存用户选中的来源和版本，再用新结果核对这项选择是否有效。[React 派生状态](https://react.dev/learn/you-might-not-need-an-effect)
+
 ### 2.4 状态转换还要检查请求归属
 
 只检查loading无法区分A、B两个正在先后执行的请求。开始B后，A的成功回调仍可能抵达。下面的LatestQuery用运行对象标识归属；即使加载器忽略取消，旧完成也不能提交到新状态。previous只在同一key下保留。

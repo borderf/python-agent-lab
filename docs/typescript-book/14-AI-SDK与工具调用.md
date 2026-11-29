@@ -267,6 +267,8 @@ actionKey = hash(tenantId, actionType, reportId, version, payloadHash)
 
 因此“重复approve不产生第二次导出”需要审批状态、唯一动作键、执行账本和供应商能力共同证明，仅把callId去重不够。
 
+线路断开时，工具动作可能已经写入接收方。重新生成会得到新的 `callId`，业务重试仍应查原有动作键与已批准的载荷。记录两层标识，能解释为何界面显示两次技术尝试，效果账本依然只有一项。
+
 ## 4. 示例与逐步走查
 
 ```ts

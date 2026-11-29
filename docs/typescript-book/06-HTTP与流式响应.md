@@ -52,6 +52,8 @@ data: {"answerId":"A1","needsReview":true}
 
 本客户端选择严格拒绝非法UTF-8，并给缓冲设置教学上限。协议这里只处理event、data和注释；没有实现id/retry重连。释放reader锁与取消剩余读取是两项操作；两者都不证明远端模型已停止计费。
 
+写一个分块反例。让第一块结束在汉字的 UTF-8 字节中间，第二块才补齐，再让空行结束 SSE 事件。正确解码应只有完整汉字，且在空行出现后只交付一个事件。把同一事件换三种分块方式重跑，业务输出应一致。
+
 ### 2.4 线格式通过后，再校验业务事件
 
 事件名来自event行；data不再额外要求type。token携带text，citation携带包含sourceId、version、quote的citation，done必须有answerId和needsReview，error必须有message和布尔retryable。未知事件名允许跳过，已知事件的坏载荷拒绝。

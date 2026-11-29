@@ -134,6 +134,8 @@ Content-Type: application/json
 
 普通错误体固定为`{"error":{"code":"...","message":"...","requestId":"..."}}`。前端按code和status分支，不解析上游异常文本；requestId用于把用户报告关联到服务端日志。
 
+对同一个请求分别模拟 Python 回 200 坏 JSON、Python 超时和根本未转发三种场景。查看 BFF 的错误码、上游调用次数与日志 request ID，就能分清是响应契约失配、等待用完，还是入口已拒绝。页面可以共享错误容器，反馈按这三个原因分别准备。
+
 ### 2.10 `/api/answer`的输入、输出与调用边界
 
 该端点只接受`{"question":"预付款"}`，问题trim后按码点计2–1000字符。BFF把Ollama `/api/chat`的NDJSON逐行映射成应用SSE：text变token，tool_calls变tool，正常stop变done，length/unknown/断流变error。done的answerId使用BFF requestId，needsReview固定true；它没有RAG引用。

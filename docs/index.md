@@ -32,4 +32,8 @@ features:
     details: 从一次用户任务出发，练习需求、交付、推广与经营判断。
     link: /docs/product-founder-book/教材目录
     linkText: 阅读教材
+  - title: 毕业项目与交付验收
+    details: 把检索与审批迁移到发布规范场景，留下运行、故障演练与试用证据。
+    link: /docs/project-practice/毕业项目与交付验收
+    linkText: 查看任务
 ---

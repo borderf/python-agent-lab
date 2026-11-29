@@ -83,6 +83,8 @@ export default defineConfig({
         { text: '项目规格', link: '/docs/project-practice/项目实践规格' },
         { text: '最小全栈切片', link: '/docs/project-practice/最小全栈切片' },
         { text: '阶段整合任务', link: '/docs/project-practice/阶段整合任务' },
+        { text: '源码阅读与改造', link: '/docs/project-practice/源码阅读与改造' },
+        { text: '毕业项目与交付验收', link: '/docs/project-practice/毕业项目与交付验收' },
         { text: '评测与故障演练', link: '/docs/project-practice/评测与故障演练' },
         { text: '配套练习', link: '/practice/python_ai_course/练习说明' },
         { text: '网站构建与发布', link: '/docs/文档网站使用说明' }

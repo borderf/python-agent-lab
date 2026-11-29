@@ -10,6 +10,7 @@ def example_01():
     assert job_a["findings"] == ["缺少附件"]
     assert job_b["findings"] == []
 
+
 def example_02():
     class ReviewJob:
         def __init__(self, name) -> None:
@@ -25,9 +26,11 @@ def example_02():
     assert a.findings == ["缺少附件"] and b.findings == []
     assert a.findings is not b.findings
 
+
 def example_03():
     class ReviewJob:
         findings = []
+
         def __init__(self, name) -> None:
             self.name = name
 
@@ -37,7 +40,7 @@ def example_03():
     a, b = ReviewJob("A"), ReviewJob("B")
     a.findings.append("aaaa")
     assert b.findings == ["aaaa"]
-    
+
 
 def example_04():
     class Limit:
@@ -57,14 +60,35 @@ def example_04():
     limit = Limit.from_text("3")
     assert limit.value == 3
     try:
-        limit.value = 4 # 会报错，不可以直接赋值
+        limit.value = 4  # 会报错，不可以直接赋值
     except AttributeError:
         pass
     else:
         raise AssertionError("只读property应拒绝普通赋值")
 
 
+def example_05():
+    class Limit:
+        def __init__(self, value):
+            self.value = value
+
+        @property
+        def value(self):
+            return self._value
+
+        @value.setter
+        def value(self, new_value):
+            self._value = new_value
+
+    limit = Limit(3)
+    limit.value = 4
+    assert limit.value == 4
+
+    limit._value = 5
+    assert limit.value == 5
+
+
 if __name__ == "__main__":
     # example_01()
     # example_02()
-    example_03()
+    example_05()
