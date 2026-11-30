@@ -8,6 +8,8 @@
 
 手机阅读版使用 VitePress 构建，包含中文搜索、学习路线、字号、已读标记、续读和可放大的架构图。首次发布与本地预览见[文档网站使用说明](docs/文档网站使用说明.md)。
 
+[全栈 AI Agent 扩展教程](docs/karovia-roadmap/index.md)收录 Karovia 的学习方法、全栈章节和开源资源。该专区的引入文章及其网页适配沿用 CC BY-SA 4.0。
+
 ## 第一次开始
 
 在终端用 `uv --version` 确认工具可用。首次使用时可按系统选择安装方式。[uv 官方安装说明](https://docs.astral.sh/uv/getting-started/installation/)

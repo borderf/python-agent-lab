@@ -3,21 +3,26 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { defineConfig } from 'vitepress'
 import { learningPaths } from './learning-paths.mjs'
+import { tokenizeSearch } from './search-tokenizer.mjs'
 
 const root = fileURLToPath(new URL('../', import.meta.url))
 const repository = 'https://github.com/borderf/python-agent-lab'
 const learningRoute = { text: '学习路线', link: '/docs/学习导航' }
+const roadmapDirectory = 'docs/karovia-roadmap'
+const roadmapRoute = { text: '扩展教程', link: `/${roadmapDirectory}/`, activeMatch: `/${roadmapDirectory}/` }
+
+function sidebarPage(directory, name) {
+  const content = readFileSync(path.join(root, directory, name), 'utf8')
+  const heading = content.match(/^# (.+)$/m)?.[1] ?? name.slice(0, -3)
+  return {
+    text: heading.replace(/^第\d+章[　\s]*/, ''),
+    link: `/${directory}/${name.slice(0, -3)}`
+  }
+}
 
 function bookSidebar(directory, groups) {
   const files = readdirSync(path.join(root, directory)).filter(name => name.endsWith('.md'))
-  const page = name => {
-    const content = readFileSync(path.join(root, directory, name), 'utf8')
-    const heading = content.match(/^# (.+)$/m)?.[1] ?? name.slice(0, -3)
-    return {
-      text: heading.replace(/^第\d+章[　\s]*/, ''),
-      link: `/${directory}/${name.slice(0, -3)}`
-    }
-  }
+  const page = name => sidebarPage(directory, name)
   return [
     learningRoute,
     { text: '教材目录', link: `/${directory}/教材目录` },
@@ -30,6 +35,27 @@ function bookSidebar(directory, groups) {
         .sort().map(page)
     })),
     { text: '按需查阅', collapsed: true, items: files.filter(name => name.startsWith('附录') && !name.startsWith('附录G-教材核验')).sort().map(page) }
+  ]
+}
+
+function roadmapSidebar() {
+  const directory = path.join(root, roadmapDirectory)
+  const entries = readdirSync(directory, { withFileTypes: true })
+  const overview = entries.filter(entry => ['README.md', '学习路线全景图.md'].includes(entry.name))
+    .map(entry => sidebarPage(roadmapDirectory, entry.name))
+  const groups = entries.filter(entry => entry.isDirectory()).map(entry => entry.name).sort()
+  return [
+    { text: '扩展教程目录', link: roadmapRoute.link },
+    ...overview,
+    ...groups.map(group => {
+      const chapterDirectory = `${roadmapDirectory}/${group}`
+      const pages = readdirSync(path.join(root, chapterDirectory)).filter(name => name.endsWith('.md')).sort()
+      return {
+        text: group.replace(/^_(?:附录-)?/, '').replace(/^(\d{2})-/, '$1 · '),
+        collapsed: true,
+        items: pages.map(name => sidebarPage(chapterDirectory, name))
+      }
+    })
   ]
 }
 
@@ -50,9 +76,11 @@ export default defineConfig({
       { text: 'AI 基础', link: '/docs/ai-foundations/教材目录', activeMatch: '/docs/ai-foundations/' },
       { text: 'TypeScript', link: '/docs/typescript-book/教材目录', activeMatch: '/docs/typescript-book/' },
       { text: '软件架构', link: '/docs/architecture-book/教材目录', activeMatch: '/docs/architecture-book/' },
-      { text: '产品与创业', link: '/docs/product-founder-book/教材目录', activeMatch: '/docs/product-founder-book/' }
+      { text: '产品与创业', link: '/docs/product-founder-book/教材目录', activeMatch: '/docs/product-founder-book/' },
+      roadmapRoute
     ],
     sidebar: {
+      [`/${roadmapDirectory}/`]: roadmapSidebar(),
       '/docs/python-book/': bookSidebar('docs/python-book', [
         ['Python 语言与原理', 1, 12], ['工程与后端服务', 13, 17],
         ['模型、检索、评测与DocPilot', 18, 23], ['受控Agent与恢复', 24, 26], ['可选扩展与求职', 27, 30]
@@ -72,6 +100,7 @@ export default defineConfig({
       ]),
       '/': [
         learningRoute,
+        roadmapRoute,
         { text: '核心知识依赖图', link: '/docs/核心知识依赖图' },
         { text: '从实验到项目交付', link: '/docs/project-practice/从实验到项目交付' },
         { text: '阶段自测与复习', link: '/docs/python-book/附录H-阶段自测与复习' },
@@ -105,12 +134,7 @@ export default defineConfig({
       provider: 'local',
       options: {
         miniSearch: {
-          options: {
-            tokenize: text => typeof Intl.Segmenter === 'function'
-              ? Array.from(new Intl.Segmenter('zh-CN', { granularity: 'word' }).segment(text))
-                .filter(part => part.isWordLike).map(part => part.segment)
-              : text.match(/[\p{Script=Han}]|[a-zA-Z0-9_]+/gu) ?? []
-          }
+          options: { tokenize: tokenizeSearch }
         },
         translations: {
           button: { buttonText: '搜索教程', buttonAriaLabel: '搜索教程' },

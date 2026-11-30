@@ -36,4 +36,8 @@ features:
     details: 把检索与审批迁移到发布规范场景，留下运行、故障演练与试用证据。
     link: /docs/project-practice/毕业项目与交付验收
     linkText: 查看任务
+  - title: 全栈 AI Agent 扩展教程
+    details: 阅读 Karovia 的学习方法、全栈路线和开源项目指南。
+    link: /docs/karovia-roadmap/
+    linkText: 打开扩展教程
 ---

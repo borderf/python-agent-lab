@@ -1,9 +1,10 @@
 import DefaultTheme from 'vitepress/theme'
-import { h } from 'vue'
+import { h, toRaw } from 'vue'
 import MermaidDiagram from './MermaidDiagram.vue'
 import ReadingTools from './ReadingTools.vue'
 import ContinueReading from './ContinueReading.vue'
 import ReadingNext from './ReadingNext.vue'
+import { tokenizeSearch } from '../search-tokenizer.mjs'
 import './style.css'
 
 export default {
@@ -13,7 +14,10 @@ export default {
     'doc-footer-before': () => h(ReadingNext),
     'home-hero-after': () => h(ContinueReading)
   }),
-  enhanceApp({ app }) {
+  enhanceApp({ app, siteData }) {
     app.component('MermaidDiagram', MermaidDiagram)
+    // VitePress serializes theme configuration without functions.
+    const miniSearch = toRaw(siteData.value).themeConfig.search?.options?.miniSearch
+    if (miniSearch) miniSearch.options = { ...miniSearch.options, tokenize: tokenizeSearch }
   }
 }
