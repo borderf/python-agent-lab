@@ -10,6 +10,8 @@
 
 [全栈 AI Agent 扩展教程](docs/karovia-roadmap/index.md)收录 Karovia 的学习方法、全栈章节和开源资源。该专区的引入文章及其网页适配沿用 CC BY-SA 4.0。
 
+Python 语法和工具用法从 [Karovia 的 Python 章节](docs/karovia-roadmap/01-Python-从零到源码/01-Python总纲.md)按需补读。[Python 与 AI 工程进阶](docs/python-book/教材目录.md)提供原理实验、订单 CLI、DocPilot 和 ProcureAgent 实战。
+
 ## 第一次开始
 
 在终端用 `uv --version` 确认工具可用。首次使用时可按系统选择安装方式。[uv 官方安装说明](https://docs.astral.sh/uv/getting-started/installation/)
@@ -38,7 +40,7 @@ uv run --frozen python -m pytest practice/python_ai_course/checks_week01.py -q -
 
 | 当前任务 | 入口 |
 | --- | --- |
-| 找章节、决定下一步 | [学习导航](docs/学习导航.md) · [Python 与 AI](docs/python-book/教材目录.md) · [AI 基础原理](docs/ai-foundations/教材目录.md) · [TypeScript 与 AI 交付](docs/typescript-book/教材目录.md) · [软件架构](docs/architecture-book/教材目录.md) · [产品与创业](docs/product-founder-book/教材目录.md) |
+| 找章节、决定下一步 | [学习导航](docs/学习导航.md) · [Python 与 AI 工程进阶](docs/python-book/教材目录.md) · [AI 基础原理](docs/ai-foundations/教材目录.md) · [TypeScript 与 AI 交付](docs/typescript-book/教材目录.md) · [软件架构](docs/architecture-book/教材目录.md) · [产品与创业](docs/product-founder-book/教材目录.md) |
 | 练语言、找代码位置 | [语言检查表](docs/python-book/附录C-Python能力检查表.md) · [章节实验区](practice/chapter_labs/练习说明.md) · [配套练习及检查文件](practice/python_ai_course/练习说明.md) |
 | 实现两份 AI 作品 | [从实验到项目交付](docs/project-practice/从实验到项目交付.md) · [虚构数据与可运行实验](practice/enterprise_ai/虚构数据说明.md) · [接口、工具与审批规格](docs/project-practice/项目实践规格.md) |
 | 读源码、换场景做一次交付 | [源码阅读与改造](docs/project-practice/源码阅读与改造.md) · [毕业项目与交付验收](docs/project-practice/毕业项目与交付验收.md) |

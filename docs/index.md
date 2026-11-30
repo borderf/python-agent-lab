@@ -9,13 +9,13 @@ hero:
       text: 从学习路线开始
       link: /docs/学习导航
     - theme: alt
-      text: 打开 Python 与 AI 教材
+      text: 打开 Python 与 AI 工程进阶
       link: /docs/python-book/教材目录
 features:
-  - title: Python 与 AI
-    details: 从对象与函数，到服务、检索、工具调用和两份完整项目。
+  - title: Python 与 AI 工程进阶
+    details: 从一个反例查懂 Python 机制，再把订单工具、DocPilot 和 ProcureAgent 做成可验收的项目。
     link: /docs/python-book/教材目录
-    linkText: 阅读教材
+    linkText: 看原理与实战
   - title: AI 基础原理
     details: 从 token、embedding、注意力到训练、推理、RAG 与评测，补齐面试和排障所需机制。
     link: /docs/ai-foundations/教材目录
@@ -37,7 +37,7 @@ features:
     link: /docs/project-practice/毕业项目与交付验收
     linkText: 查看任务
   - title: 全栈 AI Agent 扩展教程
-    details: 阅读 Karovia 的学习方法、全栈路线和开源项目指南。
+    details: 用 Karovia 的课程补 Python 语法和工具用法，继续查前端、后端和 Agent 框架。
     link: /docs/karovia-roadmap/
     linkText: 打开扩展教程
 ---

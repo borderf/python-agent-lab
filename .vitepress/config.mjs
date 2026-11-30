@@ -8,6 +8,8 @@ import { tokenizeSearch } from './search-tokenizer.mjs'
 const root = fileURLToPath(new URL('../', import.meta.url))
 const repository = 'https://github.com/borderf/python-agent-lab'
 const learningRoute = { text: '学习路线', link: '/docs/学习导航' }
+const pythonBookDirectory = 'docs/python-book'
+const pythonBookLink = `/${pythonBookDirectory}/教材目录`
 const roadmapDirectory = 'docs/karovia-roadmap'
 const roadmapRoute = { text: '扩展教程', link: `/${roadmapDirectory}/`, activeMatch: `/${roadmapDirectory}/` }
 
@@ -46,6 +48,7 @@ function roadmapSidebar() {
   const groups = entries.filter(entry => entry.isDirectory()).map(entry => entry.name).sort()
   return [
     { text: '扩展教程目录', link: roadmapRoute.link },
+    { text: 'Python 原理与项目实战', link: pythonBookLink },
     ...overview,
     ...groups.map(group => {
       const chapterDirectory = `${roadmapDirectory}/${group}`
@@ -72,7 +75,7 @@ export default defineConfig({
     siteTitle: 'Python 与 AI 开发',
     nav: [
       learningRoute,
-      { text: 'Python 与 AI', link: '/docs/python-book/教材目录', activeMatch: '/docs/python-book/' },
+      { text: 'Python 进阶', link: pythonBookLink, activeMatch: `/${pythonBookDirectory}/` },
       { text: 'AI 基础', link: '/docs/ai-foundations/教材目录', activeMatch: '/docs/ai-foundations/' },
       { text: 'TypeScript', link: '/docs/typescript-book/教材目录', activeMatch: '/docs/typescript-book/' },
       { text: '软件架构', link: '/docs/architecture-book/教材目录', activeMatch: '/docs/architecture-book/' },
@@ -81,9 +84,10 @@ export default defineConfig({
     ],
     sidebar: {
       [`/${roadmapDirectory}/`]: roadmapSidebar(),
-      '/docs/python-book/': bookSidebar('docs/python-book', [
-        ['Python 语言与原理', 1, 12], ['工程与后端服务', 13, 17],
-        ['模型、检索、评测与DocPilot', 18, 23], ['受控Agent与恢复', 24, 26], ['可选扩展与求职', 27, 30]
+      [`/${pythonBookDirectory}/`]: bookSidebar(pythonBookDirectory, [
+        ['原理精讲', 1, 11], ['实战：订单 CLI 与可靠服务', 12, 17],
+        ['实战：DocPilot 文档问答', 18, 23], ['实战：ProcureAgent 采购审查', 24, 26],
+        ['按需扩展', 27, 28], ['复习与答辩', 29, 30]
       ]),
       '/docs/architecture-book/': bookSidebar('docs/architecture-book', [
         ['约束与结构', 1, 4], ['数据与协作', 5, 7], ['性能与可靠性', 8, 10], ['演进与实战', 11, 14]
@@ -104,7 +108,7 @@ export default defineConfig({
         { text: '核心知识依赖图', link: '/docs/核心知识依赖图' },
         { text: '从实验到项目交付', link: '/docs/project-practice/从实验到项目交付' },
         { text: '阶段自测与复习', link: '/docs/python-book/附录H-阶段自测与复习' },
-        { text: 'Python 与 AI', link: '/docs/python-book/教材目录' },
+        { text: 'Python 与 AI 工程进阶', link: pythonBookLink },
         { text: 'AI 基础原理', link: '/docs/ai-foundations/教材目录' },
         { text: 'TypeScript 与 AI 交付', link: '/docs/typescript-book/教材目录' },
         { text: '软件架构', link: '/docs/architecture-book/教材目录' },

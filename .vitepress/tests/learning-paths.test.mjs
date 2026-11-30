@@ -8,17 +8,17 @@ const numbers = id => learningPaths.find(route => route.id === id).steps
   .map(step => Number(step.link.match(/\/(\d\d)-/)[1]))
 
 test('application route completes evaluation and DocPilot before career chapters', () => {
-  assert.deepEqual(numbers('application'), [...Array.from({ length: 23 }, (_, i) => i + 1), 29, 30])
+  assert.deepEqual(numbers('application'), [...Array.from({ length: 12 }, (_, i) => i + 12), 29, 30])
 })
 
 test('agent route learns tool calling and persistent state before ProcureAgent', () => {
-  assert.deepEqual(numbers('agent'), [...Array.from({ length: 26 }, (_, i) => i + 1), 29, 30])
+  assert.deepEqual(numbers('agent'), [...Array.from({ length: 15 }, (_, i) => i + 12), 29, 30])
   assert.equal(numbers('agent').includes(27), false)
   assert.equal(numbers('agent').includes(28), false)
 })
 
 test('every route resolves complete chapters for its book', () => {
-  const expected = { python: 12, application: 25, agent: 28, architecture: 14, product: 14, typescript: 18, 'ai-foundations': 9 }
+  const expected = { python: 12, application: 14, agent: 17, architecture: 14, product: 14, typescript: 18, 'ai-foundations': 9 }
   for (const [id, count] of Object.entries(expected)) {
     const route = learningPaths.find(item => item.id === id)
     assert.equal(route.steps.length, count, id)
