@@ -1,5 +1,5 @@
 export const storageKey = 'python-agent-lab:reading:v1'
-const pathIds = ['python', 'application', 'agent', 'architecture', 'product', 'typescript', 'ai-foundations']
+const pathIds = ['python', 'application', 'agent', 'fullstack', 'architecture', 'product', 'typescript', 'ai-foundations']
 
 function isLessonPath(value) {
   return typeof value === 'string' && /^\/(docs|practice)\/.+\.html$/.test(value)

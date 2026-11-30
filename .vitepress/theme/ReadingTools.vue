@@ -10,10 +10,11 @@ let storage
 let timer
 const currentPath = computed(() => '/' + page.value.relativePath.replace(/\.md$/, '.html'))
 const path = computed(() => theme.value.learningPaths.find(item => item.id === state.value.pathId))
-const next = computed(() => {
-  const index = path.value?.steps.findIndex(step => step.link === currentPath.value) ?? -1
-  return index < 0 ? null : path.value.steps[index + 1]
-})
+const stepIndex = computed(() => path.value.steps.findIndex(step => step.link === currentPath.value))
+const next = computed(() => stepIndex.value < 0 ? null : path.value.steps[stepIndex.value + 1])
+const nextUnread = computed(() => stepIndex.value < 0
+  ? path.value.steps.find(step => !state.value.read.includes(step.link))
+  : null)
 const isRead = computed(() => state.value.read.includes(currentPath.value))
 const readCount = computed(() => path.value.steps.filter(step => state.value.read.includes(step.link)).length)
 
@@ -83,5 +84,6 @@ onUnmounted(() => {
     </div>
     <p class="route-progress">{{ path.label }} · 已标记 {{ readCount }} / {{ path.steps.length }} 节。完成练习后再做阶段验收。</p>
     <a v-if="next" :href="withBase(next.link)" class="route-next">按主线继续 → {{ next.title }}</a>
+    <a v-else-if="nextUnread" :href="withBase(nextUnread.link)" class="route-next">查看下一节未读 → {{ nextUnread.title }}</a>
   </nav>
 </template>

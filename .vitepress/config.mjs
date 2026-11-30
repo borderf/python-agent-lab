@@ -8,10 +8,29 @@ import { tokenizeSearch } from './search-tokenizer.mjs'
 const root = fileURLToPath(new URL('../', import.meta.url))
 const repository = 'https://github.com/borderf/python-agent-lab'
 const learningRoute = { text: '学习路线', link: '/docs/学习导航' }
+const topicIndex = { text: '知识索引', link: '/docs/核心知识依赖图' }
+const projectDirectory = 'docs/project-practice'
+const projectRoute = { text: '项目实战', link: `/${projectDirectory}/`, activeMatch: `/${projectDirectory}/` }
 const pythonBookDirectory = 'docs/python-book'
 const pythonBookLink = `/${pythonBookDirectory}/教材目录`
 const roadmapDirectory = 'docs/karovia-roadmap'
 const roadmapRoute = { text: '扩展教程', link: `/${roadmapDirectory}/`, activeMatch: `/${roadmapDirectory}/` }
+const bookRoutes = [
+  { text: 'Python 与 AI 工程进阶', link: pythonBookLink },
+  { text: 'AI 基础原理', link: '/docs/ai-foundations/教材目录' },
+  { text: 'TypeScript 与 AI 应用交付', link: '/docs/typescript-book/教材目录' },
+  { text: '软件架构', link: '/docs/architecture-book/教材目录' },
+  { text: '产品与创业', link: '/docs/product-founder-book/教材目录' }
+]
+const projectPages = [
+  ['全栈搜索切片', '最小全栈切片'],
+  ['毕业项目与交付验收', '毕业项目与交付验收'],
+  ['项目装配手册', '从实验到项目交付'],
+  ['项目规格', '项目实践规格'],
+  ['阶段整合任务', '阶段整合任务'],
+  ['评测与故障演练', '评测与故障演练'],
+  ['源码阅读与改造', '源码阅读与改造']
+].map(([text, page]) => ({ text, link: `/${projectDirectory}/${page}` }))
 
 function sidebarPage(directory, name) {
   const content = readFileSync(path.join(root, directory, name), 'utf8')
@@ -27,6 +46,7 @@ function bookSidebar(directory, groups) {
   const page = name => sidebarPage(directory, name)
   return [
     learningRoute,
+    topicIndex,
     { text: '教材目录', link: `/${directory}/教材目录` },
     page('00-导读与学习方法.md'),
     ...groups.map(([text, first, last]) => ({
@@ -48,7 +68,8 @@ function roadmapSidebar() {
   const groups = entries.filter(entry => entry.isDirectory()).map(entry => entry.name).sort()
   return [
     { text: '扩展教程目录', link: roadmapRoute.link },
-    { text: 'Python 原理与项目实战', link: pythonBookLink },
+    topicIndex,
+    projectRoute,
     ...overview,
     ...groups.map(group => {
       const chapterDirectory = `${roadmapDirectory}/${group}`
@@ -75,15 +96,14 @@ export default defineConfig({
     siteTitle: 'Python 与 AI 开发',
     nav: [
       learningRoute,
-      { text: 'Python 进阶', link: pythonBookLink, activeMatch: `/${pythonBookDirectory}/` },
-      { text: 'AI 基础', link: '/docs/ai-foundations/教材目录', activeMatch: '/docs/ai-foundations/' },
-      { text: 'TypeScript', link: '/docs/typescript-book/教材目录', activeMatch: '/docs/typescript-book/' },
-      { text: '软件架构', link: '/docs/architecture-book/教材目录', activeMatch: '/docs/architecture-book/' },
-      { text: '产品与创业', link: '/docs/product-founder-book/教材目录', activeMatch: '/docs/product-founder-book/' },
+      topicIndex,
+      projectRoute,
+      { text: '课程目录', items: bookRoutes },
       roadmapRoute
     ],
     sidebar: {
       [`/${roadmapDirectory}/`]: roadmapSidebar(),
+      [`/${projectDirectory}/`]: [learningRoute, projectRoute, { text: '项目与验收', items: projectPages }],
       [`/${pythonBookDirectory}/`]: bookSidebar(pythonBookDirectory, [
         ['原理精讲', 1, 11], ['实战：订单 CLI 与可靠服务', 12, 17],
         ['实战：DocPilot 文档问答', 18, 23], ['实战：ProcureAgent 采购审查', 24, 26],
@@ -104,23 +124,15 @@ export default defineConfig({
       ]),
       '/': [
         learningRoute,
+        topicIndex,
+        projectRoute,
+        { text: '课程目录', items: bookRoutes },
         roadmapRoute,
-        { text: '核心知识依赖图', link: '/docs/核心知识依赖图' },
-        { text: '从实验到项目交付', link: '/docs/project-practice/从实验到项目交付' },
-        { text: '阶段自测与复习', link: '/docs/python-book/附录H-阶段自测与复习' },
-        { text: 'Python 与 AI 工程进阶', link: pythonBookLink },
-        { text: 'AI 基础原理', link: '/docs/ai-foundations/教材目录' },
-        { text: 'TypeScript 与 AI 交付', link: '/docs/typescript-book/教材目录' },
-        { text: '软件架构', link: '/docs/architecture-book/教材目录' },
-        { text: '产品与创业', link: '/docs/product-founder-book/教材目录' },
-        { text: '项目规格', link: '/docs/project-practice/项目实践规格' },
-        { text: '最小全栈切片', link: '/docs/project-practice/最小全栈切片' },
-        { text: '阶段整合任务', link: '/docs/project-practice/阶段整合任务' },
-        { text: '源码阅读与改造', link: '/docs/project-practice/源码阅读与改造' },
-        { text: '毕业项目与交付验收', link: '/docs/project-practice/毕业项目与交付验收' },
-        { text: '评测与故障演练', link: '/docs/project-practice/评测与故障演练' },
-        { text: '配套练习', link: '/practice/python_ai_course/练习说明' },
-        { text: '网站构建与发布', link: '/docs/文档网站使用说明' }
+        { text: '学习工具', collapsed: true, items: [
+          { text: '阶段自测与复习', link: '/docs/python-book/附录H-阶段自测与复习' },
+          { text: '配套练习', link: '/practice/python_ai_course/练习说明' },
+          { text: '网站使用说明', link: '/docs/文档网站使用说明' }
+        ] }
       ]
     },
     outline: { level: [2, 3], label: '本页内容' },
