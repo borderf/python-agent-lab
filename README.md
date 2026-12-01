@@ -2,7 +2,7 @@
 
 从 Java 后端转向 Python、AI 应用与 Agent 开发的项目练习仓库。先用 Python 独立交付一个订单工具，再完成两份可单独演示的作品：能引用制度原文的 DocPilot，以及能暂停审批、重启恢复的 ProcureAgent。
 
-**从[学习导航](docs/学习导航.md)开始。** 先用自测确认起点，再按 AI 应用、Agent 或 AI 全栈方向选择章节与项目验收。架构练习、用户访谈与试点都跟随同一组项目进行。
+**从[学习导航](docs/学习导航.md)开始。** 首次系统学习选「六册全科精读（含 Go）」，从 Karovia 基础课起步，按前置知识穿插 93 个本地正文章节。已有项目经验可从阶段自测接入。架构、产品与创业使用同一组作品训练设计与经营判断；[Go 语言与后端原理](docs/go-book/教材目录.md)用逐笔对账讲解类型、并发和服务契约。
 
 [知识索引](docs/核心知识依赖图.md)按问题连接 Karovia 基础课和本地教材，[项目实战](docs/project-practice/index.md)集中提供代码入口、启动方式和验收。
 
@@ -45,6 +45,7 @@ uv run --frozen python -m pytest practice/python_ai_course/checks_week01.py -q -
 | 找章节、决定下一步 | [学习导航](docs/学习导航.md) · [Python 与 AI 工程进阶](docs/python-book/教材目录.md) · [AI 基础原理](docs/ai-foundations/教材目录.md) · [TypeScript 与 AI 交付](docs/typescript-book/教材目录.md) · [软件架构](docs/architecture-book/教材目录.md) · [产品与创业](docs/product-founder-book/教材目录.md) |
 | 练语言、找代码位置 | [语言检查表](docs/python-book/附录C-Python能力检查表.md) · [章节实验区](practice/chapter_labs/练习说明.md) · [配套练习及检查文件](practice/python_ai_course/练习说明.md) |
 | 实现两份 AI 作品 | [从实验到项目交付](docs/project-practice/从实验到项目交付.md) · [虚构数据与可运行实验](practice/enterprise_ai/虚构数据说明.md) · [接口、工具与审批规格](docs/project-practice/项目实践规格.md) |
+| 比较语言、做架构与试点决定 | [Go 语言与后端原理](docs/go-book/教材目录.md) · [逐笔对账与试点评审](docs/project-practice/逐笔对账与试点评审.md) |
 | 读源码、换场景做一次交付 | [源码阅读与改造](docs/project-practice/源码阅读与改造.md) · [毕业项目与交付验收](docs/project-practice/毕业项目与交付验收.md) |
 | 验收与复盘 | [项目里程碑](docs/python-book/附录E-项目里程碑与交付检查.md) · [评测与故障演练](docs/project-practice/评测与故障演练.md) · [学习记录模板](docs/python-book/附录D-学习记录模板.md) |
 
@@ -55,6 +56,7 @@ uv run --frozen python -m pytest practice/python_ai_course/checks_week01.py -q -
 | 范围 | 已能证明 | 仍需环境/未验证 |
 | --- | --- | --- |
 | Python 教材 | 离线示例、契约与静态检查 | 真实模型、PostgreSQL、Docker、部署 |
+| Go 配套 | 语言小程序、逐笔对账 CLI、HTTP 处理器、取消实验与离线测试 | 大批次容量、并发批处理与实际业务接入 |
 | TS 示例 | typecheck、单元/集成/React/server 测试、BFF→Python HTTP | Playwright 浏览器交互、真实供应商流 |
 | 最小全栈宿主 | React 页面、BFF、Python 搜索、来源面板 | 独立来源页、真实浏览器证据 |
 | 架构/产品 | 结构检查、案例与算例 | 真实负载、客户访谈、支付与经营结果 |

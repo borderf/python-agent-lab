@@ -59,7 +59,11 @@ def verify(static_only: bool) -> dict:
     if [int(path.name[:2]) for path in chapters] != list(range(1, 31)):
         failures.append("chapter numbers must be unique and continuous: 01-30")
     contents = (BOOK / "教材目录.md").read_text(encoding="utf-8")
-    indexed = re.findall(r"^\| (\d{2}) \| \[[^]]+\]\(([^)]+)\) \|$", contents, re.M)
+    # The optional theory column must point into the same chapter.
+    indexed = re.findall(
+        r"^\| (\d{2}) \| \[[^]]+\]\(([^)]+)\) \|(?: \[[^]]+\]\(\2#[^)]+\) \|)?$",
+        contents, re.M,
+    )
     if indexed != [(path.name[:2], path.name) for path in chapters]:
         failures.append("contents numbers, file links and chapter order disagree")
     python_blocks = json_blocks = links = anchor_links = frameworks = 0

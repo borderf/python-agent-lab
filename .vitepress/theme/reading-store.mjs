@@ -1,5 +1,5 @@
 export const storageKey = 'python-agent-lab:reading:v1'
-const pathIds = ['python', 'application', 'agent', 'fullstack', 'architecture', 'product', 'typescript', 'ai-foundations']
+const pathIds = ['comprehensive', 'python', 'application', 'agent', 'fullstack', 'architecture', 'product', 'typescript', 'ai-foundations', 'go']
 
 function isLessonPath(value) {
   return typeof value === 'string' && /^\/(docs|practice)\/.+\.html$/.test(value)
@@ -7,7 +7,7 @@ function isLessonPath(value) {
 }
 
 export function readProgress(storage) {
-  const empty = { version: 1, pathId: 'application', font: 17, read: [], last: null }
+  const empty = { version: 1, pathId: 'comprehensive', font: 17, read: [], last: null }
   try {
     const value = JSON.parse(storage.getItem(storageKey))
     if (!value || value.version !== 1) return empty

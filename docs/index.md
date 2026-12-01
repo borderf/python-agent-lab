@@ -3,7 +3,7 @@ layout: home
 hero:
   name: Python 与 AI 开发
   text: 从写出程序，到交付 AI 产品
-  tagline: 用订单工具、文档问答和采购 Agent，贯穿语言、工程、架构与产品实践。
+  tagline: 从 Karovia 基础课出发，精读 Python、TypeScript 与 AI 原理，用项目掌握架构、产品与创业，选修 Go 后端。
   actions:
     - theme: brand
       text: 从学习路线开始

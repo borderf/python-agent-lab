@@ -26,7 +26,7 @@ test('resume accepts a lesson in this site and validates its position', () => {
 })
 
 test('the project route goes from retrieval to evaluation and DocPilot', () => {
-  const steps = learningPaths.find(item => item.id === 'application').steps
+  const steps = learningPaths.find(item => item.id === 'application').steps.filter(step => step.link.includes('/python-book/'))
   const index = steps.findIndex(step => step.link.includes('/21-'))
   assert.ok(steps[index + 1].link.includes('/22-'))
   assert.ok(steps[index + 2].link.includes('/23-'))

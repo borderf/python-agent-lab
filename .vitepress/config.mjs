@@ -19,17 +19,19 @@ const bookRoutes = [
   { text: 'Python 与 AI 工程进阶', link: pythonBookLink },
   { text: 'AI 基础原理', link: '/docs/ai-foundations/教材目录' },
   { text: 'TypeScript 与 AI 应用交付', link: '/docs/typescript-book/教材目录' },
+  { text: 'Go 语言与后端原理', link: '/docs/go-book/教材目录' },
   { text: '软件架构', link: '/docs/architecture-book/教材目录' },
   { text: '产品与创业', link: '/docs/product-founder-book/教材目录' }
 ]
 const projectPages = [
-  ['全栈搜索切片', '最小全栈切片'],
-  ['毕业项目与交付验收', '毕业项目与交付验收'],
-  ['项目装配手册', '从实验到项目交付'],
-  ['项目规格', '项目实践规格'],
   ['阶段整合任务', '阶段整合任务'],
+  ['逐笔对账与试点评审', '逐笔对账与试点评审'],
+  ['项目规格', '项目实践规格'],
+  ['项目装配手册', '从实验到项目交付'],
+  ['全栈搜索切片', '最小全栈切片'],
   ['评测与故障演练', '评测与故障演练'],
-  ['源码阅读与改造', '源码阅读与改造']
+  ['源码阅读与改造', '源码阅读与改造'],
+  ['毕业项目与交付验收', '毕业项目与交付验收']
 ].map(([text, page]) => ({ text, link: `/${projectDirectory}/${page}` }))
 
 function sidebarPage(directory, name) {
@@ -48,7 +50,7 @@ function bookSidebar(directory, groups) {
     learningRoute,
     topicIndex,
     { text: '教材目录', link: `/${directory}/教材目录` },
-    page('00-导读与学习方法.md'),
+    ...files.filter(name => name.startsWith('00-')).map(page),
     ...groups.map(([text, first, last]) => ({
       text,
       collapsed: false,
@@ -56,7 +58,9 @@ function bookSidebar(directory, groups) {
         .filter(name => Number(name.slice(0, 2)) >= first && Number(name.slice(0, 2)) <= last)
         .sort().map(page)
     })),
-    { text: '按需查阅', collapsed: true, items: files.filter(name => name.startsWith('附录') && !name.startsWith('附录G-教材核验')).sort().map(page) }
+    ...(files.some(name => name.startsWith('附录')) ? [
+      { text: '按需查阅', collapsed: true, items: files.filter(name => name.startsWith('附录') && !name.startsWith('附录G-教材核验')).sort().map(page) }
+    ] : [])
   ]
 }
 
@@ -111,6 +115,9 @@ export default defineConfig({
       ]),
       '/docs/architecture-book/': bookSidebar('docs/architecture-book', [
         ['约束与结构', 1, 4], ['数据与协作', 5, 7], ['性能与可靠性', 8, 10], ['演进与实战', 11, 14]
+      ]),
+      '/docs/go-book/': bookSidebar('docs/go-book', [
+        ['语言与数据边界', 1, 4], ['对账、并发与服务', 5, 8]
       ]),
       '/docs/typescript-book/': bookSidebar('docs/typescript-book', [
         ['类型、异步与流式', 1, 6], ['工程化、React 与流式界面', 7, 10],

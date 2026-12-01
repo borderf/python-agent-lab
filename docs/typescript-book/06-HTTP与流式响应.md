@@ -23,7 +23,7 @@ async function requestJson(url: string, init?: RequestInit): Promise<unknown> {
 }
 ```
 
-`fetch` 只在网络失败时拒绝；404/500 仍是正常响应，必须检查 `response.ok` 或 `status`。错误体可能是 JSON，也可能是 HTML；先读文本，再按 `Content-Type` 解析，避免 `response.json()` 在错误页上再抛一次。
+网络失败或主动中止可以使 `fetch` 拒绝；收到 404/500 时 Promise 仍可能正常返回 Response，必须检查 `response.ok` 或 `status`。错误体可能是 JSON，也可能是 HTML；先读文本，再按 `Content-Type` 解析，避免 `response.json()` 在错误页上再抛一次。
 
 ### 2.2 SSE 的线格式
 
@@ -200,6 +200,10 @@ false <htm
 ### 3.3 类型边界
 
 SSE 的 `data` 是字符串；`JSON.parse` 后是 `unknown`；必须用第 4 章的校验器。不要因为“这是模型输出”就信任它。`event` 名称是协议字段，可用字面量联合；未知事件应忽略但记录，不能崩溃。
+
+### 一次网络读取能对应几个文本事件
+
+“采”的 UTF-8 编码占三个字节，若第一段只有前两个字节，解码器必须保留未完成序列。即使字符解码成功，SSE 事件还要等空行才完整。一份读取缓冲负责拼字节，另一份按协议拼行和事件。网络任意改变分段，同一条逻辑消息都应还原为相同事件。
 
 ## 4. 示例与逐步走查
 
