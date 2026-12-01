@@ -60,7 +60,8 @@ def example_04():
     limit = Limit.from_text("3")
     assert limit.value == 3
     try:
-        limit.value = 4  # 会报错，不可以直接赋值
+        # limit.value = 4  # 会报错，不可以直接赋值
+        limit._value = 4
     except AttributeError:
         pass
     else:
@@ -88,7 +89,39 @@ def example_05():
     assert limit.value == 5
 
 
+def example_06():
+    class Account:
+        def __init__(self, owner, balance):
+            self.owner = owner
+            self._secret = "内部用"
+            self.__pin = "1234"
+
+
+    a = Account("张三", 123)
+    print(a.owner)
+    print(a._secret)
+    # print(a.__pin) # 会报错
+    a._Account__pin = "333"
+    print(a._Account__pin)
+
+def example_09():
+    class Animal:
+        def __init__(self, name):
+            self.name = name
+
+        def eat(self):
+            print(f"{self.name} 在吃饭")
+
+    class Dog(Animal):
+        def __init__(self, name, breed):
+            super().__init__(name)
+            self.breed = breed
+
+        def bark(self):
+            print(f"{self.name}({self.breed})汪汪汪")
+
+
 if __name__ == "__main__":
     # example_01()
     # example_02()
-    example_05()
+    example_06()
