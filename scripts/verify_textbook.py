@@ -25,12 +25,16 @@ SECTIONS = ["学习目标与前置知识", "基础知识讲解", "原理讲解�
             "动手练习", "验收与自测", "面试问答与迁移", "本章小结与参考"]
 
 
+def heading_slug(heading: str) -> str:
+    plain = re.sub(r"\[([^]]+)\]\([^)]+\)", r"\1", heading)
+    return re.sub(r"[^\w\- ]", "", plain.lower()).replace(" ", "-")
+
+
 def anchors(text: str) -> set[str]:
     result: set[str] = set()
     used: Counter[str] = Counter()
     for heading in re.findall(r"^#{1,6} (.+)$", text, re.M):
-        plain = re.sub(r"\[([^]]+)\]\([^)]+\)", r"\1", heading)
-        slug = re.sub(r"[^\w\- ]", "", plain.lower()).replace(" ", "-")
+        slug = heading_slug(heading)
         suffix = f"-{used[slug]}" if used[slug] else ""
         result.add(slug + suffix)
         used[slug] += 1
@@ -50,6 +54,27 @@ def details_boundary_errors(text: str) -> list[str]:
             errors.append(f"line {index + 1}: blank line required after <summary>")
         if marker == "</details>" and following:
             errors.append(f"line {index + 1}: blank line required after </details>")
+    return errors
+
+
+def theory_pair_errors(text: str) -> list[str]:
+    def subsections(section_number: int):
+        section = text.split(f"## {section_number}. ", 1)[1].split(f"## {section_number + 1}. ", 1)[0]
+        return re.findall(
+            rf"^### ({section_number}\.(\d+) [^\n]+)\n(.*?)(?=^### |\Z)",
+            section, re.M | re.S,
+        )
+
+    basics = subsections(2)
+    theories = subsections(3)
+    if not basics or [n for _, n, _ in basics] != [n for _, n, _ in theories]:
+        return ["each basic topic must have a theory subsection in the same order"]
+    errors = []
+    for (basic, number, basic_text), (theory, _, theory_text) in zip(basics, theories):
+        if f"[对应原理 {theory}](#{heading_slug(theory)})" not in basic_text:
+            errors.append(f"2.{number}: missing link to its theory subsection")
+        if f"[回看 {basic}](#{heading_slug(basic)})" not in theory_text:
+            errors.append(f"3.{number}: missing link to its basic subsection")
     return errors
 
 
@@ -83,6 +108,8 @@ def verify(static_only: bool) -> dict:
         expected = [(str(i), title) for i, title in enumerate(SECTIONS, 1)]
         if re.findall(r"^## (\d+)\. (.+)$", text, re.M) != expected:
             failures.append(f"{path.name}: eight-section structure")
+        else:
+            failures.extend(f"{path.name}: {error}" for error in theory_pair_errors(text))
         if text.count("**本章从这里开始：**") != 1:
             failures.append(f"{path.name}: missing or duplicate opening")
         if text.count("### 本章累计任务：") != 1:
@@ -108,7 +135,7 @@ def verify(static_only: bool) -> dict:
             except SyntaxError as exc:
                 failures.append(f"{label}: {exc}")
                 continue
-            marker = re.search(r"# (?:experiment|book-example|study-example|framework-example|pytest-example): ([A-Z]\d{2}[A-Z]?)", code)
+            marker = re.search(r"# (?:experiment|book-example|study-example|theory-example|framework-example|pytest-example): ([A-Z]\d{2}[A-Z]?)", code)
             if marker:
                 identifier = marker.group(1)
                 identifiers.append(identifier)
