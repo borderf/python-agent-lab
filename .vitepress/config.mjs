@@ -4,8 +4,11 @@ import { fileURLToPath } from 'node:url'
 import { defineConfig } from 'vitepress'
 import { learningPaths } from './learning-paths.mjs'
 import { tokenizeSearch } from './search-tokenizer.mjs'
+import { companionDirectory, companionLinks, loadCompanions } from './companion-links.mjs'
 
 const root = fileURLToPath(new URL('../', import.meta.url))
+const companions = loadCompanions(root)
+const companionRoute = { text: '原理伴读', link: '/' + companionDirectory + '/' }
 const repository = 'https://github.com/borderf/python-agent-lab'
 const learningRoute = { text: '学习路线', link: '/docs/学习导航' }
 const topicIndex = { text: '知识索引', link: '/docs/核心知识依赖图' }
@@ -72,6 +75,7 @@ function roadmapSidebar() {
   const groups = entries.filter(entry => entry.isDirectory()).map(entry => entry.name).sort()
   return [
     { text: '扩展教程目录', link: roadmapRoute.link },
+    companionRoute,
     topicIndex,
     projectRoute,
     ...overview,
@@ -101,11 +105,19 @@ export default defineConfig({
     nav: [
       learningRoute,
       topicIndex,
+      companionRoute,
       projectRoute,
       { text: '课程目录', items: bookRoutes },
       roadmapRoute
     ],
     sidebar: {
+      ['/' + companionDirectory + '/']: [
+        learningRoute, roadmapRoute, companionRoute,
+        { text: 'Python 同序原理', items: readdirSync(path.join(root, companionDirectory))
+          .filter(name => name.startsWith('Python-')).sort().map(name => sidebarPage(companionDirectory, name)) },
+        { text: 'TypeScript 与 AI 同序原理', items: readdirSync(path.join(root, companionDirectory))
+          .filter(name => /^(AI|TypeScript)-/.test(name)).sort().map(name => sidebarPage(companionDirectory, name)) }
+      ],
       [`/${roadmapDirectory}/`]: roadmapSidebar(),
       [`/${projectDirectory}/`]: [learningRoute, projectRoute, { text: '项目与验收', items: projectPages }],
       [`/${pythonBookDirectory}/`]: bookSidebar(pythonBookDirectory, [
@@ -174,6 +186,7 @@ export default defineConfig({
       slugify: text => text.toLowerCase().replace(/[^\p{L}\p{N}_\- ]/gu, '').replace(/ /g, '-')
     },
     config(md) {
+      companionLinks(md, root, companions)
       const fence = md.renderer.rules.fence
       md.renderer.rules.fence = (tokens, index, options, env, renderer) => {
         if (tokens[index].info.trim() === 'mermaid') {
