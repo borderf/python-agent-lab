@@ -2,6 +2,7 @@
 
 > 原作者：Karovia · [上游原文](https://github.com/Karovia/fullstack-ai-agent-roadmap/blob/8b32f5dea4c2d65f3ecceb331f7ce3780bfc5752/%E5%85%A8%E6%A0%88%E5%AD%A6%E4%B9%A0%E8%B7%AF%E7%BA%BF/01-Python-%E4%BB%8E%E9%9B%B6%E5%88%B0%E6%BA%90%E7%A0%81/W08-%E7%B1%BB%E5%9E%8B%E7%B3%BB%E7%BB%9F%E4%B8%8EPydantic.md) · [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
 > 网页适配：转换 Obsidian 链接与页面格式，方便在本站阅读。
+> 本站增补：各节“本节原理”合并了配套原理解读与相关深入实验，可在当前页连续阅读。
 
 > 本周目标：让你的代码"自带说明书"。读 100 行别人的代码，从看 5 分钟变看 30 秒；从"运行时炸了"变"写代码时 IDE 就标红"；学会用 **Pydantic** 优雅地校验输入数据。
 
@@ -29,6 +30,42 @@ def add(a: int, b: int) -> int:
 
 ---
 
+<!-- course-supplement: 1. 为什么需要类型注解？📜 -->
+### 本节原理 1
+
+#### 深入推导 python-09-31
+
+<!-- theory-begin: python-09-31 -->
+def read_count(n: int) 在有注解的情况下仍会接受传入 "3"，Python 把同一个字符串绑定给 n。若函数做 n * 2，得到的是 "33"。静态工具依据注解发现调用点的不一致；运行时需要显式检查或将外部文本转换为整数。
+
+TypedDict 描述字典应有的字段，执行中仍按普通字典访问。用缺字段字典演示会得到 KeyError，说明注解不能在运行时补齐输入。下面的原实验同时观察注解和实际绑定。
+
+##### 注解不改变对象绑定，所以运行时仍要验证
+
+形参注解不会转换实参，也不会在调用时插入检查。类型信息主要给读者和静态工具；真正拒绝坏值的是函数体、验证器或框架执行的代码。TypedDict 构造后仍是 dict，因此注解存在不代表字段已经可信。
+
+```python
+# experiment: E18
+from typing import TypedDict
+def echo(value: int) -> int:
+    return value
+assert echo("text") == "text"  # type: ignore[arg-type]
+class Record(TypedDict):
+    count: int
+record = Record(count="wrong")  # type: ignore[typeddict-item]
+assert type(record) is dict and record["count"] == "wrong"
+assert echo.__annotations__["return"] is int
+print(echo("text"), type(record).__name__, record["count"], echo.__annotations__["return"] is int)
+```
+
+```text
+text dict wrong True
+```
+
+这里的错误标注只用于观察边界，不是推荐写法。静态工具应直接报告普通调用中的错误，不需要先忽略再运行。
+<!-- theory-end -->
+<!-- /course-supplement -->
+
 ## 2. 基础类型注解 🧱
 
 ```python
@@ -49,6 +86,16 @@ def greet(name: str, times: int = 1) -> None:
 > ⚠️ Python 3.8 及之前要 `from typing import List, Dict, Tuple`，写 `List[int]`。3.9+ 推荐用小写内置 `list[int]`。**本教程默认 3.10+**。
 
 ---
+
+<!-- course-supplement: 2. 基础类型注解 🧱 -->
+### 本节原理 2
+
+**容器注解为何不能替你检查每项**
+
+list[int] 描述列表元素应为整数，实际对象仍是普通 list。外部值可能含字符串，入口要遍历验证或交给校验模型。
+
+可变 list 的类型关系也要考虑写入，不能任意把 list[子类] 当作可写 list[父类]。
+<!-- /course-supplement -->
 
 ## 3. typing 模块进阶 🛠️
 
@@ -95,6 +142,18 @@ print(parse_age(18), parse_age("20"))     # 18 20
 
 ---
 
+<!-- course-supplement: 3. typing 模块进阶 🛠️ -->
+### 本节原理 3
+
+#### 深入推导 python-09-35
+
+<!-- theory-begin: python-09-35 -->
+若返回 data、error 两个可空字段，会出现两者同时为空或都有值的组合。将结果拆成 success 必带 data、invalid 必带原因，再用不可混淆的 kind 值标记。调用方按标签分支后，才能安全使用这类结果独有的字段。
+
+沿一次坏输入追踪标签如何从校验走到 HTTP 或 CLI。若入口把空结果与非法输入映射为相同状态，会丢失控制信息；增加新标签时也要检查全部消费者是否处理它。
+<!-- theory-end -->
+<!-- /course-supplement -->
+
 ## 4. 泛型 TypeVar：给容器一个"占位符" 📦
 
 如果你写了一个"装任何类型的栈"，你不希望写两次（一次给 int 一次给 str）：
@@ -120,6 +179,16 @@ s.push("oops")     # mypy 报错：期望 int，得到 str
 ```
 
 ---
+
+<!-- course-supplement: 4. 泛型 TypeVar：给容器一个"占位符" 📦 -->
+### 本节原理 4
+
+**泛型保存输入输出的哪种关系**
+
+first(items: list[T]) -> T 把输入元素类型连到返回，传订单列表就能推断订单。若返回 object，这层关系丢失。
+
+还要处理空输入：抛明确错误或返回 T | None。类型参数不会自动检查数据、复制对象或生成运行时代码。
+<!-- /course-supplement -->
 
 ## 5. Protocol：结构化类型 = 鸭子类型 + 检查 🦆
 
@@ -150,6 +219,18 @@ render([Circle(), Square()])     # ✅ 它们都没继承 Drawable，但都"长�
 
 ---
 
+<!-- course-supplement: 5. Protocol：结构化类型 = 鸭子类型 + 检查 🦆 -->
+### 本节原理 5
+
+#### 深入推导 python-09-32
+
+<!-- theory-begin: python-09-32 -->
+一个函数只需按 ID 查找订单，Protocol 可以描述 get，内存实现和数据库实现都能满足该形状。把调用方的需求收窄到该能力，可替换的范围就清楚。协议不能仅凭签名确认超时、空结果或权限语义，还要用共同契约测试。
+
+泛型把具体类型的对应关系保留下来。first(items: list[T]) -> T 的调用者可从传入的订单列表推断结果为订单。返回 object 会丢失这层信息。泛型依旧需要指定空列表行为，例如显式返回 T | None。
+<!-- theory-end -->
+<!-- /course-supplement -->
+
 ## 6. TypedDict：给字典加结构 📋
 
 ```python
@@ -168,6 +249,39 @@ bad: User = {"id": "1"}                                       # mypy 报错
 
 ---
 
+<!-- course-supplement: 6. TypedDict：给字典加结构 📋 -->
+### 本节原理 6
+
+**TypedDict 为什么仍会缺字段**
+
+它供静态工具解释字典键，运行时创建的仍是 dict。缺键直接读取会 KeyError，可选键访问仍需存在性检查。
+
+必填、可空、允许缺省是不同维度。部分更新时，缺键表示不改，None 是否表示清空由业务约定。
+
+先预测以下程序的输出，再运行核对。
+
+```python
+from typing import TypedDict
+class Order(TypedDict):
+    cents: int
+
+raw: Order = {}  # A static checker should reject this assignment.
+assert type(raw) is dict
+try:
+    raw["cents"]
+except KeyError:
+    print("runtime validation is still needed")
+else:
+    raise AssertionError("expected a missing key")
+```
+
+预期输出如下。
+
+```text
+runtime validation is still needed
+```
+<!-- /course-supplement -->
+
 ## 7. 类型别名：给复杂类型起小名 🏷️
 
 ```python
@@ -180,6 +294,16 @@ def add_one(uid: UserId) -> UserId:
 ```
 
 ---
+
+<!-- course-supplement: 7. 类型别名：给复杂类型起小名 🏷️ -->
+### 本节原理 7
+
+**类型别名何时求值有版本差异**
+
+旧式 Name = ... 复用一个类型表达式，Python 3.12 的 type 语句定义类型别名对象并支持延迟求值。Python 3.14 默认注解延迟求值，引入 annotationlib 供工具读取，和仓库 3.12 的普通求值行为不同。
+
+读取不可信注解可能执行表达式，应明确工具边界。[annotationlib 文档](https://docs.python.org/3.14/library/annotationlib.html)
+<!-- /course-supplement -->
 
 ## 8. mypy：静态类型检查 🔍
 
@@ -217,6 +341,16 @@ disallow_untyped_defs = true   # 函数必须写注解
 
 ---
 
+<!-- course-supplement: 8. mypy：静态类型检查 🔍 -->
+### 本节原理 8
+
+**mypy 怎样使用可见契约**
+
+它分析源文件和 stub 描述的类型，依赖信息缺失或出现 Any 会削弱检查。返回注解与实际返回不一致能被查出，是否真的超时和数据库约束仍需执行测试。
+
+记录检查范围与配置，避免只检查一小块就推断整个服务类型安全。
+<!-- /course-supplement -->
+
 ## 9. ruff：超快的代码风格 + 类型检查工具 ⚡
 
 ruff 用 Rust 写，比 flake8 / black / isort 快 10-100 倍。**一个工具替代三个**。
@@ -241,6 +375,16 @@ select = ["E", "F", "I", "UP", "B", "SIM"]  # 错误/未用/import 排序/升级
 > 💡 推荐 VSCode 装 "Ruff" 插件，保存自动格式化。
 
 ---
+
+<!-- course-supplement: 9. ruff：超快的代码风格 + 类型检查工具 ⚡ -->
+### 本节原理 9
+
+**Ruff 的检查边界**
+
+Ruff 做 lint 与格式处理，可发现未使用导入等问题，完整的类型关系分析仍需 mypy 或其他类型检查器。格式化调整源码排版，不能判断金额是否应包含退款。
+
+让格式、lint、类型和行为测试各给出可复现反馈，知道一个绿灯具体覆盖了什么。
+<!-- /course-supplement -->
 
 ## 10. Pydantic v2：数据校验之王 🛡️
 
@@ -310,6 +454,18 @@ print(u2)
 ```
 
 ---
+
+<!-- course-supplement: 10. Pydantic v2：数据校验之王 🛡️ -->
+### 本节原理 10
+
+#### 深入推导 python-09-34
+
+<!-- theory-begin: python-09-34 -->
+模型验证读取字段，然后按模型规则验证、转换，最后产出可读取的结构。宽松校验可能把 "1990" 转成 1990；订单 JSON 要拒绝文本金额时应使用严格约束。运行时验证也有层次：单字段类型能通过，同一对象的金额和币种组合仍可能非法。
+
+写两条反例，一条类型错误，一条跨字段条件错误，并检查它们在不同规则处失败。未知字段是否允许由接口契约确定，新增只读展示字段与执行写操作对宽松度的需求可能不同。
+<!-- theory-end -->
+<!-- /course-supplement -->
 
 ## 11. 实战：用 Pydantic 重构 W3 的 cli-todo 🎯
 
@@ -400,6 +556,31 @@ class Task(BaseModel):
 </details>
 
 ---
+
+<!-- course-supplement: 11. 实战：用 Pydantic 重构 W3 的 cli-todo 🎯 -->
+### 本节原理 11
+
+#### 深入推导 python-09-33
+
+<!-- theory-begin: python-09-33 -->
+row.get("amount_cents") 会把缺字段和明确 null 读成相同的 None。新增操作可以一起拒绝；部分更新需要区分缺字段沿用旧值、null 请求清空。先用成员检查区分存在性，再验证值。
+
+0 分可以合法，if not amount 会把它也判缺失。bool 又是 int 的子类，isinstance(True, int) 成立；若金额必须是精确的整数类型，用 type(value) is int 再检查非负范围。
+
+用下方实验核对上述结果。先预测每个断言，再运行。
+
+```python
+# theory-example: P09C
+missing = {}
+explicit_null = {"cents": None}
+zero = {"cents": 0}
+assert missing.get("cents") is explicit_null.get("cents") is None
+assert "cents" not in missing and "cents" in explicit_null
+assert not zero["cents"] and type(zero["cents"]) is int
+assert isinstance(True, int) and type(True) is not int
+```
+<!-- theory-end -->
+<!-- /course-supplement -->
 
 ## ✅ 本周检查清单
 

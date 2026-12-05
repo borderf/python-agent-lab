@@ -1,3 +1,5 @@
+import { canonicalLessonPath } from '../course-catalog.mjs'
+
 export const storageKey = 'python-agent-lab:reading:v1'
 const pathIds = ['comprehensive', 'python', 'application', 'agent', 'fullstack', 'architecture', 'product', 'typescript', 'ai-foundations', 'go']
 
@@ -16,9 +18,11 @@ export function readProgress(storage) {
       ...empty,
       pathId: pathIds.includes(value.pathId) ? value.pathId : empty.pathId,
       font: [16, 17, 19, 21].includes(value.font) ? value.font : empty.font,
-      read: Array.isArray(value.read) ? [...new Set(value.read.filter(isLessonPath))] : [],
+      read: Array.isArray(value.read) ? [...new Set(value.read.filter(isLessonPath).map(canonicalLessonPath))] : [],
       last: last && isLessonPath(last.path) && typeof last.title === 'string'
-        && Number.isFinite(last.scroll) && last.scroll >= 0 ? last : null
+        && Number.isFinite(last.scroll) && last.scroll >= 0
+        ? { ...last, path: canonicalLessonPath(last.path),
+          scroll: canonicalLessonPath(last.path) === last.path ? last.scroll : 0 } : null
     }
   } catch {
     return empty

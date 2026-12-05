@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { readProgress, saveProgress, storageKey } from '../theme/reading-store.mjs'
 import { learningPaths } from '../learning-paths.mjs'
+import { courseAliases } from '../course-catalog.mjs'
 
 function storage(value) {
   return { value, getItem() { return this.value }, setItem(key, next) { assert.equal(key, storageKey); this.value = next } }
@@ -32,7 +33,8 @@ test('the project route goes from retrieval to evaluation and DocPilot', () => {
   assert.ok(steps[index + 2].link.includes('/23-'))
   const agent = learningPaths.find(item => item.id === 'agent').steps
   const docpilot = agent.findIndex(step => step.link.includes('/23-'))
-  assert.ok(agent[docpilot + 1].link.includes('/24-'))
+  assert.ok(agent[docpilot + 1].link.includes('W03-Function'))
+  assert.ok(agent[docpilot + 2].link.includes('/24-'))
   for (const id of ['architecture', 'product']) {
     const route = learningPaths.find(item => item.id === id)
     assert.equal(route.steps.length, 14)
@@ -43,4 +45,14 @@ test('the project route goes from retrieval to evaluation and DocPilot', () => {
   for (const path of learningPaths) {
     assert.equal(readProgress(storage(JSON.stringify({ version: 1, pathId: path.id }))).pathId, path.id)
   }
+})
+
+test('merged lessons migrate saved reads and bookmarks without duplicating progress', () => {
+  const [alias, canonical] = Object.entries(courseAliases)[0]
+  const local = storage(JSON.stringify({ version: 1, pathId: 'python',
+    read: [alias, canonical], last: { path: alias, title: 'Saved lesson', scroll: 900 } }))
+  const progress = readProgress(local)
+  assert.deepEqual(progress.read, [canonical])
+  assert.equal(progress.last.path, canonical)
+  assert.equal(progress.last.scroll, 0)
 })

@@ -4,11 +4,10 @@ import { fileURLToPath } from 'node:url'
 import { defineConfig } from 'vitepress'
 import { learningPaths } from './learning-paths.mjs'
 import { tokenizeSearch } from './search-tokenizer.mjs'
-import { companionDirectory, companionLinks, loadCompanions } from './companion-links.mjs'
+import { courseGroups, courseLessons } from './course-catalog.mjs'
 
 const root = fileURLToPath(new URL('../', import.meta.url))
-const companions = loadCompanions(root)
-const companionRoute = { text: '原理伴读', link: '/' + companionDirectory + '/' }
+const courseRoute = { text: '课程目录', link: '/docs/course/' }
 const repository = 'https://github.com/borderf/python-agent-lab'
 const learningRoute = { text: '学习路线', link: '/docs/学习导航' }
 const topicIndex = { text: '知识索引', link: '/docs/核心知识依赖图' }
@@ -50,13 +49,14 @@ function bookSidebar(directory, groups) {
   const files = readdirSync(path.join(root, directory)).filter(name => name.endsWith('.md'))
   const page = name => sidebarPage(directory, name)
   return [
+    courseRoute,
     learningRoute,
     topicIndex,
     { text: '教材目录', link: `/${directory}/教材目录` },
     ...files.filter(name => name.startsWith('00-')).map(page),
     ...groups.map(([text, first, last]) => ({
       text,
-      collapsed: false,
+      collapsed: directory === pythonBookDirectory && first === 1 || text.includes('专题'),
       items: files.filter(name => /^\d\d-/.test(name))
         .filter(name => Number(name.slice(0, 2)) >= first && Number(name.slice(0, 2)) <= last)
         .sort().map(page)
@@ -64,6 +64,24 @@ function bookSidebar(directory, groups) {
     ...(files.some(name => name.startsWith('附录')) ? [
       { text: '按需查阅', collapsed: true, items: files.filter(name => name.startsWith('附录') && !name.startsWith('附录G-教材核验')).sort().map(page) }
     ] : [])
+  ]
+}
+
+function courseSidebar() {
+  return [
+    courseRoute, learningRoute, projectRoute,
+    ...courseGroups.map(group => ({
+      text: group.title,
+      collapsed: false,
+      items: courseLessons.filter(lesson => lesson.group === group.id)
+        .map(lesson => sidebarPage(path.posix.dirname(lesson.source), path.posix.basename(lesson.source)))
+    })),
+    { text: '工程与项目', items: [
+      { text: 'Python 订单与可靠服务', link: pythonBookLink + '#项目实战' },
+      { text: '全栈搜索页面', link: '/docs/project-practice/最小全栈切片' },
+      { text: '架构与产品', link: '/docs/course/#架构产品与创业' }
+    ] },
+    { text: '专题查阅', collapsed: true, items: bookRoutes }
   ]
 }
 
@@ -75,7 +93,7 @@ function roadmapSidebar() {
   const groups = entries.filter(entry => entry.isDirectory()).map(entry => entry.name).sort()
   return [
     { text: '扩展教程目录', link: roadmapRoute.link },
-    companionRoute,
+    courseRoute,
     topicIndex,
     projectRoute,
     ...overview,
@@ -103,25 +121,22 @@ export default defineConfig({
     learningPaths,
     siteTitle: 'Python 与 AI 开发',
     nav: [
+      courseRoute,
       learningRoute,
-      topicIndex,
-      companionRoute,
       projectRoute,
-      { text: '课程目录', items: bookRoutes },
+      { text: '专题查阅', items: [...bookRoutes, topicIndex] },
       roadmapRoute
     ],
     sidebar: {
-      ['/' + companionDirectory + '/']: [
-        learningRoute, roadmapRoute, companionRoute,
-        { text: 'Python 同序原理', items: readdirSync(path.join(root, companionDirectory))
-          .filter(name => name.startsWith('Python-')).sort().map(name => sidebarPage(companionDirectory, name)) },
-        { text: 'TypeScript 与 AI 同序原理', items: readdirSync(path.join(root, companionDirectory))
-          .filter(name => /^(AI|TypeScript)-/.test(name)).sort().map(name => sidebarPage(companionDirectory, name)) }
-      ],
+      '/docs/karovia-roadmap/01-Python-从零到源码/': courseSidebar(),
+      '/docs/karovia-roadmap/07-AI基础-Prompt与LLM/': courseSidebar(),
+      '/docs/karovia-roadmap/02-JavaScript-从零到源码/W09-': courseSidebar(),
+      '/docs/course/': courseSidebar(),
+      '/docs/roadmap-notes/': courseSidebar(),
       [`/${roadmapDirectory}/`]: roadmapSidebar(),
       [`/${projectDirectory}/`]: [learningRoute, projectRoute, { text: '项目与验收', items: projectPages }],
       [`/${pythonBookDirectory}/`]: bookSidebar(pythonBookDirectory, [
-        ['原理精讲', 1, 11], ['实战：订单 CLI 与可靠服务', 12, 17],
+        ['语言专题与原编号', 1, 11], ['实战：订单 CLI 与可靠服务', 12, 17],
         ['实战：DocPilot 文档问答', 18, 23], ['实战：ProcureAgent 采购审查', 24, 26],
         ['按需扩展', 27, 28], ['复习与答辩', 29, 30]
       ]),
@@ -132,7 +147,7 @@ export default defineConfig({
         ['语言与数据边界', 1, 4], ['对账、并发与服务', 5, 8]
       ]),
       '/docs/typescript-book/': bookSidebar('docs/typescript-book', [
-        ['类型、异步与流式', 1, 6], ['工程化、React 与流式界面', 7, 10],
+        ['类型专题与原编号', 1, 4], ['异步、HTTP 与流式', 5, 6], ['工程化、React 与流式界面', 7, 10],
         ['Node BFF、数据与 AI 集成', 11, 14], ['测试、观测与交付', 15, 18]
       ]),
       '/docs/ai-foundations/': bookSidebar('docs/ai-foundations', [
@@ -145,7 +160,8 @@ export default defineConfig({
         learningRoute,
         topicIndex,
         projectRoute,
-        { text: '课程目录', items: bookRoutes },
+        courseRoute,
+        { text: '专题查阅', collapsed: true, items: bookRoutes },
         roadmapRoute,
         { text: '学习工具', collapsed: true, items: [
           { text: '阶段自测与复习', link: '/docs/python-book/附录H-阶段自测与复习' },
@@ -162,7 +178,7 @@ export default defineConfig({
     darkModeSwitchTitle: '切换深色模式',
     lightModeSwitchTitle: '切换浅色模式',
     skipToContentLabel: '跳到正文',
-    docFooter: { prev: '全书上一节', next: '全书下一节' },
+    docFooter: { prev: false, next: false },
     lastUpdated: { text: '最后更新' },
     socialLinks: [{ icon: 'github', link: repository }],
     search: {
@@ -186,7 +202,6 @@ export default defineConfig({
       slugify: text => text.toLowerCase().replace(/[^\p{L}\p{N}_\- ]/gu, '').replace(/ /g, '-')
     },
     config(md) {
-      companionLinks(md, root, companions)
       const fence = md.renderer.rules.fence
       md.renderer.rules.fence = (tokens, index, options, env, renderer) => {
         if (tokens[index].info.trim() === 'mermaid') {

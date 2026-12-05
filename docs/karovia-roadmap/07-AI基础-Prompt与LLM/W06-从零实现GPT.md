@@ -2,6 +2,7 @@
 
 > 原作者：Karovia · [上游原文](https://github.com/Karovia/fullstack-ai-agent-roadmap/blob/8b32f5dea4c2d65f3ecceb331f7ce3780bfc5752/%E5%85%A8%E6%A0%88%E5%AD%A6%E4%B9%A0%E8%B7%AF%E7%BA%BF/07-AI%E5%9F%BA%E7%A1%80-Prompt%E4%B8%8ELLM/W06-%E4%BB%8E%E9%9B%B6%E5%AE%9E%E7%8E%B0GPT.md) · [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
 > 网页适配：转换 Obsidian 链接与页面格式，方便在本站阅读。
+> 本站增补：各节“本节原理”合并了配套原理解读与相关深入实验，可在当前页连续阅读。
 
 > 这一周是**整章的终极挑战**：你将不再把 LLM 当黑盒，而是亲手把 Transformer 的每一个齿轮拼起来。完成它，你看 Claude / GPT 的眼神都不一样了。
 
@@ -18,6 +19,14 @@
 不是要你训 GPT-5，而是把"小莎士比亚 GPT"训出来——它会写"To be or not to be"风的废话，但**每一行代码你都懂**。
 
 ---
+
+<!-- course-supplement: 0. 为什么必须从零写一遍 -->
+### 本节原理 0
+
+**从零实现的学习目标是什么**
+
+小模型便于观察每个张量和梯度，质量与规模有限。固定小批数据和随机种子，先让形状、损失与生成闭环成立。每次改变一个结构再观察，不要把训练文本复述当作业务理解已经正确。
+<!-- /course-supplement -->
 
 ## 1. 神经网络 10 分钟速览
 
@@ -46,6 +55,14 @@ w ← w - lr × ∂L/∂w
 数据反复喂进来 → loss 一步步降 → 模型学会任务。
 
 ---
+
+<!-- course-supplement: 1. 神经网络 10 分钟速览 -->
+### 本节原理 1
+
+**梯度怎样推动概率变大**
+
+两个 logits 都为零，目标为第一类，softmax 概率各 0.5，交叉熵约 0.693。对 logits 的梯度是 p−y，即 (−0.5,0.5)。以学习率 0.2 更新为 (0.1,−0.1)，目标概率约 0.550，损失约 0.598。真实网络还要沿链式法则将梯度传给共享参数。
+<!-- /course-supplement -->
 
 ## 2. PyTorch 最小集
 
@@ -82,6 +99,14 @@ for _ in range(100):
 
 ---
 
+<!-- course-supplement: 2. PyTorch 最小集 -->
+### 本节原理 2
+
+**张量形状怎样决定广播是否正确**
+
+批量 B、长度 T、通道 C 分别表示样本、位置和表示维度。加位置向量时只在批量维广播，损失层则要把类别维与标签位置对齐。很多错误仍能广播成功，先写每个轴的含义再核对小样本逐格计算。
+<!-- /course-supplement -->
+
 ## 3. 数据：tinyshakespeare
 
 ```bash
@@ -96,6 +121,14 @@ print(text[:200])
 ```
 
 ---
+
+<!-- course-supplement: 3. 数据：tinyshakespeare -->
+### 本节原理 3
+
+**训练目标为什么要错开一位**
+
+输入 token t₀…tₙ₋₁，目标是 t₁…tₙ。每个位置预测后继，验证集须来自未用于调参的独立片段。随机抽重叠窗口会让训练与验证共享大量文本，损失看似改善但独立性不足。
+<!-- /course-supplement -->
 
 ## 4. Tokenizer：先字符级，再 BPE
 
@@ -135,6 +168,14 @@ print(enc.encode("hello world"))  # [15339, 1917]
 
 ---
 
+<!-- course-supplement: 4. Tokenizer：先字符级，再 BPE -->
+### 本节原理 4
+
+**tokenizer 怎样决定词表和序列长度**
+
+字符级实现简单，但长文本需要更多位置；BPE 把常见片段合并，词表变大、序列可能缩短。嵌入矩阵行数与输出类别数都要匹配词表。token ID 映射改变时，权重行的含义也改变。
+<!-- /course-supplement -->
+
 ## 5. Embedding 层
 
 把整数 token id 映射成 d 维稠密向量：
@@ -148,6 +189,14 @@ print(emb(ids).shape)   # (3, n_embd)
 理解：每个 token 学到一个"语义向量"。
 
 ---
+
+<!-- course-supplement: 5. Embedding 层 -->
+### 本节原理 5
+
+**嵌入查表如何接到梯度**
+
+词表 V、表示维 C 的矩阵按 ID 取对应行，得到 B×T×C。相同 ID 在不同样本共享同一行，梯度会累积到该行；经过上下文层后，同一 token 的表示才依位置和上下文变化。索引值本身不是可连续求导的语义坐标。
+<!-- /course-supplement -->
 
 ## 6. Self-Attention 核心
 
@@ -197,6 +246,31 @@ class SelfAttention(nn.Module):
 
 ---
 
+<!-- course-supplement: 6. Self-Attention 核心 -->
+### 本节原理 6
+
+**注意力怎样一步步混合值**
+
+QKᵀ 产生每个查询对每个键的分数，除以 √dₖ，先屏蔽未来位置，再按行 softmax，最后乘 V。若两个权重为 0.75、0.25，值为 (4,0)、(0,8)，输出为 (3,2)。掩码在归一化前影响可见集合，乘权重后直接置零会破坏权重和。
+
+#### 从分数矩阵算出两个位置的输出
+
+取单头、dₖ=1，两个查询为 1、2，两个键为 1、0，V₁=(4,0)、V₂=(0,8)。点积得到分数行 (1,0)、(2,0)。因果掩码禁止第一个位置读取第二个位置，所以第一行变成 (1,−∞)，softmax 为 (1,0)，输出 (4,0)。第二行无需屏蔽，权重约为 (0.881,0.119)，输出约为 (3.523,0.954)。
+
+```python
+from math import exp, isclose
+
+weights = [1 / (1 + exp(-2)), exp(-2) / (1 + exp(-2))]
+output = [weights[0] * 4, weights[1] * 8]
+assert isclose(sum(weights), 1)
+assert isclose(output[0], 3.5231883119, abs_tol=1e-9)
+assert isclose(output[1], 0.9536233762, abs_tol=1e-9)
+print([round(value, 3) for value in output])
+```
+
+输出 `[3.523, 0.954]`。保持 Q、K 不变，只交换两条 V，权重仍相同但输出改变。若先对未屏蔽的第一行 softmax 再简单置零，剩余权重约 0.731，会把输出缩成 (2.924,0)。这两个反例分别定位「传递的内容」与「可见位置参与归一化」的作用。[PyTorch 注意力接口](https://docs.pytorch.org/docs/stable/generated/torch.nn.functional.scaled_dot_product_attention.html)
+<!-- /course-supplement -->
+
 ## 7. Multi-Head Attention
 
 把 d 维拆成 h 个 head 各看一部分，再拼起来：
@@ -217,6 +291,14 @@ class MHA(nn.Module):
 每个 head 学不同关系（句法 / 共指 / 语义……），效果远好于单头。
 
 ---
+
+<!-- course-supplement: 7. Multi-Head Attention -->
+### 本节原理 7
+
+**多头怎样改变投影而保持位置**
+
+每头有独立投影，把通道分到多个子空间，每头产生相同位置数的结果，拼接后再经输出投影。多个头不等于给原输入做多份相同平均。写出 B×H×T×d 的各轴，检查转置与拼接是否把位置和头混淆。
+<!-- /course-supplement -->
 
 ## 8. Position Embedding
 
@@ -246,6 +328,14 @@ def rope(x, pos):
 入门先用绝对位置，跑通后再换 RoPE。
 
 ---
+
+<!-- course-supplement: 8. Position Embedding -->
+### 本节原理 8
+
+**位置表示为何对顺序重要**
+
+没有位置信息时，纯注意力对输入排列存在相应的等变关系，无法仅靠词内容辨别许多顺序差别。绝对位置加到表示，旋转位置则改变 Q/K 的相对关系。训练与推理使用的位置范围和偏移必须一致，缓存续接时尤其要核对。
+<!-- /course-supplement -->
 
 ## 9. Feed Forward + LayerNorm + 残差
 
@@ -280,6 +370,14 @@ class Block(nn.Module):
 **Pre-LN** 写法（先 norm 再 sublayer），训练稳定性好。
 
 ---
+
+<!-- course-supplement: 9. Feed Forward + LayerNorm + 残差 -->
+### 本节原理 9
+
+**残差与归一化如何影响优化路径**
+
+残差让输入可以直接沿相加路径向后传递，层归一化按每个位置的特征维调整尺度，前馈网络通常逐位置作非线性变换。归一化放在子层前后形成不同结构，不能只凭模块名称认定相同。先检查归一化轴，再比较损失与梯度。
+<!-- /course-supplement -->
 
 ## 10. 完整 GPT 模型
 
@@ -322,6 +420,14 @@ class GPT(nn.Module):
 ```
 
 ---
+
+<!-- course-supplement: 10. 完整 GPT 模型 -->
+### 本节原理 10
+
+**完整模型怎样对齐预测与损失**
+
+嵌入后是 T 个位置的表示，输出投影给每位置 V 个 logits。交叉熵将每个位置的目标 ID 与对应一行比较，训练时能并行评所有位置；因果掩码保证每位置无法偷看未来。生成时需逐次追加。
+<!-- /course-supplement -->
 
 ## 11. 训练循环
 
@@ -369,6 +475,14 @@ Of Lancaster the doom which my brother...
 
 ---
 
+<!-- course-supplement: 11. 训练循环 -->
+### 本节原理 11
+
+**训练循环为什么要清梯度**
+
+常规训练先清梯度、前向、算损失、反向，再更新参数。不清会累积多个批次，可能是有意梯度累积，也可能无意改变有效步长。评估关闭梯度记录，dropout 等层切换到评估行为。保存优化器和步数才便于恢复训练。
+<!-- /course-supplement -->
+
 ## 12. 生成策略
 
 | 方法 | 说明 |
@@ -382,6 +496,14 @@ Of Lancaster the doom which my brother...
 
 ---
 
+<!-- course-supplement: 12. 生成策略 -->
+### 本节原理 12
+
+**采样怎样改变路径而不更新知识**
+
+temperature 调整 logits 分布锐度，top-k 或 top-p 截掉一部分候选后再采样。贪心更确定仍可产生错误。固定上下文和种子用于对照策略，分别记录结束条件、重复与事实支持。
+<!-- /course-supplement -->
+
 ## 13. 跟着两本"圣经"
 
 ### 13.1 nanoGPT (Karpathy)
@@ -393,6 +515,14 @@ Of Lancaster the doom which my brother...
 仓库：`rasbt/LLMs-from-scratch`。**章节式教学**（含 BPE、SFT、LoRA、DPO），中文社区翻译多。和本周联动学最佳。
 
 ---
+
+<!-- course-supplement: 13. 跟着两本"圣经" -->
+### 本节原理 13
+
+**参考实现如何用于验证**
+
+用同一个小输入，比较张量形状、mask、loss 与梯度，先对齐每个中间值再扩规模。教材代码使用的框架版本不同可能影响 API 和默认值，按当前官方说明核对。记录自己能推导的机制，避免只得到一份能跑的长代码。
+<!-- /course-supplement -->
 
 ## 14. 推理优化简介（了解即可）
 
@@ -408,6 +538,14 @@ llama.cpp + GGUF 让 70B 模型在你笔记本上跑成为可能。
 
 ---
 
+<!-- course-supplement: 14. 推理优化简介（了解即可） -->
+### 本节原理 14
+
+**KV 缓存到底省去了什么**
+
+保留历史位置的 K/V，生成下一个 token 时无需重算所有旧位置的投影，但仍要用新 Q 读取历史。缓存规模近似 2×批量×长度×层数×KV头数×头维度×每数值字节。批量和长度一起增长会迅速占内存。
+<!-- /course-supplement -->
+
 ## 15. 实战交付
 
 完成清单：
@@ -422,6 +560,14 @@ llama.cpp + GGUF 让 70B 模型在你笔记本上跑成为可能。
    - 发布到 GitHub Pages / 掘金 / 知乎
 
 ---
+
+<!-- course-supplement: 15. 实战交付 -->
+### 本节原理 15
+
+**交付如何证明理解了完整过程**
+
+提交一个可复现小模型，保留输入 ID、某层形状、一次 mask 输出、损失与一小段生成。改未来位置 token，前面位置的输出应在同条件下保持一致；这是因果屏蔽的一项直接反例检验。
+<!-- /course-supplement -->
 
 ## 16. 练习
 

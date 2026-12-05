@@ -74,7 +74,7 @@
 .route-progress { margin: 10px 0 0; color: var(--vp-c-text-2); font-size: 13px; line-height: 1.7; }
 .reading-next { padding: 20px 0; margin-top: 24px; border-top: 1px solid var(--vp-c-divider); line-height: 1.8; }
 .reading-next p { color: var(--vp-c-text-2); font-size: 14px; }
-.reading-next a { display: inline-block; padding: 8px 0; color: var(--vp-c-brand-1); }
+  .reading-next a { display: block; padding: 8px 0; color: var(--vp-c-brand-1); }
 .continue-reading { max-width: 1152px; margin: 0 auto 32px; padding: 0 24px; }
 .continue-reading p { line-height: 1.7; }
 .continue-reading button { color: var(--vp-c-brand-1); font-weight: 600; min-height: 44px; }

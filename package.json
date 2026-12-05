@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "docs:dev": "vitepress dev",
-    "docs:test": "node .vitepress/tests/reading-store.test.mjs && node .vitepress/tests/learning-paths.test.mjs && node .vitepress/tests/companion-links.test.mjs",
+    "docs:test": "node .vitepress/tests/reading-store.test.mjs && node .vitepress/tests/learning-paths.test.mjs && node .vitepress/tests/course-content.test.mjs",
     "docs:build": "vitepress build",
     "docs:preview": "vitepress preview"
   },

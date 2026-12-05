@@ -19,6 +19,8 @@ import sys
 from tempfile import TemporaryDirectory
 from urllib.parse import unquote
 
+from course_content import expand_theory_references
+
 ROOT = Path(__file__).resolve().parents[1]
 BOOK = ROOT / "docs" / "python-book"
 SECTIONS = ["学习目标与前置知识", "基础知识讲解", "原理讲解与推导", "示例与逐步走查",
@@ -127,7 +129,8 @@ def verify(static_only: bool) -> dict:
             failures.append(f"{path.name}: basic subsections must be continuous and ordered")
         labs.extend(re.findall(r"^### (L\d{2})：", text, re.M))
         basics = re.search(r"## 2\. 基础知识讲解\n(.*?)(?=## 3\.)", text, re.S)
-        for index, code in enumerate(re.findall(r"```python\n(.*?)```", text, re.S), 1):
+        code_text = expand_theory_references(text, ROOT)
+        for index, code in enumerate(re.findall(r"```python\n(.*?)```", code_text, re.S), 1):
             python_blocks += 1
             label = f"{path.name}:block-{index}"
             try:

@@ -6,8 +6,8 @@ hero:
   tagline: 从 Karovia 基础课出发，精读 Python、TypeScript 与 AI 原理，用项目掌握架构、产品与创业，选修 Go 后端。
   actions:
     - theme: brand
-      text: 从学习路线开始
-      link: /docs/学习导航
+      text: 开始连续学习
+      link: /docs/course/
 features:
   - title: 知识索引
     details: 按 Python、RAG、Agent、TypeScript 或架构问题找到基础课、原理章和练习。

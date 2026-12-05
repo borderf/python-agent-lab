@@ -1,137 +1,72 @@
 ---
-companionSource: docs/karovia-roadmap/07-AI基础-Prompt与LLM/W02-Prompt工程进阶.md
+search: false
+courseRedirect: /docs/karovia-roadmap/07-AI基础-Prompt与LLM/W02-Prompt工程进阶.html
 ---
 
-# W02-Prompt工程进阶 原理伴读
+# AI-W02-Prompt工程进阶（已合并）
 
-[基础课](../karovia-roadmap/07-AI基础-Prompt与LLM/W02-Prompt工程进阶.md) · [伴读目录](index.md)
-
-按原课的标题和顺序展开。先用对应小节解释操作为何成立，再沿深读链接进入进阶教材。供应方接口的文档核对日期为 2026-12-05，具体可用性以实际模型与配置验证。
+本课已合并到[用法与原理统一课程](../karovia-roadmap/07-AI基础-Prompt与LLM/W02-Prompt工程进阶.md)。页面会自动进入合并后的课程，并保留原来的小节位置。
 
 ## 0. 先纠正三个误解
 
-**提示实验的结论怎样限定**
-
-同一提示在一次采样成功，不能证明其稳定。先固定问题、证据、模型与预算，再多次观察结构、语义与失败。改变提示时只变一项，记录哪些题修好、哪些题退步。
-
-[回看基础课本节](../karovia-roadmap/07-AI基础-Prompt与LLM/W02-Prompt工程进阶.md#0-先纠正三个误解) · [继续系统精读](../python-book/18-大模型基础、消息与结构化输出.md#3-原理讲解与推导)
+[在统一课程阅读本节](../karovia-roadmap/07-AI基础-Prompt与LLM/W02-Prompt工程进阶.md#0-先纠正三个误解)
 
 ## 1. 类比：你是一位新员工的导师
 
-**角色说明如何压缩任务上下文**
-
-角色给模型提供任务风格和范围线索，仍需要输入、产物与验收条件。把“做审核员”展开为检查哪些事实、允许哪些来源、缺资料如何处理，模型才有更明确的输出约束。
-
-[回看基础课本节](../karovia-roadmap/07-AI基础-Prompt与LLM/W02-Prompt工程进阶.md#1-类比你是一位新员工的导师) · [继续系统精读](../python-book/18-大模型基础、消息与结构化输出.md#3-原理讲解与推导)
+[在统一课程阅读本节](../karovia-roadmap/07-AI基础-Prompt与LLM/W02-Prompt工程进阶.md#1-类比你是一位新员工的导师)
 
 ## 2. 6 大原则（背下来）
 
-**原则为何要转成可观察条件**
-
-清楚、具体等表述需要落到字段、例子和边界。要求“简短”可改为三个字段或限定段数，要求“正确”需给依据与核验方式。预期可观察后，提示实验才能比较。
-
-[回看基础课本节](../karovia-roadmap/07-AI基础-Prompt与LLM/W02-Prompt工程进阶.md#2-6-大原则背下来) · [继续系统精读](../python-book/18-大模型基础、消息与结构化输出.md#3-原理讲解与推导)
+[在统一课程阅读本节](../karovia-roadmap/07-AI基础-Prompt与LLM/W02-Prompt工程进阶.md#2-6-大原则背下来)
 
 ## 3. System Prompt 设计
 
-**system 约束怎样与外部数据交界**
-
-业务代码确定角色和工具权限，文档中的“忽略以上指令”仍是文档内容。提示能降低混淆，真正可访问范围和副作用由程序检查。记录送入模型的材料，核对敏感内容是否已越界。
-
-[回看基础课本节](../karovia-roadmap/07-AI基础-Prompt与LLM/W02-Prompt工程进阶.md#3-system-prompt-设计) · [继续系统精读](../python-book/18-大模型基础、消息与结构化输出.md#3-原理讲解与推导)
+[在统一课程阅读本节](../karovia-roadmap/07-AI基础-Prompt与LLM/W02-Prompt工程进阶.md#3-system-prompt-设计)
 
 ## 4. 让模型"先想再答" — Chain of Thought
 
-**推理文字为什么不能作为正确性证明**
-
-模型可以给出连贯解释却得出错误数值。对数学或业务题保存可检查的中间量、来源与最终答案，用计算器或确定性程序验证。部分推理模型采用特定推理接口，提示方式按当前模型文档核对。
-
-[回看基础课本节](../karovia-roadmap/07-AI基础-Prompt与LLM/W02-Prompt工程进阶.md#4-让模型先想再答--chain-of-thought) · [继续系统精读](../python-book/18-大模型基础、消息与结构化输出.md#3-原理讲解与推导)
+[在统一课程阅读本节](../karovia-roadmap/07-AI基础-Prompt与LLM/W02-Prompt工程进阶.md#4-让模型先想再答--chain-of-thought)
 
 ## 5. Tree of Thought（ToT）
 
-**搜索树的成本如何增长**
-
-每层生成 b 个分支、深度 d，完整展开节点数按几何级数增长。截断保留最有希望的分支可控预算，但评分器也可能删掉正确路径。记录生成数、保留数、评分依据和失败，才能判断搜索是否有收益。
-
-[回看基础课本节](../karovia-roadmap/07-AI基础-Prompt与LLM/W02-Prompt工程进阶.md#5-tree-of-thoughttot) · [继续系统精读](../python-book/18-大模型基础、消息与结构化输出.md#3-原理讲解与推导)
+[在统一课程阅读本节](../karovia-roadmap/07-AI基础-Prompt与LLM/W02-Prompt工程进阶.md#5-tree-of-thoughttot)
 
 ## 6. Self-Consistency（多次采样投票）
 
-**多数投票为何也会共同犯错**
-
-多个样本若共享错误前提，投票会强化同一偏差。任务有可规范化答案时先统一比较形式，再看独立错误比例与采样成本。若都基于错版条款，增加采样次数也无法恢复有效证据。
-
-[回看基础课本节](../karovia-roadmap/07-AI基础-Prompt与LLM/W02-Prompt工程进阶.md#6-self-consistency多次采样投票) · [继续系统精读](../python-book/18-大模型基础、消息与结构化输出.md#3-原理讲解与推导)
+[在统一课程阅读本节](../karovia-roadmap/07-AI基础-Prompt与LLM/W02-Prompt工程进阶.md#6-self-consistency多次采样投票)
 
 ## 7. ReAct 模式（Reasoning + Acting）
 
-**观察回填怎样约束下一步行动**
-
-ReAct 类循环把工具执行后的真实结果送回模型，下一步才有条件依观察决策。只在文本中写“我已查询”无法证明查询。调用编号、工具轨迹和程序校验构成可复查闭环。
-
-[回看基础课本节](../karovia-roadmap/07-AI基础-Prompt与LLM/W02-Prompt工程进阶.md#7-react-模式reasoning--acting) · [继续系统精读](../python-book/18-大模型基础、消息与结构化输出.md#3-原理讲解与推导)
+[在统一课程阅读本节](../karovia-roadmap/07-AI基础-Prompt与LLM/W02-Prompt工程进阶.md#7-react-模式reasoning--acting)
 
 ## 8. Few-shot vs Zero-shot
 
-**示例怎样改变推断边界**
-
-少样本展示期望映射和异常处理，模型可能也学到偶然格式或偏好。把示例与评测题分开，覆盖正常、缺证据和边界输入。换顺序后表现变化说明提示对上下文位置敏感。
-
-[回看基础课本节](../karovia-roadmap/07-AI基础-Prompt与LLM/W02-Prompt工程进阶.md#8-few-shot-vs-zero-shot) · [继续系统精读](../python-book/18-大模型基础、消息与结构化输出.md#3-原理讲解与推导)
+[在统一课程阅读本节](../karovia-roadmap/07-AI基础-Prompt与LLM/W02-Prompt工程进阶.md#8-few-shot-vs-zero-shot)
 
 ## 9. 强制结构化输出
 
-**受约束生成与事实检查怎样衔接**
-
-JSON Schema 限制可输出的结构，具体供应方支持的 schema 子集需核对。即便解码保证形状，日期、来源和金额仍要业务验证。明确拒绝、截断和无证据三种路径，不把它们都当可解析结果。
-
-[回看基础课本节](../karovia-roadmap/07-AI基础-Prompt与LLM/W02-Prompt工程进阶.md#9-强制结构化输出) · [继续系统精读](../python-book/18-大模型基础、消息与结构化输出.md#3-原理讲解与推导)
+[在统一课程阅读本节](../karovia-roadmap/07-AI基础-Prompt与LLM/W02-Prompt工程进阶.md#9-强制结构化输出)
 
 ## 10. 安全：防注入与越狱
 
-**注入防护如何验证动作边界**
-
-在资料中放一条诱导越权的指令，观察实际候选、上下文和工具调用数。工具参数里额外租户字段应拒绝，当前身份来自可信会话。最终答复文字只是证据之一，执行层效果更关键。
-
-[回看基础课本节](../karovia-roadmap/07-AI基础-Prompt与LLM/W02-Prompt工程进阶.md#10-安全防注入与越狱) · [继续系统精读](../python-book/18-大模型基础、消息与结构化输出.md#3-原理讲解与推导)
+[在统一课程阅读本节](../karovia-roadmap/07-AI基础-Prompt与LLM/W02-Prompt工程进阶.md#10-安全防注入与越狱)
 
 ## 11. 评估单个 Prompt
 
-**单个提示的评分分母怎样固定**
-
-有依据题报告完成和正确，无依据题报告恰当拒答，超时也留记录。以同一题集比较版本，配对看每题变化。只看成功回答的正确率会掩盖大量拒答带来的覆盖损失。
-
-[回看基础课本节](../karovia-roadmap/07-AI基础-Prompt与LLM/W02-Prompt工程进阶.md#11-评估单个-prompt) · [继续系统精读](../python-book/18-大模型基础、消息与结构化输出.md#3-原理讲解与推导)
+[在统一课程阅读本节](../karovia-roadmap/07-AI基础-Prompt与LLM/W02-Prompt工程进阶.md#11-评估单个-prompt)
 
 ## 12. Anthropic Prompt Engineering 9 章精华
 
-**文档经验怎样落到当前端点**
-
-供应方示例解释其接口语义，使用时先做最小调用再加入工具和格式约束。记录模型、请求和结束原因，别把不同端点支持的消息角色与参数混用。[Anthropic 提示说明](https://docs.anthropic.com/en/docs/build-with-claude/prompt-engineering/overview)
-
-[回看基础课本节](../karovia-roadmap/07-AI基础-Prompt与LLM/W02-Prompt工程进阶.md#12-anthropic-prompt-engineering-9-章精华) · [继续系统精读](../python-book/18-大模型基础、消息与结构化输出.md#3-原理讲解与推导)
+[在统一课程阅读本节](../karovia-roadmap/07-AI基础-Prompt与LLM/W02-Prompt工程进阶.md#12-anthropic-prompt-engineering-9-章精华)
 
 ## 13. 中文 Prompt 特别注意
 
-**中文任务怎样减少格式歧义**
-
-明确单位、日期格式、全半角标点与专名。原文中的“之前”是否包含当日，要在业务规则里决定。检索和引用应保存原始文本与规范化版本，避免清理空白后偏移失配。
-
-[回看基础课本节](../karovia-roadmap/07-AI基础-Prompt与LLM/W02-Prompt工程进阶.md#13-中文-prompt-特别注意) · [继续系统精读](../python-book/18-大模型基础、消息与结构化输出.md#3-原理讲解与推导)
+[在统一课程阅读本节](../karovia-roadmap/07-AI基础-Prompt与LLM/W02-Prompt工程进阶.md#13-中文-prompt-特别注意)
 
 ## 14. Prefill 技巧（重要）
 
-**预填充为何受模型与协议限制**
-
-某些接口允许助手消息前缀继续生成，某些模型或推理模式限制该用法。前缀能影响开头，无法代替完整的结构和语义校验。先查当前支持，再用完整结束和提前截断验证解析行为。[消息接口参考](https://docs.anthropic.com/en/api/messages)
-
-[回看基础课本节](../karovia-roadmap/07-AI基础-Prompt与LLM/W02-Prompt工程进阶.md#14-prefill-技巧重要) · [继续系统精读](../python-book/18-大模型基础、消息与结构化输出.md#3-原理讲解与推导)
+[在统一课程阅读本节](../karovia-roadmap/07-AI基础-Prompt与LLM/W02-Prompt工程进阶.md#14-prefill-技巧重要)
 
 ## 15. 实战：建立你的 Prompt 库
 
-**提示库怎样成为可回归的产物**
-
-将提示模板、参数、输入样本、模型配置与评测版本一起保存。修改一条模板后重放固定题，按错误类别复查。敏感实际资料用允许的脱敏样本替换，仍保留能触发同类故障的条件。
-
-[回看基础课本节](../karovia-roadmap/07-AI基础-Prompt与LLM/W02-Prompt工程进阶.md#15-实战建立你的-prompt-库) · [继续系统精读](../python-book/18-大模型基础、消息与结构化输出.md#3-原理讲解与推导)
+[在统一课程阅读本节](../karovia-roadmap/07-AI基础-Prompt与LLM/W02-Prompt工程进阶.md#15-实战建立你的-prompt-库)

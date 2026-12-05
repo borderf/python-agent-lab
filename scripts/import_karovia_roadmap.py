@@ -7,6 +7,8 @@ import posixpath
 import re
 from urllib.parse import quote, unquote
 
+from course_content import preserve_supplements
+
 
 ROOT = Path(__file__).resolve().parents[1]
 DESTINATION = ROOT / "docs" / "karovia-roadmap"
@@ -115,18 +117,27 @@ def import_roadmap(checkout, revision):
     if stale:
         raise ValueError("请先核对上游已移除的页面，再更新快照：\n" + "\n".join(sorted(stale)))
     unresolved = Counter()
+    rendered_pages = {}
     for relative, (_, body) in pages.items():
         text = convert_page(relative, body, catalog, stems, pages, revision, unresolved)
+        existing = DESTINATION / relative
+        if existing.is_file():
+            text = preserve_supplements(text, existing.read_text(encoding="utf-8"))
         attribution = (
             f"> 原作者：Karovia · [上游原文]({upstream_url(revision, relative)}) · "
             "[CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)\n"
             "> 网页适配：转换 Obsidian 链接与页面格式，方便在本站阅读。"
         )
+        if "<!-- course-supplement:" in text:
+            attribution += "\n> 本站增补：各节“本节原理”合并了配套原理解读与相关深入实验，可在当前页连续阅读。"
         title, *rest = text.splitlines()
         if title.startswith("# "):
-            write_page(relative, "\n".join([title, "", attribution, *rest]))
+            rendered_pages[relative] = "\n".join([title, "", attribution, *rest])
         else:
-            write_page(relative, f"# {pages[relative][0]}\n\n{attribution}\n\n{text}")
+            rendered_pages[relative] = f"# {pages[relative][0]}\n\n{attribution}\n\n{text}"
+
+    for relative, text in rendered_pages.items():
+        write_page(relative, text)
 
     for (relative, target), times in sorted(unresolved.items()):
         print(f"{relative}: 保留文字 {target!r} ({times})")
