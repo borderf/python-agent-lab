@@ -2,7 +2,7 @@
 
 > 原作者：Karovia · [上游原文](https://github.com/Karovia/fullstack-ai-agent-roadmap/blob/8b32f5dea4c2d65f3ecceb331f7ce3780bfc5752/%E5%85%A8%E6%A0%88%E5%AD%A6%E4%B9%A0%E8%B7%AF%E7%BA%BF/01-Python-%E4%BB%8E%E9%9B%B6%E5%88%B0%E6%BA%90%E7%A0%81/W08-%E7%B1%BB%E5%9E%8B%E7%B3%BB%E7%BB%9F%E4%B8%8EPydantic.md) · [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
 > 网页适配：转换 Obsidian 链接与页面格式，方便在本站阅读。
-> 本站增补：各节“本节原理”合并了配套原理解读与相关深入实验，可在当前页连续阅读。
+> 本站增补：各节“原理深挖”合并了配套原理解读与相关深入实验，可在当前页连续阅读。
 
 > 本周目标：让你的代码"自带说明书"。读 100 行别人的代码，从看 5 分钟变看 30 秒；从"运行时炸了"变"写代码时 IDE 就标红"；学会用 **Pydantic** 优雅地校验输入数据。
 
@@ -31,13 +31,48 @@ def add(a: int, b: int) -> int:
 ---
 
 <!-- course-supplement: 1. 为什么需要类型注解？📜 -->
-### 本节原理 1
+### 原理深挖 1 · 注解是元数据：求值一次，检查零次
 
-**类型注解描述程序内部预期的关系，默认不在调用时强制执行。** 给参数写 `int`，不会自动拒绝字符串；返回注解也不负责把错误结果转成指定类型。静态检查器依据源码和可见类型信息推理，运行时仍执行普通 Python 操作。
+**问题**：上面说"注解不会在运行时检查"，可 `add(a: int, b: int)` 明明写了 `int`，Python 为什么不在调用时拒绝 `add("1", 2)`？注解这行字到底在什么时候被谁"用掉"了？
 
-这使检查能力依赖信息完整度：从已知函数返回的整数容易传播，从无类型库或 `Any` 进入的数据则可能绕开限制。外部 JSON、文件和命令行输入应先经过运行时验证，再交给依赖类型契约的内部逻辑。
+**机制推导**：执行 `def` 语句时，解释器做几件事：求值默认参数、求值注解表达式并把结果存进函数对象的 `__annotations__` 字典、创建函数对象并绑定函数名。注意注解只是**普通表达式**——求值后作为元数据存放，仅此而已。而函数调用的执行路径（绑定实参 → 执行函数体）根本不读 `__annotations__`，没有任何一步拿实参和注解比对。所以注解的命运是"定义时求值一次，调用时检查零次"：`scale("3")` 把字符串原样绑定给 `n`，`n * 2` 走的是字符串重复语义，得到 `"33"`。
 
-类型系统可以阻止部分不兼容组合，却不能一般地判断“金额是否漏算退款”“租户是否有权访问”。单位、权限、不变量与失败语义仍要由明确设计和行为验证承担。静态检查、边界校验和测试分别提供不同证据。[typing 的运行时边界](https://docs.python.org/3.12/library/typing.html)
+那注解给谁用？给**另一条路径**上的工具：mypy 或 IDE 读取源码中的签名，在调用点推断实参类型并与形参注解比对，在执行之前就报告不匹配。同一段注解，静态工具消费它做推理，解释器只把它存起来。这解释了渐进类型（gradual typing，允许有注解与无注解代码混用）的收益边界：检查强度取决于类型信息的完整度——从已知函数返回的 `int` 能沿调用链传播，而从无类型库或 `Any` 进入的数据是盲区，任何操作都被放行。
+
+由此推出分层设计：外部 JSON、文件、命令行输入先在边界做**运行时验证**（显式检查或 Pydantic），把不可信数据变成可信值；内部逻辑再依赖静态契约传播类型。静态检查、边界校验和测试提供三种不同证据，谁也替代不了谁。[typing 的运行时边界](https://docs.python.org/3.12/library/typing.html)
+
+**对照实验**：先预测输出再运行。第一段钉住"注解不拦截坏值"，第二段用一个带副作用的注解表达式钉住"求值发生在 def 时、且只发生一次"。
+
+```python
+def scale(n: int) -> int:
+    return n * 2
+
+assert scale("3") == "33"
+assert scale.__annotations__ == {"n": int, "return": int}
+
+log = []
+def mark():
+    log.append("evaluated")
+    return int
+
+def f(x: mark()) -> int:
+    return x
+
+assert log == ["evaluated"]      # def 语句执行时求值了一次
+f("bad"); f(1)
+assert log == ["evaluated"]      # 调用时不再求值，更不会检查
+print(scale("3"), scale(3), log)
+```
+
+```text
+33 6 ['evaluated']
+```
+
+`scale("3")` 返回 `"33"` 证明调用路径没有检查；两次调用 `f` 后 `log` 仍只有一个元素，证明注解表达式不是每次调用都执行——它只是定义时的一段普通求值。
+
+**边界与常见误解**：`__annotations__` 是普通字典，运行时可以改写，但这既不影响函数行为，也骗不过读源码的静态工具。"def 时求值一次"是 3.13 及之前的行为，3.14 起注解默认惰性求值（PEP 649），读取方式随版本变化（见第 7 节的 annotationlib 链接）。想在运行时强制执行类型，必须有人写执行检查的代码：`isinstance`、Pydantic（第 10 节）或 typeguard 这类第三方库。类型系统也判断不了"金额是否漏算退款"这类业务不变量，那要靠设计与测试。
+
+**对应基础知识**：[PY09 · 2.1 注解描述调用关系，不改变执行](#py09--21-注解描述调用关系不改变执行) · [深入推导 python-09-31](#深入推导-python-09-31)
 
 #### 深入推导 python-09-31
 
@@ -494,13 +529,52 @@ def greet(name: str, times: int = 1) -> None:
 ---
 
 <!-- course-supplement: 2. 基础类型注解 🧱 -->
-### 本节原理 2
+### 原理深挖 2 · 容器注解与不变性：能写的容器为什么不能"放宽"元素类型
 
-**容器类型同时描述能读什么，以及允许写什么。** `list[int]` 的实际对象仍是普通列表，注解不自动遍历验证元素。把外部列表标成整数列表后，其中若仍有字符串，错误只会被推迟。
+**问题**：`scores: list[int] = [90, "80"]` 赋值那一刻，Python 会逐个检查元素吗？既然狗是动物，为什么不能把 `list[Dog]` 传给期望 `list[Animal]` 的函数？`str | None` 里的"可选"，是不是说参数可以不传？
 
-可变容器通常不能随意扩大元素类型：假设把 `list[Dog]` 当成可写 `list[Animal]`，调用者就能加入一只猫，原本期待全是狗的代码便不再安全。这解释了列表的类型关系为何比“狗是动物”复杂；只读接口可以提供不同的类型关系与能力边界。
+**机制推导**：容器注解同样是元数据。`list[int]` 这个表达式在运行时产生一个供工具使用的泛型别名对象，而列表本身仍是普通 `list`——没有包装层，没有元素遍历。坏元素 `"80"` 会一直潜伏，直到 `sum` 真正对它做加法才抛 `TypeError`：错误被推迟，爆炸点离注入点很远。这正是"注解不验证"的代价，也是外部列表必须逐元素校验（或用 Pydantic 的 `list[int]` 字段，它会真的遍历）的原因。
 
-`T | None` 表示值可能为空，取成员前需要排除空值；它不等于调用参数可以省略。参数有没有默认值、字段是否必填和字段值能否为 `None`，应分别说明，避免用一个“可选”词覆盖三种含义。
+不变性（invariance）可以从写入通道推导出来。假设 `list[Dog]` 能当作 `list[Animal]` 用：调用者按 `Animal` 的契约 `append` 一只猫——完全合法，猫也是动物；但原持有者取出元素调用 `.bark()` 就炸了。矛盾的根源是可变容器同时扮演两个角色：**读出来源**希望协变（读出的 Dog 可以当 Animal 用），**写入目标**希望逆变（只有能装任何 Animal 的容器才接受写入）。两个方向的要求同时成立，唯一解就是不变——元素类型必须严格一致。而只读的 `Sequence[Animal]` 没有写入通道，协变是安全的，这就是"参数尽量声明只读接口"的类型论依据。
+
+"可选"一词其实覆盖三种正交含义：`T | None` 描述**值域**（值可能是 None）；默认值描述**参数可否省略**；`NotRequired` 描述**字典键是否必须出现**。`x: int | None = None` 是"可省略且可为 None"，`x: int | None`（无默认值）则必须传、但可以传 None。取成员前要先排除 None，这与参数能否省略是两回事。
+
+**对照实验**：三个反直觉点各钉一个断言——坏元素延迟爆炸、`bool` 混进整数列表、None 取成员失败。
+
+```python
+scores: list[int] = [90, "80"]   # 注解不遍历检查元素
+assert type(scores) is list and scores[1] == "80"
+try:
+    sum(scores)
+except TypeError:
+    print("坏元素直到真正参与运算才爆炸")
+
+flags: list[int] = [True, False]  # bool 是 int 子类，字面量按上下文推断也静态合法
+assert sum(flags) == 1
+print("sum(flags) =", sum(flags))
+
+def find(name: str) -> str | None:
+    return None
+
+value = find("x")
+assert value is None
+try:
+    value.upper()
+except AttributeError:
+    print("取成员前必须先排除 None")
+```
+
+```text
+坏元素直到真正参与运算才爆炸
+sum(flags) = 1
+取成员前必须先排除 None
+```
+
+`sum(flags) == 1` 最值得警惕：`bool` 是 `int` 的子类，`True` 被当成 1 参与求和。"只收实际整数"的金额契约必须额外排除 bool（`type(v) is int`），这在 2.3 小节展开。
+
+**边界与常见误解**：不变性针对**可变**容器；`Sequence`、`Mapping` 等只读接口协变，不可变的 `tuple` 也允许元素子类型替换。别把"元素类型注解"当成"元素已验证"——注解只约束静态推断，运行时的坏元素要等到使用才暴露。三种"可选"对应 lesson 里"缺失、None 与零值是三种契约"的讨论：键缺失、值为 None、值为 0 必须分别处理，不能用一个 `or` 统一吞掉。
+
+**对应基础知识**：[PY09 · 2.1 注解描述调用关系，不改变执行](#py09--21-注解描述调用关系不改变执行)（容器注解同样"描述而不执行"） · [PY09 · 2.3 外部输入先收窄，再变成可信值](#py09--23-外部输入先收窄再变成可信值)（None 与 bool 的边界处理）
 
 
 <!-- /course-supplement -->
@@ -551,13 +625,47 @@ print(parse_age(18), parse_age("20"))     # 18 20
 ---
 
 <!-- course-supplement: 3. typing 模块进阶 🛠️ -->
-### 本节原理 3
+### 原理深挖 3 · 联合与字面量：把"可能的世界"写进类型，再靠收窄回到确定
 
-**联合、字面量与 Callable 用于保留更精确的可用操作。** `str | int` 表示值属于两类之一，使用某类专属操作前要先判断；`Literal["paid", "pending"]` 可以限制静态已知状态，但不会自动阻止网络传来其他字符串。`Callable` 描述调用签名，也不保证函数没有副作用。
+**问题**：上表说 `Literal["r", "w", "a"]` 只允许三个值，那真传 `"x"` 会发生什么？`str | int` 两种都收，为什么不能直接对参数调 `.upper()`？`Any` 是"关掉检查"，它和"什么都能装"的 `object` 差在哪？
 
-`Any` 允许许多原本不成立的操作通过检查，容易把错误一路传播；`object` 则要求先证明具体能力再调用。为外部数据选“未知后校验”的接口，通常比直接赋予 `Any` 更能保住检查价值。
+**机制推导**：联合类型描述的是**可能性的集合**。检查器面对 `str | int` 的值，只允许对"每个成员都合法"的操作放行——`.upper()` 只对 `str` 合法，所以必须先**收窄**（narrowing，把可能类型集合缩小）。收窄是流敏感分析：`isinstance(raw, int)` 为真的分支里，检查器把 `raw` 的类型缩小为 `int`；else 分支里缩小为 `str`。同一个名称在不同程序点可以有不同类型。检查器内置了对 `isinstance`、`is None`、与字面量比较等判断的收窄效果建模；普通业务谓词没有这种建模，返回真也不会自动收窄——`TypeGuard` 就是手工向检查器声明"此谓词有收窄效果"，声明错了，静态推理就建立在错误承诺上。
 
-收窄来自可被检查器理解的判断，例如 `isinstance` 或明确的类型守卫。一个返回真值的普通业务函数，不一定使检查器自动知道对象类型；声明守卫后，也必须由实现真正保证其结论，否则静态推理会建立在错误承诺上。
+`Literal` 把类型从"所有 str"缩小到"三个具体值"，让检查器能做穷尽性检查：所有分支处理完后，它知道剩余代码不可达。但它同样只是静态元数据——运行时 `"x"` 照传不误。补救很优雅：`get_args(Mode)` 能在运行时取回允许值元组，一行 `value in get_args(Mode)` 就把静态承诺变成了运行时检查，静态声明与运行时校验共用同一份事实来源。
+
+`Any` 与 `object` 的区别在于**流向**。`Any` 是双向逃生门：任何值能流入，任何操作能流出，错误沿它无声传播；`object` 是类型格的顶端：任何值能流入，但没有任何具体操作能流出，必须先 `isinstance` 收窄才能使用。给外部数据标 `object` 等于强制自己写校验代码；标 `Any` 只是把"未知"抹掉了。`Callable` 则只描述调用签名，不承诺无副作用、不承诺异常行为。
+
+**对照实验**：验证 Literal 不拦截运行时坏值，但允许值可以作为数据取回；再验证 isinstance 收窄后两个分支各自合法。
+
+```python
+from typing import Literal, get_args
+
+Mode = Literal["r", "w", "a"]
+def open_file(path: str, mode: Mode) -> str:
+    return f"{path}:{mode}"
+
+assert open_file("a.txt", "x") == "a.txt:x"   # 非法字面量运行时照样通过
+assert get_args(Mode) == ("r", "w", "a")
+assert "x" not in get_args(Mode)              # 一行就能补上运行时检查
+
+def parse(raw: str | int) -> int:
+    if isinstance(raw, int):
+        return raw            # 此分支检查器知道 raw 是 int
+    return int(raw)           # 此处收窄为 str
+
+assert parse("20") == 20 and parse(18) == 18
+print(open_file("a.txt", "x"), get_args(Mode))
+```
+
+```text
+a.txt:x ('r', 'w', 'a')
+```
+
+`"x"` 顺利通过函数体，证明 Literal 不在运行时拦截；`get_args` 取回的元组让"允许哪些值"变成可编程的事实，而不是只存在于注释里的约定。
+
+**边界与常见误解**：`Literal` 的值必须是编译期常量，网络传来的字符串不受它约束，入口仍要 `in get_args(...)` 或交给 Pydantic 的 Literal 字段。收窄结论对可变数据会失效：检查完列表元素类型后若有人 `append`，之前的结论不再可靠，检查器对此保守处理。联合类型也不替代业务校验——"找到订单"不等于"有权读取"。用 `Literal` 标签把不同结果形状组成联合，是下面的深入推导要展开的工程应用。
+
+**对应基础知识**：[PY09 · 2.3 外部输入先收窄，再变成可信值](#py09--23-外部输入先收窄再变成可信值) · [PY09 · 2.5 用联合类型与标签区分不同结果](#py09--25-用联合类型与标签区分不同结果) · [深入推导 python-09-35](#深入推导-python-09-35)
 
 #### 深入推导 python-09-35
 
@@ -595,13 +703,54 @@ s.push("oops")     # mypy 报错：期望 int，得到 str
 ---
 
 <!-- course-supplement: 4. 泛型 TypeVar：给容器一个"占位符" 📦 -->
-### 本节原理 4
+### 原理深挖 4 · 泛型：类型参数是一次调用内的联立方程
 
-**泛型表达同一次调用中多个位置的类型关联。** `first(items: list[T]) -> T` 的关键不是“可以接受很多类型”，而是输入元素类型决定输出类型；返回 `object` 也能接受很多输入，却丢失这个对应关系。类型参数由一次调用的约束推断，不会在运行时自动生成不同数据校验器。
+**问题**：`Stack(Generic[T])` 里的 `T` 到底是什么类型？`s: Stack[int] = Stack()` 之后，运行时会不会生成一个"只装 int 的栈"来拦住 `push("oops")`？`first` 返回 `object` 也能接受任何列表，它比 `list[T] -> T` 差在哪？
 
-如果输入为空，函数仍无法凭注解凭空产生一个 `T`。可以明确抛错，或返回 `T | None`，让调用者处理空输入。泛型承诺应与真实的控制流一致，不能为了好看的签名隐瞒失败分支。
+**机制推导**：`TypeVar` 在运行时只是一个占位符对象，在静态检查时是**约束变量**。检查器对每次调用做"解方程"：`push(1)` 产生约束"T 至少是 int"，与声明 `Stack[int]` 联立得 T=int；`push("oops")` 产生"T 至少是 str"，与 int 矛盾，于是报错。关键在于同一个 `T` 把一次调用中的多个位置**关联**起来：`first(items: list[T]) -> T` 保证"进去的元素类型 = 出来的类型"。返回 `object` 虽然也接受任何输入，但输出类型与输入断开了联系——调用方拿到 `object` 后还得再收窄一次，信息在签名处就丢了。泛型的价值不是"能接受很多类型"，而是"保留类型之间的对应关系"。
 
-约束和上界决定类型参数具有什么能力；只需要排序能力时，不应无依据地对任意 `T` 调用某个具体领域的方法。先写出输入与输出之间必须维持的关系，再选择约束，而不是把类型变量当成万能占位符。
+运行时则是**擦除**的：`Stack[int]` 产生一个泛型别名对象（它的 `__origin__` 就是 `Stack`），调用它构造的仍是普通 `Stack` 实例——`type(s) is Stack`，没有生成任何特化类，`push` 里也没有插入检查。所以 `push("oops")` 会成功，泛型不提供运行时保护。这是刻意的设计：注解的运行时成本保持为零，强制执行交给静态工具与边界校验。
+
+泛型承诺还必须与真实控制流一致。空列表时函数无法凭空产生一个 `T`：要么显式抛错，要么返回 `T | None` 让调用方处理——不能为了签名好看隐瞒失败分支。约束和上界（如 `TypeVar("T", bound=SupportsRichComparison)`）声明"T 具备什么能力"，有上界才能在函数体里对 `T` 调用比较操作；无约束的 `T` 只能被传递、存放，不能被消费。
+
+**对照实验**：钉住"运行时擦除"和"泛型不拦截"，再验证空输入分支的诚实签名。
+
+```python
+from typing import TypeVar, Generic
+
+T = TypeVar("T")
+
+class Stack(Generic[T]):
+    def __init__(self) -> None:
+        self._items: list[T] = []
+    def push(self, x: T) -> None:
+        self._items.append(x)
+    def pop(self) -> T:
+        return self._items.pop()
+
+s: Stack[int] = Stack()
+s.push(1)
+s.push("oops")                  # 注解承诺 int，运行时不拦
+assert s.pop() == "oops"
+assert type(s) is Stack         # 没有生成"int 专用栈"类
+assert Stack[int].__origin__ is Stack
+
+def first(items: list[T]) -> T | None:
+    return items[0] if items else None
+
+assert first([3, 4]) == 3 and first([]) is None
+print(type(s).__name__, s.pop(), first([]))
+```
+
+```text
+Stack 1 None
+```
+
+`type(s) is Stack` 与 `__origin__ is Stack` 共同证明特化只存在于类型层面；`first([])` 返回 `None` 而不是抛错，是签名 `T | None` 如实反映的控制流。
+
+**边界与常见误解**：擦除意味着不能 `isinstance(x, Stack[int])`（会抛 `TypeError`），也不能在运行时按 `T` 分派逻辑；需要运行时区分就显式存一个类型字段。别滥用泛型：没有真实复用点、没有输入输出类型对应关系时，写具体类型更清楚——lesson 2.2 强调"先有真实复用点，再引入泛型"。Python 3.12 的 `class Stack[T]:` 新语法与 `TypeVar` 写法语义等价，只是省去了显式声明。
+
+**对应基础知识**：[PY09 · 2.2 用 Protocol 表达可替换能力，用泛型保留关系](#py09--22-用-protocol-表达可替换能力用泛型保留关系) · [深入推导 python-09-32](#深入推导-python-09-32)（其中泛型部分继续展开 first 的类型对应）
 
 
 <!-- /course-supplement -->
@@ -636,13 +785,53 @@ render([Circle(), Square()])     # ✅ 它们都没继承 Drawable，但都"长�
 ---
 
 <!-- course-supplement: 5. Protocol：结构化类型 = 鸭子类型 + 检查 🦆 -->
-### 本节原理 5
+### 原理深挖 5 · Protocol：按形状匹配，而不是按血缘匹配
 
-**Protocol 用结构描述“调用者需要什么”，而不强制实现者继承某个基类。** 一个对象具有兼容的方法和属性，就可能满足静态协议。这样文件存储与内存存储可以各自实现接口，业务层只依赖所需能力。
+**问题**：`Circle` 和 `Square` 都没继承 `Drawable`，为什么能传给 `render`？加上 `runtime_checkable` 后 `isinstance(obj, Store)` 为真，是不是说明这个对象真的实现了接口——可以放心调用？
 
-签名兼容还不等于行为兼容：同样的 `read` 方法可能返回部分数据、改变游标或在关闭后报不同错误。协议可表达的类型范围之外，还需文档与共同样本说明空结果、异常和资源生命周期。
+**机制推导**：子类型判定有两种制度。**名义子类型**（Java interface、Python ABC）看血缘：兼容性由继承声明决定，没声明就不兼容。**结构化子类型**（Protocol）看形状：检查器逐项比对"协议要求的成员集合"是否被"对象提供的成员集合"覆盖，且签名兼容。这正是鸭子类型的静态化——鸭子类型在运行时问"它有没有 draw 方法"，Protocol 在执行前问同样的问题，还额外核对参数与返回类型。收益是解耦：实现者不必知道协议存在，第三方类、内置类型都能直接满足协议；业务层只声明自己需要的**最小能力集合**，文件存储与内存存储因此可以互换。
 
-`runtime_checkable` 提供的运行时检查也不等于全面验证参数、返回类型与语义。不能因为 `isinstance(obj, SomeProtocol)` 为真，就把外部插件当成已通过全部契约。结构检查适合发现缺失能力，真实交互仍需受控验证。
+`runtime_checkable` 的实际算法要弱得多：`isinstance` 只检查协议要求的成员**名字**是否存在于对象或其类上，不比对签名、不检查类型、更不会调用它。所以一个 `get(self)` 无参数的错误实现也能通过检查，真正调用时才抛 `TypeError`。这不是实现偷懒，而是运行时反射的能力边界：完整验证"签名兼容 + 行为语义"约等于把代码执行一遍，`isinstance` 做不到也不该做。
+
+再往深一层：**签名兼容不等于行为兼容**。两个 `get` 签名完全一致，未知 ID 时一个返回 `None`、一个抛 `KeyError`，副作用和超时也可能不同。协议钉得住形状，钉不住语义——语义要靠文档说明，再用同一组契约测试样本跑遍每个实现来验证。这就是 lesson 里"共同契约测试"的类型论依据。
+
+**对照实验**：故意写一个签名错误的实现，看 `isinstance` 放行、调用爆炸；同时验证无需继承即可满足协议。
+
+```python
+from typing import Protocol, runtime_checkable
+
+@runtime_checkable
+class Store(Protocol):
+    def get(self, order_id: str) -> str | None: ...
+
+class Wrong:
+    def get(self):            # 签名完全不对：没有参数
+        return 42
+
+class Memory:
+    def get(self, order_id: str) -> str | None:
+        return {"A": "paid"}.get(order_id)
+
+assert isinstance(Wrong(), Store)     # 只看"有没有 get"，不看签名
+assert isinstance(Memory(), Store)
+assert issubclass(Memory, Store) and Store not in Memory.__mro__  # 无继承也兼容
+assert not isinstance(object(), Store)
+assert Memory().get("B") is None
+try:
+    Wrong().get("A")
+except TypeError:
+    print("isinstance 通过，调用却炸了")
+```
+
+```text
+isinstance 通过，调用却炸了
+```
+
+`Wrong` 通过了 `isinstance` 却在调用时失败，钉住了"存在性检查 ≠ 签名检查"；`Store not in Memory.__mro__` 证明兼容性与继承血缘无关。
+
+**边界与常见误解**：含非方法成员的数据协议只能用 `isinstance`，`issubclass` 会抛 `TypeError`；`runtime_checkable` 连属性值都不看——`name = None` 也算"有 name"。不要把 `isinstance(obj, SomeProtocol)` 当成插件安全审查，外部插件的真实交互仍需受控验证。与 ABC 的分工：ABC 靠显式继承并能阻止抽象类实例化，Protocol 靠形状匹配让既有代码免改造接入，两者可以组合使用。
+
+**对应基础知识**：[PY09 · 2.2 用 Protocol 表达可替换能力，用泛型保留关系](#py09--22-用-protocol-表达可替换能力用泛型保留关系) · [深入推导 python-09-32](#深入推导-python-09-32)
 
 #### 深入推导 python-09-32
 
@@ -672,34 +861,51 @@ bad: User = {"id": "1"}                                       # mypy 报错
 ---
 
 <!-- course-supplement: 6. TypedDict：给字典加结构 📋 -->
-### 本节原理 6
+### 原理深挖 6 · TypedDict：键的静态形状，运行时的普通字典
 
-**TypedDict 给字典键建立静态形状，不创建自动校验的运行时记录类。** 运行时对象仍是 `dict`，通过其他路径创建的字典可能缺键或含错误类型。需要从外部 JSON 建立可信对象时，应逐字段检查或使用适当校验模型。
+**问题**：`class User(TypedDict)` 长得像类，那 `User(id="1", name="A")` 构造出来的到底是 `User` 实例还是 `dict`？mypy 会对缺键、错类型报错，为什么运行时构造照样成功？
 
-必填与可空是独立条件：键必须存在且值允许 `None`，不同于键可以不存在但存在时必须是字符串。部分更新接口还需进一步规定缺键表示“不修改”，`None` 表示“清空”还是非法值，这会直接影响业务状态。
+**机制推导**：TypedDict 的元类在类创建时把注解收集成 `__required_keys__`、`__optional_keys__` 等元数据，而生成的"构造器"本质上就是 `dict`：`User(id="1")` 等价于 `{"id": "1"}`，`type(u) is dict` 为真。它不生成任何字段校验，也不拦截键访问。所以它是**给检查器看的形状声明**，不是运行时记录类——这是它与 dataclass（生成对象样板代码）、Pydantic（运行时验证）的根本分工，三者不能互相替代。
 
-读取可能缺失的键时做存在性检查，不能用无条件索引隐藏约束。使用 `get` 又要考虑缺键与真实空值都可能得到 `None`；若两者必须区分，需要先看成员关系或使用独立标记。
+为什么这样设计？因为 JSON 解析天然产出 dict。TypedDict 让你直接给这些 dict 标形状，零迁移成本、零运行时开销；代价是全部保证止步于静态层。`json.loads` 进来的字典可能缺键、可能类型错，注解帮不上忙：无条件 `raw["id"]` 会抛 `KeyError`；改用 `raw.get("id")` 又引入新歧义——缺键和"键存在但值是 None"都返回 `None`。若业务必须区分两者，只能先用 `in` 判存在性，再取值。
+
+必填与可空是**正交**的两个条件：`id: int` 表示键必须存在且值必须是 int；`NotRequired[str]` 表示键可以缺席，但出现时必须是 str；`str | None` 表示键必须存在而值可为 None。部分更新接口还要进一步约定：缺键表示"不修改"，`None` 表示"清空"还是非法值？这是业务契约，类型只能表达它，不能替你执行它——执行要靠第 11 节那样的边界代码。
+
+**对照实验**：验证构造结果是普通 dict、错类型不拦截、缺键照样 KeyError，以及 get 的歧义。
 
 ```python
 from typing import TypedDict
-class Order(TypedDict):
-    cents: int
 
-raw: Order = {}  # A static checker should reject this assignment.
-assert type(raw) is dict
+class User(TypedDict):
+    id: int
+    name: str
+
+u = User(id="1", name="A")     # 静态应报错，运行时构造成功
+assert type(u) is dict
+assert u == {"id": "1", "name": "A"}
+assert User.__required_keys__ == frozenset({"id", "name"})
+
+raw = {}                        # 从其他路径来的字典可能缺键
 try:
-    raw["cents"]
+    raw["id"]
 except KeyError:
-    print("runtime validation is still needed")
-else:
-    raise AssertionError("expected a missing key")
-```
+    print("注解不能补齐缺失的键")
 
-预期输出如下。
+assert raw.get("id") is None and {"id": None}.get("id") is None  # get 无法区分两种 None
+assert "id" not in raw and "id" in {"id": None}                  # in 才能区分
+print(type(u).__name__, User.__required_keys__ == frozenset({"id", "name"}))
+```
 
 ```text
-runtime validation is still needed
+注解不能补齐缺失的键
+dict True
 ```
+
+`type(u) is dict` 钉住"构造不产生新类型"；两个 `get` 都返回 `None` 而 `in` 结果不同，钉住"存在性与值是两回事"。
+
+**边界与常见误解**：运行时没有任何键会被拒绝或补齐——多键、缺键、错类型都能构造成功，静态检查也只覆盖它看得见的赋值路径。`total=False` 让全部键可选，与逐键 `NotRequired` 按需选择。需要真正可信的记录时，用 Pydantic 模型（第 10 节）或逐字段入口校验（2.3 小节的 `read_amount` 模式）；通过校验的字典之后仍可能被别的代码修改，入口通过不等于永久可信。
+
+**对应基础知识**：[PY09 · 2.1 注解描述调用关系，不改变执行](#py09--21-注解描述调用关系不改变执行)（TypedDict 仍是普通 dict 的实验在那里） · [PY09 · 2.3 外部输入先收窄，再变成可信值](#py09--23-外部输入先收窄再变成可信值)（存在性检查与逐层收窄）
 
 
 <!-- /course-supplement -->
@@ -718,13 +924,42 @@ def add_one(uid: UserId) -> UserId:
 ---
 
 <!-- course-supplement: 7. 类型别名：给复杂类型起小名 🏷️ -->
-### 本节原理 7
+### 原理深挖 7 · 类型别名与 NewType：复用表达式，还是创造身份
 
-**类型别名是复用类型表达式的名称，不自动建立新的业务身份。** 给两个整数类型分别起名为订单号和金额，并不必然阻止它们互换；需要更强区分时，还要使用适当的类型工具及运行时边界，而非仅改名称。
+**问题**：`type UserId = int` 给整数起了业务名字，检查器就能阻止"把订单号当金额传"吗？3.12 的 `type` 语句和旧式 `UserId = int` 赋值，差别到底在哪？
 
-Python 3.12 的 `type` 语句与旧式赋值别名在对象形式和求值时机上有所不同；更高版本的注解求值也有变化。工具读取注解时，应按实际解释器与声明方式判断何时求值、如何解析前向引用，不能把某次打印出的注解形式当作跨版本承诺。
+**机制推导**：别名是类型表达式的**另一个名字**。旧式 `UserId = int` 让 `UserId` 与 `int` 在运行时是同一个对象（`UserId is int` 为真）；检查器处理别名时会完全展开——两个名字指向同一类型，互换完全合法，不提供任何业务区分。别名的价值在复用与可读性：给复杂联合起一次名，到处引用；递归类型（`JSON` 引用自身）则需要 `type` 语句或字符串前向引用才能表达。
 
-求值注解还可能执行其中的表达式，因此不能把来自不可信插件的注解当作纯数据无条件求值。别名解决表达复用，校验解决数据可信，版本适配解决工具读取方式，三层职责分别确认。[新版注解读取](https://docs.python.org/3.15/library/annotationlib.html)
+想让"订单号与金额不可互换"成为可检查的规则，需要 `NewType`：`Cents = NewType("Cents", int)` 为检查器创造一个**派生自 int 的新类型**。`int` 不能隐式当 `Cents` 用，必须显式 `Cents(x)` 转换；反过来 `Cents` 可以隐式当 `int`（子类型方向）。但运行时 `Cents` 只是一个恒等函数：`Cents(5)` 返回的就是 int `5` 本身，零开销、零校验——区分完全存在于静态层，运行时互换照样发生。这与 `cast` 是同一哲学：改变检查器的看法，不改变对象。
+
+3.12 的 `type` 语句产生 `TypeAliasType` 对象，右侧**惰性求值**（访问 `__value__` 时才计算），天然支持前向引用；旧式赋值别名立即求值。注解的求值策略还在随版本演进（3.14 起函数注解也默认惰性），工具读取注解应按实际解释器与声明方式选择接口，不能把某个版本打印出的注解形式当作跨版本承诺。求值注解会执行其中的表达式，因此不可信来源的注解不能当纯数据无条件求值。[新版注解读取](https://docs.python.org/3.15/library/annotationlib.html)
+
+**对照实验**：钉住"别名是同一对象、NewType 运行时是恒等函数"这组反直觉对照。
+
+```python
+from typing import NewType
+
+UserId = int                    # 别名：只是另一个名字
+Cents = NewType("Cents", int)   # NewType：给检查器一个新身份
+
+assert UserId is int            # 别名与 int 是同一个对象
+assert Cents is not int
+uid: UserId = 5
+money: Cents = Cents(5)
+assert type(money) is int       # 运行时 Cents(5) 就是 int(5)，零开销
+assert money == uid == 5        # 运行时也拦不住互换
+print(UserId is int, type(money).__name__, Cents.__supertype__ is int)
+```
+
+```text
+True int True
+```
+
+`UserId is int` 证明别名不创造类型；`type(money) is int` 证明 NewType 的"新身份"只存在于静态层——mypy 会拒绝把 `uid` 直接传给期望 `Cents` 的参数，而运行时两者都是 5。
+
+**边界与常见误解**：别名和 NewType 都不校验值——`Cents(-1)` 运行时完全合法，非负约束仍要 `Field(ge=0)` 或入口检查。单位错误（元与分）类型系统一般也管不了，需要量纲设计与行为测试。别名解决表达复用，校验解决数据可信，版本适配解决工具读取方式——三层职责分别确认，不要指望起个名字就获得业务安全。
+
+**对应基础知识**：[PY09 · 2.1 注解描述调用关系，不改变执行](#py09--21-注解描述调用关系不改变执行)（别名同样"描述而不执行"） · [PY09 · 2.3 外部输入先收窄，再变成可信值](#py09--23-外部输入先收窄再变成可信值)（其中 cast 与 NewType 同属"只改检查器视角"的工具）
 
 
 <!-- /course-supplement -->
@@ -766,13 +1001,47 @@ disallow_untyped_defs = true   # 函数必须写注解
 ---
 
 <!-- course-supplement: 8. mypy：静态类型检查 🔍 -->
-### 本节原理 8
+### 原理深挖 8 · mypy：不运行程序的类型推理，以及它的盲区
 
-**mypy 对指定范围内的代码和类型声明做静态分析。** 它依据函数签名、控制流和依赖 stub 推断值可以是什么类型，再检查操作是否适用。它不会为了检查类型而执行真实网络请求，也不能看到某个线上 JSON 的实际内容。
+**问题**：mypy 不执行代码，怎么知道 `add("1", 2)` 有问题？报告 `Success: no issues found` 到底证明了什么？为什么 `cast(int, "1990")` 能让 mypy 闭嘴，运行时却还是字符串？
 
-未注解函数、缺失类型的依赖和 `Any` 可能让检查变宽；随意忽略错误还会遮蔽真实回归。报告通过时，应同时知道检查了哪些目录、用了什么严格度、哪些地方被排除，才能解释这个通过的意义。
+**机制推导**：mypy 的流程是：解析源码成语法树 → 收集函数签名与注解 → 沿控制流做**流敏感类型推断**（记录每个程序点上名称的可能类型，`isinstance` 等判断触发收窄）→ 检查每处调用、赋值、操作是否与推断类型兼容。对第三方库，它读 stub（`.pyi`，只有签名的声明文件）或库内联的类型标记，绝不发真实网络请求、也看不到线上 JSON 的内容。它检查的是"所有可能执行"的类型兼容性，测试验证的是"某次具体执行"的行为——两种证据互补，谁也替代不了谁。
 
-类型错误修复应优先改善真实契约与收窄，而不是用断言或强制转换让工具闭嘴。静态 `cast` 通常只改变检查器视角，不会修改或验证对象。边界处理正确后，内部类型分析才能发挥持续发现不兼容修改的价值。
+结论的强度取决于输入的信息量。未注解函数默认跳过 body 检查；缺失类型的依赖退化为 `Any`，而 `Any` 让任何操作通过并把不确定性向外传播。所以"检查通过"必须连同配置一起解读：查了哪些目录、`strict` 是否开启、哪些路径被排除。`strict = true` 下的通过与默认配置下的通过，证据强度差一个量级——这也是文末"渐进开严"建议的依据。
+
+`cast` 是**类型断言而非转换**：`cast(int, raw)` 运行时原样返回 `raw`（实现本质是 `return val`），只告诉检查器"把它当 int 看"。它把举证责任从工具转移到你身上——断言错了，检查器就在错误前提上继续推理，错误推迟到运行时以更隐蔽的方式出现。修复类型错误的优先级应是：改善真实契约与收窄 > 有理由的 `cast`/`type: ignore`（附注释说明）> 无解释的压制。边界处理正确后，内部类型分析才能持续发现不兼容修改。
+
+**对照实验**：钉住"cast 不转换对象"，并对照一个真正通过检查与运行的函数。
+
+```python
+from typing import cast
+
+raw = "1990"
+amount = cast(int, raw)         # 只改变检查器的看法
+assert type(amount) is str      # 运行时原封不动
+assert amount is raw            # 连新对象都没创建
+try:
+    amount + 1
+except TypeError:
+    print("cast 不转换对象，运算照样炸")
+
+def total(values: list[int]) -> int:
+    return sum(values)
+
+assert total([1, 2]) == 3
+print(type(amount).__name__, amount is raw)
+```
+
+```text
+cast 不转换对象，运算照样炸
+str True
+```
+
+`amount is raw` 为真是最硬的证据：cast 没有产生任何新对象，"转换"只发生在检查器的类型环境里。
+
+**边界与常见误解**：mypy 通过不证明业务正确——金额单位、权限、跨表一致性都在它的能力之外。stub 本身也是承诺：stub 与库的实际版本不符时，会出现"静态通过、运行时 AttributeError"。随意 `type: ignore` 会遮蔽真实回归，应保留诊断原文并修复根因。把 mypy 与第 9 节的 ruff、第 10 节的 Pydantic 分层使用：静态推理、结构 lint、运行时校验各管一段。
+
+**对应基础知识**：[PY09 · 2.1 注解描述调用关系，不改变执行](#py09--21-注解描述调用关系不改变执行)（mypy 与运行时验证的分工表） · [PY09 · 2.3 外部输入先收窄，再变成可信值](#py09--23-外部输入先收窄再变成可信值)（cast 只改变检查器看法的原始出处）
 
 
 <!-- /course-supplement -->
@@ -803,13 +1072,46 @@ select = ["E", "F", "I", "UP", "B", "SIM"]  # 错误/未用/import 排序/升级
 ---
 
 <!-- course-supplement: 9. ruff：超快的代码风格 + 类型检查工具 ⚡ -->
-### 本节原理 9
+### 原理深挖 9 · lint 与类型检查：两种静态分析，两类证据
 
-**Ruff 的核心职责是 lint 与格式化，不能替代完整静态类型检查。** 它能发现未使用导入、部分危险写法和风格问题；格式器统一源码呈现。泛型赋值是否兼容、某个分支后的联合类型如何收窄，仍应交给合适的类型检查器分析。[Ruff 官方定位](https://docs.astral.sh/ruff/)
+**问题**：ruff 也叫"静态检查工具"，装了 ruff 还需要 mypy 吗？两者都不运行程序，抓到的错误却有本质差别——差别来自哪里？
 
-自动修复也有边界：删除未使用导入通常很直接，但某些修改可能影响执行顺序或公开导出，应按具体规则与修复提示判断。不能因为工具标为可修复，就假定整个仓库的业务行为不受影响。
+**机制推导**：两者都不执行程序，但**分析深度**不同。lint（ruff 的 pyflakes 系规则）主要做语法树层面的**结构分析**：导入是否被使用、名称是否已定义、是否存在可疑模式（如可变默认参数）。这类判断只需"收集事实 + 局部匹配"，不需要跨函数的类型推断——这是 ruff 快 10-100 倍的原因之一（另外是 Rust 实现与并行处理）。类型检查则要为整个项目建立类型环境、解约束方程，成本天然更高；它抓的错误（实参类型不匹配、返回分支缺失、联合未收窄）在 lint 眼里完全不可见。
 
-把格式、lint、类型检查和行为测试设成不同检查步骤，使每个失败都能解释覆盖范围。四个绿灯的组合比一个笼统的“代码检查通过”更清楚，也便于定位问题发生在表达、契约还是运行结果。
+用标准库 `ast` 可以亲手演示 lint 的工作方式：解析 `import os` 加 `x = 1`，收集"导入名集合"与"使用名集合"，做差就得到未使用导入——全程没有问过"x 是什么类型"。反过来，`add("1", 2)` 语法完美、结构正常、风格合规，lint 无从报告；只有类型推断能在执行前发现它。格式化器是第三层：只统一源码呈现，不触碰语义。
+
+由此推出工程结论：把格式、lint、类型检查、行为测试设成**四个独立检查步骤**，每个绿灯携带独立证据——格式通过=呈现一致，lint 通过=无结构坏味道，类型通过=检查范围内契约兼容，测试通过=抽样行为正确。组合起来才能把失败定位到"表达、契约还是运行结果"这一层，一个笼统的"代码检查通过"做不到。[Ruff 官方定位](https://docs.astral.sh/ruff/)
+
+**对照实验**：同一段代码分别展示"类型错但 lint 无感"和"lint 能抓的纯结构事实"。
+
+```python
+def add(a: int, b: int) -> int:
+    return a + b
+
+assert add(1, 2) == 3
+try:
+    add("1", 2)     # 语法、结构、风格都合法，只有类型推断能静态发现
+except TypeError:
+    print("语法与风格都合法，类型不匹配只在运行时爆炸")
+
+import ast
+tree = ast.parse("import os\nx = 1\n")
+imported = [n.names[0].name for n in ast.walk(tree) if isinstance(n, ast.Import)]
+used = {n.id for n in ast.walk(tree) if isinstance(n, ast.Name)}
+assert "os" in imported and "os" not in used
+print("lint 看到的是结构事实：os 被导入却未使用")
+```
+
+```text
+语法与风格都合法，类型不匹配只在运行时爆炸
+lint 看到的是结构事实：os 被导入却未使用
+```
+
+第一段没有 mypy 时错误只能等运行时；第二段用十几行 `ast` 复现了 pyflakes 的核心思路——纯结构集合运算，不涉及任何类型。
+
+**边界与常见误解**：ruff 的自动修复分安全等级：删除未使用导入通常直接，但"未使用"的导入可能有副作用（导入即注册插件）或承担 `__init__.py` 的公开导出，不能因为标记为可修复就假定全仓库行为不变。ruff 在扩展部分类型相关规则，但官方定位仍是 linter/formatter，泛型赋值兼容性、分支后的联合收窄等仍应交给 mypy/pyright。四个绿灯缺一不可，且每个都要能解释自己的覆盖范围。
+
+**对应基础知识**：[PY09 · 2.1 注解描述调用关系，不改变执行](#py09--21-注解描述调用关系不改变执行)（其机制分工表把"工具检查"与"运行时拒绝"分开，本块把工具侧再细分为 lint 与类型检查） · [PY09 · 4. 示例与逐步走查](#py09--4-示例与逐步走查)（"结构、业务过滤和持久化正确性是三项独立证据"的同一思想）
 
 
 <!-- /course-supplement -->
@@ -884,13 +1186,59 @@ print(u2)
 ---
 
 <!-- course-supplement: 10. Pydantic v2：数据校验之王 🛡️ -->
-### 本节原理 10
+### 原理深挖 10 · Pydantic：解析即校验，宽松与严格是一条光谱
 
-**Pydantic 在运行时按模型规则解析并验证输入，输出符合所定义约束的数据。** 它不同于仅供静态分析的注解；但默认模式可能做允许的类型转换，例如在某些字段中把数字文本转成数值。接受范围由字段、配置、验证入口及严格模式共同决定。
+**问题**：上面 `User(id="1")` 把字符串自动转成了 1——这不是和第 1 节"注解不做运行时检查"矛盾吗？自动转换什么时候是便利、什么时候是事故？`strict=True` 到底关掉了什么？
 
-严格模式能减少部分自动转换，却不等于所有业务规则已经成立。非负金额、日期区间、租户关系和两个字段之间的不变量仍需明确约束。某些类型在 JSON 输入与 Python 对象输入下的可接受形式也有差别，应使用项目实际入口验证样本。
+**机制推导**：不矛盾，因为**多了一段执行检查的代码**。Pydantic 的元类在类创建时读取字段注解、`Field` 约束和 `model_config`，把它们编译成一份验证 schema，交给 Rust 核心（pydantic-core）执行；实例化或 `model_validate` 时，这份 schema 对输入做解析——输出不是原始 dict，而是满足约束的新对象。注解本身仍然不检查（第 1 节的 `scale` 实验依旧成立），是 Pydantic 额外写了"消费注解并强制执行"的程序。这叫**解析即校验**（parse, don't validate）：不是"检查完放行原数据"，而是"把不可信输入变成可信结构"，此后业务层拿到的每个字段都已兑现契约。
 
-额外字段允许、忽略还是拒绝，也会影响配置拼写错误与接口演进。模型创建后是否允许直接赋值、嵌套可变对象是否仍能修改，需要另行约定。边界验证建立起点，不会永久冻结之后所有修改。[严格模式边界](https://docs.pydantic.dev/latest/concepts/strict_mode/)
+宽松（lax）模式是一张**受控转换表**，不是无原则放行：`"1990"` → `1990` 允许（无损文本整数），`True` → `1` 也允许（bool 是 int 子类——2.3 小节的同一个坑在转换表里重现），而 `1990.5` 被拒绝（有损）。strict 模式关掉大部分转换，只接受目标类型本身的值。选择哪一端是**契约决策**：内部可信调用用宽松省样板；金额入口应拒绝 `"1990"` 和 `true`，因为宽松转换会把上游 bug 静默吞掉——你以为收到了整数分，其实上游发错了格式。
+
+输入通道也参与决定接受范围：`model_validate`（Python 对象）与 `model_validate_json`（JSON 文本）的转换表不同——JSON 没有 tuple、datetime 对象，strict 下 datetime 字段在 JSON 通道接受 ISO 字符串、在 Python 通道却要求 datetime 实例。所以"strict 禁了什么"必须用项目实际入口的样本核对，不能背一张万能表。[严格模式边界](https://docs.pydantic.dev/latest/concepts/strict_mode/)
+
+**对照实验**：同一个字段声明，宽松与严格两个模型对照；再看 JSON 通道的独立行为。
+
+```python
+from pydantic import BaseModel, ConfigDict, ValidationError
+
+class LaxOrder(BaseModel):
+    amount_cents: int
+
+class StrictOrder(BaseModel):
+    model_config = ConfigDict(strict=True)
+    amount_cents: int
+
+assert LaxOrder(amount_cents="1990").amount_cents == 1990   # 无损文本整数：转换
+assert type(LaxOrder(amount_cents="1990").amount_cents) is int
+try:
+    StrictOrder(amount_cents="1990")
+except ValidationError:
+    print("strict 模式拒绝文本金额")
+
+assert LaxOrder(amount_cents=True).amount_cents == 1        # 反直觉：bool 被转成 1
+try:
+    StrictOrder(amount_cents=True)
+except ValidationError:
+    print("strict 模式也拒绝 bool")
+
+assert StrictOrder.model_validate_json('{"amount_cents": 1990}').amount_cents == 1990
+try:
+    LaxOrder.model_validate_json('{"amount_cents": 1990.5}')
+except ValidationError:
+    print("1990.5 不是无损整数，宽松模式也拒绝")
+```
+
+```text
+strict 模式拒绝文本金额
+strict 模式也拒绝 bool
+1990.5 不是无损整数，宽松模式也拒绝
+```
+
+`True` 被宽松模式转成 1 是最危险的一行：JSON 里的 `true` 会变成 1 分钱订单而不报错。金额入口用 strict（或 `type(v) is int` 检查）正是为了堵这个洞。
+
+**边界与常见误解**：strict 不等于业务正确——非负金额要 `Field(ge=0)`，跨字段不变量要 `model_validator`，权限与租户关系在模型能力之外。`extra="forbid"` 拒绝额外字段，能防配置拼写错误被静默忽略；默认却是忽略额外字段，接口演进时要显式决策。模型创建后直接赋值**默认不再校验**（`validate_assignment` 默认关闭），嵌套可变对象也仍可修改——边界验证建立起点，不永久冻结之后所有修改。
+
+**对应基础知识**：[PY09 · 2.4 Pydantic 把声明变成运行时验证](#py09--24-pydantic-把声明变成运行时验证) · [深入推导 python-09-34](#深入推导-python-09-34)
 
 #### 深入推导 python-09-34
 
@@ -992,13 +1340,54 @@ class Task(BaseModel):
 ---
 
 <!-- course-supplement: 11. 实战：用 Pydantic 重构 W3 的 cli-todo 🎯 -->
-### 本节原理 11
+### 原理深挖 11 · 边界模型：缺失、None、零是三种契约，新建、更新、记录是三种形状
 
-**用模型重构 CLI，应让校验集中在进入业务的边界。** 命令行文本先按参数规则读入，再建立任务模型；业务函数接收已明确的标题、状态和时间字段，而不在每一层重复猜测原始字符串含义。持久化读回的数据也属于一个需要校验的边界。
+**问题**：重构后的 `TaskList.load` 读回的是自己写的 `tasks.json`，为什么也要当成"需要校验的边界"？部分更新时，"没传 due"和"传了 due=None"含义完全不同——代码怎么区分这两种情况？
 
-区分新建任务、修改任务和完整任务记录：新建时尚无系统生成字段，部分更新中缺字段表示保留旧值，完整记录则必须足够重建状态。用一个模型兼任所有场景，容易把“允许缺省”扩散到不该缺省的位置。
+**机制推导**：边界的判定标准不是"进程内外"，而是**数据是否已被证明满足契约**。命令行文本、HTTP body、读回的磁盘文件都是不可信输入：文件可能被手工改过、可能是旧版本格式、可能上次写到一半进程崩了。所以 `load` 必须和 `add` 一样走 `model_validate_json`——"我自己写的"不是信任理由。把校验集中在这些入口，业务函数只接收已解析的模型，不必每层重新猜测字符串含义，这就是第 10 节"解析即校验"的分层收益：验证一次，处处可信（直到下一次越界修改）。
 
-重构后比较合法输入、缺字段、未知状态、坏日期和旧数据迁移的行为。错误提示应能指出具体字段并保留合适的退出码，不能把模型异常全部打印成无法理解的堆栈，或者静默退回默认值。
+任务有三种形状，不该由一个模型兼任：**新建输入**尚无 id、created_at（系统生成），创建模型不应要求它们；**部分更新**中缺键表示"保留旧值"，字段应全部可选（`NotRequired`）；**完整记录**必须足以重建状态，字段全必填。用一个模型通吃，会把"允许缺省"扩散到不该缺省的位置——缺 id 的记录也能通过校验，错误推迟到持久化或查询时才爆。
+
+缺失、None、零还必须在**代码层**分别处理：`NotRequired` 描述键是否必须出现，`| None` 描述值是否可为空，而 `0` 和 `""` 是真实值。惯用的 `patch.get(k) or old[k]` 把三者混为一谈：None 的清空请求被 `or` 吞掉，0 和空串也被当成缺失。正确顺序是先用 `in` 判**存在性**，再取**值**——这是两个独立问题，`get` 的一个 `None` 回答不了两个问题。
+
+**对照实验**：同一个"清空 due"的补丁，正确实现与 naive 实现结果相反。
+
+```python
+from typing import NotRequired, TypedDict
+
+class TaskUpdate(TypedDict):
+    title: NotRequired[str]        # 缺键 = 不修改
+    due: NotRequired[str | None]   # None = 清空
+
+record = {"title": "写教程", "due": "2026-12-01"}
+
+def apply(update: TaskUpdate) -> dict:
+    result = dict(record)
+    for key in ("title", "due"):
+        if key in update:          # 先判存在性，再取值
+            result[key] = update[key]
+    return result
+
+assert apply({}) == record                      # 缺键：保留旧值
+assert apply({"due": None})["due"] is None      # None：清空成功
+assert apply({"title": ""})["title"] == ""      # 空串也是真实值
+
+naive = dict(record)
+patch = {"due": None}
+naive["due"] = patch.get("due") or record["due"]  # None 被 or 吞掉
+assert naive["due"] == "2026-12-01"               # 清空请求静默失败！
+print(apply({"due": None})["due"], naive["due"])
+```
+
+```text
+None 2026-12-01
+```
+
+同一份补丁，正确实现清空了 due，naive 实现却保留旧值——`or` 无法区分"没传"和"传了 None"，这类 bug 不抛异常，只会让用户的操作悄悄失效。
+
+**边界与常见误解**：错误呈现也是边界契约的一部分——`ValidationError` 应翻译成字段级提示与合适的退出码，不能打印原始堆栈，更不能静默退回默认值。旧数据迁移要显式版本化升级，而不是靠宽松模式悄悄补洞。金额为 0 合法、`if not amount` 会误判缺失、`isinstance(True, int)` 为真——这三个坑在 CLI 入口同样适用，下面的深入推导用实验逐一钉住。
+
+**对应基础知识**：[PY09 · 2.3 外部输入先收窄，再变成可信值](#py09--23-外部输入先收窄再变成可信值) · [PY09 · 2.4 Pydantic 把声明变成运行时验证](#py09--24-pydantic-把声明变成运行时验证)（其中"缺失、None 与零值是三种契约"小节直接对应本块） · [深入推导 python-09-33](#深入推导-python-09-33)
 
 #### 深入推导 python-09-33
 

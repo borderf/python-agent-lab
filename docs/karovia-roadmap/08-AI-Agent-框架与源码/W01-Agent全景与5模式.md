@@ -22,6 +22,54 @@
 
 ---
 
+<!-- course-supplement: 一、一句话搞懂 Agent -->
+### 原理深挖 1 · Agent ＝ 无状态模型 ＋ 有状态循环
+
+**问题**：定义说 Agent 是"会思考、会调工具、能循环到任务完成的 LLM"。可你调过的 LLM API 明明是一问一答：发一段 messages，收一段回复，就结束了。"循环"和"记忆"从哪里来？模型自己记得上一轮说过什么吗？
+
+**机制推导**：先确立一个事实：**模型 API 是无状态的纯函数**——输入是完整的 messages 列表，输出是下一段响应，服务端不会在两次请求之间替你保留任何会话状态。所谓"模型记得上一步"，其实是应用把之前的历史随请求重新发了过去。因此 Agent 的三个部件全部长在应用侧：循环是你的 `while`，状态是你维护的 `messages` 列表，行动是你注册的工具执行器。模型每一轮只做一件事：读历史，提出下一步——一段文本，或一段结构化的工具意图。
+
+由此可以推导循环的三步状态转换：把模型输出作为 assistant 消息追加进历史 → 代码执行工具意图拿到观察 → 把观察作为 user 消息追加回去。任何一步缺失，链条就断：忘记回填观察，模型下一轮看到的历史里没有执行结果，只能重复提出同一个请求或凭空编造答案；不追加历史，每一轮都是冷启动。"实习生自己想办法"于是还原成一个精确机制：**模型提议下一步，代码执行并回填，两者交替推进，直到 end_turn 或预算耗尽**。
+
+**对照实验**：用脚本化"模型"驱动循环，对比正常回填观察与忘记回填两种轨迹。这是机制模拟，不是真实模型行为。
+
+```python
+def model(messages):
+    # 脚本化"模型"：历史里已有观察就给最终答案，否则继续请求工具
+    if not any(m["role"] == "user" and m["content"] == "obs:42" for m in messages):
+        return {"stop_reason": "tool_use", "name": "query", "input": {}}
+    return {"stop_reason": "end_turn", "text": "答案是 42"}
+
+def run(feedback=True):
+    messages = [{"role": "user", "content": "查一个数"}]
+    for step in range(5):
+        r = model(messages)
+        messages.append({"role": "assistant", "content": r})
+        if r["stop_reason"] == "end_turn":
+            return "完成", step + 1, len(messages)
+        if feedback:
+            messages.append({"role": "user", "content": "obs:42"})
+    return "预算耗尽", 5, len(messages)
+
+ok, bad = run(feedback=True), run(feedback=False)
+assert ok[0] == "完成" and ok[1] == 2
+assert bad[0] == "预算耗尽"
+print(ok, bad)
+```
+
+```text
+('完成', 2, 4) ('预算耗尽', 5, 6)
+```
+
+正常回填时循环 2 轮收敛，历史长到 4 条消息；忘记回填观察时，"模型"永远看不到结果，空转 5 轮直到预算耗尽——差别完全在应用有没有写那一句追加。
+
+**边界与常见误解**：最常见的误解是以为模型"真的"执行了工具——它只输出一段意图数据，执行与否由你的代码决定。另一个隐患是示例里的 `while True` 没有预算：模型不保证收敛，终止条件必须由应用书写，见本文件原理深挖 5。也不要把"无状态"理解成模型能力缺陷，它恰恰让每次请求可重放、可测试。
+
+**对应基础知识**：对应第一节"会思考、会调工具、会循环"的三点拆解与实习生类比；循环的状态机视角与终止路径回指 AI 基础篇 W03《Function Calling 与 Tool Use》原理深挖 2；预算与失败护栏见本文件原理深挖 5，完整手写循环在下周 W02《手写 Agent 不用框架》展开。
+
+
+<!-- /course-supplement -->
+
 ## 二、Agent vs Workflow：核心区别
 
 |  | Workflow | Agent |
@@ -50,6 +98,51 @@
 > Anthropic 的核心建议：**"先用 Workflow，扛不住再上 Agent"**。Agent 慢、贵、不稳定，Workflow 是更工程化的选择。
 
 ---
+
+<!-- course-supplement: 二、Agent vs Workflow：核心区别 -->
+### 原理深挖 2 · Workflow 与 Agent 的分界：控制流决定权在谁手里
+
+**问题**：表格说 Agent 的流程控制是"LLM 自主决定"。那在代码里放一次 LLM 调用就算 Agent 吗？Routing 用模型分类、Chaining 每步都让模型写内容，为什么它们仍被归为 Workflow？
+
+**机制推导**：分界不在"用没用 LLM"，而在**下一步的决定权在谁手里**。Workflow 的步骤图写在代码里：几个节点、什么顺序、什么条件分支，编写时就全部已知；LLM 只负责在节点内填充内容，或在有限选项里挑一个标签。Agent 的下一步则来自模型输出，代码退居两件事：执行意图、维持循环。Routing 看似"模型决定"，但分支集合是代码枚举好的，模型只是从中选一项——决定权仍在图里，不在模型手里。
+
+由此可以直接推出表格里成本与可预测性两栏。Workflow 的调用次数等于节点数，运行前就能静态数出来，延迟与费用可以精确预算；Agent 的调用次数取决于运行时轨迹，同一个任务今天 3 轮、明天可能 8 轮，只能用预算上限约束。灵活性与可预测性是同一枚硬币的两面：**交出控制流，换来处理未知步骤的能力，也交出了静态可知性**。这就是"先用 Workflow，扛不住再上 Agent"的根据——不是保守偏好，而是工程权衡。
+
+**对照实验**：同一任务用两种方式实现，对比调用次数由什么决定。这是机制模拟，不是真实模型行为。
+
+```python
+steps = ["大纲", "正文", "校对"]            # 步骤图写在代码里
+def workflow(task):
+    return [f"{s}({task})" for s in steps]  # 调用数 = 节点数，静态可知
+
+def agent_loop(script):
+    trace = []
+    for resp in script:                     # 下一步来自"模型输出"
+        trace.append(resp)
+        if resp == "end_turn":
+            break
+    return trace
+
+assert len(workflow("博客")) == 3
+normal = ["search", "read_file", "end_turn"]
+detour = ["search", "read_file", "search", "grep", "end_turn"]
+print("Workflow:", workflow("博客"))
+print("Agent 正常:", len(agent_loop(normal)), "轮；绕路:", len(agent_loop(detour)), "轮")
+```
+
+```text
+Workflow: ['大纲(博客)', '正文(博客)', '校对(博客)']
+Agent 正常: 3 轮；绕路: 5 轮
+```
+
+Workflow 的 3 次调用由 `steps` 列表决定，与输入无关；Agent 的调用次数由脚本轨迹决定——正常 3 轮，绕路 5 轮。多出的两轮就是灵活性的价格，也是调试难度的来源。
+
+**边界与常见误解**：两个常见误判：一是"Agent 更高级所以处处用 Agent"，忽略了多数生产任务的步骤其实已知；二是把"自我纠正"等同于自主——决策树里"可能失败需要自我纠正"很多时候用 Evaluator-Optimizer 的固定循环就能覆盖（见原理深挖 3），不必交出控制流。真实系统常是混合体：外层 Workflow 保骨架，内层 Agent 处理开放子任务。
+
+**对应基础知识**：对应第二节的对比表格、决策树与 Anthropic 的核心建议；五种模式的控制流光谱见本文件原理深挖 3；循环终止与预算的应用侧书写回指 AI 基础篇 W03《Function Calling 与 Tool Use》原理深挖 2。
+
+
+<!-- /course-supplement -->
 
 ## 三、Agent 的兴起时间线
 
@@ -257,6 +350,51 @@ def agent_loop(user_msg, tools):
 
 ---
 
+<!-- course-supplement: 四、Anthropic 5 大模式（Building Effective Agents） -->
+### 原理深挖 3 · 五大模式是五种控制流模板：从固定图到自主循环
+
+**问题**：第四节列出五种模式再加一个"终极模式"，看起来像六件不相干的东西。它们到底在分类什么？Evaluator-Optimizer 也会循环、也会自我纠正，为什么算 Workflow 而不是 Agent？
+
+**机制推导**：用一条标尺就能统一：**下一步由谁决定，循环条件写在哪里**。Prompt Chaining 的顺序固定在代码里；Routing 的分支集合固定，模型只挑标签；Parallelization 的切片固定，模型各管一片；Orchestrator-Workers 更进一步——子任务清单由模型动态生成，但"拆解 → 执行 → 汇总"三段骨架仍固定；Evaluator-Optimizer 的循环条件是"PASS 或轮数上限"，两者都写在代码里。真 Agent 在光谱最右端：把"下一步干什么"整体交给模型，代码只保留执行与预算。五种模式因此不是五个发明，而是**控制权逐步放手的五档控制流模板**。
+
+光谱越靠右，越需要门控。Chaining 的门控检查在节点之间拦截不合格中间产物；Evaluator 的 `max_rounds` 就是循环的预算。还要注意示例代码的一个细节：`if "PASS" in verdict` 是子串匹配——评判者若输出"FAIL：未达到 PASS 标准"，会被误判为通过。判定应读结构化字段或做精确匹配，这与"协议字段即控制流"是同一原则：**控制流判定不能靠在生成文本里搜关键词**。
+
+**对照实验**：模拟生成-评判循环的三条路径：正常通过、轮数耗尽、子串陷阱。这是机制模拟，不是真实模型行为。
+
+```python
+def evaluate_loop(verdicts, max_rounds=3):
+    calls, draft = 0, "v0"
+    for i in range(max_rounds):
+        draft = f"v{i+1}"                   # 生成调用
+        calls += 1
+        verdict = verdicts[min(i, len(verdicts) - 1)]
+        calls += 1                          # 评判调用
+        if verdict == "PASS":               # 精确判定，不做子串搜索
+            return draft, "通过", calls
+    return draft, "轮数耗尽未通过", calls
+
+print(evaluate_loop(["FAIL", "FAIL", "PASS"]))
+print(evaluate_loop(["FAIL"]))
+trap = "FAIL：未达到 PASS 标准"
+assert "PASS" in trap and trap != "PASS"
+print("子串误判:", "PASS" in trap, "精确匹配:", trap == "PASS")
+```
+
+```text
+('v3', '通过', 6)
+('v3', '轮数耗尽未通过', 6)
+子串误判: True 精确匹配: False
+```
+
+正常脚本第 3 轮通过，共耗 6 次调用（每轮生成＋评判各一次）；全 FAIL 脚本耗尽 3 轮后明确返回"未通过"；陷阱行证明子串匹配会把含 PASS 字样的 FAIL 判定误认为 True。
+
+**边界与常见误解**：预算耗尽时返回的 draft 是未达标产物，调用方必须知情——把它当成功结果静默返回是常见事故源。另一个误解是以为评判必然客观：生成者与评判者是同一个模型时存在自我偏好偏差，评判器要尽量用可执行检查（测试、lint）替代纯文本打分。
+
+**对应基础知识**：对应第四节 0–5 小节与"终极模式"的代码；分界标尺见本文件原理深挖 2；结构化判定优于文本搜索回指 AI 基础篇 W03《Function Calling 与 Tool Use》原理深挖 3，评判偏差与评测设计见 AI 基础篇 W05《评测与 LLM-as-Judge》。
+
+
+<!-- /course-supplement -->
+
 ## 五、多 Agent 协作
 
 不是只有"单 Agent + N 工具"，还有"**多个 Agent 互相协作**"。
@@ -271,6 +409,53 @@ def agent_loop(user_msg, tools):
 > 警告：**多 Agent 复杂度爆炸**。先单 Agent，证明撑不住再加。
 
 ---
+
+<!-- course-supplement: 五、多 Agent 协作 -->
+### 原理深挖 4 · 多 Agent 的本质：上下文隔离与消息传递
+
+**问题**：拓扑表列了主管、群聊、交接等四种协作形式。多个 Agent 是共享一个大脑、一份记忆吗？警告说"复杂度爆炸"，爆炸的具体是什么？
+
+**机制推导**：回忆原理深挖 1 的结论：每个 Agent 都是"一份独立的 messages 列表 ＋ 一个循环"。多 Agent 并没有把这些列表合并，它们之间传递的是**序列化的消息**——任务描述、结果摘要、交接指令。所以协作的本质是上下文隔离加消息传递，不是共享思考。隔离带来两面：好处是聚焦与并行，worker 不必背负主管的全部历史，省 token 也少干扰；代价是**信息损耗**——约束没写进任务消息，worker 就无从得知，错误会沿拓扑静默传播，比单 Agent 的错误更隐蔽。
+
+复杂度爆炸可以数出来。Hierarchical 拓扑 n 个 Agent 只有 n−1 条消息边；Network 拓扑任意互发，有向边多达 n(n−1) 条，每条边都是一个潜在的信息损耗点和调试断点。Handoff 看似只是"交控制权"，实际要求把继续任务所需的上下文完整移交——交接消息缺项，接手的 Agent 只能靠猜。这解释了那条警告：先证明单 Agent 撑不住再加 Agent，因为每加一个 Agent，增加的不只是算力，还有一整套通信契约要维护。
+
+**对照实验**：模拟主管派活给 worker，验证隔离与信息损耗。这是机制模拟，不是真实模型行为。
+
+```python
+def make_agent(name):
+    return {"name": name,
+            "messages": [{"role": "system", "content": f"你是{name}"}]}
+
+def send(dst, text):
+    dst["messages"].append({"role": "user", "content": text})
+
+supervisor = make_agent("主管")
+supervisor["messages"].append({"role": "user", "content": "调研报告，预算上限 100 元"})
+worker = make_agent("worker")
+
+send(worker, "调研 X 产品定价")                     # 约束没写进任务消息
+assert all("100" not in m["content"] for m in worker["messages"])
+print("worker 可见消息:", [m["content"] for m in worker["messages"]])
+
+send(worker, "调研 X 产品定价，预算上限 100 元")     # 补上约束才可见
+assert any("100" in m["content"] for m in worker["messages"])
+n = 4
+print("Hierarchical 消息边:", n - 1, "Network 有向边:", n * (n - 1))
+```
+
+```text
+worker 可见消息: ['你是worker', '调研 X 产品定价']
+Hierarchical 消息边: 3 Network 有向边: 12
+```
+
+worker 的消息列表里只有自己的系统提示和任务消息，主管历史里的"预算上限 100 元"对它完全不可见——第一次派活丢了约束，第二次写进消息才传达到。末行对比两种拓扑的消息边增长。
+
+**边界与常见误解**：多 Agent 不等于更聪明，多数任务单 Agent 加好工具就够；"群聊"看似讨论，实际是各个独立模型基于各自可见历史在生成，不存在共享理解。另一个误解是把并行当协作：切片并行（Parallelization）各片无依赖，而多 Agent 协作的难点恰恰在有依赖的交接与汇总。
+
+**对应基础知识**：对应第五节拓扑表与"先单 Agent"的警告；每个 Agent 的循环结构见本文件原理深挖 1；子任务独立性与结果汇总回指 AI 基础篇 W03《Function Calling 与 Tool Use》原理深挖 7，多 Agent 的分工与合并工程在本章 W07《多 Agent 协作》展开。
+
+
+<!-- /course-supplement -->
 
 ## 六、真实生产案例
 
@@ -297,6 +482,57 @@ def agent_loop(user_msg, tools):
 7. **可重放**：保存所有 messages，便于复现 bug。
 
 ---
+
+<!-- course-supplement: 七、Agent 设计黄金原则 -->
+### 原理深挖 5 · 护栏是代码，不是提示词：预算、失败恢复与人在环上
+
+**问题**：七条黄金原则里的"成本可控、失败可恢复、人在环上"，为什么不能直接在系统提示里写"别花太多钱、出错要重试、危险操作先问人"？模型读了这些指令，照做不就行了吗？
+
+**机制推导**：因为**提示词影响倾向，代码决定事实**。模型没有 token 计数器，没有异常处理机制，也无法核实"用户已同意"是否真的发生过。逐条看：预算，是应用累加每轮消耗，超过阈值就退出循环并明确报告"未完成"——这个判定只能写在循环体里；失败恢复，是把工具异常 catch 住，转成带错误标记的观察回填历史，让模型基于真实失败信息换路径，而不是让一次异常杀死整个任务；人在环上，是执行入口检查危险操作清单与会话里的批准标志，模型参数里的"用户已同意"只是一个字符串，不构成授权证据。
+
+三者共享同一个结构：**把判定点从生成文本挪到执行入口**。这不是不信任模型，而是通道区分——生成内容可被诱导、可幻觉，而会话状态、计数器、if 判定在模型上下文之外，模型既不能创造也不能修改。原则 7 的"可重放"是同一结构的地基：保存全部 messages，预算超支、误拦截、失败路径才能事后复现定位，护栏本身也才可测试。
+
+**对照实验**：模拟带预算、错误回填与批准闸门的护栏循环，跑两条路径。这是机制模拟，不是真实模型行为。
+
+```python
+def guarded_loop(script, budget, session):
+    spent, log = 0, []
+    for resp in script:
+        if spent + resp["cost"] > budget:
+            return "预算耗尽，任务未完成", log
+        spent += resp["cost"]
+        if resp["op"] == "delete_file" and not session.get("approved"):
+            log.append("拦截：危险操作未获批准")
+            continue
+        try:
+            if resp["op"] == "flaky_tool":
+                raise TimeoutError("工具超时")
+            log.append(f"执行 {resp['op']}")
+        except TimeoutError as e:
+            log.append(f"错误回填为观察: {e}")
+    return "完成", log
+
+script = [{"op": "flaky_tool", "cost": 30},
+          {"op": "read_file", "cost": 30},
+          {"op": "delete_file", "cost": 30, "claim": "用户已同意"},
+          {"op": "write_report", "cost": 30}]
+print(guarded_loop(script, budget=100, session={"approved": False}))
+print(guarded_loop(script, budget=200, session={"approved": True}))
+```
+
+```text
+('预算耗尽，任务未完成', ['错误回填为观察: 工具超时', '执行 read_file', '拦截：危险操作未获批准'])
+('完成', ['错误回填为观察: 工具超时', '执行 read_file', '执行 delete_file', '执行 write_report'])
+```
+
+第一条路径：工具超时被捕获回填为观察，循环继续；危险操作虽携带"用户已同意"的 claim 仍被拦截；第四步触发预算耗尽，明确返回未完成。第二条路径预算充足且会话批准，四步全部执行——claim 字段不参与任何判定。
+
+**边界与常见误解**：预算耗尽的正确行为是报告未完成，而不是让模型"强行总结"一个看似完整的结论；批准必须来自模型通道之外的真实交互，在提示里写"要问用户"不构成闸门。`max_steps` 只是兜底，重复失败检测同样重要；护栏也不能过度——把只读查询也层层审批，会退回到寸步难行的 Workflow。
+
+**对应基础知识**：对应第七节原则 4、5、6、7；循环与状态的基础见本文件原理深挖 1；授权来自会话回指 AI 基础篇 W03《Function Calling 与 Tool Use》原理深挖 1，错误作为观察见其原理深挖 4，预算与终止见其原理深挖 2。
+
+
+<!-- /course-supplement -->
 
 ## 八、本周实战：5 模式各做一个 Demo
 

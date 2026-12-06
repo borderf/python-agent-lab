@@ -167,6 +167,69 @@ print(json.dumps(result, ensure_ascii=False, sort_keys=True))
 
 **判定对错：** 输出三项指标且列出`missing`才算完整；只报Recall、把无答案题记100%，或拿不同K的分数直接比较，均不通过。
 
+### 2.6 向量索引参数：召回、延迟与内存的三个旋钮
+
+[对应原理 3.6 为什么 ef 换召回有上限](#36-为什么-ef-换召回有上限)
+
+
+近似最近邻索引用"少看一些候选"换速度，参数决定看多少、图建多密。HNSW 与 ivfflat 的旋钮含义不同，不能互相套用：
+
+| 参数 | 索引 | 作用阶段 | 增大它的效果 | 代价 |
+| --- | --- | --- | --- | --- |
+| `m` | HNSW | 建索引 | 每个节点保留更多邻居，图更连通 | 内存与建索引时间 |
+| `ef_construction` | HNSW | 建索引 | 建图时考察更多候选，边质量更高 | 建索引时间 |
+| `ef_search` | HNSW | 查询 | 搜索束宽更大，召回更高 | 查询延迟 |
+| `lists` | ivfflat | 建索引 | 聚类中心更多，每桶更小 | 需要更多训练数据 |
+| `probes` | ivfflat | 查询 | 扫描更多桶，召回更高 | 查询延迟 |
+
+调参必须用固定题集和暴力检索的标准答案做对照，一次只改一个参数（沿用 3.5 的运行单）。下面的模拟在 60 个点的近邻图上演示束宽效应：`ef` 是搜索时保留的候选束宽，访问节点数近似延迟成本，recall@3 对照暴力真值。这是机制模拟，真实 HNSW 的多层结构与跳数分布不同，但"束宽换召回、图质量定上限"的结论一致。
+
+```python
+import random, math
+rng = random.Random(7)
+pts = [(rng.random(), rng.random()) for _ in range(60)]
+def dist(a, b): return math.hypot(a[0]-b[0], a[1]-b[1])
+neighbors = []
+for i, p in enumerate(pts):
+    order = sorted((j for j in range(len(pts)) if j != i), key=lambda j: dist(p, pts[j]))
+    neighbors.append(order[:4])
+query = (0.5, 0.5)
+truth = sorted(range(len(pts)), key=lambda j: dist(query, pts[j]))[:3]
+def beam_search(ef):
+    entry = 0
+    candidates = [entry]
+    best = [entry]
+    visited = {entry}
+    while candidates:
+        c = min(candidates, key=lambda j: dist(query, pts[j]))
+        candidates.remove(c)
+        if len(best) >= ef and dist(query, pts[c]) > dist(query, pts[max(best, key=lambda j: dist(query, pts[j]))]):
+            break
+        for n in neighbors[c]:
+            if n in visited: continue
+            visited.add(n)
+            if len(best) < ef or dist(query, pts[n]) < dist(query, pts[max(best, key=lambda j: dist(query, pts[j]))]):
+                candidates.append(n)
+                best.append(n)
+                if len(best) > ef:
+                    best.remove(max(best, key=lambda j: dist(query, pts[j])))
+    top = sorted(best, key=lambda j: dist(query, pts[j]))[:3]
+    return len(visited), len(set(top) & set(truth)) / 3
+rows = [beam_search(ef) for ef in (1, 4, 16)]
+assert rows[0][0] <= rows[1][0] <= rows[2][0]
+assert rows[0][1] <= rows[1][1] <= rows[2][1]
+for ef, (visits, recall) in zip((1, 4, 16), rows):
+    print(f"ef={ef} 访问节点={visits} recall@3={recall:.2f}")
+```
+
+```text
+ef=1 访问节点=11 recall@3=0.33
+ef=4 访问节点=11 recall@3=0.67
+ef=16 访问节点=20 recall@3=0.67
+```
+
+**判定对错：** 注意 ef 从 4 增到 16，访问成本几乎翻倍而召回停在 0.67——第三条真值邻居在这张图里从入口不可达。这说明继续加大 `ef_search` 已无收益，应回头改建索引参数（`m`、`ef_construction`）或换索引，而不是无限加查询预算。
+
 ## 3. 原理讲解与推导
 按第 2 节的顺序解释每个知识点。可以读完一个基础小节，顺着小节下方的链接来这里推导，再返回下一项。
 
@@ -209,6 +272,16 @@ RRF 用 1/(k+rank) 把每个列表的名次转换为权重并加总，两个原�
 先比较在相同展示预算下修好了哪些题，再单独评估多展示的取舍，避免平均值掩盖某一类问题退步。
 
 [回看 2.5 用一张运行单验收融合与评测](#25-用一张运行单验收融合与评测) · [第 4 节综合走查](#4-示例与逐步走查)
+
+### 3.6 为什么 ef 换召回有上限
+
+贪心搜索每步只走向离查询更近的邻居，可能停在局部最优：真值邻居在图上存在，但从入口出发没有一条"逐步变近"的路径通向它。束宽 `ef` 的作用是同时保留多个搜索前沿，降低被单个局部最优困住的概率——所以增大 ef 通常提高召回，但代价是访问更多节点（延迟）。
+
+上限由图本身决定：`m` 太小或 `ef_construction` 太低时，关键边在建索引阶段就没建立，查询时无论束宽多大都走不到被孤立的区域。2.6 的实验里 ef=16 召回停在 0.67 正是这种情形。由此得到调参顺序：先用固定题集确认召回缺口，再区分"查询预算不足"（加 ef_search/probes 有效）与"图质量不足"（必须重建索引），两类失败的修复手段不可互换。
+
+ivfflat 的对应逻辑是桶划分：`lists` 决定空间切分的粒度，`probes` 决定查询扫几个桶；真值落在未扫描的桶里时，加 probes 有效，但桶划分本身不合理（数据分布偏斜）时同样需要重建。内存、建索引时间、查询延迟、召回四者构成预算约束，运行单（3.5）保证每次只动一个变量。
+
+[回看 2.6 向量索引参数：召回、延迟与内存的三个旋钮](#26-向量索引参数召回延迟与内存的三个旋钮) · [第 4 节综合走查](#4-示例与逐步走查)
 
 ## 4. 示例与逐步走查
 

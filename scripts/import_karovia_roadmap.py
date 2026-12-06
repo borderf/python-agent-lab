@@ -133,7 +133,7 @@ def import_roadmap(checkout, revision):
             "> 网页适配：转换 Obsidian 链接与页面格式，方便在本站阅读。"
         )
         if "<!-- course-supplement:" in text:
-            attribution += "\n> 本站增补：各节“本节原理”合并了配套原理解读与相关深入实验，可在当前页连续阅读。"
+            attribution += "\n> 本站增补：各节“原理深挖”合并了配套原理解读与相关深入实验，可在当前页连续阅读。"
         title, *rest = text.splitlines()
         if title.startswith("# "):
             rendered_pages[relative] = "\n".join([title, "", attribution, *rest])

@@ -25,6 +25,7 @@
 | W8 | 模块系统：CJS / ESM / UMD + 工程化 | 进阶 | 手写 require |
 | W9 | TypeScript 完全指南 | 进阶 | 类型体操 30 题 |
 | W10 | V8 引擎导读 + 性能优化 | 源码级 | V8 笔记 |
+| W11 | [浏览器存储与 Web Worker](W11-浏览器存储与WebWorker.md)（本站原创增补） | 进阶 | 存储选型决策树 + Worker 时序模拟 |
 
 ## 📖 详细内容大纲
 

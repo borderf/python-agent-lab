@@ -140,6 +140,57 @@ return <A/><B/>                 // ❌ 编译报错
 
 ---
 
+<!-- course-supplement: 3. JSX：HTML 长在 JS 里 -->
+### 原理深挖 1 · JSX 的本质：编译成函数调用，元素只是对象
+
+**问题**：JS 里为什么能写"HTML"？`<h1 className="title">Hello, {name}</h1>` 里的 `{name}` 是什么时候变成 `'Tom'` 的？为什么花括号里不能写 `if`，属性要写 `className` 而不是 `class`？
+
+**机制推导**：JSX 不是浏览器认识的语法，也不是模板字符串，而是一种**语法扩展**：构建工具在编译期把每个标签改写成一个函数调用。`<h1 className="title">Hello, {name}</h1>` 变成 `createElement('h1', { className: 'title' }, 'Hello, ', name)`——标签名是第一个参数，属性收集成一个对象作第二个参数，子内容依次作为后续参数。花括号里的 `{name}` 就是普通的 JS 实参位置：实参必须是**表达式**（能求出一个值的代码），`if` 是语句、没有值，所以放不进去；三元运算符有值，所以可以。
+
+这个调用的返回值叫 **React 元素**（element）：一个普通 JS 对象，大致形如 `{ type, props, key }`。`type` 记录"是什么"——宿主标签是字符串 `'h1'`，自定义组件是函数引用本身；`props` 记录"带什么数据"，子内容也在 `props.children` 里。元素只是**对 UI 的一次轻量描述**，不是 DOM 节点：创建它不需要浏览器、不产生任何页面效果，真正把它变成 DOM 是后续渲染阶段的事。这也解释了单根规则：一次函数调用只能返回一个值，并列两个标签没有对应的调用形式；Fragment 则是一种特殊 `type` 的元素，渲染时不产生额外 DOM 标签。
+
+至于 `className`：属性对象是 JS 对象，`class` 是 JS 保留字，且 React 的属性名对齐 DOM 的属性（property）API 而非 HTML 特性（attribute）拼写，所以是 `className`、`htmlFor`、`onClick`。
+
+**对照实验**：手写一个 `createElement`，亲手摸一遍"编译产物"。这是机制模拟，React 实际行为以官方文档为准。
+
+```javascript
+// 机制模拟：手写 createElement，观察"JSX 编译产物"到底是什么
+const assert = require('node:assert/strict')
+
+function createElement(type, props, ...children) {
+  return { type, props: { ...props, children: children.length === 1 ? children[0] : children } }
+}
+
+const name = 'Tom'
+// <h1 className="title">Hello, {name}</h1> 的编译结果等价于：
+const el = createElement('h1', { className: 'title' }, 'Hello, ', name)
+
+assert.equal(typeof el, 'object')            // 元素是普通对象，不是 DOM 节点
+assert.equal(el.type, 'h1')
+assert.equal(el.props.className, 'title')
+assert.deepEqual(el.props.children, ['Hello, ', 'Tom']) // {name} 在传参前已求值
+
+function Hello() { return 'hi' }
+const comp = createElement(Hello, null)
+assert.equal(comp.type, Hello)               // 组件元素的 type 是函数引用本身
+
+console.log('元素对象:', JSON.stringify(el))
+console.log('组件元素的 type 是函数:', comp.type === Hello)
+```
+
+```text
+元素对象: {"type":"h1","props":{"className":"title","children":["Hello, ","Tom"]}}
+组件元素的 type 是函数: true
+```
+
+元素对象可以被 `JSON.stringify` 序列化、可以在 Node 里创建——它和 DOM 毫无关系；`{name}` 在传参那一刻就已求值成 `'Tom'`，元素里存的是结果而不是表达式。
+
+**边界与常见误解**：现代编译器默认走 automatic runtime，生成 `jsx(...)` 调用而非 `React.createElement`，元素对象上还有 `$$typeof` 等内部字段——这些是实现细节，会随版本变化；稳定的承诺是"JSX 编译为创建元素对象的调用，元素是不可变的描述"。常见误区是把元素当 DOM 节点去 `appendChild`，或以为两次写出相同 JSX 会得到同一个对象——每次求值都新建一份描述，内容相同但引用不同。
+
+**对应基础知识**：[TS08 · 2.1 组件是接收 props 返回 UI 的函数](#ts08--21-组件是接收-props-返回-ui-的函数)中组件返回的正是这种元素对象；props 如何构造与只读见原理深挖 3，组件函数何时被调用见原理深挖 2。
+
+<!-- /course-supplement -->
+
 ## 4. 函数组件 vs 类组件
 
 ```tsx
@@ -159,6 +210,54 @@ function Hello() {
 ---
 
 <!-- course-supplement: 4. 函数组件 vs 类组件 -->
+
+### 原理深挖 2 · 函数组件的调用模型：渲染即调用，状态在函数之外
+
+**问题**：函数组件没有 `this`、没有实例，`useState` 的值存在哪里？为什么组件函数里定义的普通变量每次渲染都会"归零"，而 state 不会？
+
+**机制推导**：把组件函数看成一个**描述生成器**：React 需要界面时调用 `Hello(props)`，拿到返回的元素树；状态更新后，React **再次调用同一个函数**拿新描述。函数本身不保存任何东西——每次调用都是全新的执行：局部变量重新创建、函数体从头跑到尾。这就是"渲染是状态的快照"的来源：这一次调用里读到的 props 和 state，是调用发生那一刻的固定值。
+
+那 state 为什么能跨渲染保留？因为 React 把状态保管在**函数外部**：每个组件在树中的位置对应一份内部记录，Hook 的值存在那里。调用 `useState` 时，React 按当前渲染到第几个 Hook 去取对应记录，而不是靠函数实例。类组件把状态挂在 `this.state` 上，靠实例存续；函数组件没有实例，React 用"树中位置 + Hook 顺序"替代了实例的身份职责。这也解释了为什么 Hook 不能写在条件里——顺序错位就会取错记录。
+
+由此推出**纯函数约定**：同样的 props 和 state 必须返回同样的描述，渲染中不要发请求、改全局变量。因为 React 可能多次调用你的函数（开发模式 StrictMode 故意双调用、并发渲染可能中断重来），任何渲染期副作用都会被放大成 bug。
+
+**对照实验**：用纯 JS 模拟"外部保管 state + 每次重新调用"。这是机制模拟，React 实际行为以官方文档为准。
+
+```javascript
+// 机制模拟：渲染 = 调用函数；state 存在函数外部，局部变量每次重建
+const assert = require('node:assert/strict')
+
+const store = { count: 0 }                   // 模拟 React 在组件外部保管的 state
+function Counter() {
+  let local = 0                              // 局部变量：每次调用都重新创建
+  local += 1
+  return { text: `count=${store.count}, local=${local}` }
+}
+
+const first = Counter()                      // 第一次"渲染"
+store.count += 1                             // 模拟 setState：改外部保管的值
+const second = Counter()                     // 第二次"渲染"：再次调用同一函数
+
+assert.equal(first.text, 'count=0, local=1')
+assert.equal(second.text, 'count=1, local=1') // local 没有累积，count 保留了
+assert.notEqual(first, second)               // 两次返回不同的元素对象
+
+console.log('第一次渲染:', first.text)
+console.log('第二次渲染:', second.text)
+console.log('两次返回值是同一对象吗:', first === second)
+```
+
+```text
+第一次渲染: count=0, local=1
+第二次渲染: count=1, local=1
+两次返回值是同一对象吗: false
+```
+
+`local` 两次都是 1，说明局部变量随调用重建；`count` 从 0 变 1，说明外部保管的值跨调用保留；两次返回不同对象，说明每次渲染产出新描述。
+
+**边界与常见误解**：重渲染不等于重新挂载：只要组件在树中的位置不变，外部记录就在，state 保留；位置变了（条件分支切换、把组件定义在另一个组件内部导致每次都是新函数）才会销毁重建、state 丢失。常见误区是把函数组件当成"只跑一次的脚本"，在里面写 `let count = 0; count++` 指望它累积——它每次渲染都从头执行。Hook 按顺序索引是当前的实现机制，"状态与树中位置绑定"才是稳定承诺。
+
+**对应基础知识**：[TS08 · 3.1 渲染是状态的快照](#ts08--31-渲染是状态的快照) · [TS08 · 3.2 重渲染不等于重新挂载](#ts08--32-重渲染不等于重新挂载)；返回值是什么样的对象见原理深挖 1，props 参数从哪来见原理深挖 3。
 
 ### 深入精讲：React 组件、状态与数据流
 
@@ -555,6 +654,60 @@ export function Avatar({ src, size = 48, name }: Props) {
 
 ---
 
+<!-- course-supplement: 5. Props：组件的参数 -->
+### 原理深挖 3 · props 单向数据流：只读参数与回调上行
+
+**问题**：子组件为什么不能直接改父组件传来的 props？想"修改"数据时，为什么要把一个函数传下去？`children` 又是怎么混进 props 的？
+
+**机制推导**：props 的本质是**函数调用的实参对象**。父组件写 `<Greet name="小明" />`，编译后属性被收集成 `{ name: '小明' }`，React 调用 `Greet` 时把它传进去；写在标签中间的内容则成为 `props.children`——所以 children 不是什么特殊通道，只是一个约定俗成的参数名。数据的所有权在父组件：父组件从自己的 state 或上层 props 里取值构造这个对象，子组件拿到的是一份**只读快照**。
+
+为什么必须只读？设想子组件直接改 `props.name`：父组件的 state 毫不知情，下一次父组件渲染又会用旧 state 构造新 props 覆盖回来——修改凭空消失，而且没有任何报错线索。为了让数据变化可追踪，React 规定**唯一合法的修改路径**：父组件把更新函数（回调）作为 props 传下去，子组件在事件里调用它，父组件在自己的 state 上完成更新，再渲染出携带新值的新 props。数据向下流，变更意图通过回调向上流，每一处界面值都能沿这条链找到唯一源头。React 在开发模式会冻结 props 对象，让"顺手改一下"当场抛错，把约定变成可发现的失败。
+
+**对照实验**：模拟 props 的构造、冻结与"回调上行—新 props 下行"的完整回路。这是机制模拟，React 实际行为以官方文档为准。
+
+```javascript
+// 机制模拟：props 是父组件构造的参数对象，冻结后子组件无法修改
+'use strict'
+const assert = require('node:assert/strict')
+
+function createElement(type, props, ...children) {
+  return { type, props: Object.freeze({ ...props, children }) } // 模拟开发模式的冻结
+}
+function Child(props) {
+  try {
+    props.name = '小红'                      // 子组件试图改 props
+  } catch (e) {
+    return `修改被拒绝: ${e.constructor.name}`
+  }
+  return props.name
+}
+
+const el = createElement(Child, { name: '小明' })
+console.log(Child(el.props))
+
+// 正确的"修改"路径：回调上行 → 父组件换一份新数据 → 新 props 下行
+let parentState = { name: '小明' }
+const onChange = (next) => { parentState = { name: next } } // 父组件持有更新权
+onChange('小红')
+const el2 = createElement(Child, { name: parentState.name })
+assert.equal(el2.props.name, '小红')
+assert.equal(el.props.name, '小明')          // 旧 props 快照不受影响
+console.log('新一轮 props:', el2.props.name)
+```
+
+```text
+修改被拒绝: TypeError
+新一轮 props: 小红
+```
+
+冻结让子组件的修改直接抛 TypeError；走回调路径后，新元素拿到新值，旧 props 快照保持原样——这正是"替换而非修改"的更新观。
+
+**边界与常见误解**：开发模式的冻结是**浅冻结**且只在开发环境生效，属于辅助检查而非语言级保证；props 里引用的对象内部仍可能被改，只是这样做违反约定、后果自负。另一个常见误区是把 props 复制进 state 再编辑（`useState(props.value)`），之后父组件更新时子组件的副本不会跟着变，形成两份不同步的数据；能由 props 算出的值应在渲染时直接推导。
+
+**对应基础知识**：[TS08 · 2.1 组件是接收 props 返回 UI 的函数](#ts08--21-组件是接收-props-返回-ui-的函数)（含 children 示例） · [TS08 · 2.3 状态放在最近的共同祖先](#ts08--23-状态放在最近的共同祖先)；props 对象的构造过程见原理深挖 1，"替换更新"的快照机制见原理深挖 2。
+
+<!-- /course-supplement -->
+
 ## 6. 条件渲染
 
 ```tsx
@@ -574,6 +727,56 @@ function User({ user }: { user: User | null }) {
 ⚠️ **&& 坑**：`{count && <Foo/>}` 当 count 是 0，会渲染出"0"！改成 `{count > 0 && <Foo/>}`。
 
 ---
+
+<!-- course-supplement: 6. 条件渲染 -->
+### 原理深挖 4 · 条件渲染是表达式求值：&& 的返回值与 0 的去向
+
+**问题**：`{count && <Foo/>}` 在 count 为 0 时为什么会把"0"显示到页面上？React 不是应该"条件不成立就不渲染"吗？
+
+**机制推导**：分两步看。第一步是 **JS 求值**：花括号里是普通表达式，`&&` 的语义不是"返回布尔值"，而是**左操作数为假值时返回左操作数本身**，否则返回右操作数。`0 && <Foo/>` 的结果是数字 `0`，`false && <Foo/>` 的结果才是 `false`。这一步与 React 无关，是语言规则。
+
+第二步是 **React 对子值的渲染规则**：拿到 children 里的每个值后，字符串和数字渲染成文本，元素递归渲染，而 `null`、`undefined`、布尔值被**跳过**（不产生任何输出）。注意这份跳过名单里没有 `0`、`NaN` 和空字符串——它们是合法的数字/字符串子节点。于是 `0` 作为数字被渲染成文本"0"。两个机制叠加，就解释了那个经典坑：不是 React 判断错了条件，而是 `&&` 根本就没产出布尔值。
+
+修复思路因此很明确：让表达式**保证产出布尔值或元素**。`count > 0 && <Foo/>` 的左侧是比较运算，结果必为布尔；`!!count`、`Boolean(count)` 同理；三元 `count ? <Foo/> : null` 则显式给出两个分支的值。`if` 写不进花括号也是同一条规则的推论：它是语句、没有值，只能放在组件函数体里配合提前 return 使用。提前 return 还有额外好处：`if (!user) return <p>请登录</p>` 之后的代码可以安全地假定 user 非空，TypeScript 的类型收窄也随之生效，比在 JSX 里层层嵌套三元更清晰。
+
+**对照实验**：先按 JS 语义求值，再模拟 React 的子值处理规则。这是机制模拟，React 实际行为以官方文档为准。
+
+```javascript
+// 机制模拟：先按 JS 语义求值，再按 React 的子节点规则决定渲染什么
+const assert = require('node:assert/strict')
+
+function renderChild(value) {                // 模拟 React 对单个子值的处理规则
+  if (value === null || value === undefined || typeof value === 'boolean') return '(跳过)'
+  if (typeof value === 'string' || typeof value === 'number') return String(value)
+  return '(元素)'
+}
+
+const count = 0
+assert.equal(count && 'x', 0)                // && 返回左操作数本身，不是布尔值
+console.log('count && <Foo/> 的值:', renderChild(count && 'x'))
+console.log('false && <Foo/> 的值:', renderChild(false && 'x'))
+console.log('count > 0 && <Foo/> 的值:', renderChild(count > 0 && 'x'))
+console.log('NaN 的值:', renderChild(NaN))
+console.log('null 的值:', renderChild(null))
+assert.equal(renderChild(0), '0')
+assert.equal(renderChild(false), '(跳过)')
+```
+
+```text
+count && <Foo/> 的值: 0
+false && <Foo/> 的值: (跳过)
+count > 0 && <Foo/> 的值: (跳过)
+NaN 的值: NaN
+null 的值: (跳过)
+```
+
+`0 && 'x'` 的值是 0，被当数字渲染；换成 `count > 0` 后左侧是 false，落进跳过名单；`NaN` 同样会显示出来。
+
+**边界与常见误解**：跳过 `null/undefined/布尔值` 是 React 的文档化承诺，可放心依赖；但"假值都不渲染"是错误概括——`0`、`NaN`、`''` 都会进入渲染（空字符串只是看不见）。另一个边界：`&&` 左侧若是对象或数组则恒为真值，条件形同虚设。判断依据永远是"这个表达式的值是什么类型"，而不是"条件看起来成不成立"。
+
+**对应基础知识**：本节"⚠️ && 坑"是结论，本块给出两步成因；假值清单与 `&&` 语义属于 JS 语言层，见 [W01 语法与类型](../02-JavaScript-从零到源码/W01-语法与类型.md)；children 如何成为元素的一部分见原理深挖 1。
+
+<!-- /course-supplement -->
 
 ## 7. 列表渲染 + key
 
@@ -595,6 +798,72 @@ return (
 ⚠️ **千万别用 index 做 key**（除非列表完全静态）。
 
 ---
+
+<!-- course-supplement: 7. 列表渲染 + key -->
+### 原理深挖 5 · key 与元素身份：diff 按 key 匹配，不按位置
+
+**问题**：列表头部插入一项，用 index 做 key 时为什么输入框内容会"串"到别的行？React 到底拿什么判断"这一行还是原来那一行"？
+
+**机制推导**：状态更新后 React 拿到新元素树，需要和上一次的树对比（协调，reconciliation），决定哪些组件实例和 DOM 可以**复用**、哪些要新建或销毁。对列表，React 用 **key 建立旧项的索引**：新项的 key 能在旧索引里找到，就复用对应的实例——实例里的 state、以及非受控 DOM 状态（比如用户敲进输入框但还没进 state 的文字）都原样保留，只更新变化的 props；找不到就新建；旧索引里剩下的则销毁。
+
+用 index 做 key 时，"身份"被绑在了**位置**上。头部插入一项后，原来的第 0 项变成第 1 项，但新列表第 0 位的 key 仍是 0——React 认为"位置 0 还是原来那个实例"，于是复用它的 DOM 和输入内容，只把文本 props 换成新项的。结果：标签换了人，输入框里的字却留在原地，看起来就是内容串行。用数据自带的稳定 id 做 key，身份跟着数据走：插入的新项 key 找不到匹配、新建实例，旧项全部按 key 命中、连实例带输入内容一起移动。
+
+key 的作用域是**同一层兄弟节点之间**，不要求全局唯一；它也不会作为 props 传进组件——它是给协调器看的元信息，不是数据。
+
+**对照实验**：模拟按 key 匹配的列表 diff，对比稳定 id 与 index 两种 key。这是机制模拟，React 实际行为以官方文档为准。
+
+```javascript
+// 机制模拟：按 key 匹配新旧列表，统计复用/新建/销毁
+const assert = require('node:assert/strict')
+
+function reconcile(oldList, newList) {
+  const oldByKey = new Map(oldList.map(item => [item.key, item]))
+  const report = []
+  for (const item of newList) {
+    const prev = oldByKey.get(item.key)
+    if (prev) {
+      report.push(`key=${item.key} 复用旧实例（实例里的输入内容保留），文本更新为 ${item.text}`)
+      oldByKey.delete(item.key)
+    } else {
+      report.push(`key=${item.key} 新建实例，文本 ${item.text}`)
+    }
+  }
+  for (const key of oldByKey.keys()) report.push(`key=${key} 销毁`)
+  return report
+}
+
+const oldList = [{ key: 'a', text: '学 React' }, { key: 'b', text: '学 TS' }]
+const newList = [{ key: 'c', text: '学 Vite' }, ...oldList] // 头部插入一项
+
+console.log('--- 用稳定 id 做 key ---')
+for (const line of reconcile(oldList, newList)) console.log(line)
+
+const oldIdx = oldList.map((item, i) => ({ key: i, text: item.text }))
+const newIdx = newList.map((item, i) => ({ key: i, text: item.text }))
+console.log('--- 用 index 做 key ---')
+const lines = reconcile(oldIdx, newIdx)
+for (const line of lines) console.log(line)
+assert.ok(lines[0].includes('复用'))         // 位置 0 被复用，但内容已经换人
+```
+
+```text
+--- 用稳定 id 做 key ---
+key=c 新建实例，文本 学 Vite
+key=a 复用旧实例（实例里的输入内容保留），文本更新为 学 React
+key=b 复用旧实例（实例里的输入内容保留），文本更新为 学 TS
+--- 用 index 做 key ---
+key=0 复用旧实例（实例里的输入内容保留），文本更新为 学 Vite
+key=1 复用旧实例（实例里的输入内容保留），文本更新为 学 React
+key=2 新建实例，文本 学 TS
+```
+
+稳定 id 下只有新项新建、旧项全部复用；index 下位置 0 被"复用"但文本已换成新项——真实 React 里，这个被复用的实例还带着旧行的输入内容，串行由此发生。
+
+**边界与常见误解**：完全静态、永不增删排序的列表用 index 做 key 是安全的，因为位置与身份恰好一一对应；反过来，故意改变某项的 key 可以强制销毁重建，常用来重置组件 state。常见误区有二：以为 key 会传进子组件（读 `props.key` 是 undefined，需要就另传一个 prop）；以为 key 是性能优化开关——它的首要职责是**身份正确**，性能只是复用带来的副产品。真实 diff 还有移动优化等实现细节，"按 key 匹配身份"才是稳定承诺。
+
+**对应基础知识**：[TS08 · 2.6 列表、条件与可访问性](#ts08--26-列表条件与可访问性)（稳定键的组成） · [TS08 · 3.2 重渲染不等于重新挂载](#ts08--32-重渲染不等于重新挂载)；实例与 state 为何能跨渲染保留见原理深挖 2，非受控 DOM 状态的写回机制见原理深挖 6。
+
+<!-- /course-supplement -->
 
 ## 8. 组件拆分原则
 
@@ -632,6 +901,62 @@ const ref = useRef<HTMLInputElement>(null)
 99% 用受控；表单大、性能敏感时用非受控（W05 React Hook Form 就是非受控）。
 
 ---
+
+<!-- course-supplement: 9. 受控 vs 非受控组件 -->
+### 原理深挖 6 · 受控组件：value 是状态的投影，onChange 是回流通道
+
+**问题**：`<input value={v} />` 不写 onChange 时为什么打不进字？按键明明发生了，字去哪了？受控和非受控到底差在哪一步？
+
+**机制推导**：DOM 的 input 节点自带一份内部值，用户敲键首先改的是**它**。受控模式下 React 还会多做一件事：每次渲染提交时，把 state 里的值**写回** DOM 节点的 value 属性。于是一次按键的完整旅程是：用户输入 → DOM 值先变 → 触发 onChange → 你调用 setState 更新 state → React 重渲染 → 提交时把新 state 写回 DOM。只要这条环闭合，DOM 显示的永远是 state 的投影，state 成为**唯一事实来源**。
+
+写了 value 却不写 onChange（或 onChange 里不更新 state），环就断了：DOM 值短暂变化后，下一次渲染仍把旧 state 写回来，按键被"撤销"——这就是输入框打不进字的机制，不是浏览器禁止输入，而是 React 的写回覆盖了输入。非受控模式则相反：React 只在挂载时设置 `defaultValue`，之后不再写回，DOM 自己保管值，需要时用 ref 读取。两种模式的本质区别是**值的所有权**归 state 还是归 DOM。
+
+**对照实验**：模拟"敲键 → onChange → 重渲染写回"的闭环与断环。这是机制模拟，React 实际行为以官方文档为准。
+
+```javascript
+// 机制模拟：受控 = 每次渲染把 state 写回 DOM；onChange 不更新 state 就会被写回旧值
+const assert = require('node:assert/strict')
+
+function makeInput() { return { value: '' } } // 模拟 DOM 节点自己的 value
+
+// 受控组件：state 是唯一事实来源
+let state = ''
+const dom = makeInput()
+const render = () => { dom.value = state }    // 提交阶段：把 state 写回 DOM
+const type = (text, onChange) => {
+  dom.value = text                            // 用户敲键，DOM 先变
+  onChange(text)                              // 触发 onChange
+  render()                                    // React 重渲染并写回
+}
+
+type('你', (v) => { state = v })              // 正确的 onChange：更新 state
+assert.equal(dom.value, '你')
+console.log('有 setState 的 onChange，输入保留:', dom.value)
+
+type('好', () => {})                          // 空 onChange：state 仍是 '你'
+assert.equal(dom.value, '你')
+console.log('空 onChange，输入被写回旧值:', dom.value)
+
+// 非受控：React 不写回，DOM 自己保管值
+const dom2 = makeInput()
+dom2.value = 'hi'                             // 相当于 defaultValue，仅初始设置
+dom2.value = 'hi!'                            // 用户继续敲，没有人写回
+console.log('非受控，DOM 自己保留:', dom2.value)
+```
+
+```text
+有 setState 的 onChange，输入保留: 你
+空 onChange，输入被写回旧值: 你
+非受控，DOM 自己保留: hi!
+```
+
+onChange 更新 state 时输入保留；onChange 为空时写回旧值，输入被撤销；非受控没有人写回，DOM 值自然保留。
+
+**边界与常见误解**：`value={undefined}`（或 null）会让 React 按非受控处理，运行中在受控/非受控之间切换会收到警告——事实来源必须从一而终；`defaultValue` 只在挂载时生效，之后改它不会更新输入框。常见误区是以为受控组件"拦截了每次按键"：React 并不阻止输入事件，它只是在提交阶段重新同步 DOM；写回的具体时机属于实现细节，"state 是唯一事实来源、onChange 是唯一回流通道"才是可依赖的模型。表单库（W05 React Hook Form）选择非受控，正是为了省掉每次按键的重渲染。
+
+**对应基础知识**：[TS08 · 2.2 state 是组件自己的可变数据](#ts08--22-state-是组件自己的可变数据)（SearchForm 受控示例） · [TS08 · 2.7 替换更新与函数式更新对照](#ts08--27-替换更新与函数式更新对照)；回调为什么能"上行"更新父级数据见原理深挖 3，重渲染为何是重新调用函数见原理深挖 2。
+
+<!-- /course-supplement -->
 
 ## 10. React DevTools
 
