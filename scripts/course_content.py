@@ -1,6 +1,8 @@
 """Preserve authored course additions when refreshing imported lessons."""
 
 import re
+import json
+from pathlib import Path
 
 SUPPLEMENT = re.compile(
     r"(?ms)^<!-- course-supplement: (.+?) -->\n(.*?)^<!-- /course-supplement -->\n?"
@@ -8,6 +10,34 @@ SUPPLEMENT = re.compile(
 THEORY = re.compile(
     r"(?ms)^<!-- theory-begin: ([\w-]+) -->\n(.*?)^<!-- theory-end -->"
 )
+
+
+def lesson_location(path, root):
+    manifest = root / ".vitepress/lesson-locations.json"
+    if not manifest.is_file():
+        return None
+    relative = path.resolve().relative_to(root.resolve()).as_posix()
+    return next((item for item in json.loads(manifest.read_text(encoding="utf-8"))
+                 if item["old"] == relative), None)
+
+
+def read_lesson(path, root):
+    """Read canonical teaching content through an older chapter path."""
+    location = lesson_location(path, root)
+    if location is None:
+        return path.read_text(encoding="utf-8")
+    source = (root / location["source"]).read_text(encoding="utf-8")
+    if location.get("id"):
+        identifier = re.escape(location["id"])
+        match = re.search(r"(?ms)^<!-- lesson-begin: " + identifier +
+                          r" -->\n(.*?)^<!-- lesson-end -->", source)
+        if match is None:
+            raise ValueError(f"Missing integrated lesson {location['id']}")
+        prefix = re.escape(location["prefix"]) + r" · "
+        body = re.sub(r"(?m)^(#{4,6}) " + prefix,
+                      lambda m: m[1][2:] + " ", match[1])
+        return "# " + location["title"] + "\n\n" + body.lstrip()
+    return re.sub(r"\A---\n.*?\n---\n", "", source, count=1, flags=re.S).lstrip()
 
 
 def heading_sections(text, level):

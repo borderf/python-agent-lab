@@ -1,3 +1,5 @@
+import relocatedLessons from './lesson-locations.json' with { type: 'json' }
+
 // Canonical lessons and compatibility routes for merged reading pages.
 export const courseLessons = [
   {
@@ -110,11 +112,33 @@ export const courseGroups = [
   { id: 'ai', title: 'AI 模型、检索与评测' }
 ]
 
+const relocationByPath = Object.fromEntries(relocatedLessons.map(lesson => [
+  '/' + lesson.old.replace(/\.md$/, '.html'), lesson
+]))
+
 export const courseAliases = Object.fromEntries([...courseLessons.map(lesson => [
   '/' + lesson.alias.replace(/\.md$/, '.html'),
   '/' + lesson.source.replace(/\.md$/, '.html')
-]), ['/docs/roadmap-notes/index.html', '/docs/course/index.html']])
+]), ...relocatedLessons.map(lesson => [
+  '/' + lesson.old.replace(/\.md$/, '.html'),
+  '/' + lesson.source.replace(/\.md$/, '.html')
+]), ['/docs/roadmap-notes/index.html', '/docs/karovia-roadmap/index.html'],
+  ['/docs/course/index.html', '/docs/karovia-roadmap/index.html'],
+  ['/docs/course/阅读与版本说明.html', '/docs/karovia-roadmap/学习与版本说明.html']])
 
 export function canonicalLessonPath(path) {
   return courseAliases[path] ?? path
+}
+
+export function canonicalLessonFragment(path, hash = '') {
+  const lesson = relocationByPath[path]
+  if (!lesson) return hash
+  let fragment
+  try { fragment = decodeURIComponent(hash.replace(/^#/, '')) } catch { return '' }
+  const target = fragment ? lesson.fragments[fragment] ?? fragment : lesson.anchor
+  return target ? '#' + target : ''
+}
+
+export function canonicalReadPath(path) {
+  return relocationByPath[path]?.id ? path : canonicalLessonPath(path)
 }

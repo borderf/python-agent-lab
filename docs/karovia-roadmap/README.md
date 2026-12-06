@@ -13,7 +13,7 @@
 4. **造轮子精神**：到了源码阶段，必须亲手实现 mini 版（mini-react / mini-vue / mini-langchain）。
 5. **公开学习**：把代码 push 到 GitHub，把笔记发到博客/掘金/小红书，建立反馈回路。
 
-详见 [00-如何高效学习编程](00-%E5%AD%A6%E4%B9%A0%E6%96%B9%E6%B3%95%E8%AE%BA/00-%E5%A6%82%E4%BD%95%E9%AB%98%E6%95%88%E5%AD%A6%E4%B9%A0%E7%BC%96%E7%A8%8B.md)
+详见 [00-如何高效学习编程](00-学习方法论/00-如何高效学习编程.md)
 
 ## 🗺️ 路线图（按依赖顺序）
 
@@ -36,16 +36,16 @@ graph TD
 
 | # | 模块 | 周期 | 章节项目 | 状态 |
 |---|------|------|----------|------|
-| 00 | [学习方法论](00-%E5%AD%A6%E4%B9%A0%E6%96%B9%E6%B3%95%E8%AE%BA/00-%E5%A6%82%E4%BD%95%E9%AB%98%E6%95%88%E5%AD%A6%E4%B9%A0%E7%BC%96%E7%A8%8B.md) | 1 周 | 写一份你的"学习契约" | ⬜ |
-| 01 | [Python 从零到源码](01-Python-%E4%BB%8E%E9%9B%B6%E5%88%B0%E6%BA%90%E7%A0%81/01-Python%E6%80%BB%E7%BA%B2.md) | 10 周 | 命令行工具 + 爬虫 + CPython 阅读 | ⬜ |
-| 02 | [JavaScript 从零到源码](02-JavaScript-%E4%BB%8E%E9%9B%B6%E5%88%B0%E6%BA%90%E7%A0%81/02-JavaScript%E6%80%BB%E7%BA%B2.md) | 10 周 | 手写 Promise / 实现 mini-lodash | ⬜ |
-| 03 | [HTML/CSS 现代 Web](03-HTML-CSS-%E7%8E%B0%E4%BB%A3Web/03-HTML-CSS%E6%80%BB%E7%BA%B2.md) | 4 周 | 像素级还原 3 个真实网站 | ⬜ |
-| 04 | [React 从使用到源码](04-%E5%89%8D%E7%AB%AF%E6%A1%86%E6%9E%B6-React/04-React%E6%80%BB%E7%BA%B2.md) | 10 周 | 在线协作白板 + 手写 mini-react | ⬜ |
-| 05 | [FastAPI + Node 后端](05-%E5%90%8E%E7%AB%AF%E5%BC%80%E5%8F%91-FastAPI-Node/05-%E5%90%8E%E7%AB%AF%E6%80%BB%E7%BA%B2.md) | 8 周 | 完整 RESTful API + JWT + 测试 | ⬜ |
-| 06 | [数据库 + 工程化](06-%E6%95%B0%E6%8D%AE%E5%BA%93%E4%B8%8E%E5%B7%A5%E7%A8%8B%E5%8C%96/06-%E6%95%B0%E6%8D%AE%E5%BA%93%E5%B7%A5%E7%A8%8B%E5%8C%96%E6%80%BB%E7%BA%B2.md) | 6 周 | PostgreSQL + Redis + Docker 部署 | ⬜ |
-| 07 | [AI 基础：Prompt + LLM](07-AI%E5%9F%BA%E7%A1%80-Prompt%E4%B8%8ELLM/07-AI%E5%9F%BA%E7%A1%80%E6%80%BB%E7%BA%B2.md) | 6 周 | 从零实现 GPT (rasbt 课) | ⬜ |
-| 08 | [AI Agent 框架与源码](08-AI-Agent-%E6%A1%86%E6%9E%B6%E4%B8%8E%E6%BA%90%E7%A0%81/08-Agent%E6%80%BB%E7%BA%B2.md) | 12 周 | 多 Agent 协作系统 + MCP server | ⬜ |
-| 09 | [毕业项目](09-%E7%BB%BC%E5%90%88%E5%AE%9E%E6%88%98-%E6%AF%95%E4%B8%9A%E9%A1%B9%E7%9B%AE/09-%E6%AF%95%E4%B8%9A%E9%A1%B9%E7%9B%AE%E6%80%BB%E7%BA%B2.md) | 8-12 周 | 一个能上线、能赚钱、能写进简历的产品 | ⬜ |
+| 00 | [学习方法论](00-学习方法论/00-如何高效学习编程.md) | 1 周 | 写一份你的"学习契约" | ⬜ |
+| 01 | [Python 从零到源码](01-Python-从零到源码/01-Python总纲.md) | 10 周 | 命令行工具 + 爬虫 + CPython 阅读 | ⬜ |
+| 02 | [JavaScript 从零到源码](02-JavaScript-从零到源码/02-JavaScript总纲.md) | 10 周 | 手写 Promise / 实现 mini-lodash | ⬜ |
+| 03 | [HTML/CSS 现代 Web](03-HTML-CSS-现代Web/03-HTML-CSS总纲.md) | 4 周 | 像素级还原 3 个真实网站 | ⬜ |
+| 04 | [React 从使用到源码](04-前端框架-React/04-React总纲.md) | 10 周 | 在线协作白板 + 手写 mini-react | ⬜ |
+| 05 | [FastAPI + Node 后端](05-后端开发-FastAPI-Node/05-后端总纲.md) | 8 周 | 完整 RESTful API + JWT + 测试 | ⬜ |
+| 06 | [数据库 + 工程化](06-数据库与工程化/06-数据库工程化总纲.md) | 6 周 | PostgreSQL + Redis + Docker 部署 | ⬜ |
+| 07 | [AI 基础：Prompt + LLM](07-AI基础-Prompt与LLM/07-AI基础总纲.md) | 6 周 | 从零实现 GPT (rasbt 课) | ⬜ |
+| 08 | [AI Agent 框架与源码](08-AI-Agent-框架与源码/08-Agent总纲.md) | 12 周 | 多 Agent 协作系统 + MCP server | ⬜ |
+| 09 | [毕业项目](09-综合实战-毕业项目/09-毕业项目总纲.md) | 8-12 周 | 一个能上线、能赚钱、能写进简历的产品 | ⬜ |
 
 ## 🛠️ 工具栈（先备齐）
 
@@ -62,7 +62,7 @@ graph TD
 
 ## 📖 资源总库
 
-详见 [资源总览](_%E8%B5%84%E6%BA%90%E5%BA%93/%E8%B5%84%E6%BA%90%E6%80%BB%E8%A7%88.md)
+详见 [资源总览](_资源库/资源总览.md)
 
 **必读 Top 10**（按学习顺序）：
 1. [MDN Web 文档（中文）](https://developer.mozilla.org/zh-CN/)
@@ -84,4 +84,4 @@ graph TD
 
 ## 🔥 下一步
 
-→ 打开 [00-如何高效学习编程](00-%E5%AD%A6%E4%B9%A0%E6%96%B9%E6%B3%95%E8%AE%BA/00-%E5%A6%82%E4%BD%95%E9%AB%98%E6%95%88%E5%AD%A6%E4%B9%A0%E7%BC%96%E7%A8%8B.md) 开始第 0 周。
+→ 打开 [00-如何高效学习编程](00-学习方法论/00-如何高效学习编程.md) 开始第 0 周。

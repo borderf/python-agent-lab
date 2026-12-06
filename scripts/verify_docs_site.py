@@ -17,6 +17,9 @@ class Page(HTMLParser):
         self.ids = set()
         self.links = []
         self.h2 = []
+        self.h4 = []
+        self._in_h4 = False
+        self._h4_parts = []
         self._in_h2 = False
         self._h2_parts = []
         self._vp_doc_depth = 0
@@ -36,15 +39,23 @@ class Page(HTMLParser):
         if tag == "h2" and self._vp_doc_depth:
             self._in_h2 = True
             self._h2_parts = []
+        if tag == "h4" and self._vp_doc_depth:
+            self._in_h4 = True
+            self._h4_parts = []
 
     def handle_data(self, data):
         if self._in_h2:
             self._h2_parts.append(data)
+        if self._in_h4:
+            self._h4_parts.append(data)
 
     def handle_endtag(self, tag):
         if tag == "h2" and self._in_h2:
             self.h2.append("".join(self._h2_parts).strip())
             self._in_h2 = False
+        if tag == "h4" and self._in_h4:
+            self.h4.append("".join(self._h4_parts).strip())
+            self._in_h4 = False
         if tag == "div" and self._vp_doc_depth:
             self._vp_doc_depth -= 1
 
@@ -57,12 +68,21 @@ def verify(root=ROOT, base=BASE):
     chapter_sections_checked = 0
     if not pages:
         failures.append("No built HTML pages; run npm run docs:build first")
+    manifest = Path(__file__).resolve().parents[1] / ".vitepress/lesson-locations.json"
+    for lesson in json.loads(manifest.read_text(encoding="utf-8")):
+        if not re.fullmatch(r"docs/(?:python-book|typescript-book|ai-foundations|architecture-book|product-founder-book)/(?!00-)\d{2}-[^/]+\.md", lesson["old"]):
+            continue
+        canonical = root / re.sub(r"\.md$", ".html", lesson["source"])
+        chapter_sections_checked += 1
+        if canonical not in pages:
+            failures.append(f"Missing canonical chapter: {lesson['source']}")
+            continue
+        page = pages[canonical]
+        sections = [heading for heading in page.h4 if heading.startswith(lesson["prefix"] + " · ")] if lesson["id"] else page.h2
+        if len(sections) != 8:
+            failures.append(f"{lesson['old']}: expected 8 canonical rendered sections, found {len(sections)}")
     for file, page in pages.items():
         relative = file.relative_to(root).as_posix()
-        if re.fullmatch(r"docs/(?:python-book|typescript-book|ai-foundations|architecture-book|product-founder-book)/(?!00-)\d{2}-[^/]+\.html", relative):
-            chapter_sections_checked += 1
-            if len(page.h2) != 8:
-                failures.append(f"{relative}: expected 8 rendered sections, found {len(page.h2)}")
         for href in page.links:
             target = urlsplit(href)
             if target.scheme or target.netloc:

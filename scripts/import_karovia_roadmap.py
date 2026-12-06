@@ -113,7 +113,11 @@ def import_roadmap(checkout, revision):
     if not pages:
         raise ValueError("上游教材目录没有匹配的 Markdown")
     existing = {file.relative_to(DESTINATION).as_posix() for file in DESTINATION.rglob("*.md")}
-    stale = existing - pages.keys() - {"index.md"}
+    authored = {
+        relative for relative in existing
+        if re.search(r"^courseOwned: true$", (DESTINATION / relative).read_text(encoding="utf-8"), re.M)
+    }
+    stale = existing - pages.keys() - {"index.md"} - authored
     if stale:
         raise ValueError("请先核对上游已移除的页面，再更新快照：\n" + "\n".join(sorted(stale)))
     unresolved = Counter()

@@ -2,9 +2,9 @@ name: Verify TypeScript learning examples
 on:
   push:
     branches: [main]
-    paths: ['typescript-examples/**', 'docs/typescript-book/**', 'package.json', 'package-lock.json', '.github/workflows/typescript.yml']
+    paths: ['typescript-examples/**', 'docs/typescript-book/**', 'docs/karovia-roadmap/**', '.vitepress/lesson-locations.json', 'package.json', 'package-lock.json', '.github/workflows/typescript.yml']
   pull_request:
-    paths: ['typescript-examples/**', 'docs/typescript-book/**', 'package.json', 'package-lock.json', '.github/workflows/typescript.yml']
+    paths: ['typescript-examples/**', 'docs/typescript-book/**', 'docs/karovia-roadmap/**', '.vitepress/lesson-locations.json', 'package.json', 'package-lock.json', '.github/workflows/typescript.yml']
   workflow_dispatch:
 permissions:
   contents: read

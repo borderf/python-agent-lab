@@ -185,4 +185,4 @@
 
 ---
 
-✅ 完成全部 10 项考核 + 章节项目 → 进入 [02-JavaScript总纲](../02-JavaScript-%E4%BB%8E%E9%9B%B6%E5%88%B0%E6%BA%90%E7%A0%81/02-JavaScript%E6%80%BB%E7%BA%B2.md)
+✅ 完成全部 10 项考核 + 章节项目 → 进入 [02-JavaScript总纲](../02-JavaScript-从零到源码/02-JavaScript总纲.md)

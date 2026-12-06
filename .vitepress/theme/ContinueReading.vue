@@ -10,9 +10,11 @@ onMounted(() => {
 })
 async function resume() {
   const bookmark = last.value
-  await router.go(withBase(bookmark.path))
+  await router.go(withBase(bookmark.path) + (bookmark.anchor ?? ''))
   await nextTick()
-  window.requestAnimationFrame(() => window.scrollTo({ top: bookmark.scroll, behavior: 'instant' }))
+  if (!bookmark.anchor) {
+    window.requestAnimationFrame(() => window.scrollTo({ top: bookmark.scroll, behavior: 'instant' }))
+  }
 }
 </script>
 

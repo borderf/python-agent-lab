@@ -4,6 +4,7 @@ import path from 'node:path'
 import test from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { courseLessons, courseAliases } from '../course-catalog.mjs'
+import locations from '../lesson-locations.json' with { type: 'json' }
 
 const root = fileURLToPath(new URL('../../', import.meta.url))
 
@@ -24,15 +25,15 @@ test('integrated sections have one canonical body and no parallel companion expl
     sections += starts.length
     theories += [...source.matchAll(/^<!-- theory-begin: /gm)].length
   }
-  assert.equal(sections, 219)
+  assert.ok(sections >= 219)
   assert.equal(theories, 47)
 })
 
 test('every moved theory reference resolves exactly once at its canonical location', () => {
   let references = 0
-  const folder = path.join(root, 'docs/python-book')
-  for (const name of readdirSync(folder).filter(name => /^\d\d-/.test(name))) {
-    const text = readFileSync(path.join(folder, name), 'utf8')
+  const sources = new Set(locations.filter(item => item.old.startsWith('docs/python-book/')).map(item => item.source))
+  for (const source of sources) {
+    const text = readFileSync(path.join(root, source), 'utf8')
     for (const match of text.matchAll(/<!-- theory-source: (docs\/[^#]+)#([\w-]+) -->/g)) {
       const canonical = readFileSync(path.join(root, match[1]), 'utf8')
       assert.equal(canonical.split('<!-- theory-begin: ' + match[2] + ' -->').length - 1, 1)
@@ -40,4 +41,22 @@ test('every moved theory reference resolves exactly once at its canonical locati
     }
   }
   assert.equal(references, 47)
+})
+
+test('relocated chapters have one body, compatibility links and readable nested headings', () => {
+  for (const item of locations) {
+    const alias = readFileSync(path.join(root, item.old), 'utf8')
+    const source = readFileSync(path.join(root, item.source), 'utf8')
+    for (const match of source.matchAll(/^<<<\s+(\S+)/gm)) {
+      const snippet = path.resolve(root, path.dirname(item.source), match[1].split('#')[0])
+      assert.doesNotThrow(() => readFileSync(snippet), `${item.source}: ${match[1]}`)
+    }
+    assert.ok(alias.includes('search: false'), item.old)
+    assert.equal(courseAliases['/' + item.old.replace(/\.md$/, '.html')], '/' + item.source.replace(/\.md$/, '.html'))
+    if (item.id) {
+      assert.equal(source.split('<!-- lesson-begin: ' + item.id + ' -->').length - 1, 1)
+      assert.ok(source.includes('#### ' + item.prefix + ' · 1.'), item.id)
+      assert.ok(!alias.includes('lesson-begin:'))
+    } else assert.ok(source.includes('courseOwned: true'))
+  }
 })

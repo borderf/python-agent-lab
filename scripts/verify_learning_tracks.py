@@ -13,6 +13,7 @@ import subprocess
 import sys
 
 from verify_textbook import details_boundary_errors, verify as verify_original
+from course_content import read_lesson
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -55,7 +56,7 @@ def main() -> int:
         if [int(p.name[:2]) for p in chapters] != list(range(1, chapter_count + 1)):
             failures.append(f"{name}: expected unique chapters 01-{chapter_count:02d}")
         for path in folder.glob("*.md"):
-            text = path.read_text(encoding="utf-8")
+            text = read_lesson(path, ROOT)
             if text.count("```") % 2:
                 failures.append(f"{path.name}: unmatched code fence")
             failures.extend(

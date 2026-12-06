@@ -36,6 +36,353 @@ function getName(user: { name: string } | null) {
 **编译检查能提前排除哪些情况**
 
 将外部 JSON 声明成 User 并不会插入验证代码。检查器在有契约的程序内部传播类型，生成的 JavaScript 继续按运行时对象执行。getName(null) 的潜在问题可在 strictNullChecks 下发现，但任意网络值、竞态或错误金额公式仍需边界验证与行为测试。
+
+
+### 深入精讲：类型只在编译期：TypeScript 的边界
+
+<!-- lesson-begin: typescript-book-01 -->
+
+#### TS01 · 1. 学习目标与前置知识
+
+能解释为什么TypeScript类型检查通过，收到真实JSON后仍可能报错；会先把外部数据当作`unknown`，检查它确实符合要求后再使用。前置：会一种后端语言，能读JSON；不要求JavaScript精通。
+
+**本章从这里开始：** 后端返回一段 JSON，TypeScript 说它是 `Answer`，浏览器却可能收到 `null`、字段缺失或类型不同。类型检查通过了，为什么运行时仍会崩？这一章先建立“类型在编译期、值在运行时”的边界。
+
+#### TS01 · 2. 基础知识讲解
+
+##### TS01 · 2.1 TypeScript 先编译，再运行
+
+`.ts` 文件需要转译后才能作为普通 JavaScript 运行。`tsc` 负责检查类型；配置输出时，它把类型擦除并生成 `.js`（`noEmit: true` 时只检查）。运行时看到的是 JavaScript，类型注解、`interface`、`type` 都不存在。
+
+```ts
+interface Citation {
+  readonly sourceId: string;
+  readonly quote: string;
+}
+
+function formatCitation(citation: Citation): string {
+  return `${citation.sourceId}: ${citation.quote}`;
+}
+
+console.log(formatCitation({ sourceId: "policy-a", quote: "20%" }));
+```
+
+编译后的 JavaScript 大致是：
+
+```js
+function formatCitation(citation) {
+  return `${citation.sourceId}: ${citation.quote}`;
+}
+```
+
+`Citation` 没有进入运行时。调用方传 `{ sourceId: 1, quote: null }` 时，`tsc` 会报错；但如果数据来自 `JSON.parse`、网络或 `localStorage`，编译器看不到真实值，必须在运行时检查。
+
+`tsconfig.json` 决定检查严格程度。学习阶段至少打开：
+
+```json
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "exactOptionalPropertyTypes": true,
+    "noEmit": true
+  }
+}
+```
+
+`strict` 打开 `strictNullChecks`、`noImplicitAny` 等一组检查；`noUncheckedIndexedAccess` 让 `array[0]` 可能是 `undefined`；`exactOptionalPropertyTypes` 区分“没有这个属性”和“属性值是 undefined”。先用 `pnpm exec tsc --noEmit` 只检查，不产出文件。
+
+##### TS01 · 2.2 结构化类型：形状匹配就能赋值
+
+TypeScript 主要按形状比较，不要求 `implements`：
+
+```ts
+type HasId = { id: string };
+type Order = { id: string; amountCents: number };
+
+const order: Order = { id: "A", amountCents: 1990 };
+const withId: HasId = order; // 多出的字段可以赋值给更窄的形状
+```
+
+这带来灵活性，也带来误判：一个对象“看起来像”订单，不代表它的金额、状态和来源已经可信。结构类型只描述形状，不描述业务不变量。
+
+反过来，`Order` 需要的字段少了会报错：
+
+```ts
+const incomplete: Order = { id: "B" }; // 缺少 amountCents
+```
+
+对象字面量还会触发“多余属性检查”，但把对象先赋给变量再传入，检查会放松。不要依赖多余属性检查来验证外部数据。
+
+把 JSON 样例 `{ question: '限额是多少', tenantId: 'demo' }` 先存进变量，再传给只要求 `question` 的函数。结构满足要求时，变量可以传入，运行时对象仍保留 `tenantId`。改成直接传这个对象字面量，编译器会报告额外属性。要控制哪些字段能过边界，应在运行时校验或重新构造对象。[TypeScript 额外属性检查](https://www.typescriptlang.org/docs/handbook/2/objects.html#excess-property-checks)
+
+##### TS01 · 2.3 `any`、`unknown` 与类型守卫
+
+`any` 关闭检查，值可以随意使用；`unknown` 表示“现在不知道”，使用前必须收窄。外部输入应该先进入 `unknown`，再通过守卫变成可信类型。
+
+```ts
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function isAnswer(value: unknown): value is {
+  answer: string;
+  citations: { sourceId: string; quote: string }[];
+  needsReview: boolean;
+} {
+  if (!isRecord(value)) return false;
+  return (
+    typeof value.answer === "string" &&
+    value.answer.trim().length > 0 &&
+    Array.isArray(value.citations) &&
+    value.citations.every((item) =>
+      isRecord(item) &&
+      typeof item.sourceId === "string" && item.sourceId.trim().length > 0 &&
+      typeof item.quote === "string" && item.quote.trim().length > 0
+    ) &&
+    typeof value.needsReview === "boolean"
+  );
+}
+```
+
+`value is T` 是用户定义类型守卫。守卫返回 `true` 时，调用方在分支内获得 `T` 的类型；返回 `false` 时不应假定字段存在。`typeof` 能收窄原始类型，`in` 能检查属性，`instanceof` 只对类等运行时构造器可靠；JSON 对象不是类实例。
+
+`as` 是断言，不是转换：它只告诉编译器“相信我”，不会在运行时检查，也不会改变值。`as Answer` 用在外部输入上，等于把校验责任丢掉。
+
+##### TS01 · 2.4 `type` 与 `interface` 的选择
+
+两者都能描述对象形状。日常规则：
+
+- 需要联合、交叉、映射、条件类型时用 `type`；
+- 需要声明合并时用 `interface`；两者都能被类实现，这不是选 `interface` 的充分理由；
+- 同一项目不要为同一形状同时维护两份。
+
+```ts
+// Citation 沿用本章开头的 interface；这里只演示 type 描述 Answer。
+type Answer = {
+  answer: string;
+  citations: Citation[];
+  needsReview: boolean;
+};
+```
+
+`readonly` 只阻止通过该类型重新赋值属性，不冻结对象，也不阻止数组内容变化；运行时仍可能被其他引用修改。
+
+##### TS01 · 2.5 类型注解、守卫与断言是三种不同操作
+
+先把三者放在一起看：注解写给编译器，守卫在运行时检查并收窄，断言只改变编译器对值的看法。
+
+| 写法 | 运行时是否检查 | 适用位置 | 失败时发生什么 |
+| --- | --- | --- | --- |
+| `const value: Answer = input` | 否 | `input` 已是可信的 `Answer` | 类型不兼容时编译失败；若靠断言绕过，运行时可能崩 |
+| `if (isAnswer(value)) value.answer` | 是，执行 `isAnswer` | 外部 `unknown` 进入内部契约前 | 守卫返回 `false`，分支内不能使用 `Answer` 字段 |
+| `value as Answer` | 否 | 已有独立证据、且没有更安全写法的少数场景 | 编译器不再报错，值本身完全不变 |
+
+```ts
+const raw: unknown = JSON.parse('{"answer":20}');
+if (isAnswer(raw)) {
+  console.log(raw.answer);
+} else {
+  console.log("格式不合法");
+}
+
+const guessed = raw as Answer; // 没有运行检查
+console.log(guessed.answer);   // 编译通过；运行时输出 20
+```
+
+编译过程：在严格配置下运行 `pnpm exec tsc --noEmit`，成功时没有输出；若把 `raw.answer` 写在守卫之外，会得到“`raw` 的类型为 `unknown`”的编译错误。上述两处 `console.log` 的**预期运行输出**分别是 `格式不合法` 和 `20`：第二行恰好证明断言没有把数字 `20` 转换成字符串。
+
+常见错误：把 `as` 当成解析函数；只写 `value is Answer` 却返回 `true`；或认为 `JSON.parse` 抛出的语法错误能证明 JSON 的业务结构正确。`JSON.parse("20")` 完全可以成功，但仍不是 `Answer`。
+
+#### TS01 · 3. 原理讲解与推导
+
+##### TS01 · 3.1 类型检查发生在运行之前
+
+TypeScript 检查的是“在当前代码里，值的可能类型是否兼容”，不是“运行时一定收到这个类型”。编译器无法知道网络返回什么，也无法阻止别的进程写数据库。因此：
+
+- 内部函数之间可以用类型契约；
+- 外部边界必须把 `unknown` 变成已验证值；
+- `JSON.parse` 的返回类型是 `any`，应立刻当作 `unknown` 处理。
+
+```ts
+const raws: unknown = JSON.parse('{"answer":"20%","citations":[],"needsReview":true}');
+if (!isAnswer(raws)) throw new Error("回答格式不合法");
+const answer = raws; // 这里才是 Answer
+```
+
+如果直接把 `JSON.parse(text) as Answer`，编译器会满意，运行时仍可能拿到 `null`。这是本章最重要的边界。
+
+##### TS01 · 3.2 类型擦除带来两个后果
+
+第一，运行时没有类型信息，不能靠 `typeof value === "Answer"` 判断业务类型；只能检查结构、字段和值。第二，类型不会自动生成文档或校验器，二者要单独维护，最好由同一份 schema 生成。
+
+##### TS01 · 3.3 类型系统的能力边界
+
+TypeScript 能检查：属性是否存在、类型是否兼容、联合是否穷尽、泛型约束是否满足。它不能检查：字符串是否是合法日期、金额是否与原文一致、用户是否有权限、外部服务是否真的返回了这个结构。这些属于运行时和业务规则。
+
+##### TS01 · 3.4 三个严格选项分别拦住哪种疏漏
+
+| 选项 | 被拒绝的代码 | 编译器关注点 |
+| --- | --- | --- |
+| `strictNullChecks`（随 `strict` 打开） | `const text: string = maybeText`，而 `maybeText: string \| undefined` | 空值是否进入不许为空的位置 |
+| `noUncheckedIndexedAccess` | `const first: string = names[0]` | 下标可能越界，读取结果含 `undefined` |
+| `exactOptionalPropertyTypes` | `const doc: Document = { id: "D1", deletedAt: null, title: undefined }`，其中 `title?: string` | 可选属性“不存在”不等于“显式等于 undefined” |
+
+```ts
+const names = ["A", "B"];
+const first = names[0]; // string | undefined
+if (first !== undefined) console.log(first.toUpperCase());
+```
+
+执行过程：先运行 `pnpm exec tsc --noEmit` 检查，再把同一文件用 `pnpm exec tsc` 在允许产出的配置中转译，最后用 Node 运行生成的 `.js`。成功检查通常没有终端输出；上面的小程序**预期运行输出**为 `A`。不要只看编辑器里的绿色标记，命令行检查使用的 `tsconfig` 和文件范围可能不同。
+
+##### TS01 · 结构相同的两个 ID 能否互换
+
+两个参数都声明为 string，编译器就允许把用户 ID 传给资料查询。可用含有不同判别字段的对象表达两类 ID，并在可信解析入口创建它们。这样编译器能检查应用内的传递关系。网络上收到的字符串仍要先按接口契约验证，编译期关系不会替你查询对象归属。
+
+#### TS01 · 4. 示例与逐步走查
+
+下面把一个“后端回答”从 `unknown` 收窄成可信对象，并保持错误可定位：
+
+```ts
+// 复用本章 2.4 的 Citation/Answer；这里只补运行时守卫。
+function isCitation(value: unknown): value is Citation {
+  return (
+    isRecord(value) &&
+    typeof value.sourceId === "string" &&
+    value.sourceId.length > 0 &&
+    typeof value.quote === "string" &&
+    value.quote.length > 0
+  );
+}
+
+function parseAnswer(value: unknown): Answer {
+  if (!isRecord(value)) throw new Error("回答必须是对象");
+  const { answer, citations, needsReview } = value;
+  if (typeof answer !== "string" || !answer.trim()) {
+    throw new Error("answer 不能为空");
+  }
+  if (!Array.isArray(citations) || !citations.every(isCitation)) {
+    throw new Error("citations 格式不合法");
+  }
+  if (typeof needsReview !== "boolean") {
+    throw new Error("needsReview 必须是布尔值");
+  }
+  if (citations.length === 0 && !needsReview) {
+    throw new Error("没有引用时必须标记待复核");
+  }
+  return { answer, citations, needsReview };
+}
+```
+
+逐步解释：
+
+1. `isRecord` 排除 `null` 和数组，保证后续能按字符串键读取。
+2. `isCitation` 检查每个引用；`every` 在遇到第一个 `false` 时返回 `false`，不会访问不存在的字段。
+3. 先检查类型，再检查业务规则“无引用必须待复核”；类型系统和业务规则是两层。
+4. 返回新对象，不把原对象直接断言成 `Answer`。
+
+尝试把 `parseAnswer(JSON.parse('null'))`、`parseAnswer({answer:"20%",citations:[],needsReview:false})` 和缺字段的输入分别运行，记录错误发生在哪一层。再把 `needsReview` 改成字符串 `"false"`，确认它被拒绝，而不是被当成真值。
+
+同一函数的三种调用形式与**预期结果**：
+
+| 调用 | 预期结果 |
+| --- | --- |
+| `parseAnswer({ answer: "20%", citations: [], needsReview: true })` | 成功，返回新对象 |
+| `parseAnswer({ answer: "20%", citations: [], needsReview: false })` | 抛出 `没有引用时必须标记待复核` |
+| `parseAnswer({ answer: 20, citations: [], needsReview: true })` | 抛出 `answer 不能为空`，数字不会被转成字符串 |
+
+```text
+Error: 没有引用时必须标记待复核
+    at parseAnswer (...)
+```
+
+`(...)` 表示调用栈位置随文件而变。复现时先确认这些函数和 `Citation`/`Answer` 在同一作用域，执行 `pnpm exec tsc --noEmit`，再运行转译产物；不要直接让 Node 执行带类型注解的 `.ts`。
+
+#### TS01 · 5. 练习
+
+##### TS01 · 练习一：跟写
+
+为 `Citation` 写 `isCitation`，覆盖 `sourceId` 为空、`quote` 不是字符串、多余字段三种输入。多余字段是否允许由契约决定，不接受“TypeScript 没报错”作为理由。
+
+##### TS01 · 练习二：改造
+
+把 `parseAnswer` 改为返回 `Result<Answer, string>`，不抛异常；调用方必须处理 `ok: false`。保留原有错误信息，不把不同失败压成一个 `"invalid"`。
+
+##### TS01 · 练习三：独立
+
+写一个 `parsePage<T>(value: unknown, parseItem: (item: unknown) => T): { items: T[]; nextCursor: string | null }`。要求 `value` 必须是对象，`items` 必须是数组，`nextCursor` 必须是字符串或 `null`；坏输入给出具体字段。
+
+#### TS01 · 6. 验收与自测
+
+**行为验收：** `pnpm exec tsc --noEmit` 通过；三类坏输入分别被拒绝；合法输入得到新对象；错误信息能指出字段。
+
+**原理验收：** 能解释类型擦除、结构化类型和 `as` 的风险；能举一个“编译通过但运行失败”的输入，并说明运行时守卫在哪一步拦住它。
+
+##### TS01 · 6.1 先预测，再查看解释
+
+`const value: unknown = JSON.parse('{"answer":"20%"}'); if (typeof value === "object" && value !== null) { console.log(value.answer) }` 为什么仍可能报错或得到 `undefined`？
+
+<details>
+<summary>完成预测后查看解释</summary>
+
+`typeof value === "object"` 只排除原始类型，`value` 仍是 `object` 或 `null`（已排除），但 TypeScript 不会因此知道它有 `answer` 字段。需要 `isRecord` 或 `"answer" in value` 进一步收窄；即使字段存在，也要检查它是不是非空字符串。
+
+</details>
+
+#### TS01 · 7. 面试问答与参考回答
+
+**问：TypeScript 的类型在运行时存在吗？**
+
+不存在。类型在编译后被擦除，运行时是 JavaScript。类型检查只覆盖编译期能看到的代码；网络、文件、数据库和用户输入必须运行时校验。
+
+**问：`any` 和 `unknown` 有什么区别？**
+
+`any` 关闭检查，可以随意读写；`unknown` 要求先收窄再使用。外部输入应进入 `unknown`，通过类型守卫变成可信类型，而不是用 `as` 跳过检查。
+
+**问：结构化类型有什么风险？**
+
+形状匹配不代表业务不变量成立。一个对象字段齐全，仍可能是旧版本、空字符串或伪造来源；结构类型只保证编译期形状，业务规则要另测。
+
+#### TS01 · 8. 本章小结与参考
+
+##### TS01 · 8.1 一页知识地图
+
+**本章主问题：** 类型检查都通过了，为什么网络返回的 JSON 仍可能在运行时崩？
+
+**一条主线：**
+
+```text
+类型标注 → tsc 检查后擦除 → 外部值先收进 unknown → 类型守卫收窄 → 可信的 Answer
+```
+
+**三个关键词：** 擦除、结构化类型、类型守卫。擦除说明类型不是运行时证据，结构化类型只比形状、不比业务事实，类型守卫负责把 unknown 变成可用的值。
+
+**最容易错：**
+
+- 用 `as Answer` 接 `JSON.parse` 的结果：断言只让编译器闭嘴，运行时不检查任何字段。
+- 以为 `typeof value === "object"` 就能读 `value.answer`，忘了 `null`、数组和缺失字段。
+- 把 `readonly` 当运行时冻结，或认为形状匹配就等于金额、状态和来源可信。
+- 关掉 `strict`、`noUncheckedIndexedAccess`、`exactOptionalPropertyTypes`，把边界问题留到运行时。
+
+**与前后章：** 上一章（导读）给出 DocPilot 场景与 `pnpm typecheck` 的读法；下一章需要本章结论——类型只约束代码内部——才能把任务状态写成字面量联合。
+
+**学完应能：**
+
+- 用 `unknown` 加 `isAnswer` 把一段 `JSON.parse` 结果收窄成 `Answer`，坏输入报出具体字段；
+- 举出一个“编译通过、运行失败”的输入，并指出守卫在哪一步拦住它；
+- 解释 `interface`/`type`、`readonly` 和结构化类型各保证什么、不保证什么；
+- 在开启 strict 的配置下用 `pnpm exec tsc --noEmit` 复现一次边界错误。
+
+##### TS01 · 8.2 参考与后续学习
+
+参考：[TypeScript Handbook: Everyday Types](https://www.typescriptlang.org/docs/handbook/2/everyday-types.html)、[Narrowing](https://www.typescriptlang.org/docs/handbook/2/narrowing.html)、[tsconfig strict](https://www.typescriptlang.org/tsconfig#strict)。
+
+<!-- lesson-end -->
+
 <!-- /course-supplement -->
 
 ## ⚙️ 二、安装 + tsconfig.json
@@ -195,6 +542,326 @@ const incomplete: Outcome = { kind: "ready" };
 ```
 
 这里检查的是两个字段的相关关系。改成 kind、value、message 都可选，会接受“既没有值也没有错误”等组合。创建状态时约束完整形状，消费者才可以通过一个判别字段安全走到相应分支。
+
+
+### 深入精讲：联合、收窄与不可表示状态
+
+<!-- lesson-begin: typescript-book-02 -->
+
+#### TS02 · 1. 学习目标与前置知识
+
+能用联合类型列出一个值允许的几种状态，再根据状态字段判断当前有哪些数据可用。这种逐步缩小可能类型的过程叫收窄；还会用`never`帮助发现遗漏的状态。前置：第1章。
+
+**本章从这里开始：** 一个审查任务可能排队、运行、等待批准、完成、失败或取消。用 `loading`、`success`、`error` 三个布尔值表示，会出现“既成功又失败”“未开始却已完成”等组合。类型系统能把这些组合直接删掉吗？
+
+#### TS02 · 2. 基础知识讲解
+
+##### TS02 · 2.1 字面量联合比 string 更精确
+
+`string` 允许任意文本，`"paid" | "pending" | "cancelled"` 只允许三个值：
+
+```ts
+type OrderStatus = "paid" | "pending" | "cancelled";
+
+function isPaid(status: OrderStatus): boolean {
+  return status === "paid";
+}
+
+// isPaid("paidd"); // 编译错误
+```
+
+字面量联合适合状态、角色、事件类型和协议字段。运行时数据仍需校验，因为网络可以送来任意字符串；类型只在代码内部约束。
+
+`as const` 可以保留字面量：
+
+```ts
+const STATUSES = ["paid", "pending", "cancelled"] as const;
+type OrderStatus2 = (typeof STATUSES)[number];
+```
+
+`STATUSES` 的类型是只读元组，`OrderStatus2` 是三个字面量的联合。需要运行时遍历时用数组，需要类型约束时用联合，二者可共用一份常量。
+
+##### TS02 · 2.2 判别联合：用字段区分分支
+
+给每个分支一个共同的判别字段：
+
+```ts
+type TaskState =
+  | { status: "queued" }
+  | { status: "running"; startedAt: string }
+  | { status: "waiting_approval"; reportId: string; version: number }
+  | { status: "completed"; receipt: string }
+  | { status: "failed"; error: string }
+  | { status: "cancelled"; reason: string };
+```
+
+`status` 是判别字段。`switch (state.status)` 后，每个分支自动收窄到对应形状；访问 `reportId` 只在 `waiting_approval` 分支合法。
+
+```ts
+function describe(state: TaskState): string {
+  switch (state.status) {
+    case "queued":
+      return "排队中";
+    case "running":
+      return `运行中，开始于 ${state.startedAt}`;
+    case "waiting_approval":
+      return `等待批准：${state.reportId} v${state.version}`;
+    case "completed":
+      return `已完成：${state.receipt}`;
+    case "failed":
+      return `失败：${state.error}`;
+    case "cancelled":
+      return `已取消：${state.reason}`;
+    default:
+      return assertNever(state);
+  }
+}
+
+function assertNever(value: never): never {
+  throw new Error(`未处理的状态: ${JSON.stringify(value)}`);
+}
+```
+
+新增一个状态而忘记处理时，`state` 在 `default` 分支仍是该新类型，不能赋给 `never`，编译失败。这是“删掉不可能组合”的实用手段。
+
+##### TS02 · 2.3 可选、`undefined` 与 `null`
+
+TypeScript 区分“属性不存在”“属性存在但值为 `undefined`”“属性存在但值为 `null`”。在 `strict` 下，可选属性读取得到 `T | undefined`，必须先判断。
+
+```ts
+type Document = {
+  id: string;
+  title?: string;
+  deletedAt: string | null;
+};
+
+function displayTitle(doc: Document): string {
+  return doc.title?.trim() || "(无标题)";
+}
+```
+
+`title?: string` 表示可以没有；`deletedAt: string | null` 表示字段必须有，但可以是空值。业务上“从未填写”和“明确删除”不应混成一个 `undefined`。`exactOptionalPropertyTypes` 会进一步区分“没有 title”和“title: undefined”。
+
+不要用 `!` 非空断言掩盖不确定：`doc.title!` 只让编译器闭嘴，运行时仍可能是 `undefined`。
+
+##### TS02 · 2.4 `satisfies` 与 `as const`
+
+`as const` 保留字面量；`satisfies` 检查形状但不拓宽类型：
+
+```ts
+type Route = { path: string; auth: boolean };
+
+const routes = {
+  search: { path: "/api/search", auth: true },
+  health: { path: "/health", auth: false },
+} as const satisfies Record<string, Route>;
+
+routes.search.path; // "/api/search"（as const 保留字面量）
+```
+
+`satisfies` 只检查“这个值是否兼容目标类型”，**不会自动把属性值保留为字面量**；上面的 `path` 如果没有 `as const`，会被拓宽成 `string`。需要字面量时用 `as const`，需要检查形状时用 `satisfies`，两者解决不同问题。
+
+##### TS02 · 2.5 控制流收窄与类型断言对照
+
+收窄依据代码里可证明的条件；断言是程序员单方面声明。两者都可能让属性访问通过检查，但只有前者有运行时证据。
+
+```ts
+function receiptOf(state: TaskState): string | null {
+  if (state.status === "completed") return state.receipt;
+  return null;
+}
+
+function unsafeReceipt(state: TaskState): string {
+  return (state as { status: "completed"; receipt: string }).receipt;
+}
+```
+
+调用 `receiptOf({ status: "queued" })` 的**预期返回值**是 `null`。`unsafeReceipt({ status: "queued" })` 虽能通过编译，运行时却读取不存在的属性，得到 `undefined`，与声明的 `string` 不符。若写 `state.reportId` 而不先判断 `status === "waiting_approval"`，编译器会报告该属性不存在于所有允许的分支。
+
+执行/编译过程：`pnpm exec tsc --noEmit` 检查控制流，不生成文件；断言不会插入检查代码。需要从外部 JSON 得到 `TaskState` 时，仍应先写 `parseTaskState(value: unknown): TaskState`，逐项验证判别字段和该分支独有字段。
+
+常见错误：用 `as Extract<TaskState, { status: "completed" }>` 代替 `if`；两个分支使用相同判别值，导致判断后仍无法收窄；或把 `switch` 的 `default` 改成空返回，主动放弃穷尽检查。
+
+##### TS02 · 2.6 缺属性、显式 undefined 与 null 的边界
+
+以下行为以本章推荐的 `exactOptionalPropertyTypes: true` 为前提；关闭它时，最后两种写法的检查会变松，但运行时值并没有改变。
+
+| 输入 | 类型是否接受 | 运行时 `Object.hasOwn(doc, "title")` |
+| --- | --- | --- |
+| `{ id: "D1", deletedAt: null }` | 接受 | `false` |
+| `{ id: "D1", deletedAt: null, title: undefined }` | 报错：不能把 undefined 赋给可选 string | 即使强行构造，也为 `true` |
+| `{ id: "D1", deletedAt: undefined }` | 报错：必填字段必须存在且为 string 或 null | — |
+
+```ts
+function titleOf(doc: Document): string {
+  return doc.title === undefined ? "(未填写)" : doc.title.trim();
+}
+```
+
+**预期输出**：缺 `title` 时得到 `(未填写)`；`title: ""` 时得到空字符串，不会自动变成占位文本。若业务要求“空白标题也视为未填写”，应显式写 `doc.title?.trim() || "(未填写)"`。常见错误是把 `null` 自动转成 `undefined`，或用 `doc.title!` 掩盖缺失。
+
+#### TS02 · 3. 原理讲解与推导
+
+##### TS02 · 3.1 联合是“或”，不是“都可选”
+
+`A | B` 表示值属于 A 或 B 之一。没有判别字段时，编译器只能访问两者共有成员；访问分支独有字段会报错。判别字段把“或”变成可分支的结构。
+
+##### TS02 · 3.2 收窄靠控制流
+
+`if`、`switch`、`typeof`、`in`、`instanceof`、自定义类型守卫都会收窄。收窄只在当前分支有效，函数调用后可能失效；把值存进新变量、传进回调时，要重新确认。
+
+在根据 `status` 渲染界面的 `switch` 增加穷尽检查，让漏掉的状态赋值到 `never` 时触发编译错误。新增 `rateLimited` 后，先运行类型检查定位漏改的界面分支，再为这个分支添加重试提示。对于服务端可能送来的陌生状态，仍由入口校验器处理。
+
+##### TS02 · 3.3 不可表示状态优先于运行时检查
+
+如果类型允许“完成但没有回执”，代码就不得不每次检查。用联合把“完成”分支强制带 `receipt`，把“等待批准”强制带 `reportId` 和 `version`，很多错误在编译期就消失。运行时仍需验证外部数据，因为外部值不受类型系统控制。
+
+##### TS02 · 一次重试应该保存哪个错误
+
+若用 loading、error、data 三个独立字段，开始重试时漏清 error 就可能同时显示加载和旧错误。把状态写成带 tag 的联合后，可以明确定义“首次加载”和“已有旧数据、正在刷新”两种成员。收窄到后者才允许读取旧数据，界面保留旧结果便成为有意设计。
+
+###### TS02 · 走一遍分支和合流点的类型变化
+
+设 `state` 声明为 `Queued | Done | Failed`，每种状态有不同的字面量 `kind`。进入 `if (state.kind === "done")` 后，能满足条件的成员只有 Done。false 分支则保留 Queued 和 Failed。若 done 分支提前返回，只有后两类能到下一行；若两分支都继续，到共同出口时要考虑两边可能留下的值。中途给变量赋新成员也会改变此处读取时的流类型，声明的联合仍规定之后可以写入哪些值。
+
+处理完全部成员且各自结束后，剩余路径只具备 `never` 类型。现在加入 Cancelled 并重新检查，编译器会指出它仍可到达剩余路径。用接口收到一个声称 `kind: "done"` 但没有结果的对象时，要先在边界验证字段。直接做类型断言会让编译器相信承诺，执行阶段仍会读到缺失值。[TypeScript 控制流分析](https://www.typescriptlang.org/docs/handbook/2/narrowing.html#control-flow-analysis)
+
+#### TS02 · 4. 示例与逐步走查
+
+下面用**同一个** `TaskState`（含 `cancelled`）表示一次审批任务，并实现“允许的动作”：
+
+```ts
+function availableActions(state: TaskState): string[] {
+  switch (state.status) {
+    case "queued":
+      return ["cancel"];
+    case "running":
+      return ["cancel"];
+    case "waiting_approval":
+      return ["approve", "reject", "cancel"];
+    case "completed":
+    case "failed":
+    case "cancelled":
+      return [];
+    default:
+      return assertNever(state);
+  }
+}
+
+const waiting: TaskState = {
+  status: "waiting_approval",
+  reportId: "R1",
+  version: 3,
+};
+console.log(availableActions(waiting)); // approve, reject, cancel
+```
+
+逐步检查：
+
+1. `waiting_approval` 分支一定带 `reportId` 和 `version`，调用方不需要再判断字段是否存在。
+2. `completed` 和 `failed` 共用空动作，但状态仍可区分；不要为了省分支把两者合成一个 `done`。
+3. 如果删掉 `cancelled` 分支，`default` 会编译失败，提醒你补动作；新增其他状态同理。
+4. 外部 JSON 仍要先 `parseTaskState` 验证；类型只约束内部值。
+
+把 `waiting` 与取消状态一起调用，**预期输出**为：
+
+```text
+等待批准：R1 v3
+已取消：用户离开
+["approve","reject","cancel"]
+[]
+```
+
+```ts
+console.log(describe(waiting));
+console.log(describe({ status: "cancelled", reason: "用户离开" }));
+console.log(availableActions(waiting));
+console.log(availableActions({ status: "cancelled", reason: "用户离开" }));
+```
+
+这与配套 `state.ts` 的 `describe`、`availableActions` 行为一致。`console.log` 显示数组时会省略首尾引号，所以 `["approve", ...]` 在终端看起来像 `[ 'approve', 'reject', 'cancel' ]`；比较内容时不要依赖空格格式。
+
+#### TS02 · 5. 练习
+
+##### TS02 · 练习一：跟写
+
+给 `TaskState` 增加 `cancelled`，补 `describe` 和 `availableActions`，确认 `default` 仍能触发 `never` 检查。
+
+##### TS02 · 练习二：改造
+
+把 `availableActions` 从字符串数组改为 `Action[]` 联合类型，例如 `"approve" | "reject" | "cancel"`；让调用方不能再拼写错误的动作名。
+
+##### TS02 · 练习三：独立
+
+为 DocPilot 回答定义 `AnswerState`：`loading`、`streaming`（带已收字符数）、`done`（带 citations）、`error`（带可重试标记）。写 `canRetry`，只允许在 `error` 且可重试时返回 `true`。
+
+#### TS02 · 6. 验收与自测
+
+**行为验收：** 每个状态只能访问自己的字段；新增状态时至少一处编译失败；`availableActions` 不返回未定义动作。
+
+**原理验收：** 能解释判别字段、控制流收窄和 `never` 的关系；能举一个“多个布尔值允许不可能组合”的反例。
+
+##### TS02 · 6.1 先预测，再查看解释
+
+`type Result = { ok: true; value: string } | { ok: false; error: string };` 为什么 `result.value` 不能直接访问？
+
+<details>
+<summary>完成预测后查看解释</summary>
+
+`result` 可能是失败分支，没有 `value` 字段。必须先 `if (result.ok)` 收窄；`ok` 是判别字段。用可选 `value?: string` 会让失败分支也能访问 `value`，从而掩盖“失败没有值”的约束。
+
+</details>
+
+#### TS02 · 7. 面试问答与参考回答
+
+**问：为什么用联合类型而不是多个布尔值？**
+
+多个布尔值允许 `loading=true` 且 `success=true` 这类不可能组合；联合类型让每个状态只带自己的字段，编译期删掉非法组合。
+
+**问：判别联合的判别字段有什么要求？**
+
+每个分支都有同一个字段，值是不同字面量；`switch` 或 `if` 才能收窄。字段本身要能唯一区分分支，不能两个分支用同一个值。
+
+**问：`never` 检查有什么用？**
+
+它让遗漏的分支变成编译错误：新增状态后，`default` 里的值不能赋给 `never`，提醒你补处理，而不是运行时落入未定义行为。
+
+#### TS02 · 8. 本章小结与参考
+
+##### TS02 · 8.1 一页知识地图
+
+**本章主问题：** 一个审查任务有排队、运行、等待批准、完成、失败、取消六种情况，类型能不能让“既成功又失败”这类组合根本写不出来？
+
+**一条主线：**
+
+```text
+字面量联合 → 判别字段区分分支 → switch 收窄 → assertNever 穷尽检查 → 只留下合法状态
+```
+
+**三个关键词：** 判别联合、控制流收窄、never。判别字段让每个分支只带自己的字段，控制流把联合收窄到分支，never 把漏掉的分支变成编译错误。
+
+**最容易错：**
+
+- 用 `loading`/`success`/`error` 三个布尔拼状态，允许“加载中且已完成”。
+- 用 `value?: string` 代替判别联合，失败分支也能访问 `value`。
+- 新增状态后忘补 `switch` 分支，或把 `default` 写成返回 `undefined` 而不是 `assertNever`；以为 `never` 能代替外部校验，而外部 JSON 仍要先 `parseTaskState`。
+- 以为 `satisfies` 会保留字面量（还需 `as const`），或把“没有 title”和“title 为 undefined”混成一件事。
+
+**与前后章：** 上一章把外部值经 `unknown` 和守卫变成可信类型；下一章需要这些状态形状去抽 `Page<T>`、`ApiResult<T>` 等泛型契约，并给字段补单位、版本和错误码。
+
+**学完应能：**
+
+- 用字面量联合重写一组布尔状态，删掉不可能组合；
+- 写出带 `assertNever` 的 `describe` 和 `availableActions`，新增状态时至少一处编译失败；
+- 为“没有值”的三种输入分别建模，并说明 `exactOptionalPropertyTypes` 改变了什么；
+- 用 `as const satisfies` 让常量既保留字面量又受形状检查。
+
+##### TS02 · 8.2 参考与后续学习
+
+参考：[Discriminated Unions](https://www.typescriptlang.org/docs/handbook/2/narrowing.html#discriminated-unions)、[satisfies](https://www.typescriptlang.org/docs/handbook/release-notes/typescript-4-9.html)。
+
+<!-- lesson-end -->
+
 <!-- /course-supplement -->
 
 ## 🔍 六、类型守卫（缩窄）
@@ -223,6 +890,308 @@ function isCat(a: Cat | Dog): a is Cat {
 **收窄为什么依赖可达分支**
 
 检查 kind === "done" 后，编译器保留满足字面量条件的成员。提前 return 会让对应成员无法到达后续代码；重新赋值又改变此处的流类型。自定义 x is User 是程序员的承诺，错误实现也能误导检查器，所以验证器要用坏样本独立核对。
+
+
+### 深入精讲：运行时校验与错误边界
+
+<!-- lesson-begin: typescript-book-04 -->
+
+#### TS04 · 1. 学习目标与前置知识
+
+能先检查网络、URL等外部数据，再交给后面的代码使用；能分别报告输入不合格、网络失败和服务失败，让调用方知道发生了什么、是否应该重试。前置：第1–3章。
+
+**本章从这里开始：** 后端返回 200，`JSON.parse` 成功，但 `citations` 是 `null`；TypeScript 不会在运行时检查。错误应该在哪一层被拦住，调用方怎样知道“能不能重试”？
+
+#### TS04 · 2. 基础知识讲解
+
+##### TS04 · 2.1 边界只有少数几个
+
+一个前端应用的外部输入通常来自：
+
+- `fetch` 的响应体；
+- `localStorage`/`sessionStorage`；
+- URL 查询参数；
+- 用户表单；
+- 第三方 SDK 回调。
+
+这些数据都可能与类型声明不同，所以先把它们视为`unknown`：暂时不知道里面是什么，检查后才能使用。通过检查后，内部函数可以按约定的类型处理数据；这个约定能成立，依赖入口确实做了校验，而不只是写了类型注解。
+
+```ts
+async function loadAnswer(url: string): Promise<unknown> {
+  const response = await fetch(url);
+  if (!response.ok) throw new Error(`HTTP ${response.status}`);
+  return response.json(); // 运行时是任意 JSON
+}
+```
+
+`response.json()` 的返回类型是 `Promise<any>`；不要直接 `as Answer`。先把 `any` 收敛成 `unknown`，再走校验。
+
+##### TS04 · 2.2 手写校验器：小、可组合
+
+```ts
+type Result<T, E> =
+  | { ok: true; value: T }
+  | { ok: false; error: E };
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function parseString(value: unknown, field: string): Result<string, string> {
+  if (typeof value !== "string" || !value.trim()) {
+    return { ok: false, error: `${field} 必须是非空字符串` };
+  }
+  return { ok: true, value: value.trim() };
+}
+
+function parseInteger(value: unknown, field: string): Result<number, string> {
+  if (typeof value !== "number" || !Number.isInteger(value) || value < 0) {
+    return { ok: false, error: `${field} 必须是非负整数` };
+  }
+  return { ok: true, value };
+}
+```
+
+`Result` 把失败变成返回值，调用方必须检查 `ok`。它与异常不是互斥的：边界解析用 `Result` 收集字段错误，底层 I/O 仍可抛异常；在边界统一转成 `Result` 或 `ApiError`。
+
+两种调用形式的区别要落实到分支上：
+
+```ts
+const parsed = parseInteger(12, "page");
+if (!parsed.ok) throw new Error(parsed.error);
+console.log(parsed.value + 1); // 13
+
+const result = parseInteger(-1, "page");
+console.log(result); // { ok: false, error: 'page 必须是非负整数' }
+```
+
+**预期输出**为 `13` 和 `{ ok: false, error: 'page 必须是非负整数' }`。第一种把可预期错误升级成异常，调用链上层必须 `try/catch`；第二种保留结构化错误，适合表单一次显示多个字段问题。漏写 `if (!parsed.ok)` 就访问 `parsed.value`，会得到“属性 value 不存在于失败分支”的编译错误，而不是运行时才偶然发现。
+
+执行过程：先 `pnpm exec tsc --noEmit`，确保两个分支都能收窄；再运行转译后的 JavaScript。解析器本身不应访问网络或写入日志，是否记录、向用户显示什么由边界调用方决定。
+
+##### TS04 · 2.3 错误分类与可重试性
+
+```ts
+type AppError =
+  | { kind: "input"; message: string; field?: string }
+  | { kind: "network"; message: string; retryable: true }
+  | { kind: "server"; message: string; retryable: boolean }
+  | { kind: "auth"; message: string; retryable: false };
+```
+
+错误分类要能驱动 UI：输入错显示字段，网络错给重试，认证错跳登录，服务错按 `retryable` 决定。不要把所有失败压成 `"请求失败"`，那会让用户和日志都无法判断。
+
+例如上游给了 200，`items` 却从数组变成了对象。BFF 可将它归为 `invalid_response`，用户看到可理解的故障信息，日志保留请求号和失败字段。用空数组替代坏响应会让用户以为资料不存在。真正的空结果要有合法响应体。
+
+##### TS04 · 2.4 `Error` 与 `cause`
+
+```ts
+class ValidationError extends Error {
+  constructor(message: string, readonly field?: string, options?: ErrorOptions) {
+    super(message, options);
+    this.name = "ValidationError";
+  }
+}
+
+try {
+  JSON.parse("{bad");
+} catch (error) {
+  throw new ValidationError("响应不是合法 JSON", undefined, { cause: error });
+}
+```
+
+`cause` 保留底层异常，日志能同时看到业务层和解析层。`instanceof` 只在同一运行时/同一类构造器下可靠；跨 iframe、跨包副本可能失效，必要时用 `name` 或错误码辅助。
+
+##### TS04 · 2.5 返回值错误、异常与错误分类对照
+
+| 工具 | 典型位置 | 调用方必须做什么 | 不适合做什么 |
+| --- | --- | --- | --- |
+| `Result<T, E>` | 解析表单、响应字段 | 检查 `ok`，处理 `error` | 隐藏不可恢复的程序错误 |
+| `throw Error` | I/O 失败、违反内部前置条件 | `try/catch` 或继续向上传播 | 当作正常业务分支频繁跳转 |
+| `AppError` | UI/重试决策边界 | 按 `kind`、`retryable` 分支 | 把底层堆栈替换成一句提示 |
+
+```ts
+function toInputError(result: Result<string, string>, field: string): AppError | null {
+  if (result.ok) return null;
+  return { kind: "input", message: result.error, field };
+}
+
+const inputError = toInputError(parseString("   ", "question"), "question");
+console.log(inputError);
+```
+
+**预期输出**为 `{ kind: 'input', message: 'question 必须是非空字符串', field: 'question' }`。这个例子把解析失败映射成可驱动 UI 的错误，没有抛异常。若 `parseString` 已返回失败，上面的成功分支仍必须给出合法值；不要写成 `throw new Error("不可能")` 后假设编译器替你证明。
+
+`ErrorOptions` 与 `cause` 需要 ES2022 或相应的库声明；若 `tsc` 报 `ErrorOptions` 不存在，先检查 `target`/`lib`，不要删除 `cause` 来掩盖配置问题。常见错误还有在 `catch` 中只记录 `error.message`，丢失底层原因和堆栈。
+
+#### TS04 · 3. 原理讲解与推导
+
+##### TS04 · 3.1 校验器必须覆盖“结构 + 值 + 跨字段”
+
+只检查 `typeof` 不够：`amountCents: -1` 类型正确但业务非法；`citations: []` 结构合法但“无引用必须待复核”是跨字段规则。校验顺序通常是：
+
+1. 形状：对象、数组、字段存在；
+2. 类型：字符串、数字、布尔；
+3. 值域：非空、非负、枚举；
+4. 跨字段/业务：引用与复核、版本与权限。
+
+每一步给出具体字段和原因，避免只返回 `false`。
+
+##### TS04 · 3.2 校验失败的策略
+
+- 整个响应不可用：返回一个 `ApiError`，不进入业务层；
+- 单条记录坏：可以跳过并记录，但必须让调用方知道有丢弃；
+- 字段坏但可修复：明确默认值与审计，不静默修复。
+
+“跳过坏记录”不是默认正确；对合规/审查场景，丢弃可能比报错更危险。
+
+##### TS04 · 3.3 类型与 schema 的单一来源
+
+手写校验器容易和类型漂移。可以用 schema 库（如 Zod）从 schema 推断类型，但库的版本、错误信息和打包体积要评估。本书示例不依赖第三方库；关键是边界只有一个入口，类型和校验在同处维护。
+
+##### TS04 · 把一个有类型的对象交给另一个版本
+
+旧客户端认识 id 和 title，新服务增加可选字段 snippet。忽略陌生展示字段可让只读消费者继续工作；修改审批时，意外字段则可能改变操作含义。对每个端点分别决定保留、忽略或拒绝多余字段，再写兼容样本。校验宽严应来自演进契约。
+
+#### TS04 · 4. 示例与逐步走查
+
+```ts
+type Citation = { sourceId: string; quote: string };
+type Answer = { answer: string; citations: Citation[]; needsReview: boolean };
+
+function parseCitation(value: unknown, index: number): Result<Citation, string> {
+  if (!isRecord(value)) return { ok: false, error: `citations[${index}] 不是对象` };
+  const sourceId = parseString(value.sourceId, `citations[${index}].sourceId`);
+  if (!sourceId.ok) return sourceId;
+  const quote = parseString(value.quote, `citations[${index}].quote`);
+  if (!quote.ok) return quote;
+  return { ok: true, value: { sourceId: sourceId.value, quote: quote.value } };
+}
+
+function parseAnswer(value: unknown): Result<Answer, string> {
+  if (!isRecord(value)) return { ok: false, error: "回答必须是对象" };
+  const answer = parseString(value.answer, "answer");
+  if (!answer.ok) return answer;
+  if (!Array.isArray(value.citations)) {
+    return { ok: false, error: "citations 必须是数组" };
+  }
+  const citations: Citation[] = [];
+  for (const [index, item] of value.citations.entries()) {
+    const parsed = parseCitation(item, index);
+    if (!parsed.ok) return parsed;
+    citations.push(parsed.value);
+  }
+  if (typeof value.needsReview !== "boolean") {
+    return { ok: false, error: "needsReview 必须是布尔值" };
+  }
+  if (citations.length === 0 && !value.needsReview) {
+    return { ok: false, error: "没有引用时必须标记待复核" };
+  }
+  return { ok: true, value: { answer: answer.value, citations, needsReview: value.needsReview } };
+}
+```
+
+逐步解释：
+
+1. 每个字段错误带路径（`citations[0].quote`），用户和日志能定位。
+2. 先解析 `sourceId`，失败立即返回，不继续读 `quote`；避免级联空值。
+3. 最后检查跨字段规则；类型正确但业务非法仍被拒绝。
+4. 返回新对象，不保留原 `unknown` 的引用；后续代码只接触已验证值。
+
+将 `citations` 改为 `[{"sourceId":"a","quote":""}]`，确认错误落在 `citations[0].quote`；把 `needsReview` 改成 `"false"`，确认不被当作真值。
+
+下表可直接作为调用的预期；实际错误对象没有统一调用栈格式，比较 `ok` 与 `error` 字段即可：
+
+| 输入 | 预期 `Result` |
+| --- | --- |
+| `{ answer: "20%", citations: [], needsReview: true }` | `ok: true`，三项字段齐全 |
+| `{ answer: "20%", citations: [{ sourceId: "a", quote: "" }], needsReview: true }` | `ok: false`，`error: "citations[0].quote 必须是非空字符串"` |
+| `{ answer: "20%", citations: [], needsReview: "false" }` | `ok: false`，`error: "needsReview 必须是布尔值"` |
+| `null` | `ok: false`，`error: "回答必须是对象"` |
+
+合法输入虽然返回“新对象”，但 `citations` 也是逐项创建的新数组；原对象后续被修改不会改写解析结果。相反，若直接返回 `value as Answer`，原对象中嵌套引用的变化会泄漏进内部状态。
+
+#### TS04 · 5. 练习
+
+##### TS04 · 练习一：跟写
+
+为 `parseInteger` 增加最大值参数，错误信息包含字段、实际值和上限；用 `Number.isSafeInteger` 判断安全整数。
+
+##### TS04 · 练习二：改造
+
+把 `parseAnswer` 改成“收集所有字段错误”而不是遇到第一个就返回；返回 `{ok:false, errors: string[]}`。比较两种策略在表单和 API 响应中的适用性。
+
+##### TS04 · 练习三：独立
+
+写 `parseApiError(value: unknown): AppError`，识别 `input/network/server/auth`，未知形状归为 `server` 且 `retryable:false`；记录原始值供日志，但不要把敏感字段写入用户提示。
+
+#### TS04 · 6. 验收与自测
+
+**行为验收：** 坏 JSON、缺字段、空字符串、负数、错误枚举、无引用未复核都被拒绝；错误路径具体；合法输入返回新对象。
+
+**原理验收：** 能说明“类型正确但业务非法”的例子；能解释 `unknown`、`Result`、`cause` 各自解决什么；能说出为什么不能只用 `as`。
+
+##### TS04 · 6.1 先预测，再查看解释
+
+`JSON.parse` 成功但 `response.json()` 返回 `null`，为什么不能直接进入 `parseAnswer(null)` 后访问 `.answer`？
+
+<details>
+<summary>完成预测后查看解释</summary>
+
+`parseAnswer` 的第一行检查 `isRecord(value)`，`null` 会返回错误，不会继续访问 `.answer`。如果跳过这层检查，`null.answer` 会在运行时抛 `TypeError`；类型系统看不到网络返回的真实值。
+
+</details>
+
+#### TS04 · 7. 面试问答与参考回答
+
+**问：TypeScript 类型能替代运行时校验吗？**
+
+不能。类型在编译后擦除，网络、存储、用户输入不受编译器控制。外部输入要用 `unknown` 加校验器；类型只约束内部已验证值。
+
+**问：为什么用 `Result` 而不是全部抛异常？**
+
+`Result` 让失败成为显式返回值，调用方必须处理；适合边界解析和可预期错误。异常适合不可恢复或跨层中断；两者可以组合，但不能让失败静默消失。
+
+**问：错误分类为什么重要？**
+
+UI、重试和日志依赖错误类型：输入错不该重试，网络错可退避重试，认证错要重新登录，服务错要看可重试标记。统一字符串会丢失这些决策信息。
+
+#### TS04 · 8. 本章小结与参考
+
+##### TS04 · 8.1 一页知识地图
+
+**本章主问题：** 后端返回 200、`JSON.parse` 也成功，但 `citations` 是 `null`——错误该在哪一层被拦住，调用方又怎么知道能不能重试？
+
+**一条主线：**
+
+```text
+外部输入 → unknown → 校验器（形状→类型→值域→跨字段）→ Result/AppError → 调用方分支
+```
+
+**三个关键词：** 边界、校验器、错误分类。边界把外部值收进 `unknown`，校验器逐层检查并给出字段路径，错误分类决定 UI、重试和日志。
+
+**最容易错：**
+
+- 只查 `typeof`，漏掉 `amountCents: -1` 这种类型正确、业务非法的值。
+- 只验结构不验跨字段，放过“引用为空却没标 `needsReview`”。
+- 把所有失败压成一句“请求失败”，或把输入错、认证错也标成可重试。
+- `catch` 后丢掉 `cause`，或类型与校验器各写一份，慢慢漂移。
+
+**与前后章：** 上一章的契约只描述形状；下一章需要本章的错误分类去决定异步流程里哪些失败值得重试、哪些要立刻取消。
+
+**学完应能：**
+
+- 写 `parseAnswer`，坏输入返回带 `citations[0].quote` 路径的 `Result`；
+- 用 `AppError` 的四个 `kind` 驱动 UI、重试和日志；
+- 用 `Error` 加 `cause` 保留底层 `JSON.parse` 异常；
+- 说明“跳过坏记录”在审查场景为什么可能比报错更危险。
+
+##### TS04 · 8.2 参考与后续学习
+
+参考：[unknown](https://www.typescriptlang.org/docs/handbook/2/narrowing.html#the-unknown-type)、[Error cause](https://developer.mozilla.org/docs/Web/JavaScript/Reference/Global_Objects/Error/cause)。
+
+<!-- lesson-end -->
+
 <!-- /course-supplement -->
 
 ## 📐 七、interface vs type
@@ -331,6 +1300,338 @@ function invent<T extends { id: string }>(): T {
 调用 preserve 时，T 可以被推断为含 id 和 title 的结构，返回输入就保留了这份结构。invent 的调用方也可以选同一个 T，但实现只造了 id，缺少 title。extends 只允许实现使用约束保证的成员，无法把约束本身当成每个可能 T 的完整实例。
 
 若算法会返回新形状，应该声明真实的新形状，或者让调用方提供能构造 T 的工厂。用类型断言强行压过这个错误，会把缺字段风险推到执行时。
+
+
+### 深入精讲：对象、泛型与接口契约
+
+<!-- lesson-begin: typescript-book-03 -->
+
+#### TS03 · 1. 学习目标与前置知识
+
+能用`interface`和`type`写清接口需要哪些字段、返回什么数据；多个类型共享同一种操作时，再用泛型保留它们之间的关系。随后学习`keyof`和工具类型，判断哪些重复值得消除。前置：第1–2章。
+
+**本章从这里开始：** 后端有分页、搜索结果、错误响应和多种资源；如果每种资源都复制一遍分页字段，改一个字段就要改十几处。哪些部分应该泛型化，哪些应该保持具体？
+
+#### TS03 · 2. 基础知识讲解
+
+##### TS03 · 2.1 `interface` 与 `type`
+
+```ts
+interface Citation {
+  readonly sourceId: string;
+  readonly quote: string;
+}
+
+type Answer = {
+  answer: string;
+  citations: Citation[];
+  needsReview: boolean;
+};
+```
+
+两者都能描述对象形状，也都能被类 `implements`；`interface` 独有声明合并，适合确实需要合并的公共契约。`type` 还能表达联合、交叉、映射和条件类型。同一形状选一种，不要为了“看起来像 Java”到处建 interface。
+
+`readonly` 是编译期约束：不能通过该类型重新赋值字段，但对象仍可能被其他引用修改；数组用 `readonly string[]` 才阻止 `push`。
+
+##### TS03 · 2.2 泛型：把类型当参数
+
+分页结构对多种资源都一样：
+
+```ts
+type Page<T> = {
+  items: T[];
+  nextCursor: string | null;
+};
+
+type CitationPage = Page<Citation>;
+type AnswerPage = Page<Answer>;
+
+function firstOrNull<T>(items: readonly T[]): T | null {
+  const first = items[0];
+  return first === undefined ? null : first;
+}
+```
+
+`T` 是类型参数，调用时由实参推断。`readonly T[]` 接受普通数组和只读数组，不修改输入。泛型的目标是“同一操作对多种类型成立”，不是“让代码看起来高级”。
+
+约束用 `extends`：
+
+```ts
+type HasId = { id: string };
+
+function indexById<T extends HasId>(items: readonly T[]): Map<string, T> {
+  const result = new Map<string, T>();
+  for (const item of items) {
+    if (result.has(item.id)) throw new Error(`重复 id: ${item.id}`);
+    result.set(item.id, item);
+  }
+  return result;
+}
+```
+
+`T extends HasId` 保证能读 `item.id`；返回值保留具体类型，不会退化成 `HasId`。
+
+调用形式有两种：让编译器推断，或显式提供类型参数。下面第一次调用保留实参推断出的具体对象类型，第二次调用保留显式指定的 `{ id: string; title: string }` 类型；两者都不会退化成只有 `id` 的 `HasId`。
+
+```ts
+const byId = indexById([{ id: "A1", answer: "20%", extra: true }]);
+const explicit = indexById<{ id: string; title: string }>([
+  { id: "D1", title: "合同" },
+]);
+console.log(byId.get("A1"));
+console.log(explicit.get("D1"));
+```
+
+**预期输出**：
+
+```text
+{ id: 'A1', answer: '20%', extra: true }
+{ id: 'D1', title: '合同' }
+```
+
+边界：`indexById([{ id: "A1" }, { id: "A1" }])` 在第二次遇到重复 id 时抛出 `重复 id: A1`；空数组返回空 `Map`。若写 `indexById([{ title: "缺少 id" }])`，`tsc` 会报参数不满足 `HasId`。约束只在编译期检查，见 2.5 的运行时对照。
+
+##### TS03 · 2.3 `keyof` 与工具类型
+
+`keyof T` 是 T 的键的联合：
+
+```ts
+type AnswerKeys = keyof Answer; // "answer" | "citations" | "needsReview"
+
+function pick<T, K extends keyof T>(value: T, keys: readonly K[]): Pick<T, K> {
+  const result = {} as Pick<T, K>;
+  for (const key of keys) result[key] = value[key];
+  return result;
+}
+
+const answer: Answer = {
+  answer: "预付款比例不得超过20%。",
+  citations: [{ sourceId: "policy-a", quote: "不得超过20%" }],
+  needsReview: false,
+};
+
+const summary = pick(answer, ["answer", "needsReview"]);
+```
+
+`Pick<T, K>`、`Omit<T, K>`、`Partial<T>`、`Required<T>`、`Record<K, V>` 是常用工具类型。它们只在类型层工作，不复制运行时值。
+
+`Record<string, unknown>` 适合“键未知的对象”；`Record<string, Citation>` 表示每个值都必须是 Citation。不要用 `object` 当“任意对象”，它不能安全读取属性；用 `Record<string, unknown>` 或具体接口。
+
+`Pick<SearchHit, 'sourceId' | 'version'>` 描述需要的两个字段。若把完整命中对象传给日志，序列化仍可能带上 `text` 原文。需要限定记录内容时，在边界显式构造 `{ sourceId, version }`，用序列化后的键检查是否产生了额外字段。
+
+##### TS03 · 2.4 函数类型与回调
+
+```ts
+type ModelCall = (prompt: string, signal?: AbortSignal) => Promise<string>;
+
+async function generateText(call: ModelCall, prompt: string, signal: AbortSignal): Promise<string> {
+  const text = await call(prompt, signal);
+  if (!text.trim()) throw new Error("模型返回空文本");
+  return text;
+}
+```
+
+函数类型要写清参数、返回值和可选参数；`Promise<string>` 表示异步结果。回调参数用 `unknown` 接收外部错误，不要假设 `Error`。
+
+##### TS03 · 2.5 泛型约束与运行时校验对照
+
+`T extends HasId` 回答的是“调用方传进来的静态类型有没有 id”，不是“网络返回值此刻真的有 id”。二者不能互相替代。
+
+```ts
+type User = { id: string; displayName: string };
+
+function idLabel<T extends { id: string }>(value: T): string {
+  return `${value.id}`;
+}
+
+function isUser(value: unknown): value is User {
+  return typeof value === "object" && value !== null &&
+    "id" in value && typeof value.id === "string" &&
+    "displayName" in value && typeof value.displayName === "string";
+}
+
+const raw: unknown = JSON.parse('{"id":42,"displayName":"小林"}');
+console.log(isUser(raw)); // false
+if (isUser(raw)) console.log(idLabel(raw));
+```
+
+**预期输出**只有 `false`。如果把 `raw as User` 后再调用 `idLabel`，编译会通过，函数会输出 `42`，类型契约已经被破坏。正确的边界调用是 `if (isUser(raw)) idLabel(raw)`，失败分支返回错误或重试，而不是继续读取字段。
+
+| 机制 | 检查时机 | 能保证 | 不能保证 |
+| --- | --- | --- | --- |
+| `T extends HasId` | 编译期 | 泛型代码可以读 `id` | 外部值不是伪造的 |
+| `isUser(raw)` | 运行时 | 两个字段的类型符合 `User` | 用户是否真实存在、是否获授权 |
+| `raw as User` | 不检查 | 只改变编译期看法 | 任何运行时事实 |
+
+编译过程：`pnpm exec tsc --noEmit` 成功时无输出；`idLabel({ displayName: "小林" })` 应产生缺少 `id` 的类型错误。常见错误是为了让校验器返回 `true` 而删掉字段判断，或把 `Map<string, T>` 的键当作运行时已验证的 id。
+
+##### TS03 · 2.6 显式类型参数不能代替实参检查
+
+```ts
+function first<T>(items: readonly T[]): T | undefined {
+  return items[0];
+}
+
+const inferred = first(["A", "B"]); // string | undefined
+const explicit = first<string>(["A", "B"]);
+// first<string>([1]); // 编译错误：number 不能赋给 string
+```
+
+推断写法让编译器从 `["A", "B"]` 得出 `string`；显式写 `<string>` 是人工指定，并不会把数字数组转成字符串。`noUncheckedIndexedAccess` 下两者都含 `undefined`，所以返回类型不能只写 `T`。**预期输出**：`console.log(first([]))` 为 `undefined`，`console.log(inferred)` 为 `A`。
+
+常见错误：给本来可推断的函数到处写尖括号；或以为 `Page<Citation>` 会在运行时创建数组并检查每个元素。类型实参和真实值仍是两件事。
+
+#### TS03 · 3. 原理讲解与推导
+
+##### TS03 · 3.1 泛型在编译后被擦除
+
+`Page<T>` 不会生成运行时类；`T` 只参与检查。运行时无法判断 `items` 是不是 `Citation[]`，因此分页数据从网络进入时仍要逐项校验。
+
+##### TS03 · 3.2 契约应表达“谁负责什么”
+
+一个 API 类型至少说明：
+
+- 必填与可选字段；
+- 字段的单位和含义（`amountCents` 而不是 `amount`）；
+- 错误形状（错误码、消息、可重试标记）；
+- 版本与来源（`version`、`sourceId`）。
+
+类型名和字段名是契约的一部分，不要用 `data`、`info`、`result` 掩盖业务含义。
+
+##### TS03 · 3.3 抽象的边界
+
+如果两个类型只是字段名不同、行为完全一致，可以用泛型；如果业务规则不同，先保留具体类型。过早泛型会让错误信息变长、调用方需要写更多类型参数。判断标准：抽象后是否减少了重复，同时没有隐藏业务差异。
+
+##### TS03 · 泛型为何比一个大联合更精确
+
+若输入为一种文档，返回该文档的第一个字段值，可以用键 K 与返回类型 T[K] 保留对应关系。把返回值笼统写成 string 或 number 的联合，会让读取金额的人也被迫处理字符串。泛型的价值在于描述两个位置之间的约束，单纯给类型换个名字不会增加信息。
+
+#### TS03 · 4. 示例与逐步走查
+
+下面为 DocPilot 的搜索与错误响应建模：
+
+```ts
+// Page<T> 复用 2.2 的定义，避免同一形状声明两次。
+type SearchHit = {
+  chunkId: string;
+  sourceId: string;
+  version: string;
+  title: string;
+  text: string;
+  start: number;
+  end: number;
+};
+
+type ApiError = {
+  code: "unauthorized" | "invalid_input" | "timeout" | "internal";
+  message: string;
+  retryable: boolean;
+};
+
+type ApiResult<T> =
+  | { ok: true; data: T }
+  | { ok: false; error: ApiError };
+
+function unwrap<T>(result: ApiResult<T>): T {
+  if (result.ok) return result.data;
+  throw new Error(`${result.error.code}: ${result.error.message}`);
+}
+
+function mergePages<T>(pages: readonly Page<T>[]): T[] {
+  return pages.flatMap((page) => page.items);
+}
+```
+
+逐步解释：
+
+1. `SearchHit` 把来源、版本、标题、原文片段和偏移都写进契约，前端不能只拿一段文本；UI 的 `quote` 是 `text` 的展示名，不是后端字段。
+2. `Page<T>` 让搜索结果和文档列表复用分页，不复制 `items/nextCursor`。
+3. `ApiError.code` 用字面量联合，UI 可以按错误码分支；`retryable` 是业务判断，不由 HTTP 状态码单独推断。
+4. `unwrap` 把失败转成异常，调用方要决定是否捕获；也可以让调用方直接分支，不强迫抛异常。
+
+尝试给 `ApiError` 增加 `"forbidden"`，观察哪些 `switch` 需要补分支；再给 `SearchHit` 增加 `page: number | null`，确认所有构造点都收到编译提醒。
+
+#### TS03 · 5. 练习
+
+##### TS03 · 练习一：跟写
+
+为 `Document`、`Citation`、`Answer` 写类型，字段名与 Python 后端契约一致；金额用 `amountCents`，日期用 ISO 字符串，不用 `Date` 作为网络类型。
+
+##### TS03 · 练习二：改造
+
+把 `unwrap` 改成 `Result<T, E>` 风格，不抛异常；调用方必须处理 `ok: false`。比较两种风格在 UI 层的差异。
+
+##### TS03 · 练习三：独立
+
+实现 `groupBy<T, K extends string>(items: readonly T[], key: (item: T) => K): Map<K, T[]>`。要求空输入返回空 `Map`，不修改输入；说明为什么不用 `Record<K, T[]>`：`K` 是联合时，空对象 `{}` 不满足“每个键都存在”的完整 `Record`，而 `Map` 可以自然表达“没有这个键”。
+
+#### TS03 · 6. 验收与自测
+
+**行为验收：** 泛型函数保留具体返回类型；错误码联合能驱动分支；字段单位在类型名中可见；`readonly` 不被误当运行时冻结。
+
+**原理验收：** 能解释类型参数擦除、`keyof` 和工具类型的作用；能说出一个“不该泛型化”的例子。
+
+##### TS03 · 6.1 先预测，再查看解释
+
+`function first<T>(items: T[]): T { return items[0]; }` 在 `noUncheckedIndexedAccess` 下为什么不能通过？
+
+<details>
+<summary>完成预测后查看解释</summary>
+
+`items[0]` 的类型是 `T | undefined`，空数组时没有元素。返回类型写 `T` 会丢掉 `undefined`。应返回 `T | undefined`，或先检查长度并抛错，让“空输入”成为显式契约。
+
+</details>
+
+#### TS03 · 7. 面试问答与参考回答
+
+**问：`interface` 和 `type` 怎么选？**
+
+需要联合、交叉、映射或条件类型时用 `type`；需要声明合并时用 `interface`。两者都能被类实现；同一项目对同一形状保留一种来源，避免两份定义漂移。
+
+**问：泛型解决了什么问题？**
+
+它让同一操作对多种类型成立，同时保留具体类型信息，减少复制和 `any`。泛型不适合掩盖业务差异；如果不同资源的规则不同，应先写具体类型。
+
+**问：`readonly` 能防止运行时修改吗？**
+
+不能。它只约束通过该类型的编译期赋值；对象仍可能被其他引用修改。运行时不可变需要 `Object.freeze` 或复制，且要承担相应代价。
+
+#### TS03 · 8. 本章小结与参考
+
+##### TS03 · 8.1 一页知识地图
+
+**本章主问题：** 分页、搜索结果和错误响应形状相似又不相同，怎样只写一份契约，又不把业务差异藏进泛型？
+
+**一条主线：**
+
+```text
+具体字段形状 → 泛型参数（Page<T>、ApiResult<T>）→ extends 约束 + keyof/工具类型派生 → 编译期契约
+```
+
+**三个关键词：** 泛型、契约、派生。泛型把类型当参数复用形状，契约写清字段单位、版本与错误码，`keyof` 和工具类型从既有类型派生而不复制。
+
+**最容易错：**
+
+- 泛型不写 `extends` 约束，函数体里无法安全访问任何字段。
+- 为“通用”过早抽象，把业务规则不同的两种类型硬套一个泛型。
+- 用 `data`、`info`、`result` 命名，把金额单位、版本和来源藏起来。
+- 以为 `Page<T>` 会生成运行时校验，或把 `readonly` 当运行时冻结。
+
+**与前后章：** 上一章的判别联合给出状态形状；下一章要把这些契约变成可执行校验器，让失败带字段路径和可重试标记。
+
+**学完应能：**
+
+- 用 `Page<T>`、`ApiResult<T>` 给搜索和错误响应建模，不复制 `items/nextCursor`；
+- 写 `mergePages<T>` 与 `groupBy<T, K extends string>`，返回类型保留具体元素；
+- 判断一个形状该泛型化还是保留具体类型，并说出理由；
+- 解释 `interface`/`type` 的选择、`keyof`、工具类型和 `readonly` 在编译期做什么、运行时不做什么。
+
+##### TS03 · 8.2 参考与后续学习
+
+参考：[Generics](https://www.typescriptlang.org/docs/handbook/2/generics.html)、[Utility Types](https://www.typescriptlang.org/docs/handbook/utility-types.html)、[Object Types](https://www.typescriptlang.org/docs/handbook/2/objects.html)。
+
+<!-- lesson-end -->
+
 <!-- /course-supplement -->
 
 ## 📞 九、函数重载

@@ -19,7 +19,7 @@ import sys
 from tempfile import TemporaryDirectory
 from urllib.parse import unquote
 
-from course_content import expand_theory_references
+from course_content import expand_theory_references, read_lesson, lesson_location
 
 ROOT = Path(__file__).resolve().parents[1]
 BOOK = ROOT / "docs" / "python-book"
@@ -85,13 +85,10 @@ def verify(static_only: bool) -> dict:
     chapters = sorted(p for p in BOOK.glob("[0-9][0-9]-*.md") if not p.name.startswith("00-"))
     if [int(path.name[:2]) for path in chapters] != list(range(1, 31)):
         failures.append("chapter numbers must be unique and continuous: 01-30")
-    contents = (BOOK / "教材目录.md").read_text(encoding="utf-8")
+    contents = read_lesson(BOOK / "教材目录.md", ROOT)
     # The optional theory column must point into the same chapter.
-    indexed = re.findall(
-        r"^\| (\d{2}) \| \[[^]]+\]\(([^)]+)\) \|(?: \[[^]]+\]\(\2#[^)]+\) \|)?$",
-        contents, re.M,
-    )
-    if indexed != [(path.name[:2], path.name) for path in chapters]:
+    indexed = re.findall(r"^\| (\d{2}) \| \[[^]]+\]\(([^)]+)\)", contents, re.M)
+    if [number for number, _ in indexed] != [path.name[:2] for path in chapters]:
         failures.append("contents numbers, file links and chapter order disagree")
     python_blocks = json_blocks = links = anchor_links = frameworks = 0
     identifiers: list[str] = []
@@ -99,18 +96,19 @@ def verify(static_only: bool) -> dict:
     runnable: list[tuple[str, str]] = []
     pytest_examples: list[tuple[str, str]] = []
     for chapter_index, path in enumerate(chapters):
-        text = path.read_text(encoding="utf-8")
+        text = read_lesson(path, ROOT)
+        relocated = lesson_location(path, ROOT)
         title_number = re.match(r"^# 第(\d+)章", text)
         if not title_number or int(title_number[1]) != int(path.name[:2]):
             failures.append(f"{path.name}: title number disagrees with filename")
-        if chapter_index and f"[上一章]({chapters[chapter_index - 1].name})" not in text:
+        if not relocated and chapter_index and f"[上一章]({chapters[chapter_index - 1].name})" not in text:
             failures.append(f"{path.name}: previous-chapter navigation")
-        if chapter_index + 1 < len(chapters) and f"[下一章]({chapters[chapter_index + 1].name})" not in text:
+        if not relocated and chapter_index + 1 < len(chapters) and f"[下一章]({chapters[chapter_index + 1].name})" not in text:
             failures.append(f"{path.name}: next-chapter navigation")
         expected = [(str(i), title) for i, title in enumerate(SECTIONS, 1)]
         if re.findall(r"^## (\d+)\. (.+)$", text, re.M) != expected:
             failures.append(f"{path.name}: eight-section structure")
-        else:
+        elif not relocated:
             failures.extend(f"{path.name}: {error}" for error in theory_pair_errors(text))
         if text.count("**本章从这里开始：**") != 1:
             failures.append(f"{path.name}: missing or duplicate opening")

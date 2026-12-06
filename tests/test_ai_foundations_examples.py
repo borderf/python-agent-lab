@@ -4,6 +4,7 @@ from contextlib import redirect_stdout
 import io
 import re
 from pathlib import Path
+from scripts.course_content import read_lesson
 
 ROOT = Path(__file__).resolve().parents[1]
 BOOK = ROOT / "docs" / "ai-foundations"
@@ -11,7 +12,7 @@ BOOK = ROOT / "docs" / "ai-foundations"
 
 def runnable_blocks():
     for path in sorted(BOOK.glob("[0-9][0-9]-*.md")):
-        text = path.read_text(encoding="utf-8")
+        text = read_lesson(path, ROOT)
         for index, code in enumerate(re.findall(r"```python\n(.*?)```", text, re.S), 1):
             if "# runnable" in code:
                 yield path, index, code
