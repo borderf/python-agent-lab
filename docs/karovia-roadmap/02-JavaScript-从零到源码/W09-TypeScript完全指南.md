@@ -33,10 +33,11 @@ function getName(user: { name: string } | null) {
 <!-- course-supplement: ❓ 一、为什么需要 TypeScript？ -->
 ### 本节原理 ❓ 一、为什么需要 TypeScript？
 
-**编译检查能提前排除哪些情况**
+**TypeScript 在编译阶段对 JavaScript 程序建立一套可推理的类型关系。** 检查器根据声明、赋值和控制流判断操作是否适用；生成 JavaScript 时，接口、类型别名和大部分类型注解会被擦除。运行环境接收到的仍是值，因此外部 JSON 不会因为写了 `as User` 就得到验证。
 
-将外部 JSON 声明成 User 并不会插入验证代码。检查器在有契约的程序内部传播类型，生成的 JavaScript 继续按运行时对象执行。getName(null) 的潜在问题可在 strictNullChecks 下发现，但任意网络值、竞态或错误金额公式仍需边界验证与行为测试。
+`strictNullChecks` 能让已知的 `User | null` 在访问前接受空值处理，但无法从网络另一端预知真实响应。合理的边界是先把外部值当作未知数据，检查结构、取值和业务约束，再把校验结论交给内部类型系统传播。
 
+编译通过意味着当前配置和可见信息下没有发现相应类型冲突，不等于消灭所有错误。竞态、金额公式和授权仍需单独推理；`any`、不正确的声明或强制断言还会削弱这个结论。上文“90%”和“38%”在本教材中没有给出可复核来源，因此不作为量化结论或选型依据；这里讨论的是可解释的检查范围。
 
 ### 深入精讲：类型只在编译期：TypeScript 的边界
 
@@ -382,7 +383,6 @@ Error: 没有引用时必须标记待复核
 参考：[TypeScript Handbook: Everyday Types](https://www.typescriptlang.org/docs/handbook/2/everyday-types.html)、[Narrowing](https://www.typescriptlang.org/docs/handbook/2/narrowing.html)、[tsconfig strict](https://www.typescriptlang.org/tsconfig#strict)。
 
 <!-- lesson-end -->
-
 <!-- /course-supplement -->
 
 ## ⚙️ 二、安装 + tsconfig.json
@@ -421,9 +421,13 @@ pnpm tsc --init   # 生成 tsconfig.json
 <!-- course-supplement: ⚙️ 二、安装 + tsconfig.json -->
 ### 本节原理 ⚙️ 二、安装 + tsconfig
 
-**编译目标与模块解析分别影响哪里**
+**tsconfig 同时规定检查范围、严格度和面向的运行环境。** `target` 影响输出语法层级；`lib` 提供可见的环境类型；`module` 与模块解析选项需要与 Node、浏览器或打包器的加载规则一致。存在 DOM 类型不等于 Node 运行时就有 `document`，较新类型声明也不会自动安装相应运行时能力。
 
-target 决定语法降级范围，lib 决定可见 API 声明，不会自动给旧浏览器安装这些 API。module 决定输出的模块形态，moduleResolution 决定编译器怎样找导入。paths 别名只解决类型解析时不代表 Node 也认识同样路径，要使运行宿主或打包器遵守同一映射。
+`strict` 启用一组严格检查，但索引访问和可选属性还有独立选项。例如数组第一个元素可能不存在，开启相应检查能使返回类型显式包含 `undefined`；“属性可以缺省”也应与“属性存在且值为 undefined”区分。
+
+检查、转译与执行是不同步骤。某些工具只删除类型并快速输出代码，不执行完整检查；项目应有明确的 `tsc --noEmit` 或等价检查入口。配置成功加载以后，还要确认目标文件确实处于检查范围。
+
+
 <!-- /course-supplement -->
 
 ## 🧱 三、基础类型
@@ -468,9 +472,13 @@ if (typeof u === 'string') u.toUpperCase();  // ✅ 收窄后可用
 <!-- course-supplement: 🧱 三、基础类型 -->
 ### 本节原理 🧱 三、基础类型
 
-**基础类型如何区分未知和任意**
+**类型推断在精确值与可变范围之间做选择。** `const status = "paid"` 可保留较窄的字面量类型；可重新赋值的变量往往会扩大为 `string`。保留字面量有助于分支与协议状态推理，但不能让运行时对象自动不可变。
 
-unknown 要先检查再操作，any 允许大范围跳过检查。number 包含 NaN 与无穷，整数和金额范围仍需运行时约束。数组下标可能越界，noUncheckedIndexedAccess 将缺值风险反映到读取类型。把 null 与 undefined 是否允许写进字段契约，别只依赖默认值碰巧可用。
+`unknown` 要求使用前证明能力，`any` 则允许检查器放行许多操作；`never` 表示正常情况下不应有值到达的位置，常用于穷尽性检查。`void` 通常描述调用者不依赖返回值，不能与任意场景中的 `undefined` 简单互换。
+
+数组、对象和可选值也会参与控制流分析。直接写类型断言只改变检查器视角，不能为越界访问创造元素，也不能把字符串转换成数字。先明确值从哪里来、可能取哪些形态，再选择推断、注解或运行时转换。
+
+
 <!-- /course-supplement -->
 
 ## 🏷️ 四、枚举 enum
@@ -495,9 +503,13 @@ const c = Color.Red;   // 编译为 const c = 0;
 <!-- course-supplement: 🏷️ 四、枚举 enum -->
 ### 本节原理 🏷️ 四、枚举 enum
 
-**枚举的运行时形态怎样影响接口**
+**enum 与普通类型别名不同，许多枚举声明会产生运行时代码。** 普通数字枚举可能建立名称与数值的映射；字符串枚举具有另一种表示。协议若依赖数字值，自动递增编号在插入成员后可能改变含义，显式固定传输值更容易维护。
 
-普通 enum 通常生成运行时代码，数值枚举可有反向映射，字面量联合则只存在于类型分析。外部收到一个字符串仍要检查是否在允许集合。协议字段建议固定序列化值，成员改名或重排数值时要考虑已有数据库与调用者。
+联合字面量类型可以描述有限状态，运行时却不会自动生成枚举对象；`as const` 对象则保留一个普通 JavaScript 对象并让检查器推断较窄的属性。三种方式在运行时存在性、迭代和构建兼容性上各有差别。
+
+外部收到的字符串或数字仍需校验，声明了枚举不等于网络输入已成为合法成员。即使成员合法，状态转换也要另行判断。不要让“状态属于集合”和“这次动作被允许”共用一个模糊的类型判断。
+
+
 <!-- /course-supplement -->
 
 ## ➕ 五、联合 | 与交叉 &
@@ -517,9 +529,11 @@ function format(id: ID) {
 <!-- course-supplement: ➕ 五、联合 | 与交叉 & -->
 ### 本节原理 ➕ 五、联合 | 与交叉 &
 
-**联合和交叉如何组合允许值**
+**联合类型描述“可能是其中一种”，交叉类型描述“同时满足多组约束”。** 对 `A | B`，在尚未区分前只能安全使用两者共有的能力；若每种对象都有不同的 `kind` 字面量，判断 `kind` 后就能把对应字段一起收窄。这让状态与数据形成可追踪的对应关系。
 
-A | B 允许任一成员，只有两边都支持的操作可直接使用。A & B 要同时满足两种约束，两个同名字段分别要求 string 与 number 就不可能提供普通有效值。先画每种成员允许的对象，再判断组合是否扩大还是缩小集合。
+交叉不是运行时对象合并。`A & B` 不会把两份对象拷贝到一起；若同一属性一边要求字符串、一边要求数字，交叉可能把这个属性约束到无法正常提供的类型。应先核对约束是否相容，而不是以为交叉一定得到“功能更多的对象”。
+
+将加载中、成功和失败表示成不同变体，通常比三个可选字段更容易排除不可能状态。新增变体后再用穷尽性检查寻找遗漏分支，使协议演进产生明确反馈，而非悄悄落入默认展示。
 
 #### 从可构造的值推导联合与交叉
 
@@ -861,7 +875,6 @@ console.log(availableActions({ status: "cancelled", reason: "用户离开" }));
 参考：[Discriminated Unions](https://www.typescriptlang.org/docs/handbook/2/narrowing.html#discriminated-unions)、[satisfies](https://www.typescriptlang.org/docs/handbook/release-notes/typescript-4-9.html)。
 
 <!-- lesson-end -->
-
 <!-- /course-supplement -->
 
 ## 🔍 六、类型守卫（缩窄）
@@ -887,10 +900,11 @@ function isCat(a: Cat | Dog): a is Cat {
 <!-- course-supplement: 🔍 六、类型守卫（缩窄） -->
 ### 本节原理 🔍 六、类型守卫（缩窄）
 
-**收窄为什么依赖可达分支**
+**收窄来自控制流中已建立的事实。** 对未知值先判断非空与 `typeof value === "object"`，再检查需要的字段；只用 `typeof` 不能排除 `null`，只用真值判断又可能错误丢掉合法零或空字符串。条件必须与想证明的性质对应。
 
-检查 kind === "done" 后，编译器保留满足字面量条件的成员。提前 return 会让对应成员无法到达后续代码；重新赋值又改变此处的流类型。自定义 x is User 是程序员的承诺，错误实现也能误导检查器，所以验证器要用坏样本独立核对。
+用户自定义守卫中的 `value is User` 是对检查器的承诺，编译器不会自动证明函数体已经检查完所有 User 字段。只检查 `id` 存在，却承诺金额与状态都合法，会使后续静态推理建立在错误前提上。
 
+对象还可能通过别名被修改，过期的检查结果不应无期限复用。边界上可重新构造所需的可信数据，减少共享可变结构；业务授权则依据当前身份与资源单独判断，不能用某次类型守卫替代。[控制流收窄](https://www.typescriptlang.org/docs/handbook/2/narrowing.html)
 
 ### 深入精讲：运行时校验与错误边界
 
@@ -1191,7 +1205,6 @@ UI、重试和日志依赖错误类型：输入错不该重试，网络错可退
 参考：[unknown](https://www.typescriptlang.org/docs/handbook/2/narrowing.html#the-unknown-type)、[Error cause](https://developer.mozilla.org/docs/Web/JavaScript/Reference/Global_Objects/Error/cause)。
 
 <!-- lesson-end -->
-
 <!-- /course-supplement -->
 
 ## 📐 七、interface vs type
@@ -1222,9 +1235,13 @@ type Status = 'a' | 'b';         // type 才能写联合
 <!-- course-supplement: 📐 七、interface vs type -->
 ### 本节原理 📐 七、interface vs type
 
-**结构类型怎样判断兼容性**
+**interface 与 type 的共同点是描述静态约束，差别在表达能力和扩展规则。** interface 适合表达可扩展的对象形状，支持声明合并；type 可以直接表示联合、条件类型等复杂表达。两者都不会自动创建对象、验证 JSON 或提供名义身份。
 
-一个值只要具备目标需要的结构，通常可赋给对应接口。对象字面量的额外属性检查更严格，并非任意对象都禁止附加字段。interface 可声明合并，type 可表示联合等表达式。选择应依据扩展与组合需求，真实接口字段仍由运行时契约约束。
+TypeScript 主要按结构判断兼容性。对象具有目标要求的成员时，即使还含额外成员，也可能赋值成功；对新鲜对象字面量的额外属性检查是特定保护，不等于所有对象都只有声明列出的字段。
+
+因此，将宽对象传给窄接口不会在运行时删除字段。出站接口若只能发送某些字段，应明确重新构造输出对象。选择 interface 或 type 应围绕需要的类型运算与公共扩展方式，而不是期待其中一种天然提供更强的数据安全。
+
+
 <!-- /course-supplement -->
 
 ## 🧬 八、泛型 Generics（核心！）
@@ -1277,9 +1294,11 @@ e.emit('xxx', null);                       // ❌ 不存在的事件
 <!-- course-supplement: 🧬 八、泛型 Generics（核心！） -->
 ### 本节原理 🧬 八、泛型 Generics（核心！）
 
-**泛型如何保留两个位置的对应**
+**泛型保存输入与输出之间的对应关系。** `identity<T>(value: T): T` 保留本次输入的类型，而接收和返回 `any` 会丢失检查。`get<T, K extends keyof T>(obj: T, key: K): T[K]` 则将合法键与该键的值类型关联起来，限制不存在的键并保留精确返回类型。
 
-`identity<T>(x:T):T` 让返回类型沿实参流转。若写成 unknown 输入和 unknown 输出，信息会丢失。约束 `T extends {id:string}` 允许函数安全读 id，却不允许凭空构造任意 T。函数若自己返回 `{id:"A"}`，无法保证调用者原本还要求哪些额外字段。
+约束声明可以依赖什么能力，不表示把值转换成约束类型，也不允许凭空制造任意 `T`。若函数承诺返回调用者选择的子类型，仅建立一个满足基础约束的对象未必成立，因为子类型可能还有必填属性。
+
+泛型在运行时通常被擦除，不能用 `T` 自动判断网络内容。需要运行时验证时，应传入验证函数或明确的 schema。类型参数负责表达关联，值级参数负责提供实际运行所需的信息。[泛型机制](https://www.typescriptlang.org/docs/handbook/2/generics.html)
 
 #### 约束为什么不能让实现构造任意子类型
 
@@ -1631,7 +1650,6 @@ function mergePages<T>(pages: readonly Page<T>[]): T[] {
 参考：[Generics](https://www.typescriptlang.org/docs/handbook/2/generics.html)、[Utility Types](https://www.typescriptlang.org/docs/handbook/utility-types.html)、[Object Types](https://www.typescriptlang.org/docs/handbook/2/objects.html)。
 
 <!-- lesson-end -->
-
 <!-- /course-supplement -->
 
 ## 📞 九、函数重载
@@ -1650,9 +1668,13 @@ fn(42);     // number
 <!-- course-supplement: 📞 九、函数重载 -->
 ### 本节原理 📞 九、函数重载
 
-**重载签名与实现为何要一起核验**
+**重载给调用者提供多组合法签名，实现仍只有一份。** 检查器根据实参匹配可见的重载，进入运行时后由实现自己判断值并返回适当结果。实现签名必须足以处理各重载承诺，却不自动作为额外公开签名供调用者使用。
 
-调用点按公开重载推断参数和返回值，实现签名必须能接住所有公开组合。运行时仍是同一个函数体，需要按实参检查分支。只有几个重载并不自动让实现知道该执行哪个分支，使用联合变量调用时还要确认有合适的签名覆盖它。
+例如字符串输入返回字符串数组、数组输入返回数量，调用者可以得到对应返回类型；若输入本身是两种形态的联合，而没有适用的联合签名，则未必能匹配某一单独重载。遇到这种错误，先检查接口是否应直接使用联合参数与联合结果。
+
+重载只描述合法调用，不会验证远端请求或强制分支实现正确。返回类型关联简单时，泛型或判别联合可能更清楚；仅在确实需要多组调用关系时使用重载，避免签名列表与真实逻辑逐渐分离。
+
+
 <!-- /course-supplement -->
 
 ## 🤯 十、条件类型 + infer
@@ -1687,9 +1709,13 @@ type R = ToArray<string | number>;
 <!-- course-supplement: 🤯 十、条件类型 + infer -->
 ### 本节原理 🤯 十、条件类型 + infer
 
-**条件类型在哪一步分发**
+**条件类型是在类型层面对关系做选择，不在运行时执行 if。** `T extends U ? X : Y` 根据类型是否满足关系选择结果；当被检查的是裸类型参数时，对联合常发生分配，先分别处理各成员再合并结果。把参数包在元组中可以改变这类分配行为。
 
-T extends U ? X : Y 在 T 是裸类型参数时对联合逐项分发。对 string | number 分别判断后再合并，和一次判断整个联合不同。用 [T] extends [U] 包起来可以抑制分发。infer 提取被匹配结构中的类型，失败分支应明确给 never 或其他结果。
+例如从 `string | number` 中挑字符串，可对每个成员分别判断，数字分支变为 `never` 后不再贡献正常成员。`infer` 则从满足指定结构的类型中提取组成部分，如数组元素或函数返回类型，而不是读取真实数组中的某个值。
+
+设计复杂类型时，先手算单个输入，再手算联合、空分支与不匹配输入，避免让递归表达式变成无人能解释的黑盒。类型运算也有编译成本和可读性边界，不应只为减少几行显式声明而无限嵌套。[条件类型与 infer](https://www.typescriptlang.org/docs/handbook/2/conditional-types.html)
+
+例如 `IsText<T> = T extends string ? true : false`，代入 `string | number` 时，会分别求 `IsText<string>` 与 `IsText<number>`，合成 `true | false`。若改成 `[T] extends [string] ? true : false`，检查的是整个联合能否满足字符串约束，结果为 `false`。用这两个结果对照，就能看出“逐成员选择”与“整体判断”的区别。
 
 #### 把分发条件类型展开成两次判断
 
@@ -1734,9 +1760,13 @@ type Params = ExtractParam<'/:userId/post/:postId'>;
 <!-- course-supplement: 📝 十一、模板字面量类型 -->
 ### 本节原理 📝 十一、模板字面量类型
 
-**模板类型怎样描述字符串集合**
+**模板字面量类型把字符串形态组合提升到类型层。** 若资源有 `user | order`，动作有 `created | deleted`，模板组合可表达四种事件名。类型系统由组成部分推导合法集合，却不会在运行时自动解析或校验收到的字符串。
 
-类型层模板如 `event:${Name}` 能描述允许的拼接形式，输入字符串仍需解析。两个包含多个成员的联合相拼会形成组合，成员数按组合增长。外部协议最好验证完整字符串和分隔符转义，避免把有类型的本地生成器误当所有外部输入的保证。
+联合在多个位置组合时会形成笛卡尔积，成员数量可能很快增长。它适合受控协议中的有限命名关系，超大组合则可能使检查变慢、错误信息难读。运行时资源键与静态模板之间还应有一致的构造规则。
+
+从外部文本进入时，依然要检查实际形态与业务允许集合；通过断言把任意字符串标成事件名会绕过保护。若需要解析后得到资源与动作，应让解析函数返回经过验证的结构，而非只承诺一个好看的字符串类型。
+
+
 <!-- /course-supplement -->
 
 ## 🔧 十二、Mapped Types + 内置工具类型
@@ -1777,9 +1807,13 @@ type UserMap = Record<string, User>;
 <!-- course-supplement: 🔧 十二、Mapped Types + 内置工具类型 -->
 ### 本节原理 🔧 十二、Mapped Types + 内置工具类型
 
-**映射类型怎样按键改变约束**
+**映射类型按属性键生成新约束，工具类型是这些运算的常用组合。** `keyof T` 取得键的类型，`T[K]` 取得对应属性类型；映射可以改变可选性、只读性或键名。它改变检查器看到的结构，不会实际复制对象或修改属性描述符。
 
-Partial 把字段变可选，Readonly 限制类型层的赋值，均不会深冻结运行对象。keyof 得到可用键的联合，T[K] 将该键和取值类型连起来。部分更新还要定义 undefined、null 和缺字段的不同含义，不能用 Partial 自动确定业务语义。
+`Partial<T>` 通常只让顶层字段可选，嵌套对象不会自动逐层变成可选；`Readonly<T>` 通常也是浅层，不能据此认为内部数组在运行时被冻结。`Pick` 与 `Omit` 也不会替你从真实网络对象中删除字段。
+
+部分更新模型尤其要区分缺字段与显式清空，避免直接把完整模型套上 Partial 就承诺所有组合都合法。静态结构变换之后，运行时仍应按相同协议构造、校验与应用数据。[映射类型](https://www.typescriptlang.org/docs/handbook/2/mapped-types.html)
+
+
 <!-- /course-supplement -->
 
 ## 🎀 十三、装饰器（实验性 → Stage 3）
@@ -1806,9 +1840,13 @@ class Api {
 <!-- course-supplement: 🎀 十三、装饰器（实验性 → Stage 3） -->
 ### 本节原理 🎀 十三、装饰器（实验性 → Stage 3）
 
-**装饰器模型为何要明确是哪一套**
+**装饰器涉及类定义时的转换与初始化，不只是调用前加一段函数。** 现代装饰器接收被装饰值及上下文，可按协议返回替代方法或登记初始化行为；旧的 `experimentalDecorators` 使用另一套调用模型，两者的参数、支持能力和元数据配合不能混用。
 
-TypeScript 的较新标准装饰器和 experimentalDecorators 旧模型有不同签名、初始化与元数据兼容性。库要求哪一套必须按配置与其版本核对。标准装饰器可以通过上下文安排初始化器，不能把旧 emitDecoratorMetadata 的行为套过来。[TypeScript 装饰器版本说明](https://www.typescriptlang.org/docs/handbook/release-notes/typescript-5-0.html#decorators)
+装饰方法时要保留 `this`、参数、返回值以及异步和异常语义。包装器若丢掉返回值，或把拒绝的 Promise 变成正常 `undefined`，即使日志看起来成功，也已经改变方法契约。多个装饰器的应用与初始化次序还应按实际标准核对。
+
+使用某个框架前，先确认它要求哪种装饰器模型和构建配置，再看生成后的 JavaScript 与最小运行例。不要把“当前编译器认识这个语法”当成“所有旧装饰器库都兼容”。[两套模型的区别](https://www.typescriptlang.org/docs/handbook/release-notes/typescript-5-0.html)
+
+
 <!-- /course-supplement -->
 
 ## 🏋️ 十四、综合实战
@@ -1833,9 +1871,13 @@ pick(u, ['xxx']);          // ❌
 <!-- course-supplement: 🏋️ 十四、综合实战 -->
 ### 本节原理 🏋️ 十四、综合实战
 
-**全栈类型怎样穿过实际网络边界**
+**综合项目应让静态契约、运行时校验与界面状态保持同一语义。** 外部响应先作为未知数据进入，经校验构成可用模型；请求状态用明确的加载、成功、失败变体表示，避免“有错误但仍显示旧成功结果”的模糊组合。
 
-把后端固定响应样本交给前端解析器，先验证 unknown 再转成内部类型。让一个字段缺失、日期过期、响应乱序，分别核对验证、业务和状态更新。共享声明减少重复，但两端一起写错仍需独立样本发现。
+多个请求交错时，类型正确也可能展示过期结果。为请求分配标识或版本，应用结果前核对仍属于当前操作；取消旧请求可以减少无用工作，但不能单独证明旧结果永远不会被处理。
+
+最后同时核对编译错误样本和运行失败样本：前者说明不兼容调用会被拒绝，后者说明坏 JSON、超时、空结果与旧响应能被正确处理。两类证据合在一起，才把“有类型的代码”推进为“边界清楚的程序”。
+
+
 <!-- /course-supplement -->
 
 ## 📝 本周练习
