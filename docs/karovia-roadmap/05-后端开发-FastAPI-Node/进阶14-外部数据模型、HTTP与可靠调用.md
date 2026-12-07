@@ -4,7 +4,16 @@ courseOwned: true
 
 # 第14章　外部数据模型、HTTP 与可靠调用
 
-[上一章](../05-后端开发-FastAPI-Node/进阶13-环境、分层、配置与工程交付.md) · [全书目录](../01-Python-从零到源码/Python-教材目录.md) · [下一章](进阶15-FastAPI、接口模型与服务生命周期.md)
+<!-- course-reading -->
+::: info 本章怎么读
+**前置**：能区分传输成功、业务结果与幂等条件。
+
+**本章问题**：程序调用外部接口时，怎样处理未知与失败？
+
+:::
+<!-- /course-reading -->
+
+[上一章](进阶13-环境、分层、配置与工程交付.md) · [全书目录](../01-Python-从零到源码/Python-教材目录.md) · [下一章](进阶15-FastAPI、接口模型与服务生命周期.md)
 
 ## 1. 学习目标与前置知识
 
@@ -340,4 +349,10 @@ MockTransport 全部通过后，为什么仍不能说外部服务已经可靠？
 
 参考：[HTTPX AsyncClient](https://www.python-httpx.org/async/)、[HTTP 重试语义](https://www.rfc-editor.org/rfc/rfc9110.html#section-9.2.2)。
 
-[上一章](../05-后端开发-FastAPI-Node/进阶13-环境、分层、配置与工程交付.md) · [下一章](进阶15-FastAPI、接口模型与服务生命周期.md)
+[上一章](进阶13-环境、分层、配置与工程交付.md) · [下一章](进阶15-FastAPI、接口模型与服务生命周期.md)
+
+<!-- course-recap -->
+
+**本章带走**：能校验响应，设置统一预算并解释重试前提。
+
+<!-- /course-recap -->

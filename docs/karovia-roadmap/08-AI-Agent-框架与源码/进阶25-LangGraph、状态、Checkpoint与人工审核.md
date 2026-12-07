@@ -4,6 +4,15 @@ courseOwned: true
 
 # 第25章　LangGraph、状态、Checkpoint 与人工审核
 
+<!-- course-reading -->
+::: info 本章怎么读
+**前置**：能解释恢复、合并和外部效果的区别。
+
+**本章问题**：批准、Checkpoint 与动作结局怎样关联？
+
+:::
+<!-- /course-reading -->
+
 [上一章](进阶24-ToolCalling与手写AgentLoop.md) · [全书目录](../01-Python-从零到源码/Python-教材目录.md) · [下一章](../09-综合实战-毕业项目/进阶26-项目实战二：ProcureAgent审查系统.md)
 
 ## 1. 学习目标与前置知识
@@ -390,3 +399,9 @@ InMemorySaver为什么不能证明支持重启恢复？进程内内存不会跨�
 官方参考：[LangGraph Interrupts](https://docs.langchain.com/oss/python/langgraph/interrupts)。动态框架版本以实际锁文件为准。
 
 [上一章](进阶24-ToolCalling与手写AgentLoop.md) · [下一章](../09-综合实战-毕业项目/进阶26-项目实战二：ProcureAgent审查系统.md)
+
+<!-- course-recap -->
+
+**本章带走**：能在重启后核对批准与意图，不重复产生效果。
+
+<!-- /course-recap -->

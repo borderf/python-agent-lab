@@ -2,7 +2,7 @@ import { readFileSync, readdirSync, statSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { defineConfig } from 'vitepress'
-import { learningPaths, curriculumGroups, groupFiles } from './learning-paths.mjs'
+import { learningPaths, curriculumStages } from './learning-paths.mjs'
 import { tokenizeSearch } from './search-tokenizer.mjs'
 
 const root = fileURLToPath(new URL('../', import.meta.url))
@@ -19,20 +19,17 @@ function page(group, name) {
     link: `/${directory}/${group}/${name.slice(0, -3)}` }
 }
 function courseSidebar() {
-  return [courseRoute, learningRoute, ...curriculumGroups.map(group => {
-    const files = groupFiles(group)
-    const isWeekly = files.some(name => /^W\d\d-/.test(name))
-    const isNumbered = /^(10|11|12)-/.test(group)
-    const primary = files.filter(name => isWeekly ? /^W\d\d-|^进阶\d\d-/.test(name)
-      : isNumbered ? /^(?!00-)\d\d-/.test(name)
-      : group.startsWith('09-') ? /^进阶\d\d-|^项目-(?!index)/.test(name) : /^\d\d-/.test(name))
-    const references = files.filter(name => !primary.includes(name))
-    return { text: group.replace(/^(\d\d)-/, '$1 · '), collapsed: true,
-      items: [...primary.sort((a, b) => (group.startsWith('09-') ? Number(b.startsWith('进阶')) - Number(a.startsWith('进阶'))
-        : Number(a.startsWith('进阶')) - Number(b.startsWith('进阶'))) || a.localeCompare(b, 'zh-CN', { numeric: true }))
-        .map(name => page(group, name)),
-        ...(references.length ? [{ text: '总纲与参考资料', collapsed: true, items: references.map(name => page(group, name)) }] : [])] }
-  }), { text: '按需查阅', collapsed: true, items: [topicIndex,
+  const item = source => page(path.posix.dirname(source), path.posix.basename(source))
+  return [courseRoute, learningRoute, ...curriculumStages.map(stage => ({
+    text: stage.title, collapsed: true,
+    items: [
+      ...stage.steps.map(entry => item(entry.path)),
+      ...(stage.extensions.length ? [{ text: '深入延伸（主线后阅读）', collapsed: true,
+        items: stage.extensions.map(entry => item(entry.path)) }] : []),
+      ...(stage.references.length ? [{ text: '总纲与参考资料', collapsed: true,
+        items: stage.references.map(item) }] : [])
+    ]
+  })), { text: '按需查阅', collapsed: true, items: [topicIndex,
     { text: '阅读与版本说明', link: `/${directory}/学习与版本说明` },
     { text: '开源资源库', link: `/${directory}/_资源库/资源总览` },
     { text: '面试与简历', link: `/${directory}/_附录-面试与简历/求职准备` },

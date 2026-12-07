@@ -127,7 +127,7 @@
   },
   {
     "old": "docs/python-book/04-函数、作用域、闭包与装饰器.md",
-    "source": "docs/karovia-roadmap/01-Python-从零到源码/W03-函数与模块.md",
+    "source": "docs/karovia-roadmap/01-Python-从零到源码/W05-装饰器与上下文.md",
     "id": "python-book-04",
     "prefix": "PY04",
     "anchor": "深入精讲函数作用域闭包与装饰器",
@@ -162,7 +162,10 @@
       "案例推进第一步列出重复校验规则": "py04--案例推进第一步列出重复校验规则",
       "案例推进第二步抽出单笔与批量校验": "py04--案例推进第二步抽出单笔与批量校验",
       "案例推进第三步抽出索引与汇总": "py04--案例推进第三步抽出索引与汇总"
-    }
+    },
+    "previousSources": [
+      "docs/karovia-roadmap/01-Python-从零到源码/W03-函数与模块.md"
+    ]
   },
   {
     "old": "docs/python-book/05-迭代、生成器、异常与资源管理.md",
@@ -244,7 +247,7 @@
   },
   {
     "old": "docs/python-book/07-模块、文件、序列化与命令行.md",
-    "source": "docs/karovia-roadmap/01-Python-从零到源码/W03-函数与模块.md",
+    "source": "docs/karovia-roadmap/01-Python-从零到源码/W06-迭代器与生成器.md",
     "id": "python-book-07",
     "prefix": "PY07",
     "anchor": "深入精讲从模块到可运行报告",
@@ -280,11 +283,14 @@
       "案例推进逐行读取先校验再汇总": "py07--案例推进逐行读取先校验再汇总",
       "案例推进先写完整再替换旧报告": "py07--案例推进先写完整再替换旧报告",
       "案例推进合法记录与七类坏记录": "py07--案例推进合法记录与七类坏记录"
-    }
+    },
+    "previousSources": [
+      "docs/karovia-roadmap/01-Python-从零到源码/W03-函数与模块.md"
+    ]
   },
   {
     "old": "docs/python-book/08-标准库、时间、算法工具与数据库.md",
-    "source": "docs/karovia-roadmap/01-Python-从零到源码/W02-数据结构.md",
+    "source": "docs/karovia-roadmap/06-数据库与工程化/进阶08-标准库文件与SQLite综合应用.md",
     "id": "python-book-08",
     "prefix": "PY08",
     "anchor": "深入精讲订单运行中的标准库与持久化",
@@ -322,7 +328,10 @@
       "案例推进counter-保留每种状态的次数": "py08--案例推进counter-保留每种状态的次数",
       "案例推进起点计入终点排除": "py08--案例推进起点计入终点排除",
       "案例推进关闭连接后重新查询": "py08--案例推进关闭连接后重新查询"
-    }
+    },
+    "previousSources": [
+      "docs/karovia-roadmap/01-Python-从零到源码/W02-数据结构.md"
+    ]
   },
   {
     "old": "docs/python-book/09-类型系统、校验模型与接口契约.md",
@@ -1599,7 +1608,7 @@
   },
   {
     "old": "docs/typescript-book/05-异步并发与取消.md",
-    "source": "docs/karovia-roadmap/02-JavaScript-从零到源码/W05-异步与事件循环.md",
+    "source": "docs/karovia-roadmap/02-JavaScript-从零到源码/工程案例-TS异步与模块.md",
     "id": "typescript-book-05",
     "prefix": "TS05",
     "anchor": "深入精讲异步并发取消与超时",
@@ -1631,7 +1640,10 @@
       "61-先预测再查看解释": "ts05--61-先预测再查看解释",
       "81-一页知识地图": "ts05--81-一页知识地图",
       "82-参考与后续学习": "ts05--82-参考与后续学习"
-    }
+    },
+    "previousSources": [
+      "docs/karovia-roadmap/02-JavaScript-从零到源码/W05-异步与事件循环.md"
+    ]
   },
   {
     "old": "docs/typescript-book/06-HTTP与流式响应.md",
@@ -1673,7 +1685,7 @@
   },
   {
     "old": "docs/typescript-book/07-模块构建与工程化.md",
-    "source": "docs/karovia-roadmap/02-JavaScript-从零到源码/W08-模块系统与工程化.md",
+    "source": "docs/karovia-roadmap/02-JavaScript-从零到源码/工程案例-TS异步与模块.md",
     "id": "typescript-book-07",
     "prefix": "TS07",
     "anchor": "深入精讲模块包构建与工程化",
@@ -1707,7 +1719,10 @@
       "61-先预测再查看解释": "ts07--61-先预测再查看解释",
       "81-一页知识地图": "ts07--81-一页知识地图",
       "82-参考与后续学习": "ts07--82-参考与后续学习"
-    }
+    },
+    "previousSources": [
+      "docs/karovia-roadmap/02-JavaScript-从零到源码/W08-模块系统与工程化.md"
+    ]
   },
   {
     "old": "docs/typescript-book/08-React组件与状态.md",
@@ -2602,7 +2617,7 @@
   },
   {
     "old": "docs/ai-foundations/09-贯穿案例.md",
-    "source": "docs/karovia-roadmap/07-AI基础-Prompt与LLM/W04-RAG完整实现.md",
+    "source": "docs/karovia-roadmap/07-AI基础-Prompt与LLM/W06-从零实现GPT.md",
     "id": "ai-foundations-09",
     "prefix": "AI09",
     "anchor": "深入精讲贯穿案例一次预付款上限从-token-到评测",
@@ -2635,7 +2650,10 @@
       "61-先预测再查看解释": "ai09--61-先预测再查看解释",
       "81-一页知识地图": "ai09--81-一页知识地图",
       "82-参考与后续学习": "ai09--82-参考与后续学习"
-    }
+    },
+    "previousSources": [
+      "docs/karovia-roadmap/07-AI基础-Prompt与LLM/W04-RAG完整实现.md"
+    ]
   },
   {
     "old": "docs/ai-foundations/教材目录.md",

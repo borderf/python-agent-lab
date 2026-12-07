@@ -34,6 +34,41 @@ def test_changed_upstream_heading_reports_the_unmatched_material():
         preserve_supplements("## Changed\n\nNew source\n", old)
 
 
+def test_refresh_keeps_cases_after_all_basics_without_duplicating_guidance():
+    imported = "# Lesson\n\n## First\n\nUsage\n\n## Second\n\nMore usage\n"
+    existing = """# Lesson
+
+<!-- course-reading -->
+Read the prerequisites first.
+<!-- /course-reading -->
+
+## First
+
+<!-- course-supplement: First -->
+Local mechanism.
+<!-- /course-supplement -->
+
+## Second
+
+<!-- course-capstones -->
+## Integrated case
+All the basic concepts are available now.
+<!-- /course-capstones -->
+
+<!-- course-recap -->
+What the learner should be able to explain.
+<!-- /course-recap -->
+"""
+    once = preserve_supplements(imported, existing)
+    twice = preserve_supplements(once, once)
+    for name in ("reading", "capstones", "recap"):
+        assert twice.count(f"<!-- course-{name} -->") == 1
+    assert twice.index("## Second") < twice.index("## Integrated case")
+    assert twice.index("## Integrated case") < twice.index("<!-- course-recap -->")
+    assert "Local mechanism." in twice
+    assert twice.count("Local mechanism.") == 1
+
+
 def test_headings_inside_code_are_not_course_sections():
     fence = chr(96) * 3
     source = f"## Real\n\n{fence}md\n## Example\n{fence}\n\n## Next\n"

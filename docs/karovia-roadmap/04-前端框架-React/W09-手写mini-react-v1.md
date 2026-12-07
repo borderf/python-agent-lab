@@ -1,5 +1,14 @@
 # W09 · 手写 mini-react v1（Fiber 核心）
 
+<!-- course-reading -->
+::: info 本章怎么读
+**前置**：完成本阶段主线后再读。已掌握 HTML/CSS、JavaScript 异步与 TypeScript 基础。
+
+**本章问题**：一个最小渲染器怎样组织工作单元？
+
+:::
+<!-- /course-reading -->
+
 > 原作者：Karovia · [上游原文](https://github.com/Karovia/fullstack-ai-agent-roadmap/blob/8b32f5dea4c2d65f3ecceb331f7ce3780bfc5752/%E5%85%A8%E6%A0%88%E5%AD%A6%E4%B9%A0%E8%B7%AF%E7%BA%BF/04-%E5%89%8D%E7%AB%AF%E6%A1%86%E6%9E%B6-React/W09-%E6%89%8B%E5%86%99mini-react-v1.md) · [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
 > 网页适配：转换 Obsidian 链接与页面格式，方便在本站阅读。
 
@@ -371,3 +380,9 @@ rerender()
 - big-react（卡颂手把手版）：https://github.com/BetaSu/big-react
 - React 源码导读：https://react.iamkasong.com/
 - React 团队 RFC：https://github.com/reactjs/rfcs
+
+<!-- course-recap -->
+
+**本章带走**：完成组件应用后，再用小模型回看 Fiber 的概念。
+
+<!-- /course-recap -->

@@ -1,5 +1,14 @@
 # W03 · LangGraph 入门
 
+<!-- course-reading -->
+::: info 本章怎么读
+**前置**：能用契约验证执行边界，而非只看最终文字。
+
+**本章问题**：循环怎样映射成图、节点、状态和边？
+
+:::
+<!-- /course-reading -->
+
 > 原作者：Karovia · [上游原文](https://github.com/Karovia/fullstack-ai-agent-roadmap/blob/8b32f5dea4c2d65f3ecceb331f7ce3780bfc5752/%E5%85%A8%E6%A0%88%E5%AD%A6%E4%B9%A0%E8%B7%AF%E7%BA%BF/08-AI-Agent-%E6%A1%86%E6%9E%B6%E4%B8%8E%E6%BA%90%E7%A0%81/W03-LangGraph%E5%85%A5%E9%97%A8.md) · [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
 > 网页适配：转换 Obsidian 链接与页面格式，方便在本站阅读。
 
@@ -339,3 +348,9 @@ agent = g.compile()
 - 本路线 W01 / W02
 
 下一周：**子图、Send、Checkpointer、人工审批、Streaming、Studio**——LangGraph 进阶全家桶。
+
+<!-- course-recap -->
+
+**本章带走**：能逐步说明一次状态变化与路由选择。
+
+<!-- /course-recap -->

@@ -1,21 +1,22 @@
 # 第 06 章 · 第 01 周 · SQL 与 PostgreSQL
 
+<!-- course-reading -->
+<a id="原理主线先读这里"></a>
+
+::: info 本章怎么读
+**前置**：已理解 HTTP 接口、文件与资源管理。
+
+**本章问题**：表、键和 SQL 怎样表达数据关系？
+
+:::
+<!-- /course-reading -->
+
+本章若使用 Docker 命令启动 PostgreSQL，先把容器理解为一个隔离的数据库运行环境，确认 Docker 已安装并启动即可；也可连接已有的 PostgreSQL 实例。这里学习的是表、查询与关系，镜像、网络和持久卷在部署章完整解释。
+
+
+
 > 原作者：Karovia · [上游原文](https://github.com/Karovia/fullstack-ai-agent-roadmap/blob/8b32f5dea4c2d65f3ecceb331f7ce3780bfc5752/%E5%85%A8%E6%A0%88%E5%AD%A6%E4%B9%A0%E8%B7%AF%E7%BA%BF/06-%E6%95%B0%E6%8D%AE%E5%BA%93%E4%B8%8E%E5%B7%A5%E7%A8%8B%E5%8C%96/W01-SQL%E4%B8%8EPostgreSQL.md) · [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
 > 网页适配：转换 Obsidian 链接与页面格式，方便在本站阅读。
-
-## 原理主线（先读这里）
-
-本章 6 个原理深挖按 3 个阶段递进：先看类型与存储，再走一遍查询管道（筛选 → 折叠 → 连接），最后处理 NULL 与窗口这两类"反直觉"。
-
-| 阶段 | 回答的问题 | 深挖（建议阅读顺序） |
-| --- | --- | --- |
-| 1 类型与存储 | 强类型与类型亲和性差在哪？ | [类型系统：PostgreSQL 强类型与 SQLite 类型亲和性](#原理深挖-1--类型系统postgresql-强类型与-sqlite-类型亲和性) |
-| 2 查询管道 | 一条 SELECT 按什么顺序执行，行怎样折叠与拼接？ | [SELECT 的逻辑执行顺序：WHERE 为什么看不见别名](#原理深挖-2--select-的逻辑执行顺序where-为什么看不见别名) → [聚合是行的折叠：count 的两种口径与 WHERE/HAVING 两道闸](#原理深挖-3--聚合是行的折叠count-的两种口径与-wherehaving-两道闸) → [JOIN 的匹配语义：行的乘法、NULL 填充与 LEFT JOIN 退化](#原理深挖-4--join-的匹配语义行的乘法null-填充与-left-join-退化) |
-| 3 NULL 与窗口 | 三值逻辑怎样改变结果集，窗口怎样分组不折叠？ | [三值逻辑与半连接：NOT IN 为什么一碰 NULL 就全军覆没](#原理深挖-5--三值逻辑与半连接not-in-为什么一碰-null-就全军覆没) → [窗口函数：分组但不折叠行](#原理深挖-6--窗口函数分组但不折叠行) |
-
-深挖 2 的执行顺序是理解 3–4 的框架：WHERE 在 GROUP BY 之前、JOIN 在折叠之后展开；深挖 5 的 NULL 语义作用于前四块的每一步过滤与匹配；深挖 6 则在折叠与不折叠之间给出第三种答案。
-
----
 
 ## 一、为什么这周很重要
 
@@ -114,11 +115,11 @@ docker exec -it pg psql -U dev -d playground
 
 **问题**：本节表格列了十几种类型，但同一句 `CREATE TABLE` 在 PostgreSQL 和 SQLite 里建出来的表真的相同吗？为什么往声明为 `integer` 的列里塞字符串，一个报错、一个照单全收？"钱不能用 float"背后的机制又是什么？
 
-**机制推导**：先分清两件事：**SQL 标准**规定了类型名称与大致语义，但"类型检查有多严格"留给各实现决定。PostgreSQL 是强类型数据库：每列的类型在建表时固定，写入时值必须能转换成该类型，否则整条语句报错；类型还决定可用的运算符与比较规则。所以 PG 的类型是**契约**，数据库替你把关。
+**机制推导**：
 
-SQLite 走的是另一条路，叫**类型亲和性**（type affinity）：列声明的类型只是"建议"，实际存储类型由值本身决定，分为 NULL、INTEGER、REAL、TEXT、BLOB 五种存储类。声明 `INTEGER` 的列收到 `'abc'` 时，转换不成功就原样按 TEXT 存下。因此本系列实验用 SQLite 验证 NULL、JOIN、聚合这些**标准语义**是可靠的，但验证不了 PG 的类型约束——那部分只能文字说明。
+PostgreSQL 的列有明确类型，输入转换和运算受类型规则约束。SQLite 采用不同的类型系统，普通表的列亲和性会影响转换，但不总能阻止其他存储类型；STRICT 表又有额外限制。
 
-浮点问题与数据库无关，是表示层的问题：`real`/`double precision` 对应 IEEE 754 二进制浮点，0.1 在二进制里是无限循环小数，存进去就有误差，运算后误差可见；`numeric` 是十进制定点数，按位精确存储与计算，`0.1 + 0.2` 恰好等于 `0.3`。PG 的 `numeric` 行为此处无法用 SQLite 验证（SQLite 的 NUMERIC 亲和性会尽量转成 INTEGER/REAL），但 Python 的 float 与 PG 的 double precision 同为 IEEE 754，下面的实验足以展示误差来源。
+因此，同一字段声明与同一 SQL 在两种数据库中未必接受相同输入。金额单位、日期表示、空值和约束要显式设计，并在目标数据库上验证，不能把 SQLite 本地演示的成功直接当作 PostgreSQL 的行为保证。
 
 **对照实验**：用标准库 sqlite3 建内存库，看"INTEGER 列"里到底存了什么。
 
@@ -148,7 +149,6 @@ False
 
 **边界与常见误解**：不要把"SQLite 能跑通"当成"PG 也能跑通"。SQLite 的 `varchar(20)` 不检查长度，PG 超长会报错；SQLite 没有真正的布尔类型，`TRUE`/`FALSE` 只是 1/0 的别名（后面实验里布尔结果都显示为整数），PG 的 boolean 是独立类型。反过来，PG 的 `uuid`、`jsonb`、数组是 PG 扩展类型，标准 SQL 没有，SQLite 更没有——第十一节的 jsonb 查询全部属于 PG 特有行为。选型时的判断是：约束越靠近数据层，脏数据越难进门。
 
-**对应基础知识**：本节类型速查表与"踩坑"清单是结论层，本块给出"为什么钱用 numeric、为什么方言会漂移"的机制；第五节 DDL 的 CHECK 约束是在弱类型引擎上补约束的手段；第七节实验里 `IS NULL` 的必要性见原理深挖 5 的三值逻辑。
 
 <!-- /course-supplement -->
 
@@ -257,11 +257,11 @@ LIMIT 20 OFFSET 40;
 
 **问题**：`SELECT length(body) AS len FROM posts WHERE len > 100` 在 PostgreSQL 里报"列不存在"，在 SQLite 里却能跑通；把 `len` 放进 `ORDER BY` 则两边都允许。SELECT 明明写在最前面，为什么 WHERE 能否使用它起的别名，还要看数据库？
 
-**机制推导**：SQL 是**声明式**语言：你描述"要什么结果"，书写顺序不等于求值顺序。标准规定的逻辑顺序是：FROM（含 JOIN，先确定数据来源）→ WHERE（逐行过滤）→ GROUP BY（分组）→ HAVING（过滤组）→ SELECT（计算输出列，**别名在这一步才诞生**）→ DISTINCT → ORDER BY → LIMIT/OFFSET。DISTINCT 排在 SELECT 之后也有含义：它作用于计算后的输出列去重，而不是对原始行去重。
+**机制推导**：
 
-由此推出可见性规则：WHERE 在 SELECT 之前求值，那时别名还不存在。PostgreSQL 严格执行这条可见性，引用别名直接报错；ORDER BY 在 SELECT 之后，两边都能用别名。但逻辑顺序是语义模型，不是语法禁令——SQLite 作为扩展允许 WHERE 引用输出别名，内部把别名替换成对应表达式再求值（3.43 与 3.53 实测均如此），MySQL 则与 PG 一样禁止。标准承诺的是求值顺序，"是否允许别名简写"留给各实现。不过有一条共同底线：聚合函数进不了 WHERE，因为逐行过滤时分组尚未发生——SQLite 即便替换了别名，也会报 misuse of aggregate。
+SELECT 的逻辑处理可按 `FROM/JOIN → WHERE → GROUP BY → HAVING → SELECT → DISTINCT → ORDER BY → LIMIT/OFFSET` 理解。WHERE 先过滤行，SELECT 后计算输出，因此 PostgreSQL 的 WHERE 不能直接使用输出别名；ORDER BY 可按其规则使用别名。
 
-注意"逻辑顺序"不等于物理执行：优化器可以重排步骤（比如用索引提前过滤），但必须保证结果与逻辑顺序一致——第八节的 WHERE/HAVING 分工、第九节 JOIN 后 WHERE 的"坑"都由这条流水线决定。LIMIT/OFFSET 排在最后也有实际后果：分页是"对已排序结果截取窗口"，`LIMIT 20 OFFSET 40` 意味着先产生前 60 行再丢掉 40 行，页码越深越慢；而不写 ORDER BY 时行的顺序本就未定义，两次分页查询可能返回重叠或遗漏的行。
+这是语义模型，不是优化器必须逐步执行的物理计划。SQLite 对别名有扩展，不能据此推广到其他数据库。分页需要明确排序；大 OFFSET 通常仍要跳过前面的行，实际成本取决于执行计划。[SELECT 处理规则](https://www.postgresql.org/docs/current/sql-select.html)
 
 **对照实验**：先验证 SQLite 的别名简写与聚合底线，再对比 NULL 的默认排序位置。
 
@@ -304,9 +304,7 @@ SQLite ASC 默认: [(3, None), (1, 2), (2, 120)]
 
 前两段展示方言差异与共同底线；后两段对比 NULL 的排序位置：`length(NULL)` 得 NULL，SQLite 把 NULL 当最小值，ASC 时排最前；PG 的 ASC 默认却是 NULLS LAST。显式写 `NULLS LAST` 两边行为一致。
 
-**边界与常见误解**：在 PG 里 WHERE 想用别名，只能重复表达式或包一层子查询/CTE（第十节）；别把"SQLite 能跑"当成"PG 也能跑"。"GROUP BY 能用别名"是 PG 与 SQLite 的扩展而非标准承诺，换数据库时要复查。NULL 排序默认值属于"标准留给实现"的部分，跨库迁移时显式写 NULLS FIRST/LAST 才稳。另一个误区是"LIMIT 让查询变快"——它只减少返回行数，不减少扫描与排序的工作量，深分页优化（键集分页）在 W02 索引章展开。
-
-**对应基础知识**：本节关键字对照表里 `IS NULL` 一行"`= NULL` 是错的"的完整推导见原理深挖 5；WHERE 与 HAVING 的先后关系在原理深挖 3 用实验对比；LEFT JOIN 加 WHERE 后退化的现象（原理深挖 4）正是"WHERE 在 JOIN 之后"的直接推论。
+**边界与常见误解**：别名规则有方言差异，跨库需核对。LIMIT 是否减少扫描或排序成本，要看执行计划，不能只凭返回行数判断。
 
 <!-- /course-supplement -->
 
@@ -334,11 +332,11 @@ ORDER BY day;
 
 **问题**：`count(*)` 和 `count(author_id)` 为什么数出来不一样？WHERE 和 HAVING 都是过滤，为什么要两个关键字？空表做 `avg` 返回的是 0 还是 NULL？
 
-**机制推导**：聚合的本质是**把多行折叠成一行**。GROUP BY 先按 key 把行划分成组，每组输出一行；聚合函数在组内的"值集合"上计算。不写 GROUP BY 时整张表视为一组。理解折叠的关键是 NULL 规则：除 `count(*)` 外，所有聚合函数**忽略 NULL 输入**——`count(col)` 数的是非 NULL 值的个数，`avg`/`sum` 跳过 NULL 再算。所以 `count(*)` 是"行数"，`count(col)` 是"该列有值的行数"，两者之差就是 NULL 的个数，这是刻意设计而非缺陷。
+**机制推导**：
 
-WHERE 与 HAVING 的分工由原理深挖 2 的逻辑顺序决定：WHERE 在分组**前**逐行过滤，此时组还不存在，所以 WHERE 里不能写聚合函数；HAVING 在分组聚合**后**过滤组，所以能写 `count(*) > 10`。先 WHERE 再 HAVING 意味着：被 WHERE 删掉的行根本不参与计数，可能让原本达标的组跌出 HAVING 门槛——两道闸的顺序直接影响结果。另外，SELECT 里的非聚合列必须来自分组键，否则无法确定该取组内哪一行的值；PG 对此直接报错，SQLite 却允许"裸列"并任取组内一行，这是又一处方言差异。
+分组聚合把每组多行变成一行。`count(*)` 数行数，`count(col)` 数非 NULL 值；sum、avg 等也有各自的 NULL 规则，不能把一种规则推广给全部聚合函数。
 
-空输入是最容易踩的边界：没有 GROUP BY 时，空表仍然输出**一行**（`count` 为 0、`avg`/`sum` 为 NULL，因为"没有任何值"不是 0）；有 GROUP BY 时空表产生零个组，输出**零行**。写报表代码时若假设"总有一行"，遇到空数据就会崩。
+WHERE 先过滤输入行，HAVING 再过滤聚合后的组，位置改变会影响计数。空输入且没有 GROUP BY 时，聚合仍返回一行：count 为 0，sum、avg 通常为 NULL；有分组时则没有可输出的组。空数据与零值应分别处理。
 
 **对照实验**：一张含 NULL 的小表，依次验证 count 口径、两道闸的顺序、空表的两种形态。
 
@@ -381,9 +379,7 @@ assert con.execute(
 
 第一行：4 行里 author_id 只有 3 个非 NULL；avg 只对 3 个非 NULL 分数求均值。第二、三行：同一个 HAVING，加上 WHERE 后作者 10 的组从 2 行缩到 1 行，被门槛淘汰。最后两行对比空表的两种输出形态。
 
-**边界与常见误解**：`count(DISTINCT col)` 同样忽略 NULL。本节示例的 `date_trunc` 是 PG 函数，SQLite 要用 `strftime` 替代；`GROUP BY day` 引用输出别名是 PG/SQLite 的扩展（见原理深挖 2）。常见误区是把 `avg` 当"总和/总行数"——它除以的是非 NULL 个数；想让 NULL 按 0 参与，要显式 `avg(coalesce(score, 0))`，`coalesce` 返回参数中第一个非 NULL 值。
-
-**对应基础知识**：本节"WHERE vs HAVING"一句话结论的机制展开即本块；count 忽略 NULL 的规则与原理深挖 4 的 `count(p.id)` 计 0 技巧、原理深挖 5 的三值逻辑同源；逻辑顺序的完整流水线见原理深挖 2。
+**边界与常见误解**：avg 的分母通常是非 NULL 输入数；若业务要求把 NULL 当零，需明确使用如 avg(coalesce(score, 0)) 的规则。
 
 <!-- /course-supplement -->
 
@@ -425,11 +421,11 @@ LEFT JOIN employees m ON m.id = e.manager_id;
 
 **问题**：LEFT JOIN 号称"左表全保留"，为什么加一个 WHERE 条件后，没发过文章的用户就消失了？为什么 JOIN 之后 count/sum 会莫名变大？
 
-**机制推导**：JOIN 不是"查表补字段"，而是**行的配对**。概念上先做笛卡儿积（左表每行 × 右表每行），再用 ON 条件筛选配对。一对多关系下，左表 1 行匹配右表 n 行就输出 n 行——这叫**扇出**（fan-out），JOIN 后的行数可能比左表多，聚合前必须意识到"行被乘过"。CROSS JOIN 是显式的笛卡儿积（行数直接相乘），SELF JOIN 只是表与自己配对，机制完全相同，靠别名区分两个角色。
+**机制推导**：
 
-LEFT JOIN 的定义是：INNER JOIN 的结果，**加上**左表中未匹配成功的每一行配一个"右表列全为 NULL"的虚拟行。注意 NULL 填充发生在 JOIN 阶段，而 WHERE 在 JOIN 之后求值（原理深挖 2）。于是 `LEFT JOIN ... WHERE p.score >= 80` 里，填充行的 `p.score` 是 NULL，比较得 UNKNOWN（原理深挖 5），被 WHERE 丢弃——LEFT JOIN 事实上退化成 INNER JOIN。想保留左表，条件要放进 ON：ON 决定"什么算匹配"，不匹配照样填充 NULL 行。
+JOIN 按匹配条件组合行。同一键左边有 m 行、右边有 n 行且全部匹配，就会产生 m×n 行；连接前后的重复会放大后续汇总，不能默认“一行订单对应一行结果”。
 
-这条语义链还解释了本节 `count(p.id)` 的写法：填充行的 `p.id` 为 NULL，`count(p.id)` 忽略 NULL（原理深挖 3），所以"没发过文章的用户"得到 0 而不是 1；若写 `count(*)` 会数到填充行，人人至少 1。可见"左表全保留"保留的是每一行至少出现一次，而不是行数不变。
+LEFT JOIN 保留没有匹配的左行，并把右侧补成 NULL。随后在 WHERE 要求右侧字段满足普通条件，可能又排除这些行；需要限制匹配范围时，判断条件应放在正确的 ON 或过滤位置。
 
 **对照实验**：三个用户、三篇文章（carol 没发文），对比两种 count 口径与条件放 WHERE/ON 的差异。
 
@@ -470,7 +466,6 @@ assert con.execute(q.format(extra="AND p.score >= 80")).fetchall() == [
 
 **边界与常见误解**：ON 里的等值比较对 NULL 永不成立（NULL = NULL 是 UNKNOWN），所以 author_id 为 NULL 的文章不会匹配任何用户，LEFT JOIN 时它们也不出现在结果里——"右表全保留"是 RIGHT/FULL JOIN 的事。FULL OUTER JOIN 是标准语法，PG 原生支持，SQLite 直到 3.39 才支持，旧版要用 LEFT JOIN UNION 模拟。误区一是"LEFT JOIN 行数不变"（扇出会增多）；误区二是"条件放哪都一样"（对 INNER 等价，对 OUTER 不等价）。
 
-**对应基础知识**：本节集合示意图与三段示例是入口，本块给出"配对—填充—过滤"的机制链；count 口径见原理深挖 3，UNKNOWN 的来历见原理深挖 5；ON 与 WHERE 的先后由原理深挖 2 的逻辑顺序保证。第十二节视图里的 LEFT JOIN + count 组合正是本块实验的复用。
 
 <!-- /course-supplement -->
 
@@ -543,11 +538,11 @@ FROM exam;
 
 **问题**：`WHERE id NOT IN (SELECT author_id FROM posts)` 在子查询含一个 NULL 时返回空集，哪怕明明有用户没发过文章；换成 NOT EXISTS 就正常。NULL 到底对比较做了什么？
 
-**机制推导**：SQL 的布尔世界不是二值而是**三值**：TRUE、FALSE、UNKNOWN。NULL 的语义是"未知的值"，任何与 NULL 的普通比较（=、<>、>）结果都是 UNKNOWN 而非 FALSE——"未知和 1 相等吗"的答案是"不知道"。WHERE 只保留条件为 TRUE 的行，UNKNOWN 与 FALSE 一样被丢弃。这是 SQL 标准承诺，PG、SQLite、MySQL 一致。
+**机制推导**：
 
-把 `x NOT IN (a, b, NULL)` 展开就是 `x <> a AND x <> b AND x <> NULL`。最后一项恒为 UNKNOWN，而 AND 的规则是：只要没有 FALSE，UNKNOWN 就传染整个表达式（TRUE AND UNKNOWN = UNKNOWN）。于是无论 x 是什么，条件永远到不了 TRUE，一行都选不出来。IN 却幸免：`x IN (a, b, NULL)` 展开为 OR，只要有一项 TRUE 整体就是 TRUE；全不匹配时得 UNKNOWN，行为与 FALSE 相同。所以 NULL 只"毒害"NOT IN，不毒害 IN。
+窗口函数在关联的一组行上计算，同时保留各行，不像 GROUP BY 那样将组折成一行。`PARTITION BY` 定义分区，窗口 ORDER BY 定义计算顺序，frame 决定当前行实际看到的范围。
 
-EXISTS 走的是另一条路，叫**半连接**（semi-join）：它只问"子查询是否至少返回一行"，不比较任何值，NULL 无从传染。相关子查询里的 `p.author_id = u.id` 引用外层行，逻辑上对外层每行求值一次；优化器常能去相关化，但语义不变。子查询写 SELECT 1 还是 SELECT * 无所谓——存在性只看行数，找到第一行即可短路。NOT EXISTS 因此常被当作"反连接"（anti-join）的标准写法：语义清晰且对 NULL 免疫。
+累计和必须核对 frame；排序有并列时，还需区分 ROWS 与 RANGE 等规则。窗口 ORDER BY 不保证最终输出顺序，最终展示仍要显式排序。过滤窗口结果通常放到外层查询。
 
 **对照实验**：用户 1、2、3，文章的 author_id 为 1 和 NULL，对比三种写法。
 
@@ -592,7 +587,6 @@ assert con.execute("""SELECT id FROM users WHERE id NOT IN
 
 **边界与常见误解**：判断 NULL 要用 `IS NULL`/`IS NOT NULL`——它们是专门的谓词，不是比较运算，所以第七节表格说"`= NULL` 是错的"。NOT IN 后面跟字面量列表含 NULL 同样中毒。方言边界：Oracle 把空字符串当 NULL，PG 与 SQLite 把 `''` 当普通字符串，跨库迁移时这是隐蔽的语义差。误区是把 NULL 理解成"一个特殊的值"——它是"没有值"的标记，参与算术与比较时按 UNKNOWN 传播，而不是按某个默认值计算。实践准则：子查询列可能为 NULL 时，优先 NOT EXISTS，或显式过滤 NULL。
 
-**对应基础知识**：第七节关键字表 `IS NULL` 一行的完整推导即本块；原理深挖 4 中 LEFT JOIN 填充行被 WHERE 丢弃、ON 里 NULL 永不匹配，用的都是这套三值规则；原理深挖 3 的聚合忽略 NULL 是同一语义在聚合层的体现。
 
 ### 原理深挖 6 · 窗口函数：分组但不折叠行
 
@@ -670,7 +664,6 @@ assert rows == [("a", 90), ("d", 70)]
 
 **边界与常见误解**：窗口函数在 SELECT 列表里书写，但逻辑上晚于 WHERE/GROUP BY 执行，因此 WHERE 里引用 rn 会报错（PG 报列不存在，SQLite 报 misuse of aliased window function）——与原理深挖 2 的可见性问题同根。误区一是"SUM OVER 加了 ORDER BY 还是总和"（变累计）；误区二是"ROW_NUMBER 结果稳定"（平局时不稳定）；误区三是把窗口函数当聚合用在不带 OVER 的场合。SQLite 3.28 起、PG 8.4 起支持窗口函数，框架语义两边都遵循标准。
 
-**对应基础知识**：本节函数对照表是结论层，本块给出"分区—排序—框架"三层机制；"组内 Top N"正是第十四节 Checklist 的窗口函数要求；执行时机与别名限制复用原理深挖 2 的逻辑顺序；折叠与不折叠的对照见原理深挖 3。
 
 <!-- /course-supplement -->
 
@@ -729,3 +722,9 @@ REFRESH MATERIALIZED VIEW CONCURRENTLY mv_daily_stats;
 - [ ] LeetCode SQL 通过 ≥ 30 道
 
 下一周进入索引、事务、锁——把"会写 SQL"升级成"会写**快**的 SQL"。
+
+<!-- course-recap -->
+
+**本章带走**：能按明确条件查询、关联与汇总记录。
+
+<!-- /course-recap -->

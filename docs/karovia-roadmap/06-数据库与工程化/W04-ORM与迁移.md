@@ -1,5 +1,14 @@
 # 第 06 章 · 第 04 周 · ORM 与迁移
 
+<!-- course-reading -->
+::: info 本章怎么读
+**前置**：能结合执行计划和时间线解释查找与更新。
+
+**本章问题**：ORM 如何映射 SQL，迁移又怎样改变结构？
+
+:::
+<!-- /course-reading -->
+
 > 原作者：Karovia · [上游原文](https://github.com/Karovia/fullstack-ai-agent-roadmap/blob/8b32f5dea4c2d65f3ecceb331f7ce3780bfc5752/%E5%85%A8%E6%A0%88%E5%AD%A6%E4%B9%A0%E8%B7%AF%E7%BA%BF/06-%E6%95%B0%E6%8D%AE%E5%BA%93%E4%B8%8E%E5%B7%A5%E7%A8%8B%E5%8C%96/W04-ORM%E4%B8%8E%E8%BF%81%E7%A7%BB.md) · [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
 > 网页适配：转换 Obsidian 链接与页面格式，方便在本站阅读。
 > 本站增补：对应章节已合入原理详解、完整案例与进阶练习。
@@ -287,6 +296,53 @@ const list = await db.select().from(users).where(eq(users.email, "a@x.com")).lim
 ---
 
 <!-- course-supplement: 七、Drizzle ORM（Node 现代选择） -->
+
+
+<!-- /course-supplement -->
+
+## 八、ORM 对比表
+
+| 工具 | 语言 | 特点 |
+|---|---|---|
+| **SQLAlchemy 2.0** | Python | 业界天花板，复杂查询表达力强 |
+| **Django ORM** | Python | 跟 Django 强绑定，写 web 极快 |
+| **Tortoise / SQLModel** | Python | 轻量，async 友好，复杂查询弱 |
+| **Prisma** | TS | schema → 自动生成类型 + client，DX 高 |
+| **Drizzle** | TS | SQL-like，性能好，无运行时反射 |
+| **TypeORM** | TS | 老牌，问题不少 |
+| **GORM** | Go | 生态最全 |
+| **sqlx / sqlc** | Go/Rust | 写 SQL + 生成类型，反 ORM 派 |
+
+---
+
+## 九、本周实战：用 SQLAlchemy 2.0 + Alembic 重写 Conduit 模型层
+
+W3 的 Conduit（你已经用裸 SQL 或 Tortoise 写过）改造成 SQLAlchemy 2.0：
+
+1. 模型：`User / Article / Comment / Tag / Follow / Favorite`
+2. Alembic 初始迁移 + 一次"加列"迁移演示
+3. 接口实现注意 N+1：列表接口加 `selectinload(Article.author).selectinload(...)`
+4. 用 pytest + httpx 跑通现有测试套件
+5. 用 `echo=True` 抓出每个接口实际 SQL，写一份"SQL 审计报告"附在 README
+
+---
+
+## 十、Checklist
+
+- [ ] 用 `Mapped[]` 写得出 4 种关系
+- [ ] 知道 selectinload vs joinedload 何时选哪个
+- [ ] N+1 问题能现场演示并修复
+- [ ] Alembic 自动迁移用过、改名场景手动改过
+- [ ] 连接池 4 个参数知道怎么调
+- [ ] Conduit 模型层用 ORM 重写跑通
+
+下一周走出关系型，进入**向量与全文搜索**——AI 时代的检索基础。
+
+
+<!-- course-capstones -->
+## 综合案例：把本章知识连起来
+
+先完成上面的用法与对应原理，再用下面的完整案例串起输入、执行过程和失败边界。各节原理保留在知识点旁；这里集中走查整段程序，便于连续推演。
 
 ### 深入精讲：SQL、Drizzle 与事务
 
@@ -578,42 +634,10 @@ HTTP请求仍按第11章在可信身份下校验，不把unknown断言成NewDocu
 
 <!-- lesson-end -->
 
-<!-- /course-supplement -->
+<!-- /course-capstones -->
 
-## 八、ORM 对比表
+<!-- course-recap -->
 
-| 工具 | 语言 | 特点 |
-|---|---|---|
-| **SQLAlchemy 2.0** | Python | 业界天花板，复杂查询表达力强 |
-| **Django ORM** | Python | 跟 Django 强绑定，写 web 极快 |
-| **Tortoise / SQLModel** | Python | 轻量，async 友好，复杂查询弱 |
-| **Prisma** | TS | schema → 自动生成类型 + client，DX 高 |
-| **Drizzle** | TS | SQL-like，性能好，无运行时反射 |
-| **TypeORM** | TS | 老牌，问题不少 |
-| **GORM** | Go | 生态最全 |
-| **sqlx / sqlc** | Go/Rust | 写 SQL + 生成类型，反 ORM 派 |
+**本章带走**：能观察真实查询与事务，避免把对象操作当作无成本调用。
 
----
-
-## 九、本周实战：用 SQLAlchemy 2.0 + Alembic 重写 Conduit 模型层
-
-W3 的 Conduit（你已经用裸 SQL 或 Tortoise 写过）改造成 SQLAlchemy 2.0：
-
-1. 模型：`User / Article / Comment / Tag / Follow / Favorite`
-2. Alembic 初始迁移 + 一次"加列"迁移演示
-3. 接口实现注意 N+1：列表接口加 `selectinload(Article.author).selectinload(...)`
-4. 用 pytest + httpx 跑通现有测试套件
-5. 用 `echo=True` 抓出每个接口实际 SQL，写一份"SQL 审计报告"附在 README
-
----
-
-## 十、Checklist
-
-- [ ] 用 `Mapped[]` 写得出 4 种关系
-- [ ] 知道 selectinload vs joinedload 何时选哪个
-- [ ] N+1 问题能现场演示并修复
-- [ ] Alembic 自动迁移用过、改名场景手动改过
-- [ ] 连接池 4 个参数知道怎么调
-- [ ] Conduit 模型层用 ORM 重写跑通
-
-下一周走出关系型，进入**向量与全文搜索**——AI 时代的检索基础。
+<!-- /course-recap -->

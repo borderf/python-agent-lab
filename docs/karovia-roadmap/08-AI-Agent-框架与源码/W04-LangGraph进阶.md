@@ -1,5 +1,14 @@
 # W04 · LangGraph 进阶
 
+<!-- course-reading -->
+::: info 本章怎么读
+**前置**：能逐步说明一次状态变化与路由选择。
+
+**本章问题**：并行、检查点和人工暂停怎样保持执行语义？
+
+:::
+<!-- /course-reading -->
+
 > 原作者：Karovia · [上游原文](https://github.com/Karovia/fullstack-ai-agent-roadmap/blob/8b32f5dea4c2d65f3ecceb331f7ce3780bfc5752/%E5%85%A8%E6%A0%88%E5%AD%A6%E4%B9%A0%E8%B7%AF%E7%BA%BF/08-AI-Agent-%E6%A1%86%E6%9E%B6%E4%B8%8E%E6%BA%90%E7%A0%81/W04-LangGraph%E8%BF%9B%E9%98%B6.md) · [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
 > 网页适配：转换 Obsidian 链接与页面格式，方便在本站阅读。
 
@@ -351,3 +360,9 @@ app.invoke(Command(resume="approve"), config=config)
 - LangGraph 开源仓库 · `examples/customer_support`
 
 下一周：**MCP 协议**——比 LangGraph 更底层、跨厂商的工具/资源标准。
+
+<!-- course-recap -->
+
+**本章带走**：能解释恢复、合并和外部效果的区别。
+
+<!-- /course-recap -->

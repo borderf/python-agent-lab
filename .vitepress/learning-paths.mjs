@@ -2,6 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import locations from './lesson-locations.json' with { type: 'json' }
+import curriculum from './curriculum.json' with { type: 'json' }
 
 const root = fileURLToPath(new URL('../', import.meta.url))
 const base = 'docs/karovia-roadmap'
@@ -21,10 +22,13 @@ const range = (book, first, last) => Array.from({length: last - first + 1}, (_, 
 export function groupFiles(group) {
   return readdirSync(path.join(root, base, group)).filter(name => name.endsWith('.md')).sort()
 }
+export const curriculumStages = curriculum
+const stageSteps = ids => curriculum.filter(stage => ids.includes(stage.id))
+  .flatMap(stage => stage.steps.map(entry => step(`${base}/${entry.path}`)))
 const groupName = number => curriculumGroups.find(name => name.startsWith(number + '-'))
 const weekly = number => groupFiles(groupName(number)).filter(name => /^W\d\d-/.test(name))
   .map(name => step(`${base}/${groupName(number)}/${name}`))
-const python = [...weekly('01'), chapter('python-book', 12)]
+const python = stageSteps(['python'])
 const ai = weekly('07')
 const js = weekly('02')
 const react = weekly('04')
@@ -34,28 +38,17 @@ const docpilot = [ai[0], ai[1], ...range('python-book', 18, 19), ai[3],
 const project = name => relocated(`docs/project-practice/${name}.md`)
 const browser = relocated('docs/typescript-book/附录D-JavaScript与浏览器基础.md')
 const delivery = [project('毕业项目与交付验收'), ...range('python-book', 29, 30)]
-const typescript = [browser, ...js, ...weekly('03'), ...react, ...range('typescript-book', 5, 18)]
+const typescript = [...stageSteps(['web', 'javascript', 'react']), ...range('typescript-book', 5, 18)]
 
-// Follow the directory order; introduce prerequisites before engineering work.
-const comprehensive = curriculumGroups.flatMap(group => {
-  const files = groupFiles(group)
-  const number = group.slice(0, 2)
-  const pages = names => names.map(name => step(`${base}/${group}/${name}`))
-  if (number === '00') return pages(files.filter(name => /^0[0-4]-/.test(name)))
-  if (['10', '11', '12'].includes(number)) return pages(files.filter(name => /^(?!00-)\d\d-/.test(name)))
-  const lessons = pages(files.filter(name => /^W\d\d-/.test(name)))
-  const advanced = pages(files.filter(name => /^进阶\d\d-/.test(name)))
-  if (number === '09') return [...advanced, project('最小全栈切片'), project('逐笔对账与试点评审'),
-    project('源码阅读与改造'), project('毕业项目与交付验收')]
-  return [...lessons, ...advanced]
-})
+// Directory, sidebar and default next-lesson navigation share this authored order.
+const comprehensive = stageSteps(curriculum.filter(stage => !stage.optional).map(stage => stage.id))
 
 export const learningPaths = [
-  { id: 'comprehensive', label: '完整课程（按目录顺序）', steps: comprehensive },
+  { id: 'comprehensive', label: '完整课程（先应用，再架构与产品）', steps: comprehensive },
   { id: 'python', label: 'Python 基础与原理', steps: python },
   { id: 'application', label: 'AI 应用交付', steps: [...service, ...docpilot, ...delivery] },
   { id: 'agent', label: 'Agent 开发', steps: [...service, ...docpilot, ai[2], ...range('python-book', 24, 26), ...delivery] },
-  { id: 'fullstack', label: 'AI 全栈', steps: [...service, ...docpilot, ...typescript, project('最小全栈切片'), ...delivery] },
+  { id: 'fullstack', label: 'AI 全栈', steps: stageSteps(['web', 'javascript', 'react', 'api', 'data', 'delivery', 'ai', 'agent', 'projects']) },
   { id: 'architecture', label: '软件架构', steps: range('architecture-book', 1, 14) },
   { id: 'product', label: '产品与创业', steps: range('product-founder-book', 1, 14) },
   { id: 'typescript', label: 'JavaScript、TypeScript 与全栈', steps: typescript },

@@ -4,7 +4,7 @@ courseOwned: true
 
 # 附录D　JavaScript 与浏览器基础：从 Java 后端到前端
 
-[第5章](W05-异步与事件循环.md#深入精讲异步并发取消与超时) · [第8章](../04-前端框架-React/W01-React入门与JSX.md#深入精讲react-组件状态与数据流) · [第10章](../05-后端开发-FastAPI-Node/W04-WebSocket与SSE.md#深入精讲流式-ai-界面token引用与待复核) · [全书目录](TS-教材目录.md)
+[第5章](工程案例-TS异步与模块.md#深入精讲异步并发取消与超时) · [第8章](../04-前端框架-React/W01-React入门与JSX.md#深入精讲react-组件状态与数据流) · [第10章](../05-后端开发-FastAPI-Node/W04-WebSocket与SSE.md#深入精讲流式-ai-界面token引用与待复核) · [全书目录](TS-教材目录.md)
 
 这不是另一套前端课程，而是读第5、8、10章之前需要的最小底座。目标不是背 API，而是能回答：
 

@@ -1,5 +1,14 @@
 # W08 · Docker 与部署：让世界访问到你写的服务
 
+<!-- course-reading -->
+::: info 本章怎么读
+**前置**：能区分替身验证与真实集成证据。
+
+**本章问题**：镜像、运行配置和发布流程怎样组成交付物？
+
+:::
+<!-- /course-reading -->
+
 > 原作者：Karovia · [上游原文](https://github.com/Karovia/fullstack-ai-agent-roadmap/blob/8b32f5dea4c2d65f3ecceb331f7ce3780bfc5752/%E5%85%A8%E6%A0%88%E5%AD%A6%E4%B9%A0%E8%B7%AF%E7%BA%BF/05-%E5%90%8E%E7%AB%AF%E5%BC%80%E5%8F%91-FastAPI-Node/W08-Docker%E9%83%A8%E7%BD%B2.md) · [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
 > 网页适配：转换 Obsidian 链接与页面格式，方便在本站阅读。
 > 本站增补：对应章节已合入原理详解、完整案例与进阶练习。
@@ -117,6 +126,303 @@ CMD ["node", "dist/index.js"]
 ```
 
 <!-- course-supplement: 3. 多阶段构建（必学） -->
+
+
+<!-- /course-supplement -->
+
+## 4. .dockerignore 必写
+
+```
+.git
+.venv
+__pycache__
+*.pyc
+.pytest_cache
+htmlcov
+.env
+.env.*
+node_modules
+dist
+.DS_Store
+```
+
+不写的话 `COPY . .` 会把上百兆文件塞进镜像 + context，构建巨慢。
+
+## 5. 缓存层优化
+
+Docker 按指令缓存：上面没变的层复用，下面失效。**把变得最少的放上面**：
+
+1. base image
+2. 系统 apt 安装
+3. 依赖清单拷贝 + 安装
+4. 代码拷贝
+5. 启动命令
+
+99% 改代码不会让前 3 步重跑，构建几秒搞定。
+
+## 6. docker compose（多服务编排）
+
+`compose.yml`：
+
+```yaml
+services:
+  api:
+    build: ./api
+    image: conduit/api:dev
+    env_file: ./api/.env
+    ports: ["8000:8000"]
+    depends_on:
+      db: { condition: service_healthy }
+      redis: { condition: service_started }
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 10s
+      retries: 5
+
+  worker:
+    build: ./api
+    command: arq app.tasks.WorkerSettings
+    env_file: ./api/.env
+    depends_on: [redis]
+
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: app
+      POSTGRES_PASSWORD: app
+      POSTGRES_DB: conduit
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "app"]
+      interval: 5s
+
+  redis:
+    image: redis:7-alpine
+    volumes: [redisdata:/data]
+
+  caddy:
+    image: caddy:2-alpine
+    ports: ["80:80", "443:443"]
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile
+      - caddydata:/data
+    depends_on: [api]
+
+volumes:
+  pgdata:
+  redisdata:
+  caddydata:
+```
+
+操作：
+
+```bash
+docker compose up -d --build
+docker compose logs -f api
+docker compose exec db psql -U app conduit
+docker compose down       # 保留卷
+docker compose down -v    # 删卷（清数据）
+```
+
+## 7. Volumes / Networks / Env / Secrets
+
+- **Volumes**：数据持久化（PG 数据、上传文件）。命名卷比 bind mount 更可控。
+- **Networks**：默认 compose 建一个，服务之间用服务名互通（`http://api:8000`）。
+- **Env**：`env_file:` 指 `.env`，**永远不要**把 `.env` 提交到 git。`.env.example` 留模板。
+- **Secrets**：生产用 `docker secret` 或平台级（Fly secrets / GH Actions secrets），不要写在 compose 里。
+
+## 8. 反向代理：Nginx vs Caddy
+
+**Caddy** 更省事，自动 Let's Encrypt：
+
+```caddy
+api.example.com {
+    reverse_proxy api:8000
+    encode gzip zstd
+    log {
+        output file /data/access.log
+    }
+}
+
+example.com, www.example.com {
+    redir https://app.example.com{uri}
+}
+
+app.example.com {
+    root * /srv/app
+    try_files {path} /index.html
+    file_server
+    encode gzip zstd
+}
+```
+
+启动：`docker compose up -d caddy`，DNS A 记录指过来——HTTPS 自动签好。
+
+Nginx 同样能做但要手动管证书（certbot）+ 写更多配置。新项目首选 Caddy。
+
+## 9. CI/CD：GitHub Actions
+
+`.github/workflows/deploy.yml`：
+
+```yaml
+name: build-and-deploy
+
+on:
+  push:
+    branches: [main]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.13" }
+      - run: pip install uv && uv sync
+      - run: uv run pytest --cov=app
+
+  build-and-push:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v5
+        with:
+          context: ./api
+          push: true
+          tags: |
+            ghcr.io/${{ github.repository }}/api:latest
+            ghcr.io/${{ github.repository }}/api:${{ github.sha }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  deploy:
+    needs: build-and-push
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: superfly/flyctl-actions/setup-flyctl@master
+      - run: flyctl deploy --remote-only
+        env:
+          FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
+```
+
+`cache-from/to: gha` 让构建跨 PR 共享缓存，CI 从 5 分钟降到 1 分钟。
+
+## 10. 部署平台对比
+
+| 平台 | 类型 | 上手 | 适合 |
+|---|---|---|---|
+| Vercel | Serverless | 极易 | 前端 + Edge API |
+| Cloudflare Workers / Pages | Edge | 易 | Hono、JAMstack、全球分发 |
+| Fly.io | 容器 + 全球 | 易 | 全栈 + 实时（WebSocket 友好） |
+| Railway | 容器 PaaS | 极易 | MVP / 个人项目 |
+| Render | 容器 PaaS | 极易 | 类 Heroku 替代 |
+| AWS ECS / Fargate | 容器 + 大全套 | 中 | 企业级 |
+| GCP Cloud Run | 容器 Serverless | 中 | Google 生态 |
+| 自建 VPS（Hetzner / DigitalOcean） | 裸 | 中 | 学习 / 极致省钱 |
+
+教学路径：MVP 用 Fly/Railway，规模上来再考虑 AWS/GCP。
+
+## 11. 部署到 Fly.io（实战）
+
+```bash
+brew install flyctl
+flyctl auth signup
+cd api
+flyctl launch --no-deploy   # 生成 fly.toml
+```
+
+`fly.toml` 关键：
+
+```toml
+app = "conduit-api"
+primary_region = "nrt"
+
+[build]
+  dockerfile = "Dockerfile"
+
+[env]
+  PORT = "8000"
+
+[http_service]
+  internal_port = 8000
+  force_https = true
+  auto_stop_machines = "stop"
+  auto_start_machines = true
+  min_machines_running = 1
+
+[[services.tcp_checks]]
+  interval = "15s"
+  timeout = "2s"
+  grace_period = "10s"
+```
+
+```bash
+flyctl secrets set DATABASE_URL=... JWT_SECRET=... ANTHROPIC_API_KEY=...
+flyctl postgres create --name conduit-db --region nrt
+flyctl postgres attach conduit-db
+flyctl deploy
+flyctl logs
+flyctl certs add api.example.com    # 然后 DNS 加 CNAME
+```
+
+WebSocket、SSE 在 Fly 都原生支持。`min_machines_running=1` 防止冷启动。
+
+## 12. 蓝绿 / 金丝雀（概念）
+
+- **蓝绿**：两套环境（蓝旧 / 绿新），切流量瞬时；要双倍资源
+- **金丝雀**：先把 5% 流量打给新版本，盯指标 → 50% → 100%
+
+云平台多内置（Fly machines、AWS CodeDeploy、Argo Rollouts）。新手上线知道有这玩意，先用平台默认滚动更新即可。
+
+## 13. 监控与告警
+
+- **可用性**：UptimeRobot / Better Stack 每分钟探活
+- **错误率**：Sentry（W06）
+- **指标**：Prometheus + Grafana（Fly 内置 metrics）
+- **日志**：Loki / Better Stack
+- **告警**：Slack / 邮件 / 飞书 webhook
+
+入门最少装两个：UptimeRobot（免费）+ Sentry（已学）。
+
+## 实战：把 Conduit + 聊天后端部署上线
+
+里程碑：
+1. `docker compose up -d` 本地一键起 api + worker + db + redis + caddy
+2. 写好 `.dockerignore`，镜像 ≤ 200MB
+3. GitHub Actions：push main → 跑测试 → 构建推 ghcr → 部署 Fly
+4. Fly 上配置 secrets，挂 PG，加自定义域名 + HTTPS
+5. 浏览器打开 https://api.<你域名>/docs 能用
+6. UptimeRobot 加监控，故意停一下 Fly machine 看告警
+
+## ✅ 本周 Checklist
+
+- [ ] 写过多阶段 Dockerfile（API 镜像 ≤ 200MB）
+- [ ] `.dockerignore` 完整
+- [ ] compose 起 5 个服务一键跑通
+- [ ] Caddy 自动 HTTPS
+- [ ] GitHub Actions 跑通 test → build → deploy
+- [ ] Fly.io 部署成功，自定义域名 HTTPS 可访问
+- [ ] WebSocket 在线上能正常连
+- [ ] Sentry / UptimeRobot 告警链路打通
+- [ ] 写一份 README，新人 5 分钟能跑起本地环境
+
+恭喜！你已具备独立交付一个生产级后端服务的能力。下一章建议：**数据库进阶**（索引 / 事务 / 复制 / 分库分表）和**系统设计**面试材料。
+
+
+<!-- course-capstones -->
+## 综合案例：把本章知识连起来
+
+先完成上面的用法与对应原理，再用下面的完整案例串起输入、执行过程和失败边界。各节原理保留在知识点旁；这里集中走查整段程序，便于连续推演。
 
 ### 深入精讲：部署、回滚与 Capstone
 
@@ -503,292 +809,10 @@ health/liveness 表示进程活着，失败可重启；ready 表示能接流量�
 
 <!-- lesson-end -->
 
-<!-- /course-supplement -->
+<!-- /course-capstones -->
 
-## 4. .dockerignore 必写
+<!-- course-recap -->
 
-```
-.git
-.venv
-__pycache__
-*.pyc
-.pytest_cache
-htmlcov
-.env
-.env.*
-node_modules
-dist
-.DS_Store
-```
+**本章带走**：能从独立环境运行服务并说明数据与配置的位置。
 
-不写的话 `COPY . .` 会把上百兆文件塞进镜像 + context，构建巨慢。
-
-## 5. 缓存层优化
-
-Docker 按指令缓存：上面没变的层复用，下面失效。**把变得最少的放上面**：
-
-1. base image
-2. 系统 apt 安装
-3. 依赖清单拷贝 + 安装
-4. 代码拷贝
-5. 启动命令
-
-99% 改代码不会让前 3 步重跑，构建几秒搞定。
-
-## 6. docker compose（多服务编排）
-
-`compose.yml`：
-
-```yaml
-services:
-  api:
-    build: ./api
-    image: conduit/api:dev
-    env_file: ./api/.env
-    ports: ["8000:8000"]
-    depends_on:
-      db: { condition: service_healthy }
-      redis: { condition: service_started }
-    restart: unless-stopped
-    healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
-      interval: 10s
-      retries: 5
-
-  worker:
-    build: ./api
-    command: arq app.tasks.WorkerSettings
-    env_file: ./api/.env
-    depends_on: [redis]
-
-  db:
-    image: postgres:16-alpine
-    environment:
-      POSTGRES_USER: app
-      POSTGRES_PASSWORD: app
-      POSTGRES_DB: conduit
-    volumes:
-      - pgdata:/var/lib/postgresql/data
-    healthcheck:
-      test: ["CMD", "pg_isready", "-U", "app"]
-      interval: 5s
-
-  redis:
-    image: redis:7-alpine
-    volumes: [redisdata:/data]
-
-  caddy:
-    image: caddy:2-alpine
-    ports: ["80:80", "443:443"]
-    volumes:
-      - ./Caddyfile:/etc/caddy/Caddyfile
-      - caddydata:/data
-    depends_on: [api]
-
-volumes:
-  pgdata:
-  redisdata:
-  caddydata:
-```
-
-操作：
-
-```bash
-docker compose up -d --build
-docker compose logs -f api
-docker compose exec db psql -U app conduit
-docker compose down       # 保留卷
-docker compose down -v    # 删卷（清数据）
-```
-
-## 7. Volumes / Networks / Env / Secrets
-
-- **Volumes**：数据持久化（PG 数据、上传文件）。命名卷比 bind mount 更可控。
-- **Networks**：默认 compose 建一个，服务之间用服务名互通（`http://api:8000`）。
-- **Env**：`env_file:` 指 `.env`，**永远不要**把 `.env` 提交到 git。`.env.example` 留模板。
-- **Secrets**：生产用 `docker secret` 或平台级（Fly secrets / GH Actions secrets），不要写在 compose 里。
-
-## 8. 反向代理：Nginx vs Caddy
-
-**Caddy** 更省事，自动 Let's Encrypt：
-
-```caddy
-api.example.com {
-    reverse_proxy api:8000
-    encode gzip zstd
-    log {
-        output file /data/access.log
-    }
-}
-
-example.com, www.example.com {
-    redir https://app.example.com{uri}
-}
-
-app.example.com {
-    root * /srv/app
-    try_files {path} /index.html
-    file_server
-    encode gzip zstd
-}
-```
-
-启动：`docker compose up -d caddy`，DNS A 记录指过来——HTTPS 自动签好。
-
-Nginx 同样能做但要手动管证书（certbot）+ 写更多配置。新项目首选 Caddy。
-
-## 9. CI/CD：GitHub Actions
-
-`.github/workflows/deploy.yml`：
-
-```yaml
-name: build-and-deploy
-
-on:
-  push:
-    branches: [main]
-
-jobs:
-  test:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with: { python-version: "3.13" }
-      - run: pip install uv && uv sync
-      - run: uv run pytest --cov=app
-
-  build-and-push:
-    needs: test
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: docker/setup-buildx-action@v3
-      - uses: docker/login-action@v3
-        with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
-      - uses: docker/build-push-action@v5
-        with:
-          context: ./api
-          push: true
-          tags: |
-            ghcr.io/${{ github.repository }}/api:latest
-            ghcr.io/${{ github.repository }}/api:${{ github.sha }}
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
-
-  deploy:
-    needs: build-and-push
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: superfly/flyctl-actions/setup-flyctl@master
-      - run: flyctl deploy --remote-only
-        env:
-          FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
-```
-
-`cache-from/to: gha` 让构建跨 PR 共享缓存，CI 从 5 分钟降到 1 分钟。
-
-## 10. 部署平台对比
-
-| 平台 | 类型 | 上手 | 适合 |
-|---|---|---|---|
-| Vercel | Serverless | 极易 | 前端 + Edge API |
-| Cloudflare Workers / Pages | Edge | 易 | Hono、JAMstack、全球分发 |
-| Fly.io | 容器 + 全球 | 易 | 全栈 + 实时（WebSocket 友好） |
-| Railway | 容器 PaaS | 极易 | MVP / 个人项目 |
-| Render | 容器 PaaS | 极易 | 类 Heroku 替代 |
-| AWS ECS / Fargate | 容器 + 大全套 | 中 | 企业级 |
-| GCP Cloud Run | 容器 Serverless | 中 | Google 生态 |
-| 自建 VPS（Hetzner / DigitalOcean） | 裸 | 中 | 学习 / 极致省钱 |
-
-教学路径：MVP 用 Fly/Railway，规模上来再考虑 AWS/GCP。
-
-## 11. 部署到 Fly.io（实战）
-
-```bash
-brew install flyctl
-flyctl auth signup
-cd api
-flyctl launch --no-deploy   # 生成 fly.toml
-```
-
-`fly.toml` 关键：
-
-```toml
-app = "conduit-api"
-primary_region = "nrt"
-
-[build]
-  dockerfile = "Dockerfile"
-
-[env]
-  PORT = "8000"
-
-[http_service]
-  internal_port = 8000
-  force_https = true
-  auto_stop_machines = "stop"
-  auto_start_machines = true
-  min_machines_running = 1
-
-[[services.tcp_checks]]
-  interval = "15s"
-  timeout = "2s"
-  grace_period = "10s"
-```
-
-```bash
-flyctl secrets set DATABASE_URL=... JWT_SECRET=... ANTHROPIC_API_KEY=...
-flyctl postgres create --name conduit-db --region nrt
-flyctl postgres attach conduit-db
-flyctl deploy
-flyctl logs
-flyctl certs add api.example.com    # 然后 DNS 加 CNAME
-```
-
-WebSocket、SSE 在 Fly 都原生支持。`min_machines_running=1` 防止冷启动。
-
-## 12. 蓝绿 / 金丝雀（概念）
-
-- **蓝绿**：两套环境（蓝旧 / 绿新），切流量瞬时；要双倍资源
-- **金丝雀**：先把 5% 流量打给新版本，盯指标 → 50% → 100%
-
-云平台多内置（Fly machines、AWS CodeDeploy、Argo Rollouts）。新手上线知道有这玩意，先用平台默认滚动更新即可。
-
-## 13. 监控与告警
-
-- **可用性**：UptimeRobot / Better Stack 每分钟探活
-- **错误率**：Sentry（W06）
-- **指标**：Prometheus + Grafana（Fly 内置 metrics）
-- **日志**：Loki / Better Stack
-- **告警**：Slack / 邮件 / 飞书 webhook
-
-入门最少装两个：UptimeRobot（免费）+ Sentry（已学）。
-
-## 实战：把 Conduit + 聊天后端部署上线
-
-里程碑：
-1. `docker compose up -d` 本地一键起 api + worker + db + redis + caddy
-2. 写好 `.dockerignore`，镜像 ≤ 200MB
-3. GitHub Actions：push main → 跑测试 → 构建推 ghcr → 部署 Fly
-4. Fly 上配置 secrets，挂 PG，加自定义域名 + HTTPS
-5. 浏览器打开 https://api.<你域名>/docs 能用
-6. UptimeRobot 加监控，故意停一下 Fly machine 看告警
-
-## ✅ 本周 Checklist
-
-- [ ] 写过多阶段 Dockerfile（API 镜像 ≤ 200MB）
-- [ ] `.dockerignore` 完整
-- [ ] compose 起 5 个服务一键跑通
-- [ ] Caddy 自动 HTTPS
-- [ ] GitHub Actions 跑通 test → build → deploy
-- [ ] Fly.io 部署成功，自定义域名 HTTPS 可访问
-- [ ] WebSocket 在线上能正常连
-- [ ] Sentry / UptimeRobot 告警链路打通
-- [ ] 写一份 README，新人 5 分钟能跑起本地环境
-
-恭喜！你已具备独立交付一个生产级后端服务的能力。下一章建议：**数据库进阶**（索引 / 事务 / 复制 / 分库分表）和**系统设计**面试材料。
+<!-- /course-recap -->

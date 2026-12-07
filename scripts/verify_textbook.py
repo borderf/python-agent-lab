@@ -33,7 +33,7 @@ def heading_slug(heading: str) -> str:
 
 
 def anchors(text: str) -> set[str]:
-    result: set[str] = set()
+    result: set[str] = set(re.findall(r'<a id="([^"<>]+)"></a>', text))
     used: Counter[str] = Counter()
     for heading in re.findall(r"^#{1,6} (.+)$", text, re.M):
         slug = heading_slug(heading)

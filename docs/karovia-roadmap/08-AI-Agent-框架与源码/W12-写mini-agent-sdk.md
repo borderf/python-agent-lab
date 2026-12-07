@@ -1,5 +1,14 @@
 # W12 写 mini-agent-sdk + 章节收尾
 
+<!-- course-reading -->
+::: info 本章怎么读
+**前置**：完成本阶段主线后再读。已掌握工具协议、模型调用、评测与持久化。
+
+**本章问题**：怎样将已理解的机制抽成最小 SDK？
+
+:::
+<!-- /course-reading -->
+
 > 原作者：Karovia · [上游原文](https://github.com/Karovia/fullstack-ai-agent-roadmap/blob/8b32f5dea4c2d65f3ecceb331f7ce3780bfc5752/%E5%85%A8%E6%A0%88%E5%AD%A6%E4%B9%A0%E8%B7%AF%E7%BA%BF/08-AI-Agent-%E6%A1%86%E6%9E%B6%E4%B8%8E%E6%BA%90%E7%A0%81/W12-%E5%86%99mini-agent-sdk.md) · [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
 > 网页适配：转换 Obsidian 链接与页面格式，方便在本站阅读。
 
@@ -502,3 +511,9 @@ gh repo create mini-agent --public --source=. --push
 - [ ] 至少 5 个真实用户排队等你交付
 
 第 08 章到此结束。下一章是毕业项目——把所学的一切，凝结成你简历上最响亮的一行。
+
+<!-- course-recap -->
+
+**本章带走**：能明确抽象边界，保持既有契约与可观察性。
+
+<!-- /course-recap -->

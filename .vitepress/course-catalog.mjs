@@ -142,3 +142,15 @@ export function canonicalLessonFragment(path, hash = '') {
 export function canonicalReadPath(path) {
   return relocationByPath[path]?.id ? path : canonicalLessonPath(path)
 }
+
+export function canonicalLessonTarget(path, hash = '') {
+  let fragment
+  try { fragment = decodeURIComponent(hash.replace(/^#/, '')) } catch { fragment = '' }
+  if (fragment) {
+    const previous = relocatedLessons.find(lesson =>
+      lesson.previousSources?.some(source => '/' + source.replace(/\.md$/, '.html') === path)
+      && (lesson.anchor === fragment || Object.values(lesson.fragments).includes(fragment)))
+    if (previous) return { path: '/' + previous.source.replace(/\.md$/, '.html'), hash: '#' + fragment }
+  }
+  return { path: canonicalLessonPath(path), hash: canonicalLessonFragment(path, hash) }
+}

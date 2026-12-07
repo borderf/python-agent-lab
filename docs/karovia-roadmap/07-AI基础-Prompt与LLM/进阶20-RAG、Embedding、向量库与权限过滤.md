@@ -4,6 +4,15 @@ courseOwned: true
 
 # 第20章　RAG、Embedding、向量库与权限过滤
 
+<!-- course-reading -->
+::: info 本章怎么读
+**前置**：能对照精确基线解释近似索引与混合检索。
+
+**本章问题**：权限、日期和版本怎样约束 RAG 候选？
+
+:::
+<!-- /course-reading -->
+
 [上一章](进阶19-文档解析、字段抽取与证据定位.md) · [全书目录](../01-Python-从零到源码/Python-教材目录.md) · [下一章](进阶21-混合检索、重排与RAG评测.md)
 
 ## 1. 学习目标与前置知识
@@ -385,3 +394,9 @@ uv run --frozen python -m pytest tests/learner/contract_docpilot.py --learner-mo
 句子Embedding、对比学习和训练目标选读[AI基础原理册的Embedding章](W04-RAG完整实现.md#深入精讲embedding把语义变成向量)。下一章用固定题集评价检索改动。
 
 [上一章](进阶19-文档解析、字段抽取与证据定位.md) · [下一章](进阶21-混合检索、重排与RAG评测.md)
+
+<!-- course-recap -->
+
+**本章带走**：能在正确范围内检索，并保护来源打开路径。
+
+<!-- /course-recap -->

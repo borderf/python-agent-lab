@@ -4,6 +4,15 @@ courseOwned: true
 
 # 第23章　项目实战一：DocPilot 从零到检索系统
 
+<!-- course-reading -->
+::: info 本章怎么读
+**前置**：能按装配顺序启动并逐层验证依赖。
+
+**本章问题**：DocPilot 怎样从零组合成有来源的检索系统？
+
+:::
+<!-- /course-reading -->
+
 [上一章](../07-AI基础-Prompt与LLM/进阶22-AI评测、提示注入、追踪与成本.md) · [全书目录](../01-Python-从零到源码/Python-教材目录.md) · [下一章](../08-AI-Agent-框架与源码/进阶24-ToolCalling与手写AgentLoop.md)
 
 ## 1. 学习目标与前置知识
@@ -395,3 +404,9 @@ uv run --frozen --group web uvicorn practice.learning_projects.service:create_ap
 官方参考：[Docling](https://docling-project.github.io/docling/)。动态框架版本以实际锁文件为准。
 
 [上一章](../07-AI基础-Prompt与LLM/进阶22-AI评测、提示注入、追踪与成本.md) · [下一章](../08-AI-Agent-框架与源码/进阶24-ToolCalling与手写AgentLoop.md)
+
+<!-- course-recap -->
+
+**本章带走**：能走查输入、候选、引用与无证据处理。
+
+<!-- /course-recap -->

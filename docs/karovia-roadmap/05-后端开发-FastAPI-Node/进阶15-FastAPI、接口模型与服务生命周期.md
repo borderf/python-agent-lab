@@ -4,6 +4,15 @@ courseOwned: true
 
 # 第15章　FastAPI、接口模型与服务生命周期
 
+<!-- course-reading -->
+::: info 本章怎么读
+**前置**：能解释路由、校验、依赖和异常到响应的路径。
+
+**本章问题**：应用资源由谁创建、注入和关闭？
+
+:::
+<!-- /course-reading -->
+
 [上一章](进阶14-外部数据模型、HTTP与可靠调用.md) · [全书目录](../01-Python-从零到源码/Python-教材目录.md) · [下一章](../06-数据库与工程化/进阶16-数据库、任务状态、幂等与审批.md)
 
 ## 1. 学习目标与前置知识
@@ -350,3 +359,9 @@ assert shared.is_closed
 参考：[FastAPI 依赖](https://fastapi.tiangolo.com/tutorial/dependencies/)、[FastAPI 生命周期事件](https://fastapi.tiangolo.com/advanced/events/)。
 
 [上一章](进阶14-外部数据模型、HTTP与可靠调用.md) · [下一章](../06-数据库与工程化/进阶16-数据库、任务状态、幂等与审批.md)
+
+<!-- course-recap -->
+
+**本章带走**：能走查一次请求及启动关闭时的资源生命周期。
+
+<!-- /course-recap -->

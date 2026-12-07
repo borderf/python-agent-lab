@@ -1,5 +1,14 @@
 # W06 · Next.js 全栈
 
+<!-- course-reading -->
+::: info 本章怎么读
+**前置**：完成本阶段主线后再读。已掌握 HTML/CSS、JavaScript 异步与 TypeScript 基础。
+
+**本章问题**：服务端与客户端组件边界怎样改变数据流？
+
+:::
+<!-- /course-reading -->
+
 > 原作者：Karovia · [上游原文](https://github.com/Karovia/fullstack-ai-agent-roadmap/blob/8b32f5dea4c2d65f3ecceb331f7ce3780bfc5752/%E5%85%A8%E6%A0%88%E5%AD%A6%E4%B9%A0%E8%B7%AF%E7%BA%BF/04-%E5%89%8D%E7%AB%AF%E6%A1%86%E6%9E%B6-React/W06-Next.js%E5%85%A8%E6%A0%88.md) · [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
 > 网页适配：转换 Obsidian 链接与页面格式，方便在本站阅读。
 
@@ -356,3 +365,9 @@ export async function renderMd(md: string) {
 - App Router 文档：https://nextjs.org/docs/app
 - RSC 解释：https://github.com/reactwg/server-components/discussions/4
 - Vercel 部署：https://vercel.com/docs
+
+<!-- course-recap -->
+
+**本章带走**：在 HTTP 与后端章节后，结合运行环境理解 Next.js。
+
+<!-- /course-recap -->

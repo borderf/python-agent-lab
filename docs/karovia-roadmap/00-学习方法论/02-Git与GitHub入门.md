@@ -1,5 +1,14 @@
 # Git 与 GitHub 入门
 
+<!-- course-reading -->
+::: info 本章怎么读
+**前置**：能确认实际使用的 Python 和 Node 环境。
+
+**本章问题**：一次修改怎样成为可追溯的版本？
+
+:::
+<!-- /course-reading -->
+
 > 原作者：Karovia · [上游原文](https://github.com/Karovia/fullstack-ai-agent-roadmap/blob/8b32f5dea4c2d65f3ecceb331f7ce3780bfc5752/%E5%85%A8%E6%A0%88%E5%AD%A6%E4%B9%A0%E8%B7%AF%E7%BA%BF/00-%E5%AD%A6%E4%B9%A0%E6%96%B9%E6%B3%95%E8%AE%BA/02-Git%E4%B8%8EGitHub%E5%85%A5%E9%97%A8.md) · [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
 > 网页适配：转换 Obsidian 链接与页面格式，方便在本站阅读。
 
@@ -348,3 +357,9 @@ git push origin main
 - [ ] 遇到 merge conflict 不慌
 
 全部打勾 → 进入下一节《命令行终端基础》🚀
+
+<!-- course-recap -->
+
+**本章带走**：能查看差异、提交修改并恢复一个试验。
+
+<!-- /course-recap -->

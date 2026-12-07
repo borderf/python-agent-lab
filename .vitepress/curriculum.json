@@ -1,0 +1,1071 @@
+[
+  {
+    "id": "preparation",
+    "title": "00 · 学习准备",
+    "prerequisite": "无需编程经验。",
+    "goal": "能在自己的环境中运行、修改和保存一个小程序。",
+    "optional": false,
+    "steps": [
+      {
+        "path": "00-学习方法论/00-如何高效学习编程.md",
+        "question": "怎样把学习变成可观察的反馈循环？",
+        "result": "能先预测、再运行，并记录一个具体误解。",
+        "prerequisite": "无需编程经验。"
+      },
+      {
+        "path": "00-学习方法论/03-命令行终端基础.md",
+        "question": "终端中的路径、命令和工作目录如何关联？",
+        "result": "能定位文件、执行命令并解释相对路径。",
+        "prerequisite": "能先预测、再运行，并记录一个具体误解。"
+      },
+      {
+        "path": "00-学习方法论/01-环境配置完全指南.md",
+        "question": "解释器、运行时与项目环境各负责什么？",
+        "result": "能确认实际使用的 Python 和 Node 环境。",
+        "prerequisite": "能定位文件、执行命令并解释相对路径。"
+      },
+      {
+        "path": "00-学习方法论/02-Git与GitHub入门.md",
+        "question": "一次修改怎样成为可追溯的版本？",
+        "result": "能查看差异、提交修改并恢复一个试验。",
+        "prerequisite": "能确认实际使用的 Python 和 Node 环境。"
+      },
+      {
+        "path": "00-学习方法论/04-VSCode与AI辅助编程.md",
+        "question": "编辑器怎样帮助观察程序，而不替代理解？",
+        "result": "能设置断点，说明一次输入经过哪些语句。",
+        "prerequisite": "能查看差异、提交修改并恢复一个试验。"
+      }
+    ],
+    "extensions": [],
+    "references": [
+      "00-学习方法论/05-GitHub项目精选-入门导航.md",
+      "00-学习方法论/06-费曼学习法与笔记系统.md",
+      "00-学习方法论/07-反向工程别人的代码.md"
+    ]
+  },
+  {
+    "id": "python",
+    "title": "01 · Python：从执行过程到完整程序",
+    "prerequisite": "能运行脚本并识别终端错误。",
+    "goal": "独立交付订单 CLI，再回看其对象模型和运行机制。",
+    "optional": false,
+    "steps": [
+      {
+        "path": "01-Python-从零到源码/W01-语法基础.md",
+        "question": "程序怎样逐句执行，输入又怎样决定分支和循环？",
+        "result": "能区分值、输出、绑定和状态推进，完成三个小程序。",
+        "prerequisite": "会在终端运行 Python 脚本即可。"
+      },
+      {
+        "path": "01-Python-从零到源码/W02-数据结构.md",
+        "question": "一批数据怎样表示、查找、去重和汇总？",
+        "result": "能解释容器保留的信息、共享关系与主要操作成本。",
+        "prerequisite": "掌握名称、基本类型、分支与循环。"
+      },
+      {
+        "path": "01-Python-从零到源码/W03-函数与模块.md",
+        "question": "行为怎样变成函数，代码怎样跨模块组织？",
+        "result": "能跟踪参数绑定、名称查找与文件读写边界。",
+        "prerequisite": "掌握控制流与列表、字典等容器。"
+      },
+      {
+        "path": "01-Python-从零到源码/W04-面向对象.md",
+        "question": "对象怎样把状态与修改规则放在一起？",
+        "result": "能解释实例、方法绑定与保持不变量的公共接口。",
+        "prerequisite": "理解函数参数、作用域和对象共享。"
+      },
+      {
+        "path": "01-Python-从零到源码/W05-装饰器与上下文.md",
+        "question": "函数包装与资源退出分别发生在什么时刻？",
+        "result": "能逐层展开装饰器，并解释正常与异常退出。",
+        "prerequisite": "理解函数、闭包和类的基本用法。"
+      },
+      {
+        "path": "01-Python-从零到源码/W06-迭代器与生成器.md",
+        "question": "数据怎样按需产生，暂停状态由谁保存？",
+        "result": "能跟踪迭代消费、生成器恢复与资源生命周期。",
+        "prerequisite": "掌握循环、函数、异常和上下文管理。"
+      },
+      {
+        "path": "01-Python-从零到源码/W07-并发与异步.md",
+        "question": "等待怎样重叠，失败和取消怎样传到任务？",
+        "result": "能根据任务特点选择并发机制，并限制在途工作。",
+        "prerequisite": "理解函数、迭代与资源退出。"
+      },
+      {
+        "path": "01-Python-从零到源码/W08-类型系统与Pydantic.md",
+        "question": "哪些约束能静态检查，哪些必须在入口验证？",
+        "result": "能把外部数据转成明确契约，分清缺值与错误。",
+        "prerequisite": "理解容器、函数和类，能区分输入与内部数据。"
+      },
+      {
+        "path": "01-Python-从零到源码/W09-工程化与发布.md",
+        "question": "怎样把个人脚本变成可安装、可验证的项目？",
+        "result": "能从干净环境运行入口，并解释每项检查的覆盖范围。",
+        "prerequisite": "能组织模块、定义类型并验证输入。"
+      },
+      {
+        "path": "01-Python-从零到源码/进阶12-Python综合项目与独立验收.md",
+        "question": "离开逐行提示，能否独立组装一个完整 CLI？",
+        "result": "能处理正常、重复、冲突和坏末行，保护旧报告。",
+        "prerequisite": "能从干净环境运行入口，并解释每项检查的覆盖范围。"
+      },
+      {
+        "path": "01-Python-从零到源码/W10-CPython源码导读.md",
+        "question": "已经写出的程序，在 CPython 中怎样运行？",
+        "result": "能用同版本源码解释对象存储、指令与回收边界。",
+        "prerequisite": "已完成订单 CLI，理解类、迭代和异常。"
+      }
+    ],
+    "extensions": [
+      {
+        "path": "01-Python-从零到源码/进阶33-Python数据清洗与pandas基础.md",
+        "question": "表格数据怎样清洗而不丢失业务含义？",
+        "result": "能说明缺失、去重、分组和数据类型的选择。",
+        "prerequisite": "完成本阶段主线后再读。能运行脚本并识别终端错误。"
+      }
+    ],
+    "references": [
+      "01-Python-从零到源码/01-Python总纲.md",
+      "01-Python-从零到源码/11-GitHub项目精选-Python.md",
+      "01-Python-从零到源码/Python-00-导读与学习方法.md",
+      "01-Python-从零到源码/Python-教材目录.md",
+      "01-Python-从零到源码/Python-附录A-知识覆盖与阅读层次.md",
+      "01-Python-从零到源码/Python-附录B-语言练习任务索引.md",
+      "01-Python-从零到源码/Python-附录C-Python能力检查表.md",
+      "01-Python-从零到源码/Python-附录D-学习记录模板.md",
+      "01-Python-从零到源码/Python-附录E-项目里程碑与交付检查.md",
+      "01-Python-从零到源码/Python-附录F-术语与面试手册.md",
+      "01-Python-从零到源码/Python-附录G-教材核验记录.md",
+      "01-Python-从零到源码/Python-附录H-阶段自测与复习.md",
+      "01-Python-从零到源码/Python-附录I-AI原理与复杂任务实验.md",
+      "01-Python-从零到源码/Python-附录J-岗位对照与工程协作.md",
+      "01-Python-从零到源码/Python-附录K-基础知识地图与查漏.md"
+    ]
+  },
+  {
+    "id": "web",
+    "title": "02 · Web：文档、样式与浏览器",
+    "prerequisite": "理解程序输入、输出与基础控制流。",
+    "goal": "先做可理解的静态页面，为 DOM 和组件提供对象。",
+    "optional": false,
+    "steps": [
+      {
+        "path": "03-HTML-CSS-现代Web/W01-HTML5与可访问性.md",
+        "question": "页面内容怎样组织成浏览器可访问的文档？",
+        "result": "能用语义、表单和可访问性表达用户任务。",
+        "prerequisite": "理解程序输入、输出与基础控制流。"
+      },
+      {
+        "path": "03-HTML-CSS-现代Web/W02-CSS基础与Flex-Grid.md",
+        "question": "选择器、盒模型与布局怎样共同决定位置？",
+        "result": "能解释一处布局结果，并用 Flex 或 Grid 重建它。",
+        "prerequisite": "能用语义、表单和可访问性表达用户任务。"
+      },
+      {
+        "path": "03-HTML-CSS-现代Web/W03-CSS进阶与动画.md",
+        "question": "样式变化怎样作用于不同尺寸与交互状态？",
+        "result": "能实现主题与动画，并解释继承、覆盖和渲染代价。",
+        "prerequisite": "能解释一处布局结果，并用 Flex 或 Grid 重建它。"
+      }
+    ],
+    "extensions": [
+      {
+        "path": "03-HTML-CSS-现代Web/W04-Tailwind与渲染原理.md",
+        "question": "工具类怎样映射到 CSS，性能又怎样测量？",
+        "result": "能把样式抽象与浏览器渲染联系起来；组件库部分在 React 后读。",
+        "prerequisite": "完成本阶段主线后再读。理解程序输入、输出与基础控制流。"
+      }
+    ],
+    "references": [
+      "03-HTML-CSS-现代Web/03-HTML-CSS总纲.md",
+      "03-HTML-CSS-现代Web/05-GitHub项目精选-CSS与设计.md"
+    ]
+  },
+  {
+    "id": "javascript",
+    "title": "03 · JavaScript 与 TypeScript",
+    "prerequisite": "能写 HTML/CSS 页面，已理解 Python 的函数、对象与作用域。",
+    "goal": "先解释 JavaScript 运行行为，再用 TypeScript 约束接口。",
+    "optional": false,
+    "steps": [
+      {
+        "path": "02-JavaScript-从零到源码/W01-语法与类型.md",
+        "question": "同样的值操作在 JavaScript 中为何可能不同？",
+        "result": "能解释类型、转换、相等判断与数据修改。",
+        "prerequisite": "能写 HTML/CSS 页面，已理解 Python 的函数、对象与作用域。"
+      },
+      {
+        "path": "02-JavaScript-从零到源码/W02-函数与this.md",
+        "question": "函数的参数与 this 各由什么决定？",
+        "result": "能逐次说明调用方式、参数和 this 的来源。",
+        "prerequisite": "能解释类型、转换、相等判断与数据修改。"
+      },
+      {
+        "path": "02-JavaScript-从零到源码/W03-闭包与作用域.md",
+        "question": "函数在哪个环境中查名称，闭包保留了什么？",
+        "result": "能按创建与调用时间解释作用域及晚绑定。",
+        "prerequisite": "能逐次说明调用方式、参数和 this 的来源。"
+      },
+      {
+        "path": "02-JavaScript-从零到源码/W04-原型与继承.md",
+        "question": "属性找不到时怎样沿原型继续查找？",
+        "result": "能连接 new、原型链、class 与组合的语义。",
+        "prerequisite": "能按创建与调用时间解释作用域及晚绑定。"
+      },
+      {
+        "path": "02-JavaScript-从零到源码/W05-异步与事件循环.md",
+        "question": "Promise、await 与事件循环如何安排后续工作？",
+        "result": "能画出事件顺序，区分取消等待与停止远端操作。",
+        "prerequisite": "能连接 new、原型链、class 与组合的语义。"
+      },
+      {
+        "path": "02-JavaScript-从零到源码/W06-DOM与事件.md",
+        "question": "已经学过的页面怎样响应事件并更新 DOM？",
+        "result": "能解释事件传播、委托以及清理责任。",
+        "prerequisite": "能画出事件顺序，区分取消等待与停止远端操作。"
+      },
+      {
+        "path": "02-JavaScript-从零到源码/W07-ES6进阶特性.md",
+        "question": "迭代、代理与集合怎样参与语言协议？",
+        "result": "能从协议推导输出，而非只记语法速查。",
+        "prerequisite": "能解释事件传播、委托以及清理责任。"
+      },
+      {
+        "path": "02-JavaScript-从零到源码/W08-模块系统与工程化.md",
+        "question": "模块怎样加载，依赖与构建如何形成程序？",
+        "result": "能解释导入绑定、模块环境与实际启动条件。",
+        "prerequisite": "能从协议推导输出，而非只记语法速查。"
+      },
+      {
+        "path": "02-JavaScript-从零到源码/W09-TypeScript完全指南.md",
+        "question": "类型检查能证明什么，运行时又缺哪层保证？",
+        "result": "能用收窄、泛型和运行时验证建立一致边界。",
+        "prerequisite": "掌握 JavaScript 函数、对象、异步和模块。"
+      },
+      {
+        "path": "02-JavaScript-从零到源码/工程案例-TS异步与模块.md",
+        "question": "前面的异步、模块和类型怎样接到真实请求？",
+        "result": "能推演超时、取消、错误分类与模块契约。",
+        "prerequisite": "能用收窄、泛型和运行时验证建立一致边界。"
+      },
+      {
+        "path": "02-JavaScript-从零到源码/W11-浏览器存储与WebWorker.md",
+        "question": "数据和计算怎样在浏览器存储与工作线程间流动？",
+        "result": "能选择存储范围，解释消息传递与恢复边界。",
+        "prerequisite": "能推演超时、取消、错误分类与模块契约。"
+      }
+    ],
+    "extensions": [
+      {
+        "path": "02-JavaScript-从零到源码/W10-V8引擎与性能优化.md",
+        "question": "引擎优化与浏览器性能怎样连接到实际观测？",
+        "result": "先有可运行页面，再用剖析证据定位瓶颈。",
+        "prerequisite": "完成本阶段主线后再读。能写 HTML/CSS 页面，已理解 Python 的函数、对象与作用域。"
+      }
+    ],
+    "references": [
+      "02-JavaScript-从零到源码/02-JavaScript总纲.md",
+      "02-JavaScript-从零到源码/11-GitHub项目精选-JavaScript.md",
+      "02-JavaScript-从零到源码/TS-00-导读与学习方法.md",
+      "02-JavaScript-从零到源码/TS-教材目录.md",
+      "02-JavaScript-从零到源码/TS-附录A-面试题与参考回答.md",
+      "02-JavaScript-从零到源码/TS-附录B-与Python后端的契约.md",
+      "02-JavaScript-从零到源码/TS-附录C-Java后端全栈路线.md",
+      "02-JavaScript-从零到源码/TS-附录D-JavaScript与浏览器基础.md"
+    ]
+  },
+  {
+    "id": "react",
+    "title": "04 · React：组件、状态与交互",
+    "prerequisite": "已掌握 HTML/CSS、JavaScript 异步与 TypeScript 基础。",
+    "goal": "用明确状态驱动页面，处理请求、表单与组件测试。",
+    "optional": false,
+    "steps": [
+      {
+        "path": "04-前端框架-React/W01-React入门与JSX.md",
+        "question": "组件怎样根据输入计算界面？",
+        "result": "能拆分组件，解释 props、key 和渲染结果。",
+        "prerequisite": "掌握 HTML/CSS、JavaScript 与 TypeScript 基础。"
+      },
+      {
+        "path": "04-前端框架-React/W02-Hooks全集.md",
+        "question": "一次渲染的状态快照怎样影响事件与副作用？",
+        "result": "能说明更新、闭包、依赖和清理的时序。",
+        "prerequisite": "能用 props 编写和组合函数组件。"
+      },
+      {
+        "path": "04-前端框架-React/W03-自定义Hook与Context.md",
+        "question": "重复的有状态行为怎样提取为 Hook？",
+        "result": "能说明状态归属，避免共享与生命周期混淆。",
+        "prerequisite": "能说明更新、闭包、依赖和清理的时序。"
+      },
+      {
+        "path": "04-前端框架-React/W04-状态管理与数据获取.md",
+        "question": "本地状态与服务端数据为何需要不同管理？",
+        "result": "能区分缓存、失效、请求竞态与界面状态。",
+        "prerequisite": "能说明状态归属，避免共享与生命周期混淆。"
+      },
+      {
+        "path": "04-前端框架-React/W05-路由与表单.md",
+        "question": "地址、表单与业务数据怎样建立对应？",
+        "result": "能处理校验、提交、重复操作和失败反馈。",
+        "prerequisite": "能区分缓存、失效、请求竞态与界面状态。"
+      },
+      {
+        "path": "04-前端框架-React/W07-测试与质量.md",
+        "question": "测试怎样观察用户行为与异步结果？",
+        "result": "能验证加载、成功、失败和旧请求，不依赖脆弱内部细节。",
+        "prerequisite": "能处理校验、提交、重复操作和失败反馈。"
+      },
+      {
+        "path": "04-前端框架-React/W08-性能优化.md",
+        "question": "什么变化触发渲染，何时值得优化？",
+        "result": "先测量再使用记忆化、拆分和虚拟列表。",
+        "prerequisite": "能验证加载、成功、失败和旧请求，不依赖脆弱内部细节。"
+      }
+    ],
+    "extensions": [
+      {
+        "path": "04-前端框架-React/W06-Next.js全栈.md",
+        "question": "服务端与客户端组件边界怎样改变数据流？",
+        "result": "在 HTTP 与后端章节后，结合运行环境理解 Next.js。",
+        "prerequisite": "完成本阶段主线后再读。已掌握 HTML/CSS、JavaScript 异步与 TypeScript 基础。"
+      },
+      {
+        "path": "04-前端框架-React/W09-手写mini-react-v1.md",
+        "question": "一个最小渲染器怎样组织工作单元？",
+        "result": "完成组件应用后，再用小模型回看 Fiber 的概念。",
+        "prerequisite": "完成本阶段主线后再读。已掌握 HTML/CSS、JavaScript 异步与 TypeScript 基础。"
+      },
+      {
+        "path": "04-前端框架-React/W10-手写mini-react-v2.md",
+        "question": "Hook、协调与调度怎样组成渲染器？",
+        "result": "承接 mini-react 第一篇，区分教学实现与真实框架。",
+        "prerequisite": "完成本阶段主线后再读。已掌握 HTML/CSS、JavaScript 异步与 TypeScript 基础。"
+      }
+    ],
+    "references": [
+      "04-前端框架-React/04-React总纲.md",
+      "04-前端框架-React/11-GitHub项目精选-React生态.md"
+    ]
+  },
+  {
+    "id": "api",
+    "title": "05 · 从程序到 HTTP 服务",
+    "prerequisite": "能写 Python 模块、测试与类型模型，理解异步等待。",
+    "goal": "先建立请求与响应契约，再引入框架与生命周期。",
+    "optional": false,
+    "steps": [
+      {
+        "path": "05-后端开发-FastAPI-Node/进阶13-环境、分层、配置与工程交付.md",
+        "question": "程序的环境、配置和依赖方向怎样明确？",
+        "result": "能从干净环境启动分层入口。",
+        "prerequisite": "能写 Python 模块、测试与类型模型，理解异步等待。"
+      },
+      {
+        "path": "05-后端开发-FastAPI-Node/W01-HTTP与REST.md",
+        "question": "HTTP 方法、状态与表示怎样传达操作语义？",
+        "result": "能区分传输成功、业务结果与幂等条件。",
+        "prerequisite": "能从干净环境启动分层入口。"
+      },
+      {
+        "path": "05-后端开发-FastAPI-Node/进阶14-外部数据模型、HTTP与可靠调用.md",
+        "question": "程序调用外部接口时，怎样处理未知与失败？",
+        "result": "能校验响应，设置统一预算并解释重试前提。",
+        "prerequisite": "能区分传输成功、业务结果与幂等条件。"
+      },
+      {
+        "path": "05-后端开发-FastAPI-Node/W02-FastAPI入门.md",
+        "question": "框架怎样把请求转换成受约束的调用？",
+        "result": "能解释路由、校验、依赖和异常到响应的路径。",
+        "prerequisite": "能校验响应，设置统一预算并解释重试前提。"
+      },
+      {
+        "path": "05-后端开发-FastAPI-Node/进阶15-FastAPI、接口模型与服务生命周期.md",
+        "question": "应用资源由谁创建、注入和关闭？",
+        "result": "能走查一次请求及启动关闭时的资源生命周期。",
+        "prerequisite": "能解释路由、校验、依赖和异常到响应的路径。"
+      }
+    ],
+    "extensions": [],
+    "references": []
+  },
+  {
+    "id": "data",
+    "title": "06 · 数据、事务与持久状态",
+    "prerequisite": "已理解 HTTP 接口、文件与资源管理。",
+    "goal": "先掌握数据模型和事务，再保存任务状态与业务效果。",
+    "optional": false,
+    "steps": [
+      {
+        "path": "06-数据库与工程化/W01-SQL与PostgreSQL.md",
+        "question": "表、键和 SQL 怎样表达数据关系？",
+        "result": "能按明确条件查询、关联与汇总记录。",
+        "prerequisite": "已理解 HTTP 接口、文件与资源管理。"
+      },
+      {
+        "path": "06-数据库与工程化/进阶08-标准库文件与SQLite综合应用.md",
+        "question": "标准库、文件与 SQLite 怎样承接内存处理？",
+        "result": "能走查日期、金额、序列化与事务的连接点。",
+        "prerequisite": "能按明确条件查询、关联与汇总记录。"
+      },
+      {
+        "path": "06-数据库与工程化/W02-索引事务锁.md",
+        "question": "索引、快照与锁怎样影响并发正确性？",
+        "result": "能结合执行计划和时间线解释查找与更新。",
+        "prerequisite": "能走查日期、金额、序列化与事务的连接点。"
+      },
+      {
+        "path": "06-数据库与工程化/W04-ORM与迁移.md",
+        "question": "ORM 如何映射 SQL，迁移又怎样改变结构？",
+        "result": "能观察真实查询与事务，避免把对象操作当作无成本调用。",
+        "prerequisite": "能结合执行计划和时间线解释查找与更新。"
+      },
+      {
+        "path": "06-数据库与工程化/进阶16-数据库、任务状态、幂等与审批.md",
+        "question": "请求重放、批准和重启怎样保持同一业务意图？",
+        "result": "能区分记录状态、外部效果和未知结果。",
+        "prerequisite": "能观察真实查询与事务，避免把对象操作当作无成本调用。"
+      }
+    ],
+    "extensions": [],
+    "references": [
+      "06-数据库与工程化/06-数据库工程化总纲.md",
+      "06-数据库与工程化/07-GitHub项目精选-数据库DevOps.md"
+    ]
+  },
+  {
+    "id": "delivery",
+    "title": "07 · 可靠服务与部署",
+    "prerequisite": "已掌握请求模型、数据库事务和持久状态。",
+    "goal": "在已有服务上增加身份、流式、缓存、观测与部署。",
+    "optional": false,
+    "steps": [
+      {
+        "path": "05-后端开发-FastAPI-Node/W03-认证授权.md",
+        "question": "身份确认与资源授权怎样贯穿一次请求？",
+        "result": "能在数据边界执行访问规则，而非只验证令牌格式。",
+        "prerequisite": "已掌握请求模型、数据库事务和持久状态。"
+      },
+      {
+        "path": "05-后端开发-FastAPI-Node/W04-WebSocket与SSE.md",
+        "question": "长连接和分段响应怎样表示完整性与失败？",
+        "result": "能处理事件配对、中断、取消和终止标记。",
+        "prerequisite": "能在数据边界执行访问规则，而非只验证令牌格式。"
+      },
+      {
+        "path": "05-后端开发-FastAPI-Node/W05-Node与Hono.md",
+        "question": "Node BFF 怎样与已有 Python 服务协作？",
+        "result": "能追踪浏览器、BFF、后端的契约与错误传播。",
+        "prerequisite": "能处理事件配对、中断、取消和终止标记。"
+      },
+      {
+        "path": "06-数据库与工程化/W03-Redis全集.md",
+        "question": "Redis 的数据结构、过期和持久性如何取舍？",
+        "result": "能解释缓存陈旧、消息和原子操作的边界。",
+        "prerequisite": "能追踪浏览器、BFF、后端的契约与错误传播。"
+      },
+      {
+        "path": "05-后端开发-FastAPI-Node/W06-限流缓存日志.md",
+        "question": "缓存、限流、队列与日志怎样共同保护服务？",
+        "result": "能说明容量、背压、失效和可观察状态。",
+        "prerequisite": "能解释缓存陈旧、消息和原子操作的边界。"
+      },
+      {
+        "path": "05-后端开发-FastAPI-Node/W07-测试.md",
+        "question": "测试怎样覆盖接口、数据库和依赖故障？",
+        "result": "能区分替身验证与真实集成证据。",
+        "prerequisite": "能说明容量、背压、失效和可观察状态。"
+      },
+      {
+        "path": "05-后端开发-FastAPI-Node/W08-Docker部署.md",
+        "question": "镜像、运行配置和发布流程怎样组成交付物？",
+        "result": "能从独立环境运行服务并说明数据与配置的位置。",
+        "prerequisite": "能区分替身验证与真实集成证据。"
+      },
+      {
+        "path": "06-数据库与工程化/进阶17-部署、可观测性与可靠性.md",
+        "question": "发布以后怎样判断系统仍满足任务要求？",
+        "result": "能把状态、故障、恢复和观测连成一条证据链。",
+        "prerequisite": "能从独立环境运行服务并说明数据与配置的位置。"
+      },
+      {
+        "path": "05-后端开发-FastAPI-Node/进阶35-熔断降级与弹性模式.md",
+        "question": "超时、重试、熔断与降级怎样影响失败传播？",
+        "result": "能按统一预算选择恢复策略，避免放大故障。",
+        "prerequisite": "能把状态、故障、恢复和观测连成一条证据链。"
+      },
+      {
+        "path": "05-后端开发-FastAPI-Node/进阶32-依赖安全与供应链.md",
+        "question": "依赖与构建来源怎样成为交付的一部分？",
+        "result": "能核对锁定、产物和供应链风险，不把安装成功当成可信。",
+        "prerequisite": "能按统一预算选择恢复策略，避免放大故障。"
+      }
+    ],
+    "extensions": [
+      {
+        "path": "06-数据库与工程化/W06-K8s与监控.md",
+        "question": "多实例编排怎样影响健康检查和可用性？",
+        "result": "在单机交付稳定后，再学习 K8s 与运行指标。",
+        "prerequisite": "完成本阶段主线后再读。已掌握请求模型、数据库事务和持久状态。"
+      }
+    ],
+    "references": [
+      "05-后端开发-FastAPI-Node/05-后端总纲.md",
+      "05-后端开发-FastAPI-Node/09-GitHub项目精选-后端实战.md"
+    ]
+  },
+  {
+    "id": "ai",
+    "title": "08 · AI：从模型调用到有证据的回答",
+    "prerequisite": "掌握 Python、接口、数据库和基础测试。",
+    "goal": "先接通调用，再建立检索、评测和模型机制的完整理解。",
+    "optional": false,
+    "steps": [
+      {
+        "path": "07-AI基础-Prompt与LLM/W01-LLM全景与API.md",
+        "question": "文本怎样进入模型，候选回答如何产生？",
+        "result": "能解释 token、消息、结束原因、成本与证据边界。",
+        "prerequisite": "掌握 Python、接口、数据库和基础测试。"
+      },
+      {
+        "path": "07-AI基础-Prompt与LLM/进阶18-大模型基础、消息与结构化输出.md",
+        "question": "模型响应怎样进入应用的结构与错误契约？",
+        "result": "能区分可解析、完整和业务可接受的结果。",
+        "prerequisite": "能解释 token、消息、结束原因、成本与证据边界。"
+      },
+      {
+        "path": "07-AI基础-Prompt与LLM/W02-Prompt工程进阶.md",
+        "question": "任务、材料与输出要求怎样改变生成条件？",
+        "result": "能对照提示效果，同时把确定性规则留在程序中。",
+        "prerequisite": "能区分可解析、完整和业务可接受的结果。"
+      },
+      {
+        "path": "07-AI基础-Prompt与LLM/W03-Function-Calling与Tool-Use.md",
+        "question": "模型提出的调用怎样成为受控的真实观察？",
+        "result": "能解释调用标识、参数校验、执行与回填循环。",
+        "prerequisite": "能对照提示效果，同时把确定性规则留在程序中。"
+      },
+      {
+        "path": "07-AI基础-Prompt与LLM/进阶19-文档解析、字段抽取与证据定位.md",
+        "question": "文档中的字段怎样保留可追溯证据？",
+        "result": "能保留解析位置，区分候选抽取与确认结果。",
+        "prerequisite": "能解释调用标识、参数校验、执行与回填循环。"
+      },
+      {
+        "path": "07-AI基础-Prompt与LLM/W04-RAG完整实现.md",
+        "question": "资料怎样经过切块、召回、重排与引用成为答案？",
+        "result": "能找到证据链中首个失效位置。",
+        "prerequisite": "能保留解析位置，区分候选抽取与确认结果。"
+      },
+      {
+        "path": "06-数据库与工程化/W05-向量数据库与全文搜索.md",
+        "question": "向量与全文检索怎样落在真实数据系统里？",
+        "result": "能对照精确基线解释近似索引与混合检索。",
+        "prerequisite": "能找到证据链中首个失效位置。"
+      },
+      {
+        "path": "07-AI基础-Prompt与LLM/进阶20-RAG、Embedding、向量库与权限过滤.md",
+        "question": "权限、日期和版本怎样约束 RAG 候选？",
+        "result": "能在正确范围内检索，并保护来源打开路径。",
+        "prerequisite": "能对照精确基线解释近似索引与混合检索。"
+      },
+      {
+        "path": "07-AI基础-Prompt与LLM/进阶21-混合检索、重排与RAG评测.md",
+        "question": "多路召回和重排怎样改善或破坏证据覆盖？",
+        "result": "能比较逐题候选、排序与成本。",
+        "prerequisite": "能在正确范围内检索，并保护来源打开路径。"
+      },
+      {
+        "path": "07-AI基础-Prompt与LLM/W05-评测与LLM-as-Judge.md",
+        "question": "评分怎样成为可解释、可复查的证据？",
+        "result": "能定义分母、保留失败题并校准模型评委。",
+        "prerequisite": "能比较逐题候选、排序与成本。"
+      },
+      {
+        "path": "07-AI基础-Prompt与LLM/进阶22-AI评测、提示注入、追踪与成本.md",
+        "question": "评测、注入防护、追踪和费用怎样一起验收？",
+        "result": "能用同题记录定位错误并判断一次修改的净收益。",
+        "prerequisite": "能定义分母、保留失败题并校准模型评委。"
+      },
+      {
+        "path": "07-AI基础-Prompt与LLM/进阶31-多模态输入与视觉应用.md",
+        "question": "图像输入与抽取怎样接入同一证据纪律？",
+        "result": "能分清离线机制模拟与真实视觉效果验证。",
+        "prerequisite": "能用同题记录定位错误并判断一次修改的净收益。"
+      },
+      {
+        "path": "07-AI基础-Prompt与LLM/W06-从零实现GPT.md",
+        "question": "前面使用的模型机制怎样由张量和训练构成？",
+        "result": "能手算注意力与损失，解释训练、解码和缓存。",
+        "prerequisite": "理解模型调用、RAG 与评测，能读 Python 函数；张量与损失从本章讲起。"
+      }
+    ],
+    "extensions": [],
+    "references": [
+      "07-AI基础-Prompt与LLM/07-AI基础总纲.md",
+      "07-AI基础-Prompt与LLM/07-GitHub项目精选-LLM学习.md",
+      "07-AI基础-Prompt与LLM/AI-00-导读与学习方法.md",
+      "07-AI基础-Prompt与LLM/AI-教材目录.md",
+      "07-AI基础-Prompt与LLM/AI-附录A-面试题与参考回答.md"
+    ]
+  },
+  {
+    "id": "agent",
+    "title": "09 · Agent：状态、工具与受控执行",
+    "prerequisite": "已掌握工具协议、模型调用、评测与持久化。",
+    "goal": "先理解手写循环，再比较状态图、SDK 和跨系统协作。",
+    "optional": false,
+    "steps": [
+      {
+        "path": "08-AI-Agent-框架与源码/W01-Agent全景与5模式.md",
+        "question": "什么任务适合固定工作流，什么任务需要动态选择？",
+        "result": "能按依赖与风险选择模式，而非默认增加 Agent。",
+        "prerequisite": "已掌握工具协议、模型调用、评测与持久化。"
+      },
+      {
+        "path": "08-AI-Agent-框架与源码/W02-手写Agent不用框架.md",
+        "question": "没有框架时，循环由哪些状态与退出规则组成？",
+        "result": "能解释真实观察、预算和失败路径。",
+        "prerequisite": "能按依赖与风险选择模式，而非默认增加 Agent。"
+      },
+      {
+        "path": "08-AI-Agent-框架与源码/进阶24-ToolCalling与手写AgentLoop.md",
+        "question": "最小工具循环怎样接受坏参数和未知工具的挑战？",
+        "result": "能用契约验证执行边界，而非只看最终文字。",
+        "prerequisite": "能解释真实观察、预算和失败路径。"
+      },
+      {
+        "path": "08-AI-Agent-框架与源码/W03-LangGraph入门.md",
+        "question": "循环怎样映射成图、节点、状态和边？",
+        "result": "能逐步说明一次状态变化与路由选择。",
+        "prerequisite": "能用契约验证执行边界，而非只看最终文字。"
+      },
+      {
+        "path": "08-AI-Agent-框架与源码/W04-LangGraph进阶.md",
+        "question": "并行、检查点和人工暂停怎样保持执行语义？",
+        "result": "能解释恢复、合并和外部效果的区别。",
+        "prerequisite": "能逐步说明一次状态变化与路由选择。"
+      },
+      {
+        "path": "08-AI-Agent-框架与源码/进阶25-LangGraph、状态、Checkpoint与人工审核.md",
+        "question": "批准、Checkpoint 与动作结局怎样关联？",
+        "result": "能在重启后核对批准与意图，不重复产生效果。",
+        "prerequisite": "能解释恢复、合并和外部效果的区别。"
+      },
+      {
+        "path": "08-AI-Agent-框架与源码/W05-MCP协议详解.md",
+        "question": "工具协议怎样连接独立系统与客户端？",
+        "result": "能区分协议兼容、认证和资源授权。",
+        "prerequisite": "能在重启后核对批准与意图，不重复产生效果。"
+      },
+      {
+        "path": "08-AI-Agent-框架与源码/进阶27-MCP与跨系统工具边界.md",
+        "question": "跨系统工具边界怎样保留身份与失败？",
+        "result": "能检查上下文、参数和结果的信任范围。",
+        "prerequisite": "能区分协议兼容、认证和资源授权。"
+      },
+      {
+        "path": "08-AI-Agent-框架与源码/W06-Claude与OpenAI-Agent-SDK.md",
+        "question": "SDK 替你管理哪些机制，哪些仍需应用负责？",
+        "result": "能按同一任务比较适配与运行语义。",
+        "prerequisite": "能检查上下文、参数和结果的信任范围。"
+      },
+      {
+        "path": "08-AI-Agent-框架与源码/W07-多Agent协作.md",
+        "question": "多 Agent 的分工、并行与交接何时有价值？",
+        "result": "能说明依赖、汇总标准与额外成本。",
+        "prerequisite": "能按同一任务比较适配与运行语义。"
+      },
+      {
+        "path": "08-AI-Agent-框架与源码/进阶28-Multi-Agent的分工、并行与合并.md",
+        "question": "并行结果怎样合并而不丢失冲突与失败？",
+        "result": "能验证分工收益与最终证据的一致性。",
+        "prerequisite": "能说明依赖、汇总标准与额外成本。"
+      },
+      {
+        "path": "08-AI-Agent-框架与源码/W08-浏览器与Computer-Use.md",
+        "question": "浏览器动作怎样变成可核对的外部效果？",
+        "result": "能区分观察、操作、批准与真实完成。",
+        "prerequisite": "能验证分工收益与最终证据的一致性。"
+      },
+      {
+        "path": "08-AI-Agent-框架与源码/W09-Agent评测.md",
+        "question": "Agent 应评路径、结果还是动作效果？",
+        "result": "能同时记录成功、越界、循环与预算问题。",
+        "prerequisite": "能区分观察、操作、批准与真实完成。"
+      },
+      {
+        "path": "08-AI-Agent-框架与源码/W10-可观测性.md",
+        "question": "一条执行轨迹怎样解释慢、错与未知状态？",
+        "result": "能用关联标识回到具体工具与恢复路径。",
+        "prerequisite": "能同时记录成功、越界、循环与预算问题。"
+      }
+    ],
+    "extensions": [
+      {
+        "path": "08-AI-Agent-框架与源码/W11-LangGraph源码导读.md",
+        "question": "框架源码怎样实现已经学过的运行机制？",
+        "result": "先能解释状态图，再沿一条调用链阅读实现。",
+        "prerequisite": "完成本阶段主线后再读。已掌握工具协议、模型调用、评测与持久化。"
+      },
+      {
+        "path": "08-AI-Agent-框架与源码/W12-写mini-agent-sdk.md",
+        "question": "怎样将已理解的机制抽成最小 SDK？",
+        "result": "能明确抽象边界，保持既有契约与可观察性。",
+        "prerequisite": "完成本阶段主线后再读。已掌握工具协议、模型调用、评测与持久化。"
+      }
+    ],
+    "references": [
+      "08-AI-Agent-框架与源码/08-Agent总纲.md",
+      "08-AI-Agent-框架与源码/13-GitHub项目精选-Agent全景.md"
+    ]
+  },
+  {
+    "id": "projects",
+    "title": "10 · 综合项目与独立迁移",
+    "prerequisite": "能够单独运行检索服务、页面和受控工具循环。",
+    "goal": "串起已有能力，交付能解释失败并独立迁移的作品。",
+    "optional": false,
+    "steps": [
+      {
+        "path": "09-综合实战-毕业项目/项目-阶段整合任务.md",
+        "question": "前面每个阶段留下的能力是否真正接起来？",
+        "result": "能用变式输入发现薄弱环节。",
+        "prerequisite": "能够单独运行检索服务、页面和受控工具循环。"
+      },
+      {
+        "path": "09-综合实战-毕业项目/项目-从实验到项目交付.md",
+        "question": "实验代码到完整项目还缺哪些接口与运行条件？",
+        "result": "能按装配顺序启动并逐层验证依赖。",
+        "prerequisite": "能用变式输入发现薄弱环节。"
+      },
+      {
+        "path": "09-综合实战-毕业项目/进阶23-项目实战一：DocPilot从零到检索系统.md",
+        "question": "DocPilot 怎样从零组合成有来源的检索系统？",
+        "result": "能走查输入、候选、引用与无证据处理。",
+        "prerequisite": "能按装配顺序启动并逐层验证依赖。"
+      },
+      {
+        "path": "09-综合实战-毕业项目/项目-最小全栈切片.md",
+        "question": "同一问题怎样贯通页面、BFF 与 Python？",
+        "result": "能演示正常、空结果、旧请求和上游故障。",
+        "prerequisite": "能走查输入、候选、引用与无证据处理。"
+      },
+      {
+        "path": "09-综合实战-毕业项目/进阶26-项目实战二：ProcureAgent审查系统.md",
+        "question": "ProcureAgent 怎样保持批准、状态和真实效果一致？",
+        "result": "能演示暂停、重启恢复和效果核对。",
+        "prerequisite": "能演示正常、空结果、旧请求和上游故障。"
+      },
+      {
+        "path": "09-综合实战-毕业项目/项目-评测与故障演练.md",
+        "question": "作品遇到故障时能否保持约定的结果？",
+        "result": "能保留题集、故障注入与恢复证据。",
+        "prerequisite": "能演示暂停、重启恢复和效果核对。"
+      },
+      {
+        "path": "09-综合实战-毕业项目/项目-逐笔对账与试点评审.md",
+        "question": "同一规则怎样跨语言、架构和试点决策使用？",
+        "result": "能区分技术正确、任务改善与扩大投入的条件。",
+        "prerequisite": "能保留题集、故障注入与恢复证据。"
+      },
+      {
+        "path": "09-综合实战-毕业项目/项目-源码阅读与改造.md",
+        "question": "能否沿一条真实调用链独立修改行为？",
+        "result": "能说明修改点、影响和回归结果。",
+        "prerequisite": "能区分技术正确、任务改善与扩大投入的条件。"
+      },
+      {
+        "path": "09-综合实战-毕业项目/项目-毕业项目与交付验收.md",
+        "question": "换资料或业务约束后还能独立交付吗？",
+        "result": "能提交复现命令、失败演练与用户观察。",
+        "prerequisite": "能说明修改点、影响和回归结果。"
+      }
+    ],
+    "extensions": [],
+    "references": [
+      "09-综合实战-毕业项目/01-选题与产品设计.md",
+      "09-综合实战-毕业项目/02-架构设计与技术选型.md",
+      "09-综合实战-毕业项目/03-MVP开发流程.md",
+      "09-综合实战-毕业项目/04-发布与冷启动.md",
+      "09-综合实战-毕业项目/05-商业化与持续迭代.md",
+      "09-综合实战-毕业项目/06-真实毕业项目案例库.md",
+      "09-综合实战-毕业项目/07-GitHub项目精选-灵感库.md",
+      "09-综合实战-毕业项目/09-毕业项目总纲.md",
+      "09-综合实战-毕业项目/项目-index.md",
+      "09-综合实战-毕业项目/项目-项目实践规格.md"
+    ]
+  },
+  {
+    "id": "architecture",
+    "title": "11 · 软件架构",
+    "prerequisite": "已经交付一个可运行的全栈 AI 项目。",
+    "goal": "用同一个作品解释边界、容量、可靠性与演进取舍。",
+    "optional": false,
+    "steps": [
+      {
+        "path": "11-软件架构/01-架构职责与决策方法.md",
+        "question": "怎样把“可扩展的 AI 平台”转成可验证的要求？",
+        "result": "能把模糊目标转成约束、候选与复审条件。",
+        "prerequisite": "已经交付一个可运行的全栈 AI 项目。"
+      },
+      {
+        "path": "11-软件架构/02-运行时网络与资源边界.md",
+        "question": "一次慢请求究竟在哪个运行边界排队？",
+        "result": "能沿一次请求解释等待、容量与进程边界。",
+        "prerequisite": "能把模糊目标转成约束、候选与复审条件。"
+      },
+      {
+        "path": "11-软件架构/03-领域建模模块与服务边界.md",
+        "question": "何时划分模块，何时才值得拆成服务？",
+        "result": "能按共同变化和不变量划分责任。",
+        "prerequisite": "能沿一次请求解释等待、容量与进程边界。"
+      },
+      {
+        "path": "11-软件架构/04-接口契约与跨系统集成.md",
+        "question": "远端超时以后，如何表达未知的动作结果？",
+        "result": "能说明跨边界输入、失败和演进规则。",
+        "prerequisite": "能按共同变化和不变量划分责任。"
+      },
+      {
+        "path": "11-软件架构/05-数据库设计事务与并发正确性.md",
+        "question": "两个请求同时更新时，怎样保持业务不变量？",
+        "result": "能用并发时间线解释一致性与事务边界。",
+        "prerequisite": "能说明跨边界输入、失败和演进规则。"
+      },
+      {
+        "path": "11-软件架构/06-缓存检索与数据生命周期.md",
+        "question": "资料更新和撤权后，缓存与索引怎样失效？",
+        "result": "能说明数据版本、失效与撤权传播。",
+        "prerequisite": "能用并发时间线解释一致性与事务边界。"
+      },
+      {
+        "path": "11-软件架构/07-消息任务与分布式一致性.md",
+        "question": "消息重复、乱序或丢失时，怎样核对真实效果？",
+        "result": "能解释重放、顺序和未知效果的恢复。",
+        "prerequisite": "能说明数据版本、失效与撤权传播。"
+      },
+      {
+        "path": "11-软件架构/08-性能分析容量与成本.md",
+        "question": "容量和成本估算中的哪些假设需要实测？",
+        "result": "能按真实负载定位瓶颈并估算容量。",
+        "prerequisite": "能解释重放、顺序和未知效果的恢复。"
+      },
+      {
+        "path": "11-软件架构/09-可靠性可观测性与故障恢复.md",
+        "question": "依赖故障时，怎样保留用户仍能完成的任务？",
+        "result": "能将故障目标、观测与恢复策略对应。",
+        "prerequisite": "能按真实负载定位瓶颈并估算容量。"
+      },
+      {
+        "path": "11-软件架构/10-安全多租户与隐私边界.md",
+        "question": "查询、来源详情和下载怎样执行同一套授权？",
+        "result": "能使身份与访问规则覆盖全部数据路径。",
+        "prerequisite": "能将故障目标、观测与恢复策略对应。"
+      },
+      {
+        "path": "11-软件架构/11-部署发布与渐进式演进.md",
+        "question": "结构与数据迁移怎样兼容、回滚并渐进发布？",
+        "result": "能规划迁移、兼容、回滚和风险暴露。",
+        "prerequisite": "能使身份与访问规则覆盖全部数据路径。"
+      },
+      {
+        "path": "11-软件架构/12-AI系统架构与技术选型.md",
+        "question": "在具体约束下，怎样比较检索、训练与工具方案？",
+        "result": "能在明确任务与约束下比较 AI 系统方案。",
+        "prerequisite": "能规划迁移、兼容、回滚和风险暴露。"
+      },
+      {
+        "path": "11-软件架构/13-架构评审技术领导与协作.md",
+        "question": "方案分歧怎样转成可验证的决定与复审条件？",
+        "result": "能用证据与复审条件组织协作决定。",
+        "prerequisite": "能在明确任务与约束下比较 AI 系统方案。"
+      },
+      {
+        "path": "11-软件架构/14-综合架构实战与阶段答辩.md",
+        "question": "怎样用完整作品答辩结构、取舍与失败恢复？",
+        "result": "能用已有作品完成可被反驳的架构评审。",
+        "prerequisite": "能用证据与复审条件组织协作决定。"
+      }
+    ],
+    "extensions": [],
+    "references": [
+      "11-软件架构/00-导读与学习方法.md",
+      "11-软件架构/教材目录.md",
+      "11-软件架构/附录A-工作簿与模板.md",
+      "11-软件架构/附录B-术语复习与资料范围.md",
+      "11-软件架构/附录C-完整案例与参考推演.md",
+      "11-软件架构/附录D-架构实验与评审实操.md",
+      "11-软件架构/附录E-实测案例与推导.md"
+    ]
+  },
+  {
+    "id": "product",
+    "title": "12 · 产品与创业",
+    "prerequisite": "已有作品与架构取舍记录，能区分假设和实测。",
+    "goal": "从用户任务一路推到采用、经营与投入决定。",
+    "optional": false,
+    "steps": [
+      {
+        "path": "12-产品与创业/01-产品型工程师与机会判断.md",
+        "question": "用户需要的结果与已经做出的功能有什么差距？",
+        "result": "能从具体任务区分问题、想法与证据。",
+        "prerequisite": "已有作品与架构取舍记录，能区分假设和实测。"
+      },
+      {
+        "path": "12-产品与创业/02-用户研究访谈与证据整理.md",
+        "question": "访谈中的意见怎样变成可查证的行为证据？",
+        "result": "能把真实行为整理成可验证的假设。",
+        "prerequisite": "能从具体任务区分问题、想法与证据。"
+      },
+      {
+        "path": "12-产品与创业/03-市场定位价值主张与商业假设.md",
+        "question": "目标用户为什么会放弃现有替代方案？",
+        "result": "能明确目标人群、替代方案与采用理由。",
+        "prerequisite": "能把真实行为整理成可验证的假设。"
+      },
+      {
+        "path": "12-产品与创业/04-需求优先级产品规格与路线图.md",
+        "question": "在资源约束下，哪些需求应先验证？",
+        "result": "能把约束与假设转成最小交付范围。",
+        "prerequisite": "能明确目标人群、替代方案与采用理由。"
+      },
+      {
+        "path": "12-产品与创业/05-交互设计可用性与无障碍.md",
+        "question": "界面怎样帮助用户理解状态并完成任务？",
+        "result": "能按用户任务观察界面是否可理解和可操作。",
+        "prerequisite": "能把约束与假设转成最小交付范围。"
+      },
+      {
+        "path": "12-产品与创业/06-全栈开发与最小产品交付.md",
+        "question": "最小产品交付怎样同时验收技术与用户结果？",
+        "result": "能将技术完成标准与用户结果一起验收。",
+        "prerequisite": "能按用户任务观察界面是否可理解和可操作。"
+      },
+      {
+        "path": "12-产品与创业/07-指标埋点漏斗与留存.md",
+        "question": "事件、漏斗和留存的分母怎样定义？",
+        "result": "能定义事件、分母和使用过程。",
+        "prerequisite": "能将技术完成标准与用户结果一起验收。"
+      },
+      {
+        "path": "12-产品与创业/08-实验设计与产品迭代.md",
+        "question": "一次指标变化能否归因于产品修改？",
+        "result": "能区分方案效果与样本及环境变化。",
+        "prerequisite": "能定义事件、分母和使用过程。"
+      },
+      {
+        "path": "12-产品与创业/09-AI产品体验评估与人工协作.md",
+        "question": "AI 错误、拒答与人工复核怎样进入体验设计？",
+        "result": "能将错误、拒答与人工复核纳入体验。",
+        "prerequisite": "能区分方案效果与样本及环境变化。"
+      },
+      {
+        "path": "12-产品与创业/10-定价单位经济与现金流.md",
+        "question": "定价、成本、贡献与现金约束怎样一起计算？",
+        "result": "能按明确假设计算成本、贡献与资金约束。",
+        "prerequisite": "能将错误、拒答与人工复核纳入体验。"
+      },
+      {
+        "path": "12-产品与创业/11-获客销售与客户成功.md",
+        "question": "采用、购买与持续使用分别需要什么证据？",
+        "result": "能核对采用、购买和持续使用的证据。",
+        "prerequisite": "能按明确假设计算成本、贡献与资金约束。"
+      },
+      {
+        "path": "12-产品与创业/12-运营交付协作与经营边界.md",
+        "question": "维护、支持和协作怎样形成可持续交付？",
+        "result": "能明确交付责任、支持负担和持续运行条件。",
+        "prerequisite": "能核对采用、购买和持续使用的证据。"
+      },
+      {
+        "path": "12-产品与创业/13-创业路径资源配置与决策.md",
+        "question": "有限资源下一步应该验证哪个危险假设？",
+        "result": "能用有限资源验证最危险假设。",
+        "prerequisite": "能明确交付责任、支持负担和持续运行条件。"
+      },
+      {
+        "path": "12-产品与创业/14-综合产品实战与创业验证.md",
+        "question": "什么证据支持继续、调整或停止试点？",
+        "result": "能说明继续、调整或停止试点的证据。",
+        "prerequisite": "能用有限资源验证最危险假设。"
+      }
+    ],
+    "extensions": [],
+    "references": [
+      "12-产品与创业/00-导读与学习方法.md",
+      "12-产品与创业/教材目录.md",
+      "12-产品与创业/附录A-工作簿与模板.md",
+      "12-产品与创业/附录B-术语复习与资料范围.md",
+      "12-产品与创业/附录C-完整案例与参考推演.md",
+      "12-产品与创业/附录D-产品思维训练营.md",
+      "12-产品与创业/附录E-全栈产品交付实操.md",
+      "12-产品与创业/附录F-上线发布与推广实验.md",
+      "12-产品与创业/附录G-试点案例与销售练习.md"
+    ]
+  },
+  {
+    "id": "go",
+    "title": "选修 · Go：同题对照学习",
+    "prerequisite": "完成 Python 的函数、集合、错误与测试；并发和 HTTP 课需相应主线基础。",
+    "goal": "用同一份对账输入比较类型、内存、并发与服务契约。",
+    "optional": true,
+    "steps": [
+      {
+        "path": "10-Go语言补充/01-程序与类型.md",
+        "question": "静态类型、零值与控制流怎样组成程序？",
+        "result": "能解释类型何时确定，运算结果怎样取得。",
+        "prerequisite": "完成 Python 的函数、集合、错误与测试；并发和 HTTP 课需相应主线基础。"
+      },
+      {
+        "path": "10-Go语言补充/02-集合与值语义.md",
+        "question": "数组、切片与 map 的赋值各复制什么？",
+        "result": "能区分值复制、底层共享和存在性判断。",
+        "prerequisite": "能解释类型何时确定，运算结果怎样取得。"
+      },
+      {
+        "path": "10-Go语言补充/03-方法与接口.md",
+        "question": "方法、接口与泛型怎样表达可替换能力？",
+        "result": "能解释动态类型、接收者与空接口值。",
+        "prerequisite": "能区分值复制、底层共享和存在性判断。"
+      },
+      {
+        "path": "10-Go语言补充/04-输入与错误.md",
+        "question": "字节怎样变成可信业务值，失败怎样传播？",
+        "result": "能保留错误原因与资源退出责任。",
+        "prerequisite": "能解释动态类型、接收者与空接口值。"
+      },
+      {
+        "path": "10-Go语言补充/05-逐笔对账与测试.md",
+        "question": "同一份对账规则怎样由 Go 实现并验证？",
+        "result": "能说明键、冲突、确定顺序与复杂度。",
+        "prerequisite": "能保留错误原因与资源退出责任。"
+      },
+      {
+        "path": "10-Go语言补充/06-并发与取消.md",
+        "question": "goroutine、channel 与 context 怎样协作退出？",
+        "result": "能说明同步、取消传播与在途上限。",
+        "prerequisite": "能说明键、冲突、确定顺序与复杂度。"
+      },
+      {
+        "path": "10-Go语言补充/07-HTTP服务与契约.md",
+        "question": "真实 HTTP 处理怎样维持数据和错误契约？",
+        "result": "能比较网络入口与纯函数的观察边界。",
+        "prerequisite": "能说明同步、取消传播与在途上限。"
+      },
+      {
+        "path": "10-Go语言补充/08-性能与架构取舍.md",
+        "question": "基准、分配与架构选择怎样建立因果关系？",
+        "result": "能按相同任务解释性能收益和成本。",
+        "prerequisite": "能比较网络入口与纯函数的观察边界。"
+      }
+    ],
+    "extensions": [],
+    "references": [
+      "10-Go语言补充/教材目录.md"
+    ]
+  }
+]

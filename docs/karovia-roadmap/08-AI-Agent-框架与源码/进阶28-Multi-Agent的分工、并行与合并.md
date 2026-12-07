@@ -4,6 +4,15 @@ courseOwned: true
 
 # 第28章　Multi-Agent 的分工、并行与合并
 
+<!-- course-reading -->
+::: info 本章怎么读
+**前置**：能说明依赖、汇总标准与额外成本。
+
+**本章问题**：并行结果怎样合并而不丢失冲突与失败？
+
+:::
+<!-- /course-reading -->
+
 [上一章](进阶27-MCP与跨系统工具边界.md) · [全书目录](../01-Python-从零到源码/Python-教材目录.md) · [下一章](../_附录-面试与简历/进阶29-原理面试：语言、工程与AI的追问.md)
 
 ## 1. 学习目标与前置知识
@@ -334,3 +343,9 @@ asyncio.run(main())
 参考：[LangGraph概览](https://docs.langchain.com/oss/python/langgraph/overview)、[评测与故障演练](../09-综合实战-毕业项目/项目-评测与故障演练.md)。框架版本以锁文件为准。
 
 [上一章](进阶27-MCP与跨系统工具边界.md) · [下一章](../_附录-面试与简历/进阶29-原理面试：语言、工程与AI的追问.md)
+
+<!-- course-recap -->
+
+**本章带走**：能验证分工收益与最终证据的一致性。
+
+<!-- /course-recap -->

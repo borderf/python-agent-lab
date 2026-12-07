@@ -1,5 +1,14 @@
 # W04 · WebSocket 与 SSE：让服务端"主动说话"
 
+<!-- course-reading -->
+::: info 本章怎么读
+**前置**：能在数据边界执行访问规则，而非只验证令牌格式。
+
+**本章问题**：长连接和分段响应怎样表示完整性与失败？
+
+:::
+<!-- /course-reading -->
+
 > 原作者：Karovia · [上游原文](https://github.com/Karovia/fullstack-ai-agent-roadmap/blob/8b32f5dea4c2d65f3ecceb331f7ce3780bfc5752/%E5%85%A8%E6%A0%88%E5%AD%A6%E4%B9%A0%E8%B7%AF%E7%BA%BF/05-%E5%90%8E%E7%AB%AF%E5%BC%80%E5%8F%91-FastAPI-Node/W04-WebSocket%E4%B8%8ESSE.md) · [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
 > 网页适配：转换 Obsidian 链接与页面格式，方便在本站阅读。
 > 本站增补：对应章节已合入原理详解、完整案例与进阶练习。
@@ -218,6 +227,112 @@ es.addEventListener("token", e => render(JSON.parse(e.data)));
 ```
 
 <!-- course-supplement: 8. SSE：服务端单向流 -->
+
+
+<!-- /course-supplement -->
+
+## 9. 实战：AI 流式回复（SSE）
+
+调 Anthropic / OpenAI 的流式接口，把 token 转推到前端。下面用 Anthropic SDK 演示：
+
+```bash
+uv add anthropic
+```
+
+```python
+from anthropic import AsyncAnthropic
+client = AsyncAnthropic()  # 读 ANTHROPIC_API_KEY
+
+@router.post("/chat/stream")
+async def chat_stream(body: ChatIn):
+    async def gen():
+        async with client.messages.stream(
+            model="claude-sonnet-4-5",
+            max_tokens=1024,
+            messages=[{"role": "user", "content": body.prompt}],
+        ) as stream:
+            async for text in stream.text_stream:
+                yield f"event: token\ndata: {json.dumps({'text': text})}\n\n"
+            final = await stream.get_final_message()
+            yield f"event: done\ndata: {json.dumps({'usage': final.usage.model_dump()})}\n\n"
+    return StreamingResponse(gen(), media_type="text/event-stream")
+```
+
+前端用 `EventSource` 或 fetch + ReadableStream（POST 用后者）。
+
+<!-- course-supplement: 9. 实战：AI 流式回复（SSE） -->
+
+
+<!-- /course-supplement -->
+
+## 10. WebSocket vs SSE vs Long Polling
+
+| 场景 | 选 | 理由 |
+|---|---|---|
+| 双向高频（聊天 / 游戏） | WebSocket | 全双工 |
+| 服务端推为主（行情 / AI 流式） | SSE | 简单 + 自动重连 + HTTP 友好 |
+| 偶尔有事（评论数刷新） | 短轮询 | 实现成本最低 |
+| 浏览器不支持 WS（极少） | Long Polling | fallback |
+
+SSE 优势常被低估：能复用 HTTP 中间件、CDN、鉴权；HTTP/2 下还能多路复用；Cloudflare / Nginx 默认放行。
+
+## 11. 文件上传 + 静态文件
+
+```python
+from fastapi import UploadFile, File
+
+@router.post("/upload")
+async def upload(file: UploadFile = File(...)):
+    if file.size and file.size > 10 * 1024 * 1024:
+        raise HTTPException(413, "too large")
+    path = f"./uploads/{file.filename}"
+    with open(path, "wb") as f:
+        while chunk := await file.read(1024 * 1024):
+            f.write(chunk)
+    return {"path": path, "size": file.size}
+```
+
+静态目录：
+
+```python
+from fastapi.staticfiles import StaticFiles
+app.mount("/static", StaticFiles(directory="static"), name="static")
+```
+
+大文件分片：前端切块（5MB / 块）+ 各自带 `chunk_index / total / upload_id`，全收到后合并。或直接走 S3 `multipart_upload` 让客户端直传，后端只签 URL。
+
+## 实战：实时聊天 + AI 流式问答
+
+最少两端点：
+1. `WS /ws/rooms/{room}?token=` — 房间聊天，跨进程靠 Redis Pub/Sub
+2. `POST /chat/stream` — SSE 流式 AI 回复
+
+bonus：
+- WS 收到的消息持久化到 PostgreSQL（W02 已学）
+- 上线时拉最近 50 条历史
+- "正在输入..." 提示（broadcast typing 事件）
+
+跑两个 uvicorn 进程（端口 8000 / 8001），前端连 8000，后端用 Redis 转发，两边都收到——这才叫"过了横向扩展这一关"。
+
+## ✅ 本周 Checklist
+
+- [ ] 看懂 WebSocket 握手报文
+- [ ] FastAPI 写 echo / 房间聊天
+- [ ] ConnectionManager 处理掉队连接
+- [ ] WebSocket 鉴权（query / first message 任选）
+- [ ] 心跳保活逻辑两端都有
+- [ ] 跨两个进程跑 Redis Pub/Sub 广播
+- [ ] SSE clock 端点正常自动重连
+- [ ] AI 流式接口跑通，前端 token 一字一字出
+- [ ] 三种长连接选型能口述
+
+下周：去 Node 那边走一遭，看看同样的事 Hono 怎么做。
+
+
+<!-- course-capstones -->
+## 综合案例：把本章知识连起来
+
+先完成上面的用法与对应原理，再用下面的完整案例串起输入、执行过程和失败边界。各节原理保留在知识点旁；这里集中走查整段程序，便于连续推演。
 
 ### 深入精讲：HTTP、SSE 与流式 AI 响应
 
@@ -528,7 +643,7 @@ HTTP 状态与 content-type → 字节流 → TextDecoder(stream) → 行缓冲/
 - 只认 LF，漏掉 CRLF 和 CR；未知事件名直接崩溃，或 EOF 前没有终止事件却当成正常完成。
 - 把流式请求当普通请求自动重试，重复渲染、重复计费。
 
-**与前后章：** 上一章的 signal 用于取消 reader，超时与重试边界继续沿用；下一章需要把解析器和事件类型打包成可发布的 ESM 模块。
+**与前后章：** 前置案例的 signal 用于取消 reader，超时与重试边界继续沿用；后续相关课程需要把解析器和事件类型打包成可发布的 ESM 模块。
 
 **学完应能：**
 
@@ -542,39 +657,6 @@ HTTP 状态与 content-type → 字节流 → TextDecoder(stream) → 行缓冲/
 参考：[Fetch API](https://developer.mozilla.org/docs/Web/API/Fetch_API)、[Server-sent events](https://developer.mozilla.org/docs/Web/API/Server-sent_events)、[TextDecoder](https://developer.mozilla.org/docs/Web/API/TextDecoder)。
 
 <!-- lesson-end -->
-
-<!-- /course-supplement -->
-
-## 9. 实战：AI 流式回复（SSE）
-
-调 Anthropic / OpenAI 的流式接口，把 token 转推到前端。下面用 Anthropic SDK 演示：
-
-```bash
-uv add anthropic
-```
-
-```python
-from anthropic import AsyncAnthropic
-client = AsyncAnthropic()  # 读 ANTHROPIC_API_KEY
-
-@router.post("/chat/stream")
-async def chat_stream(body: ChatIn):
-    async def gen():
-        async with client.messages.stream(
-            model="claude-sonnet-4-5",
-            max_tokens=1024,
-            messages=[{"role": "user", "content": body.prompt}],
-        ) as stream:
-            async for text in stream.text_stream:
-                yield f"event: token\ndata: {json.dumps({'text': text})}\n\n"
-            final = await stream.get_final_message()
-            yield f"event: done\ndata: {json.dumps({'usage': final.usage.model_dump()})}\n\n"
-    return StreamingResponse(gen(), media_type="text/event-stream")
-```
-
-前端用 `EventSource` 或 fetch + ReadableStream（POST 用后者）。
-
-<!-- course-supplement: 9. 实战：AI 流式回复（SSE） -->
 
 ### 深入精讲：流式 AI 界面：token、引用与待复核
 
@@ -848,67 +930,10 @@ token/citation/done/error 事件
 
 <!-- lesson-end -->
 
-<!-- /course-supplement -->
+<!-- /course-capstones -->
 
-## 10. WebSocket vs SSE vs Long Polling
+<!-- course-recap -->
 
-| 场景 | 选 | 理由 |
-|---|---|---|
-| 双向高频（聊天 / 游戏） | WebSocket | 全双工 |
-| 服务端推为主（行情 / AI 流式） | SSE | 简单 + 自动重连 + HTTP 友好 |
-| 偶尔有事（评论数刷新） | 短轮询 | 实现成本最低 |
-| 浏览器不支持 WS（极少） | Long Polling | fallback |
+**本章带走**：能处理事件配对、中断、取消和终止标记。
 
-SSE 优势常被低估：能复用 HTTP 中间件、CDN、鉴权；HTTP/2 下还能多路复用；Cloudflare / Nginx 默认放行。
-
-## 11. 文件上传 + 静态文件
-
-```python
-from fastapi import UploadFile, File
-
-@router.post("/upload")
-async def upload(file: UploadFile = File(...)):
-    if file.size and file.size > 10 * 1024 * 1024:
-        raise HTTPException(413, "too large")
-    path = f"./uploads/{file.filename}"
-    with open(path, "wb") as f:
-        while chunk := await file.read(1024 * 1024):
-            f.write(chunk)
-    return {"path": path, "size": file.size}
-```
-
-静态目录：
-
-```python
-from fastapi.staticfiles import StaticFiles
-app.mount("/static", StaticFiles(directory="static"), name="static")
-```
-
-大文件分片：前端切块（5MB / 块）+ 各自带 `chunk_index / total / upload_id`，全收到后合并。或直接走 S3 `multipart_upload` 让客户端直传，后端只签 URL。
-
-## 实战：实时聊天 + AI 流式问答
-
-最少两端点：
-1. `WS /ws/rooms/{room}?token=` — 房间聊天，跨进程靠 Redis Pub/Sub
-2. `POST /chat/stream` — SSE 流式 AI 回复
-
-bonus：
-- WS 收到的消息持久化到 PostgreSQL（W02 已学）
-- 上线时拉最近 50 条历史
-- "正在输入..." 提示（broadcast typing 事件）
-
-跑两个 uvicorn 进程（端口 8000 / 8001），前端连 8000，后端用 Redis 转发，两边都收到——这才叫"过了横向扩展这一关"。
-
-## ✅ 本周 Checklist
-
-- [ ] 看懂 WebSocket 握手报文
-- [ ] FastAPI 写 echo / 房间聊天
-- [ ] ConnectionManager 处理掉队连接
-- [ ] WebSocket 鉴权（query / first message 任选）
-- [ ] 心跳保活逻辑两端都有
-- [ ] 跨两个进程跑 Redis Pub/Sub 广播
-- [ ] SSE clock 端点正常自动重连
-- [ ] AI 流式接口跑通，前端 token 一字一字出
-- [ ] 三种长连接选型能口述
-
-下周：去 Node 那边走一遭，看看同样的事 Hono 怎么做。
+<!-- /course-recap -->

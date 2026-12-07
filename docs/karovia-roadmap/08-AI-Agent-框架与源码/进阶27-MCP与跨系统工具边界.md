@@ -4,6 +4,15 @@ courseOwned: true
 
 # 第27章　MCP 与跨系统工具边界
 
+<!-- course-reading -->
+::: info 本章怎么读
+**前置**：能区分协议兼容、认证和资源授权。
+
+**本章问题**：跨系统工具边界怎样保留身份与失败？
+
+:::
+<!-- /course-reading -->
+
 [上一章](../09-综合实战-毕业项目/进阶26-项目实战二：ProcureAgent审查系统.md) · [全书目录](../01-Python-从零到源码/Python-教材目录.md) · [下一章](进阶28-Multi-Agent的分工、并行与合并.md)
 
 ## 1. 学习目标与前置知识
@@ -306,3 +315,9 @@ Server列出了`get_prepayment_limit`，是否任何调用者都能读取制度�
 参考：[MCP架构](https://modelcontextprotocol.io/docs/learn/architecture)、[真实Client/Server实验](../09-综合实战-毕业项目/项目-从实验到项目交付.md#将同一只读能力接入-mcp)。SDK版本以锁文件为准。
 
 [上一章](../09-综合实战-毕业项目/进阶26-项目实战二：ProcureAgent审查系统.md) · [下一章](进阶28-Multi-Agent的分工、并行与合并.md)
+
+<!-- course-recap -->
+
+**本章带走**：能检查上下文、参数和结果的信任范围。
+
+<!-- /course-recap -->

@@ -68,9 +68,18 @@ def heading_sections(text, level):
 
 
 def preserve_supplements(imported, existing):
+    # Reading guidance and complete case studies live outside individual sections.
+    # Keep them distinct so a refresh cannot reinsert a case midway through a lesson.
+    extras = {}
+    for name in ("reading", "recap", "capstones"):
+        pattern = re.compile(r"(?ms)^<!-- course-" + name + r" -->\n.*?^<!-- /course-" + name + r" -->\n?")
+        found = pattern.findall(existing)
+        if len(found) > 1:
+            raise ValueError(f"Duplicate course {name} block")
+        extras[name] = found[0].rstrip() if found else ""
+        imported = pattern.sub("", imported)
     blocks = {match[1]: match[0].rstrip() for match in SUPPLEMENT.finditer(existing)}
-    if not blocks:
-        return imported
+    imported = SUPPLEMENT.sub("", imported)
     sections = heading_sections(imported, 2)
     titles = {title for title, _, _, _ in sections}
     missing = blocks.keys() - titles
@@ -80,6 +89,14 @@ def preserve_supplements(imported, existing):
     for title, _, _, end in reversed(sections):
         if title in blocks:
             result = result[:end].rstrip() + "\n\n" + blocks[title] + "\n\n" + result[end:]
+    if extras["reading"]:
+        heading = re.search(r"(?m)^# .+\n", result)
+        if heading is None:
+            raise ValueError("A course reading guide needs a page heading")
+        result = result[:heading.end()] + "\n" + extras["reading"] + "\n\n" + result[heading.end():].lstrip()
+    for name in ("capstones", "recap"):
+        if extras[name]:
+            result = result.rstrip() + "\n\n" + extras[name] + "\n"
     return result
 
 

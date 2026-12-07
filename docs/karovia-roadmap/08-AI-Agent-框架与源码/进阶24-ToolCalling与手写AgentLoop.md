@@ -4,6 +4,15 @@ courseOwned: true
 
 # 第24章　Tool Calling 与手写 Agent Loop
 
+<!-- course-reading -->
+::: info 本章怎么读
+**前置**：能解释真实观察、预算和失败路径。
+
+**本章问题**：最小工具循环怎样接受坏参数和未知工具的挑战？
+
+:::
+<!-- /course-reading -->
+
 [上一章](../09-综合实战-毕业项目/进阶23-项目实战一：DocPilot从零到检索系统.md) · [全书目录](../01-Python-从零到源码/Python-教材目录.md) · [下一章](进阶25-LangGraph、状态、Checkpoint与人工审核.md)
 
 ## 1. 学习目标与前置知识
@@ -526,3 +535,9 @@ print("executed", len(executed))
 官方参考：[Ollama Tool Calling](https://docs.ollama.com/capabilities/tool-calling)。动态框架版本以实际锁文件为准。
 
 [上一章](../09-综合实战-毕业项目/进阶23-项目实战一：DocPilot从零到检索系统.md) · [下一章](进阶25-LangGraph、状态、Checkpoint与人工审核.md)
+
+<!-- course-recap -->
+
+**本章带走**：能用契约验证执行边界，而非只看最终文字。
+
+<!-- /course-recap -->

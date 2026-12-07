@@ -1,5 +1,14 @@
 # W09 Agent 评测
 
+<!-- course-reading -->
+::: info 本章怎么读
+**前置**：能区分观察、操作、批准与真实完成。
+
+**本章问题**：Agent 应评路径、结果还是动作效果？
+
+:::
+<!-- /course-reading -->
+
 > 原作者：Karovia · [上游原文](https://github.com/Karovia/fullstack-ai-agent-roadmap/blob/8b32f5dea4c2d65f3ecceb331f7ce3780bfc5752/%E5%85%A8%E6%A0%88%E5%AD%A6%E4%B9%A0%E8%B7%AF%E7%BA%BF/08-AI-Agent-%E6%A1%86%E6%9E%B6%E4%B8%8E%E6%BA%90%E7%A0%81/W09-Agent%E8%AF%84%E6%B5%8B.md) · [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
 > 网页适配：转换 Obsidian 链接与页面格式，方便在本站阅读。
 
@@ -325,3 +334,9 @@ def check(case, out):
 - [ ] 完成三实现对比报告
 
 下一周（W10），我们解决另一个生产线问题——**怎么知道线上正在发生什么**：可观测性。
+
+<!-- course-recap -->
+
+**本章带走**：能同时记录成功、越界、循环与预算问题。
+
+<!-- /course-recap -->

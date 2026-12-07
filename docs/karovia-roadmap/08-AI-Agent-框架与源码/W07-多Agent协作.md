@@ -1,5 +1,14 @@
 # W07 多 Agent 协作
 
+<!-- course-reading -->
+::: info 本章怎么读
+**前置**：能按同一任务比较适配与运行语义。
+
+**本章问题**：多 Agent 的分工、并行与交接何时有价值？
+
+:::
+<!-- /course-reading -->
+
 > 原作者：Karovia · [上游原文](https://github.com/Karovia/fullstack-ai-agent-roadmap/blob/8b32f5dea4c2d65f3ecceb331f7ce3780bfc5752/%E5%85%A8%E6%A0%88%E5%AD%A6%E4%B9%A0%E8%B7%AF%E7%BA%BF/08-AI-Agent-%E6%A1%86%E6%9E%B6%E4%B8%8E%E6%BA%90%E7%A0%81/W07-%E5%A4%9AAgent%E5%8D%8F%E4%BD%9C.md) · [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
 > 网页适配：转换 Obsidian 链接与页面格式，方便在本站阅读。
 
@@ -431,3 +440,9 @@ print(crew.kickoff(inputs={"ticker": "NVDA"}))
 - [ ] 估算了一次任务的 token 成本
 
 下一周（W08），我们让 Agent 长出"手"——直接操作浏览器和电脑。
+
+<!-- course-recap -->
+
+**本章带走**：能说明依赖、汇总标准与额外成本。
+
+<!-- /course-recap -->

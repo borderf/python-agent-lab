@@ -1,5 +1,14 @@
 # W11 LangGraph 源码导读
 
+<!-- course-reading -->
+::: info 本章怎么读
+**前置**：完成本阶段主线后再读。已掌握工具协议、模型调用、评测与持久化。
+
+**本章问题**：框架源码怎样实现已经学过的运行机制？
+
+:::
+<!-- /course-reading -->
+
 > 原作者：Karovia · [上游原文](https://github.com/Karovia/fullstack-ai-agent-roadmap/blob/8b32f5dea4c2d65f3ecceb331f7ce3780bfc5752/%E5%85%A8%E6%A0%88%E5%AD%A6%E4%B9%A0%E8%B7%AF%E7%BA%BF/08-AI-Agent-%E6%A1%86%E6%9E%B6%E4%B8%8E%E6%BA%90%E7%A0%81/W11-LangGraph%E6%BA%90%E7%A0%81%E5%AF%BC%E8%AF%BB.md) · [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
 > 网页适配：转换 Obsidian 链接与页面格式，方便在本站阅读。
 
@@ -391,3 +400,9 @@ PR 不一定能合并（项目主语为英文），但你的注释版可以放�
 - [ ] 写完一篇源码博客并发出去
 
 下一周（W12）是收尾——我们把这八周所学融合，**亲手写一个 mini-agent-sdk**。
+
+<!-- course-recap -->
+
+**本章带走**：先能解释状态图，再沿一条调用链阅读实现。
+
+<!-- /course-recap -->

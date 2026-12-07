@@ -1,21 +1,18 @@
 # W03 自定义 Hook 与 Context
 
+<!-- course-reading -->
+<a id="原理主线先读这里"></a>
+
+::: info 本章怎么读
+**前置**：能说明更新、闭包、依赖和清理的时序。
+
+**本章问题**：重复的有状态行为怎样提取为 Hook？
+
+:::
+<!-- /course-reading -->
+
 > 原作者：Karovia · [上游原文](https://github.com/Karovia/fullstack-ai-agent-roadmap/blob/8b32f5dea4c2d65f3ecceb331f7ce3780bfc5752/%E5%85%A8%E6%A0%88%E5%AD%A6%E4%B9%A0%E8%B7%AF%E7%BA%BF/04-%E5%89%8D%E7%AB%AF%E6%A1%86%E6%9E%B6-React/W03-%E8%87%AA%E5%AE%9A%E4%B9%89Hook%E4%B8%8EContext.md) · [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
 > 网页适配：转换 Obsidian 链接与页面格式，方便在本站阅读。
-
-## 原理主线（先读这里）
-
-本章 5 个原理深挖按 3 个阶段递进：先厘清"共享逻辑不共享状态"，再用三个自定义 Hook 处理时序问题，最后处理跨层传播。
-
-| 阶段 | 回答的问题 | 深挖（建议阅读顺序） |
-| --- | --- | --- |
-| 1 抽象边界 | 自定义 Hook 复用了什么，没复用什么？ | [自定义 Hook 的本质：共享逻辑，不共享状态](#原理深挖-1--自定义-hook-的本质共享逻辑不共享状态) |
-| 2 时序与竞态 | 延迟、取消、最新回调各靠什么机制？ | [useDebounce：清理函数链与每轮渲染的快照](#原理深挖-2--usedebounce清理函数链与每轮渲染的快照) → [useFetch：竞态与 AbortController 的两层防线](#原理深挖-3--usefetch竞态与-abortcontroller-的两层防线) → [useEventListener：useRef 与最新 handler 模式](#原理深挖-4--useeventlisteneruseref-与最新-handler-模式) |
-| 3 跨层传播 | Context 为什么能让深层组件收到更新？ | [Context 传播：value 按引用判等，通知绕过 memo](#原理深挖-5--context-传播value-按引用判等通知绕过-memo) |
-
-深挖 1 的边界（逻辑共享、状态隔离）是后四块的前提：每个 Hook 调用都有自己的槽位。深挖 2–4 分别是"清理函数、取消信号、ref 通道"三种时序武器；深挖 5 把同样的引用判等规则搬到跨层通知上。
-
----
 
 ## 0. 什么时候该写自定义 Hook
 
@@ -86,7 +83,6 @@ moduleShared = 2
 
 **边界与常见误解**：最常见的误解是以为多个组件调用同一个自定义 Hook 会"共用状态"——实际每个实例各有一份，N 个实例就有 N 份状态、N 份副作用（useFetch 会发 N 个请求）。"槽位链表"是当前实现细节，框架的稳定承诺是"状态按实例隔离、按调用顺序匹配"。另外，别用返回模块级对象来"共享状态"：那绕过了 React 的更新通知，状态改了视图也不刷新。
 
-**对应基础知识**：本节判断公式与两条命名约定的机制解释；"工厂调用产生独立状态"的同构结构见 JS W03 闭包与作用域的 makeCounter；共享状态的 Context 路线见 [6. Context = 跨层传值（再讲一次）](#6-context--跨层传值再讲一次) 与 [7. Context 性能陷阱](#7-context-性能陷阱)（原理深挖 5）；内置 Hook 全集与规则前向引用 W02 Hooks 全集。
 
 <!-- /course-supplement -->
 
@@ -198,7 +194,6 @@ console.log('无清理:', fired2.join(','));
 
 **边界与常见误解**：忘记返回清理函数是最常见的 bug：定时器越积越多，每次输入都会在 delay 后触发一次。还有两个边界值得知道：delay 也在依赖数组里，所以修改 delay 同样会重置计时，这是合理行为但要有预期；effect 读的是当轮快照而非最新值，若想在触发时刻读最新值，要用第 4 节的 ref 模式。防抖是"只执行最后一次"，节流是"每段间隔至多执行一次"，两者目标不同，不要混用。"清理先于下一次 effect 执行"是框架承诺，依赖比较与调度的具体算法属于实现细节。
 
-**对应基础知识**：本节代码的机制解释；同一条清理链用于取消请求见 [3. useFetch（loading / error / abort）](#3-usefetchloading--error--abort)（原理深挖 3）；闭包快照与活绑定的区分见 JS W03 闭包与作用域；定时器背后的事件循环与宏任务调度前向引用 JS W05 异步与事件循环。
 
 <!-- /course-supplement -->
 
@@ -246,9 +241,11 @@ export function useFetch<T>(url: string) {
 
 **问题**：快速切换 url 时，页面为什么可能显示旧 url 的数据？`ctrl.abort()` 到底中止了什么？catch 里为什么要专门放走 AbortError，而不是把它当错误显示出来？
 
-**机制推导**：fetch 是异步的：请求发出的顺序不等于响应到达的顺序。旧 url 的请求可能慢、新 url 的请求可能快，如果只做"响应到了就写状态"，晚到的旧响应就会覆盖新数据——这种结果取决于到达时序的错误叫竞态（race condition）。React 的清理时机提供了第一层防线：url 变化时，先执行上一轮 effect 的清理函数再跑新 effect，也就是 `ctrl.abort()`。AbortController 是一个取消信号对象：把它的 signal 传给 fetch，调用 abort() 后，fetch 会以名为 AbortError 的错误拒绝（reject），底层请求也被取消。
+**机制推导**：
 
-第二层防线在 catch 里：`if (error.name === 'AbortError') return`。被取消是我们主动发起的预期动作，不是请求失败——少了这个判断，每次切换 url 都会往 error 状态里写一条"取消错误"，界面闪出报错。还要注意：abort 并不绝对保证旧响应永不到达（取消信号的传递有时差，服务器可能已处理完），所以严谨的实现还会加"忽略标志"：清理函数里把局部变量 ignored 置 true，回调写状态前先检查，彻底丢弃过期响应。本节 useFetch 依靠 abort 加 AbortError 过滤，W04 的 TanStack Query 则内置了更完整的竞态处理。
+请求竞态是“较旧操作晚到，却覆盖当前结果”。请求 A 之后发出 B，A 可能最后返回；应用结果前需确认它仍属于当前操作，成功、失败和收尾三个分支都要检查。
+
+AbortController 可请求取消可支持的等待，但不保证远端未执行，也不代替结果归属检查。用请求标识、代次或清理标记丢弃过期结果，再结合取消减少无用工作。
 
 **对照实验**：手动控制响应到达顺序（旧请求慢、新请求快），对比有无清理时的最终状态。这是机制模拟，只建模状态写入这一侧，不模拟真实网络。
 
@@ -286,7 +283,6 @@ console.log('有清理:', JSON.stringify(simulate(true)));
 
 **边界与常见误解**：abort 是"取消"不是"回滚"——对非幂等的写请求，服务器可能已经执行完毕，客户端取消不会撤销服务端副作用。清理只在依赖变化或组件卸载时跑，不是每次渲染都跑；url 不变就不会重发请求。React 18 起卸载后 setState 不再警告，但竞态依然存在，别把"不报警告"当成"没有问题"。"清理先于下一次 effect"是框架承诺，abort 如何取消底层连接则是浏览器实现细节。
 
-**对应基础知识**：本节 loading/error/abort 三件套的机制解释；同一条清理链见 [2. useDebounce](#2-usedebounce)（原理深挖 2）；Promise 的状态与异步错误传播前向引用 JS W05 异步与事件循环；生产级缓存、重试与竞态处理前向引用 W04 TanStack Query。
 
 <!-- /course-supplement -->
 
@@ -372,7 +368,6 @@ ref 版执行的是第 3 轮的最新 handler；快照版永远停在第 1 轮�
 
 **边界与常见误解**：别把"需要显示在视图上"的数据放进 ref——写它不触发渲染，视图不会更新，那是状态的工作。读写 ref 应放在 effect 或事件回调里，而不是渲染期间，否则并发渲染下可能读到中间值。另外，"handler 变化不触发解绑"是这个模式的设计选择，不是 React 的承诺——event 或 target 变化时照样重绑。引用稳定的思路与 useMemo 缓存 Context value 同构（原理深挖 5）：一个稳定函数引用，一个稳定对象引用。
 
-**对应基础知识**：本节两个 effect 分工的机制解释；useRef 与 useState 的完整对照前向引用 W02 Hooks 全集；闭包快照与活绑定见 JS W03 闭包与作用域；同一"引用稳定"主题在 Context 上的应用见 [7. Context 性能陷阱](#7-context-性能陷阱)（原理深挖 5）。
 
 <!-- /course-supplement -->
 
@@ -532,7 +527,6 @@ theme 变化后：通知次数 = 2
 
 **边界与常见误解**：React 用的是 Object.is 而非 ===，差别在 NaN 等于自身、+0 与 -0 不等，对对象几乎无影响但值得知道。useMemo 是性能提示而非语义保证：React 未来可能丢弃缓存，别把正确性押在"引用一定不变"上。依赖里若放了每轮新建的函数（比如自定义 toggle），useMemo 会失效——要配合 useCallback，或直接用 useState 返回的稳定 setState。最后，Context 适合低频全局状态；高频更新应选 selector（7.2）或外部 store（W04），而不是指望"多包几层 memo"。
 
-**对应基础知识**：本节错误/正确写法的机制解释；订阅范围缩小见 [7.1 拆分 Context](#71-拆分-context)，字段级订阅见 [7.2 use-context-selector](#72-use-context-selector)；useCtx 检查模式见 [6. Context = 跨层传值（再讲一次）](#6-context--跨层传值再讲一次)；对象引用相等见 JS W01 语法与类型；useMemo/useCallback 全集前向引用 W02 Hooks 全集；同构的"稳定身份"手法见 [4. useEventListener](#4-useeventlistener)（原理深挖 4）。
 
 <!-- /course-supplement -->
 
@@ -772,3 +766,9 @@ export function RequireAuth({ children }: { children: React.ReactNode }) {
 - usehooks-ts：<https://usehooks-ts.com/> 现成 hook 仓库（学过原理后可以直接用）
 - react-i18next：<https://react.i18next.com/>
 - use-context-selector：<https://github.com/dai-shi/use-context-selector>
+
+<!-- course-recap -->
+
+**本章带走**：能说明状态归属，避免共享与生命周期混淆。
+
+<!-- /course-recap -->

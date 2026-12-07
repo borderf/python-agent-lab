@@ -1,5 +1,14 @@
 # VSCode 与 AI 辅助编程
 
+<!-- course-reading -->
+::: info 本章怎么读
+**前置**：能查看差异、提交修改并恢复一个试验。
+
+**本章问题**：编辑器怎样帮助观察程序，而不替代理解？
+
+:::
+<!-- /course-reading -->
+
 > 原作者：Karovia · [上游原文](https://github.com/Karovia/fullstack-ai-agent-roadmap/blob/8b32f5dea4c2d65f3ecceb331f7ce3780bfc5752/%E5%85%A8%E6%A0%88%E5%AD%A6%E4%B9%A0%E8%B7%AF%E7%BA%BF/00-%E5%AD%A6%E4%B9%A0%E6%96%B9%E6%B3%95%E8%AE%BA/04-VSCode%E4%B8%8EAI%E8%BE%85%E5%8A%A9%E7%BC%96%E7%A8%8B.md) · [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
 > 网页适配：转换 Obsidian 链接与页面格式，方便在本站阅读。
 
@@ -350,3 +359,9 @@ git config --global core.autocrlf input
 
 全部打勾 → 你已具备零基础进入正式课程的全部前置条件。
 进入下一章《01 - 编程基础》🚀
+
+<!-- course-recap -->
+
+**本章带走**：能设置断点，说明一次输入经过哪些语句。
+
+<!-- /course-recap -->

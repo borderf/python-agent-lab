@@ -4,6 +4,15 @@ courseOwned: true
 
 # 第21章　混合检索、重排与 RAG 评测
 
+<!-- course-reading -->
+::: info 本章怎么读
+**前置**：能在正确范围内检索，并保护来源打开路径。
+
+**本章问题**：多路召回和重排怎样改善或破坏证据覆盖？
+
+:::
+<!-- /course-reading -->
+
 [上一章](进阶20-RAG、Embedding、向量库与权限过滤.md) · [全书目录](../01-Python-从零到源码/Python-教材目录.md) · [下一章](进阶22-AI评测、提示注入、追踪与成本.md)
 
 ## 1. 学习目标与前置知识
@@ -358,3 +367,9 @@ assert rrf([["A","B"],["B","C"]])[0] == "B"
 官方参考：[Hybrid Queries](https://qdrant.tech/documentation/concepts/hybrid-queries/)。动态框架版本以实际锁文件为准。
 
 [上一章](进阶20-RAG、Embedding、向量库与权限过滤.md) · [下一章](进阶22-AI评测、提示注入、追踪与成本.md)
+
+<!-- course-recap -->
+
+**本章带走**：能比较逐题候选、排序与成本。
+
+<!-- /course-recap -->

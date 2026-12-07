@@ -4,6 +4,15 @@ courseOwned: true
 
 # 第26章　项目实战二：ProcureAgent 审查系统
 
+<!-- course-reading -->
+::: info 本章怎么读
+**前置**：能演示正常、空结果、旧请求和上游故障。
+
+**本章问题**：ProcureAgent 怎样保持批准、状态和真实效果一致？
+
+:::
+<!-- /course-reading -->
+
 [上一章](../08-AI-Agent-框架与源码/进阶25-LangGraph、状态、Checkpoint与人工审核.md) · [全书目录](../01-Python-从零到源码/Python-教材目录.md) · [下一章](../08-AI-Agent-框架与源码/进阶27-MCP与跨系统工具边界.md)
 
 ## 1. 学习目标与前置知识
@@ -421,3 +430,9 @@ uv run --frozen python -m practice.enterprise_ai.policy_agent --compare --trials
 参考：[LangGraph持久化](https://docs.langchain.com/oss/python/langgraph/persistence)、[审批与幂等契约](../../../tests/learner/练习说明.md#审批与幂等契约)。框架版本以实践时的锁文件为准。
 
 [上一章](../08-AI-Agent-框架与源码/进阶25-LangGraph、状态、Checkpoint与人工审核.md) · [下一章](../08-AI-Agent-框架与源码/进阶27-MCP与跨系统工具边界.md)
+
+<!-- course-recap -->
+
+**本章带走**：能演示暂停、重启恢复和效果核对。
+
+<!-- /course-recap -->

@@ -1,5 +1,14 @@
 # W06 · Claude Agent SDK 与 OpenAI Agents SDK
 
+<!-- course-reading -->
+::: info 本章怎么读
+**前置**：能检查上下文、参数和结果的信任范围。
+
+**本章问题**：SDK 替你管理哪些机制，哪些仍需应用负责？
+
+:::
+<!-- /course-reading -->
+
 > 原作者：Karovia · [上游原文](https://github.com/Karovia/fullstack-ai-agent-roadmap/blob/8b32f5dea4c2d65f3ecceb331f7ce3780bfc5752/%E5%85%A8%E6%A0%88%E5%AD%A6%E4%B9%A0%E8%B7%AF%E7%BA%BF/08-AI-Agent-%E6%A1%86%E6%9E%B6%E4%B8%8E%E6%BA%90%E7%A0%81/W06-Claude%E4%B8%8EOpenAI-Agent-SDK.md) · [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
 > 网页适配：转换 Obsidian 链接与页面格式，方便在本站阅读。
 > 本站增补：对应章节已合入原理详解、完整案例与进阶练习。
@@ -244,6 +253,153 @@ async with MCPServerStdio(
 ---
 
 <!-- course-supplement: 三、OpenAI Agents SDK -->
+
+
+<!-- /course-supplement -->
+
+## 四、两家对比表
+
+| 维度 | Claude Agent SDK | OpenAI Agents SDK |
+|---|---|---|
+| 核心抽象 | `query` + tools + hooks | `Agent` + `Runner` + `handoff` |
+| 心智模型 | "增强版 Claude Code" | "多 Agent + 守门 + tracing" |
+| 内置工具 | read/write/bash/search 一堆 | 无（自己加） |
+| Handoff | tool 形式调子 Agent | **一等公民**，状态完整迁移 |
+| Guardrail | hook（pre_tool_use） | input/output guardrail |
+| Tracing | 自己加 / Studio | **平台原生 Traces** |
+| MCP | 原生 | 原生 |
+| Streaming | 原生 | 原生 |
+| Interrupt | 原生 | 通过 cancel |
+| 模型 | 仅 Claude | 任意 OpenAI 兼容（含 vLLM、xAI 等） |
+| 中断恢复 | session 复用 | sessions 模块 |
+| 学习曲线 | 低（5 行起步） | 低（5 行起步） |
+
+---
+
+## 五、何时用谁？
+
+| 场景 | 推荐 |
+|---|---|
+| 只用 Claude，要做"编码 / 文件操作 / 终端" Agent | **Claude Agent SDK** |
+| 要灵活切换 OpenAI / 兼容模型，要 handoff | **OpenAI Agents SDK** |
+| 要图式状态机、复杂分支循环 | **LangGraph** |
+| 要极致定制、最小依赖 | **手写**（W02） |
+| 跨厂商工具集成 | **MCP**（无关 SDK） |
+
+---
+
+## 六、本周实战：同一任务用三种方式做
+
+任务：**"给我一份 X 公司的简短调研报告"**
+
+要求：调用 web_search → 写报告 → 自我评审 → 输出 markdown。
+
+### 实现 1：Claude Agent SDK
+
+```python
+import anyio
+from claude_agent_sdk import query, tool, ClaudeAgentOptions
+
+@tool("web_search", "搜网页", {"q": str})
+async def web_search(args):
+    # 调 Brave Search API（略）
+    return {"content": [{"type": "text", "text": fake_search(args["q"])}]}
+
+SYS = """你是研究员。流程：
+1. 用 web_search 查公司信息（最多 3 次）
+2. 写 300 字报告
+3. 自我审视：信息准确否？需要再查否？
+4. 终稿用 markdown 输出
+"""
+
+options = ClaudeAgentOptions(system_prompt=SYS, tools=[web_search],
+                                allowed_tools=["web_search"])
+
+async def main():
+    async for msg in query(prompt="调研：Anthropic 公司", options=options):
+        if msg.type == "text":
+            print(msg.text, end="", flush=True)
+
+anyio.run(main)
+```
+
+### 实现 2：OpenAI Agents SDK
+
+```python
+from agents import Agent, Runner, function_tool
+
+@function_tool
+def web_search(q: str) -> str:
+    return fake_search(q)
+
+researcher = Agent(name="Researcher",
+                    instructions="查公司信息，输出 5 条要点",
+                    tools=[web_search])
+
+writer = Agent(name="Writer",
+                instructions="把要点写成 300 字报告")
+
+reviewer = Agent(name="Reviewer",
+                  instructions="审稿，给 PASS 或 FAIL+理由",
+                  handoffs=[writer])  # FAIL 时把任务交回 writer
+
+main = Agent(name="Lead",
+              instructions="先 handoff 给 Researcher，再交 Writer，再交 Reviewer。",
+              handoffs=[researcher, writer, reviewer])
+
+print(Runner.run_sync(main, "调研：Anthropic 公司").final_output)
+```
+
+### 对比观察
+
+- 代码量：两家差不多
+- 心智差异：Claude 偏"一个 Agent 多步走"，OpenAI 偏"多个 Agent handoff"
+- 调试：OpenAI 的 Traces 页直接看图，Claude 需自加 trace
+
+---
+
+## 七、checklist
+
+- [ ] Claude Agent SDK Hello world
+- [ ] 自定义 tool + hook 跑通
+- [ ] Claude SDK 接 W05 的 Obsidian MCP
+- [ ] OpenAI Agents SDK Hello world
+- [ ] handoff 在 Triage 里跑通
+- [ ] guardrail 触发过一次 tripwire
+- [ ] OpenAI Traces 平台看到调用图
+- [ ] 同一调研任务两边各做一遍并对比
+
+---
+
+## 八、参考
+
+- Anthropic Claude Agent SDK 文档
+- claude-agent-sdk-python 仓库
+- OpenAI Agents SDK 文档（openai.github.io/openai-agents-python）
+- openai-agents-python 仓库
+- 本路线 W02（手写） / W04（LangGraph） / W05（MCP）
+
+---
+
+## 九、第 08 章总结：你现在会什么
+
+走完 W01-W06：
+
+1. **会判断**何时用 workflow / agent / 多 agent（W01）
+2. **能从零手写**一个 mini-agent（W02）
+3. **会用 LangGraph** 画状态机式 Agent，含 checkpointer / interrupt / streaming（W03+W04）
+4. **会写 MCP server** 并接到 Claude Desktop / Cursor / 自家 Agent（W05）
+5. **会用官方 SDK**（Claude / OpenAI）以最少代码搭 Agent（W06）
+
+> 这一章是整条路线的"皇冠"——后面的 RAG、Eval、生产部署，都是给这章里写出来的 Agent 加 buff。
+
+下一章预告：**第 09 章 RAG 与向量检索**——给你的 Agent 一颗"会查资料的脑子"。
+
+
+<!-- course-capstones -->
+## 综合案例：把本章知识连起来
+
+先完成上面的用法与对应原理，再用下面的完整案例串起输入、执行过程和失败边界。各节原理保留在知识点旁；这里集中走查整段程序，便于连续推演。
 
 ### 深入精讲：AI SDK、工具调用与 MCP
 
@@ -644,142 +800,10 @@ async function handleToolCalls(actor: Actor, calls: ToolCall[]): Promise<ToolRes
 
 <!-- lesson-end -->
 
-<!-- /course-supplement -->
+<!-- /course-capstones -->
 
-## 四、两家对比表
+<!-- course-recap -->
 
-| 维度 | Claude Agent SDK | OpenAI Agents SDK |
-|---|---|---|
-| 核心抽象 | `query` + tools + hooks | `Agent` + `Runner` + `handoff` |
-| 心智模型 | "增强版 Claude Code" | "多 Agent + 守门 + tracing" |
-| 内置工具 | read/write/bash/search 一堆 | 无（自己加） |
-| Handoff | tool 形式调子 Agent | **一等公民**，状态完整迁移 |
-| Guardrail | hook（pre_tool_use） | input/output guardrail |
-| Tracing | 自己加 / Studio | **平台原生 Traces** |
-| MCP | 原生 | 原生 |
-| Streaming | 原生 | 原生 |
-| Interrupt | 原生 | 通过 cancel |
-| 模型 | 仅 Claude | 任意 OpenAI 兼容（含 vLLM、xAI 等） |
-| 中断恢复 | session 复用 | sessions 模块 |
-| 学习曲线 | 低（5 行起步） | 低（5 行起步） |
+**本章带走**：能按同一任务比较适配与运行语义。
 
----
-
-## 五、何时用谁？
-
-| 场景 | 推荐 |
-|---|---|
-| 只用 Claude，要做"编码 / 文件操作 / 终端" Agent | **Claude Agent SDK** |
-| 要灵活切换 OpenAI / 兼容模型，要 handoff | **OpenAI Agents SDK** |
-| 要图式状态机、复杂分支循环 | **LangGraph** |
-| 要极致定制、最小依赖 | **手写**（W02） |
-| 跨厂商工具集成 | **MCP**（无关 SDK） |
-
----
-
-## 六、本周实战：同一任务用三种方式做
-
-任务：**"给我一份 X 公司的简短调研报告"**
-
-要求：调用 web_search → 写报告 → 自我评审 → 输出 markdown。
-
-### 实现 1：Claude Agent SDK
-
-```python
-import anyio
-from claude_agent_sdk import query, tool, ClaudeAgentOptions
-
-@tool("web_search", "搜网页", {"q": str})
-async def web_search(args):
-    # 调 Brave Search API（略）
-    return {"content": [{"type": "text", "text": fake_search(args["q"])}]}
-
-SYS = """你是研究员。流程：
-1. 用 web_search 查公司信息（最多 3 次）
-2. 写 300 字报告
-3. 自我审视：信息准确否？需要再查否？
-4. 终稿用 markdown 输出
-"""
-
-options = ClaudeAgentOptions(system_prompt=SYS, tools=[web_search],
-                                allowed_tools=["web_search"])
-
-async def main():
-    async for msg in query(prompt="调研：Anthropic 公司", options=options):
-        if msg.type == "text":
-            print(msg.text, end="", flush=True)
-
-anyio.run(main)
-```
-
-### 实现 2：OpenAI Agents SDK
-
-```python
-from agents import Agent, Runner, function_tool
-
-@function_tool
-def web_search(q: str) -> str:
-    return fake_search(q)
-
-researcher = Agent(name="Researcher",
-                    instructions="查公司信息，输出 5 条要点",
-                    tools=[web_search])
-
-writer = Agent(name="Writer",
-                instructions="把要点写成 300 字报告")
-
-reviewer = Agent(name="Reviewer",
-                  instructions="审稿，给 PASS 或 FAIL+理由",
-                  handoffs=[writer])  # FAIL 时把任务交回 writer
-
-main = Agent(name="Lead",
-              instructions="先 handoff 给 Researcher，再交 Writer，再交 Reviewer。",
-              handoffs=[researcher, writer, reviewer])
-
-print(Runner.run_sync(main, "调研：Anthropic 公司").final_output)
-```
-
-### 对比观察
-
-- 代码量：两家差不多
-- 心智差异：Claude 偏"一个 Agent 多步走"，OpenAI 偏"多个 Agent handoff"
-- 调试：OpenAI 的 Traces 页直接看图，Claude 需自加 trace
-
----
-
-## 七、checklist
-
-- [ ] Claude Agent SDK Hello world
-- [ ] 自定义 tool + hook 跑通
-- [ ] Claude SDK 接 W05 的 Obsidian MCP
-- [ ] OpenAI Agents SDK Hello world
-- [ ] handoff 在 Triage 里跑通
-- [ ] guardrail 触发过一次 tripwire
-- [ ] OpenAI Traces 平台看到调用图
-- [ ] 同一调研任务两边各做一遍并对比
-
----
-
-## 八、参考
-
-- Anthropic Claude Agent SDK 文档
-- claude-agent-sdk-python 仓库
-- OpenAI Agents SDK 文档（openai.github.io/openai-agents-python）
-- openai-agents-python 仓库
-- 本路线 W02（手写） / W04（LangGraph） / W05（MCP）
-
----
-
-## 九、第 08 章总结：你现在会什么
-
-走完 W01-W06：
-
-1. **会判断**何时用 workflow / agent / 多 agent（W01）
-2. **能从零手写**一个 mini-agent（W02）
-3. **会用 LangGraph** 画状态机式 Agent，含 checkpointer / interrupt / streaming（W03+W04）
-4. **会写 MCP server** 并接到 Claude Desktop / Cursor / 自家 Agent（W05）
-5. **会用官方 SDK**（Claude / OpenAI）以最少代码搭 Agent（W06）
-
-> 这一章是整条路线的"皇冠"——后面的 RAG、Eval、生产部署，都是给这章里写出来的 Agent 加 buff。
-
-下一章预告：**第 09 章 RAG 与向量检索**——给你的 Agent 一颗"会查资料的脑子"。
+<!-- /course-recap -->
