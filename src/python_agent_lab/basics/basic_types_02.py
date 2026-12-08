@@ -1,5 +1,6 @@
 from copy import deepcopy
 
+
 def example_01():
     original = [[1], [2]]
     shallow = original.copy()
@@ -31,6 +32,7 @@ def example_02():
     separate[0].append("A")
     print(separate)
 
+
 def example_copy():
     ids = ["v1", "appendix", "receipt"]
     primary, *extra = ids
@@ -44,6 +46,7 @@ def example_copy():
     snapshot = list(keys)
     versions["invoice"] = "v2"
     assert list(keys) == ["policy", "invoice"] and snapshot == ["policy"]
+
 
 def example_sort():
     ids = ["A", "B"]
@@ -68,9 +71,29 @@ def example_sort():
     # any只需一项为真，空列表时False，all要求全部为真，空列表时True
     assert any([True, False]) is True
     assert all([True, False]) is False
-    assert any([]) is False and all([]) is True 
+    assert any([]) is False and all([]) is True
+
+
+def example_03():
+    a = 1, 10, 100
+    print(type(a))
+
+    x, y, z = a
+    print(f"x = {x}, y = {y}, z = {z}")
+    print(type(x))
+    print(type(y))
+    print(type(z))
+
+
+def example_04():
+    import timeit
+
+    print("%.3f 秒" % timeit.timeit("[1, 2, 3, 4, 5, 6, 7, 8, 9]", number=10000000))
+    print("%.3f 秒" % timeit.timeit("(1, 2, 3, 4, 5, 6, 7, 8, 9)", number=10000000))
+
 
 if __name__ == "__main__":
-    example_01()
-    example_02()
-    example_sort()
+    # example_01()
+    # example_02()
+    # example_sort()
+    example_04()
