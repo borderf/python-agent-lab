@@ -1,16 +1,44 @@
 # VSCode 与 AI 辅助编程
 
 <!-- course-reading -->
-::: info 本章怎么读
-**前置**：能查看差异、提交修改并恢复一个试验。
 
-**本章问题**：编辑器怎样帮助观察程序，而不替代理解？
+### 一步一步看，哪一行算错了？
 
-:::
+新建 `fee.py`，保存下面的代码。要求是满 100 元免运费。`print` 会把括号里的结果显示出来。
+
+```python
+amount = 100
+free = amount > 100
+print(free)
+```
+
+在 VS Code 选好 Python 解释器，在第二行左侧单击设置断点，启动 Python 调试。程序通常停在第二行**执行之前**，这时 `amount` 已经等于 100，`free` 还没有值。
+
+按一次 F10 执行这一行，变量窗口会出现 `free = False`。现在可以排除输出语句，直接检查比较条件。改成 `>=` 后重新运行，再试 99 和 101。
+
+请 AI 帮忙时，给出规则、最小代码、实际结果和你预测的结果。让它提出一个能区分两种解释的输入，再亲手验证。
+
+**试一试**　停在第三行但终端还没显示结果，说明程序卡住了吗？
+
+<details class="course-answer">
+<summary>核对思路</summary>
+
+先看当前行标记。调试器可能正等你执行 `print`。再单步一次，终端应显示布尔值。
+
+</details>
+
+**阶段验收**　暂停在比较之前，依次试金额 99、100、101。每次先写下预测，再单步确认 False、True、True。把出错的输入留给下一课。
 <!-- /course-reading -->
 
+<details class="course-reference">
+<summary>展开本章详解、原理与练习</summary>
+
+[为什么是 VSCode](#一为什么是-vscode) · [安装 VSCode](#二安装-vscode-) · [界面五大区域](#三界面五大区域-) · [必装插件清单](#四必装插件清单-) · [必会快捷键 20 个](#五必会快捷键-20-个-) · [多光标 / 全局搜索 / 集成终端](#六多光标--全局搜索--集成终端-) · [调试器使用基础](#七调试器使用基础-) · [AI 辅助编程怎么选](#八ai-辅助编程怎么选) · [防止"AI 依赖症](#九防止ai-依赖症-) · [怎么向 AI 提问得到好答案](#十怎么向-ai-提问得到好答案) · [用 AI 学习而不是抄答案](#十一用-ai-学习而不是抄答案-) · [常见问题解决方案](#十二常见问题解决方案-)
+
+<!-- course-material -->
+
 > 原作者：Karovia · [上游原文](https://github.com/Karovia/fullstack-ai-agent-roadmap/blob/8b32f5dea4c2d65f3ecceb331f7ce3780bfc5752/%E5%85%A8%E6%A0%88%E5%AD%A6%E4%B9%A0%E8%B7%AF%E7%BA%BF/00-%E5%AD%A6%E4%B9%A0%E6%96%B9%E6%B3%95%E8%AE%BA/04-VSCode%E4%B8%8EAI%E8%BE%85%E5%8A%A9%E7%BC%96%E7%A8%8B.md) · [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
-> 网页适配：转换 Obsidian 链接与页面格式，方便在本站阅读。
+> 本站改编了页面格式和部分讲解，另写了开篇案例与自测。
 
 > 编辑器是程序员的画板，AI 是会聊天的副驾驶。学会让它们配合你工作，而不是替你工作。
 
@@ -360,8 +388,4 @@ git config --global core.autocrlf input
 全部打勾 → 你已具备零基础进入正式课程的全部前置条件。
 进入下一章《01 - 编程基础》🚀
 
-<!-- course-recap -->
-
-**本章带走**：能设置断点，说明一次输入经过哪些语句。
-
-<!-- /course-recap -->
+</details>

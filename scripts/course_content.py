@@ -10,6 +10,18 @@ SUPPLEMENT = re.compile(
 THEORY = re.compile(
     r"(?ms)^<!-- theory-begin: ([\w-]+) -->\n(.*?)^<!-- theory-end -->"
 )
+REFERENCE = re.compile(
+    r'(?ms)^<details class="course-reference">\n.*?^<!-- course-material -->\n\n'
+    r'(.*)^</details>\s*\Z'
+)
+
+
+def unwrap_reference(text):
+    """Keep the chapter and its original examples available to the book readers."""
+    match = REFERENCE.search(text)
+    if not match:
+        return text
+    return text[:match.start()] + match[1].rstrip() + "\n"
 
 
 def lesson_location(path, root):
@@ -37,7 +49,11 @@ def read_lesson(path, root):
         body = re.sub(r"(?m)^(#{4,6}) " + prefix,
                       lambda m: m[1][2:] + " ", match[1])
         return "# " + location["title"] + "\n\n" + body.lstrip()
-    return re.sub(r"\A---\n.*?\n---\n", "", source, count=1, flags=re.S).lstrip()
+    source = re.sub(r"\A---\n.*?\n---\n", "", source, count=1, flags=re.S).lstrip()
+    if REFERENCE.search(source):
+        source = re.sub(r"(?ms)^<!-- course-reading -->.*?^<!-- /course-reading -->\n", "", source)
+        source = unwrap_reference(source)
+    return source
 
 
 def heading_sections(text, level):
@@ -50,8 +66,9 @@ def heading_sections(text, level):
         if marker:
             symbol = marker[1][0]
             if fence is None:
-                fence = symbol
-            elif fence == symbol:
+                fence = marker[1]
+            elif (fence[0] == symbol and len(marker[1]) >= len(fence)
+                  and not line[marker.end():].strip()):
                 fence = None
         elif fence is None:
             match = re.match(r"^(#{1,6}) (.+?)\s*$", line)
@@ -68,6 +85,18 @@ def heading_sections(text, level):
 
 
 def preserve_supplements(imported, existing):
+    reference = REFERENCE.search(existing)
+    imported = unwrap_reference(imported)
+    existing = unwrap_reference(existing)
+    # These two upstream section titles were rewritten along with the examples.
+    for original, current in (
+        ("3. 变量：贴标签的盒子 📦", "3. 变量和赋值"),
+        ("1. 函数：可复用的微波炉 ♨️", "1. 函数的定义与调用"),
+    ):
+        if f"<!-- course-supplement: {current} -->" in existing:
+            heading = re.search(r'(?m)^<a id="[^"]+"></a>\n\n## ' + re.escape(current) + r'$', existing)
+            if heading:
+                imported = imported.replace("\n## " + original + "\n", "\n" + heading[0] + "\n")
     # Reading guidance and complete case studies live outside individual sections.
     # Keep them distinct so a refresh cannot reinsert a case midway through a lesson.
     extras = {}
@@ -97,6 +126,12 @@ def preserve_supplements(imported, existing):
     for name in ("capstones", "recap"):
         if extras[name]:
             result = result.rstrip() + "\n\n" + extras[name] + "\n"
+    if reference:
+        intro, marker, body = result.partition("<!-- /course-reading -->")
+        if not marker:
+            raise ValueError("Missing main lesson before the course reference")
+        opener = reference[0][:reference.start(1) - reference.start()]
+        result = intro + marker + "\n\n" + opener + body.strip() + "\n\n</details>\n"
     return result
 
 

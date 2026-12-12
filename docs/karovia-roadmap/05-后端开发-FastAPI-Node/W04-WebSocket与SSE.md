@@ -1,17 +1,45 @@
 # W04 · WebSocket 与 SSE：让服务端"主动说话"
 
 <!-- course-reading -->
-::: info 本章怎么读
-**前置**：能在数据边界执行访问规则，而非只验证令牌格式。
 
-**本章问题**：长连接和分段响应怎样表示完整性与失败？
+### 怎样让用户边等边看到回答？
 
-:::
+普通查询拿到完整列表才显示。生成一段长回答时，用户可能想先读第一句。服务器发送事件（SSE）让同一个响应分多次传回消息。这里先用进度文字模拟。
+
+如果浏览器只需接收进度，服务端可以用 SSE 在一个 HTTP 响应中连续发送事件。下面是两条事件的正文，空行标记一条事件结束。
+
+```text
+id: 1
+data: 正在检索
+
+id: 2
+data: 找到两份资料
+
+```
+
+浏览器用 `new EventSource("/progress")` 订阅，通过 `onmessage` 逐条读取。一次网络读取可能只拿到半条，也可能拿到几条，必须按协议边界解析。若客户端还要频繁发送实时操作，例如多人协同编辑，可以考虑双向的 WebSocket。
+
+**试一试**　连接中断后只知道最后收到编号 1，怎样避免漏掉编号 2？
+
+<details class="course-answer">
+<summary>核对思路</summary>
+
+重连时利用最后事件编号，请服务端从后续事件补发。前提是服务端保存了可重放的记录。没有记录时就重新拉取完整状态。
+
+</details>
+
+**独立练习**　把第二条事件拆成两段交给解析器。空行到达前不显示完整事件。模拟断开连接，不能凭连接关闭就提示任务成功。
 <!-- /course-reading -->
 
+<details class="course-reference">
+<summary>展开本章详解、原理与练习</summary>
+
+[为什么要长连接](#1-为什么要长连接) · [WebSocket 协议](#2-websocket-协议) · [FastAPI WebSocket 基础](#3-fastapi-websocket-基础) · [ConnectionManager：管理多客户端](#4-connectionmanager管理多客户端) · [鉴权 + 房间聊天](#5-鉴权--房间聊天) · [心跳保活](#6-心跳保活) · [Redis Pub/Sub：多机分发](#7-redis-pubsub多机分发) · [SSE：服务端单向流](#8-sse服务端单向流) · [实战：AI 流式回复（SSE](#9-实战ai-流式回复sse) · [WebSocket vs SSE vs Long Polling](#10-websocket-vs-sse-vs-long-polling) · [文件上传 + 静态文件](#11-文件上传--静态文件) · [实战：实时聊天 + AI 流式问答](#实战实时聊天--ai-流式问答) · [综合案例：把本章知识连起来](#综合案例把本章知识连起来)
+
+<!-- course-material -->
+
 > 原作者：Karovia · [上游原文](https://github.com/Karovia/fullstack-ai-agent-roadmap/blob/8b32f5dea4c2d65f3ecceb331f7ce3780bfc5752/%E5%85%A8%E6%A0%88%E5%AD%A6%E4%B9%A0%E8%B7%AF%E7%BA%BF/05-%E5%90%8E%E7%AB%AF%E5%BC%80%E5%8F%91-FastAPI-Node/W04-WebSocket%E4%B8%8ESSE.md) · [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
-> 网页适配：转换 Obsidian 链接与页面格式，方便在本站阅读。
-> 本站增补：对应章节已合入原理详解、完整案例与进阶练习。
+> 本站改编了页面格式和部分讲解，另写了开篇案例与自测。
 
 > 类比：HTTP 请求像"敲门递条子"——你问一句我答一句；WebSocket 像"装好对讲机"——挂着随时双向喊话；SSE 像"广播电台"——只有我说你听，但持续地说。
 
@@ -932,8 +960,4 @@ token/citation/done/error 事件
 
 <!-- /course-capstones -->
 
-<!-- course-recap -->
-
-**本章带走**：能处理事件配对、中断、取消和终止标记。
-
-<!-- /course-recap -->
+</details>

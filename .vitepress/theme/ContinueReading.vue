@@ -13,6 +13,7 @@ async function resume() {
   await router.go(withBase(bookmark.path) + (bookmark.anchor ?? ''))
   await nextTick()
   if (!bookmark.anchor) {
+    if (bookmark.referenceOpen) document.querySelector('.vp-doc .course-reference')?.setAttribute('open', '')
     window.requestAnimationFrame(() => window.scrollTo({ top: bookmark.scroll, behavior: 'instant' }))
   }
 }

@@ -3,18 +3,39 @@
 <!-- course-reading -->
 <a id="原理主线先读这里"></a>
 
-::: info 本章怎么读
-**前置**：能在重启后核对批准与意图，不重复产生效果。
+### 两个程序怎样约定一个可调用的工具？
 
-**本章问题**：工具协议怎样连接独立系统与客户端？
+查询程序提供 `lookup_policy`，客户端需要知道名称、参数和返回方式。MCP 让双方用共同协议完成发现与调用。下面只展示调用相关字段。
 
-:::
-**版本范围**：本章初始化握手与实验展示 2025 版 MCP。2026-07-28 版改用逐请求元数据，不再要求 initialize；两套流程不可混用，差异见本章原理 5。
+```json
+{"jsonrpc":"2.0","id":7,"method":"tools/call","params":{"name":"lookup_policy","arguments":{"day":"2026-07-01"}}}
+```
 
+`method` 表示要调用工具，`name` 指定工具，`arguments` 提供业务参数。响应带回同一个 `id`，客户端就能把结果和请求配对。工具实际查哪些资料，仍由服务端根据当前身份决定。
+
+下方实验按 [2025 版初始化流程](https://modelcontextprotocol.io/specification/2025-11-25/basic/lifecycle)编写。[2026-07-28 版](https://modelcontextprotocol.io/specification/2026-07-28/basic/versioning)把版本等信息放到每次请求中，不再先做初始化握手。上面的片段省略了新版元数据。
+
+**试一试**　工具的名字一样，就可以直接换一个服务端吗？
+
+<details class="course-answer">
+<summary>核对思路</summary>
+
+还要核对协议版本、必填参数、单位、错误类型和访问范围。一个返回整数百分数，另一个返回小数比例，名字相同也会算错。
+
+</details>
+
+**独立练习**　写出一次工具发现和一次实际调用各自需要的字段。给查询换一个请求编号，确认结果仍能配回原请求。
 <!-- /course-reading -->
 
+<details class="course-reference">
+<summary>展开本章详解、原理与练习</summary>
+
+[工具、资源和提示分工](#原理深挖-1--工具资源和提示分工) · [哪些消息需要回复](#原理深挖-2--哪些消息需要回复) · [标准输出为什么不能混进调试日志](#原理深挖-3--标准输出为什么不能混进调试日志) · [能启动工具就能访问全部文件吗](#原理深挖-4--能启动工具就能访问全部文件吗) · [为什么有的示例先调用 initialize](#原理深挖-5--为什么有的示例先调用-initialize)
+
+<!-- course-material -->
+
 > 原作者：Karovia · [上游原文](https://github.com/Karovia/fullstack-ai-agent-roadmap/blob/8b32f5dea4c2d65f3ecceb331f7ce3780bfc5752/%E5%85%A8%E6%A0%88%E5%AD%A6%E4%B9%A0%E8%B7%AF%E7%BA%BF/08-AI-Agent-%E6%A1%86%E6%9E%B6%E4%B8%8E%E6%BA%90%E7%A0%81/W05-MCP%E5%8D%8F%E8%AE%AE%E8%AF%A6%E8%A7%A3.md) · [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
-> 网页适配：转换 Obsidian 链接与页面格式，方便在本站阅读。
+> 本站改编了页面格式和部分讲解，另写了开篇案例与自测。
 
 > MCP（Model Context Protocol）是 Anthropic 2024.11 开源、2025 年成为跨厂商标准的"AI 工具/数据连接协议"。学会它，你写的 server 能被 Claude Desktop、Cursor、Windsurf、自家 Agent 等任意客户端复用。
 
@@ -64,17 +85,13 @@ MCP server 可以暴露三类能力：
 <!-- course-supplement: 三、三大原语（Primitives） -->
 <a id="原理深挖-1--三原语是三种控制权谁发现谁触发谁执行"></a>
 
-### 原理深挖 1 · 工具、资源与提示的职责
+<a id="原理深挖-1--工具资源与提示的职责"></a>
 
-**问题**：表格把 Tools 比作函数、Resources 比作文件、Prompts 比作模板——三者都是"server 提供的东西"，为什么要分成三类？全部做成 tool 让模型统一调用不是更简单吗？"LLM 主动调"和"用户从 UI 选"的本质差别到底在哪？
+### 原理深挖 1 · 工具、资源和提示分工
 
-**机制推导**：
+查询函数可以作为工具，客户端提交参数后得到结果。制度原文可以作为资源，通过地址读取。常用的审查问题则可保存成提示模板，按任务填入变量。三者分别解决调用、读取和组织输入的问题。
 
-MCP 将三类交互分开：工具表达可调用能力，资源提供按 URI 获取的内容，提示提供可复用的消息模板。常见使用方式分别偏向模型选择、应用提供上下文与用户选择模板，但最终由宿主程序执行和控制。
-
-清单接口负责发现能力，不自动授予访问权限。相同材料可用于不同原语，是否读、写或产生外部效果，应看具体操作契约；对有副作用的工具按风险验证与确认。
-
-**对照实验**：用字典模拟三类原语的注册表与三条触发路径。这是机制模拟，协议细节以 MCP 规范为准。
+用字典模拟三类原语的注册表与三条触发路径。这是机制模拟，协议细节以 MCP 规范为准。
 
 ```python
 registry = {
@@ -101,7 +118,7 @@ prompt 渲染: 请总结 本周工作
 
 三条路径的发起者各不相同：tool 由模型意图触发、程序执行；resource 由客户端直接选取；prompt 由用户选择后渲染成文本。注册表结构相同，控制权链路不同。
 
-**边界与常见误解**：发现能力不等于取得权限；资源是读取接口，也可能暴露敏感内容或带入提示注入。检查具体操作与数据范围。
+发现能力不等于取得权限。资源是读取接口，也可能暴露敏感内容或带入提示注入。检查具体操作与数据范围。
 
 <!-- /course-supplement -->
 
@@ -129,17 +146,15 @@ prompt 渲染: 请总结 本周工作
 ---
 
 <!-- course-supplement: 四、协议层：JSON-RPC 2.0 -->
-### 原理深挖 2 · 三种消息形态与 id 配对：请求、响应、通知
+<a id="原理深挖-2--三种消息形态与-id-配对请求响应通知"></a>
 
-**问题**：示例请求里既有 `"jsonrpc": "2.0"` 又有 `"id": 1`，这两个字段是多余的吗？method 列表里 `initialize` 和 `initialized`、`tools/call` 和 `notifications/*` 混在一起——怎么区分哪些消息要等回复、哪些不用？连发两个请求后回复乱序到达，客户端靠什么认领？
+### 原理深挖 2 · 哪些消息需要回复
 
-**机制推导**：
+JSON-RPC 请求带编号，响应带回相同编号，方便同时处理多次调用。合法通知没有请求编号，接收方不发送响应。若消息本身无法解析，则按协议处理解析错误，不能简单当成通知。
 
-JSON-RPC 请求用 method 指定操作，id 关联响应；params 可选。响应带对应 id，并包含 result 或 error。有效通知没有 id，接收方不回复；解析失败等无法识别请求的情况另有错误响应规则。
+[JSON-RPC 规则](https://www.jsonrpc.org/specification)
 
-多个请求可并行完成，客户端按 id 找回等待方，不能按到达顺序配对。MCP 工具执行失败还可由工具结果的 isError 表达；它与方法不存在等 RPC 错误是不同层次。[JSON-RPC 规则](https://www.jsonrpc.org/specification)
-
-**对照实验**：用字典构造三种消息形态，断言结构约束与乱序配对。这是机制模拟，协议细节以 MCP 规范与 JSON-RPC 2.0 规范为准。
+用字典构造三种消息形态，断言结构约束与乱序配对。这是机制模拟，协议细节以 MCP 规范与 JSON-RPC 2.0 规范为准。
 
 ```python
 req1 = {"jsonrpc": "2.0", "id": 1, "method": "tools/call",
@@ -171,7 +186,7 @@ print("协议错误码:", err["error"]["code"], "业务 isError:", biz["result"]
 
 id=2 的响应先到，但按 id 归位后登记表清空，两个请求各得其所；协议错误走 `error` 对象，工具失败走 `result.isError`，两条通道互不混淆。
 
-**边界与常见误解**：通知不要求响应，响应不能同时含 result 与 error。批量、无效消息与错误码的处理按 JSON-RPC 及对应 MCP 版本核对。
+通知不要求响应，响应不能同时含 result 与 error。批量、无效消息与错误码的处理按 JSON-RPC 及对应 MCP 版本核对。
 
 <!-- /course-supplement -->
 
@@ -186,17 +201,15 @@ id=2 的响应先到，但按 id 归位后登记表清空，两个请求各得�
 ---
 
 <!-- course-supplement: 五、三种通信方式 -->
-### 原理深挖 3 · 传输与分帧：stdio 的换行边界与 stdout 纯净性
+<a id="原理深挖-3--传输与分帧stdio-的换行边界与-stdout-纯净性"></a>
 
-**问题**：stdio 被称为"最简单"的通信方式，可 stdin/stdout 只是字节流——接收方怎么知道一条 JSON 消息在哪里结束、下一条从哪里开始？为什么 MCP 文档反复强调"server 不要往 stdout 打日志"？三种通信方式到底哪里相同、哪里不同？
+### 原理深挖 3 · 标准输出为什么不能混进调试日志
 
-**机制推导**：
+用 stdio 传输 MCP 消息时，一行表示一条 JSON-RPC 消息。接收方按换行读取，再解析 JSON。把普通调试文字写到标准输出，接收方也会尝试解析它。日志应写到标准错误流。
 
-字节流没有天然消息边界。MCP 的 stdio 传输用换行分帧：接收方累积字节，取出完整一行后解析；一次 read 不保证恰好取得一条消息。协议输出走 stdout，日志走 stderr，否则日志可能破坏消息解析。
+[传输定义](https://modelcontextprotocol.io/specification/2025-11-25/basic/transports)
 
-2025-11-25 规范列出的标准传输是 stdio 与 Streamable HTTP；旧 HTTP+SSE 属于兼容历史。Streamable HTTP 可按规范使用 JSON 或 SSE 传递响应，不是简单把普通响应“升级成 WebSocket 式连接”。[传输定义](https://modelcontextprotocol.io/specification/2025-11-25/basic/transports)
-
-**对照实验**：用 `io.StringIO` 模拟 stdout/stderr 两条流与逐字节到达的换行分帧。这是机制模拟，协议细节以 MCP 规范为准。
+用 `io.StringIO` 模拟 stdout/stderr 两条流与逐字节到达的换行分帧。这是机制模拟，协议细节以 MCP 规范为准。
 
 ```python
 import io, json
@@ -232,7 +245,7 @@ print("正常分帧消息数:", len(messages), "stderr 日志:", stderr.getvalue
 
 逐字节累积也能正确切出两条消息，说明分帧只依赖换行边界、不依赖写入次数；混入 stdout 的日志行则让第一帧就解析失败。
 
-**边界与常见误解**：换行分帧只适用于这里的 stdio 约定，不能套到所有传输。一次 write 不保证一次 read，stdout 也不能混入普通日志。
+换行分帧只适用于这里的 stdio 约定，不能套到所有传输。一次 write 不保证一次 read，stdout 也不能混入普通日志。
 
 <!-- /course-supplement -->
 
@@ -249,17 +262,13 @@ print("正常分帧消息数:", len(messages), "stderr 日志:", stderr.getvalue
 <!-- course-supplement: 六、安全模型 -->
 <a id="原理深挖-4--跨进程信任边界授权发生在配置时内容永远不可信"></a>
 
-### 原理深挖 4 · 本地进程权限与调用授权
+<a id="原理深挖-4--本地进程权限与调用授权"></a>
 
-**问题**：第六节说"每个 server 启动需用户显式授权"，可授权动作只是在配置文件里加几行 JSON——这怎么就构成安全边界了？server 是自己写的代码、返回的是自己产的数据，为什么还要把工具结果当成不可信内容防一手？
+### 原理深挖 4 · 能启动工具就能访问全部文件吗
 
-**机制推导**：
+工具进程实际能接触哪些资源，受它运行时的系统权限影响。应用还要根据当前用户和任务判断本次允许读哪份文件。发现工具、允许调用和允许访问具体资料是三次不同的判断。
 
-启动 stdio server 就是在运行一个本地程序，其能力取决于启动账号、沙箱及资源限制。应核对程序来源，限制暴露目录与权限；需要确认的操作按真实工具名和参数展示，而不是只展示模型的转述。
-
-可信通道也可能带回不可信网页或文件内容。把结果当数据处理，并在执行端验证授权与动作，不能让返回文字自行取得控制权。配置、隔离和调用校验保护不同边界，需要分别落实。
-
-**对照实验**：模拟授权闸门、结构化确认弹窗与路径最小权限。这是机制模拟，协议细节以 MCP 规范为准。
+模拟授权闸门、结构化确认弹窗与路径最小权限。这是机制模拟，协议细节以 MCP 规范为准。
 
 ```python
 import posixpath
@@ -302,7 +311,7 @@ print("越权路径:", read_resource("vault://../../etc/passwd"))
 
 未配置的 server 根本不会被派生；弹窗展示的是结构化字段而非模型转述；`..` 穿越路径在规范化后被拒绝——三道闸门各拦一段。
 
-**边界与常见误解**：确认弹窗不是万能的——用户会习惯性点"允许"，高危操作还应配合两步 prepare/confirm（第十一节）或直接禁用。HTTPS + 鉴权只解决远程传输与身份问题，不解决内容注入；"server 是开源的所以安全"也不成立，它读取的外部数据仍然不可信。信任边界画在"谁能执行什么"上，而不是画在"代码来自哪里"上。
+确认弹窗不是万能的——用户会习惯性点"允许"，高危操作还应配合两步 prepare/confirm（第十一节）或直接禁用。HTTPS + 鉴权只解决远程传输与身份问题，不解决内容注入。"server 是开源的所以安全"也不成立，它读取的外部数据仍然不可信。信任边界画在"谁能执行什么"上，而不是画在"代码来自哪里"上。
 
 
 
@@ -447,17 +456,15 @@ async def use_mcp():
 <!-- course-supplement: 九、Client 集成 -->
 <a id="原理深挖-5--initialize-能力协商的生命周期先握手再干活"></a>
 
-### 原理深挖 5 · 2025 版协议的初始化与会话
+<a id="原理深挖-5--2025-版协议的初始化与会话"></a>
 
-**问题**：第九节第 3 小节的代码为什么必须先 `sess.initialize()` 再 `list_tools()`？跳过握手直接发 `tools/list` 会怎样？initialize 返回的那堆 capabilities 字段，到底约束了后续哪些行为？
+### 原理深挖 5 · 为什么有的示例先调用 initialize
 
-**机制推导**：
+下方示例采用 2025 版 MCP。客户端先用 initialize 协商版本与能力，完成初始化后再列出工具。2026-07-28 版改为每次请求携带版本、身份与能力信息。读代码时先确认双方采用哪一版，再核对消息顺序。
 
-本章握手实验对应 2025 版协议：客户端发 initialize，服务端返回版本与能力，再由客户端发送 `notifications/initialized` 通知。操作须符合双方声明与所选版本；断开时应结束仍在等待的请求，避免无限挂起。
+[2025 生命周期](https://modelcontextprotocol.io/specification/2025-11-25/basic/lifecycle) · [新版版本机制](https://modelcontextprotocol.io/specification/2026-07-28/basic/versioning)
 
-这个流程不是所有 MCP 版本的统一前提。2026-07-28 版改为逐请求声明版本、身份与能力，不再使用初始化握手。阅读代码先看 protocolVersion，不要把两个版本的流程拼在一起。[2025 生命周期](https://modelcontextprotocol.io/specification/2025-11-25/basic/lifecycle) · [新版版本机制](https://modelcontextprotocol.io/specification/2026-07-28/basic/versioning)
-
-**对照实验**：用字典模拟握手状态机与能力交集。这是机制模拟，协议细节以 MCP 规范为准。
+用字典模拟握手状态机与能力交集。这是机制模拟，协议细节以 MCP 规范为准。
 
 ```python
 state = "uninitialized"
@@ -501,7 +508,7 @@ print("握手后 tools:", tools["result"]["tools"], "prompts 不支持:", prompt
 
 握手前的 `tools/list` 被状态机拒绝；三步握手后 tools 可用，而 server 未声明的 prompts 能力对应的方法返回 -32601——能力清单就是后续行为的边界。
 
-**边界与常见误解**：2025 版的能力声明不等于操作授权，重连按该版本重新初始化。2026-07-28 版使用另一套逐请求机制，不套用这里的握手实验。
+2025 版的能力声明不等于操作授权，重连按该版本重新初始化。2026-07-28 版使用另一套逐请求机制，不套用这里的握手实验。
 
 <!-- /course-supplement -->
 
@@ -673,8 +680,4 @@ if __name__ == "__main__":
 
 下一周：**Claude Agent SDK + OpenAI Agents SDK**——官方抽象。
 
-<!-- course-recap -->
-
-**本章带走**：能区分协议兼容、认证和资源授权。
-
-<!-- /course-recap -->
+</details>

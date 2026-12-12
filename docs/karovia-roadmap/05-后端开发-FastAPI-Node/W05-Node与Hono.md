@@ -1,17 +1,46 @@
 # W05 · Node 与 Hono：另一种"母语"，同一种工艺
 
 <!-- course-reading -->
-::: info 本章怎么读
-**前置**：能处理事件配对、中断、取消和终止标记。
 
-**本章问题**：Node BFF 怎样与已有 Python 服务协作？
+### 给前端做一个只返回所需字段的接口
 
-:::
+浏览器想要标题列表，Python 服务返回的还包括内部编号和索引信息。可以在面向页面的服务层用 Hono 做一次转换。
+
+```ts
+import { Hono } from "hono"
+const app = new Hono()
+app.get("/titles", c => {
+  const rows = [{ title: "差旅", internalId: 9 }]
+  return c.json(rows.map(row => row.title))
+})
+export default app
+```
+
+在已有 Node 与 Hono 项目中把这个模块接到 HTTP 适配器。路由收到 GET 请求后，用上下文 `c` 创建 JSON 响应，页面只得到 `["差旅"]`。
+
+这一层常叫 BFF。它适合合并请求、转换字段、统一错误展示。哪些文档允许访问仍由掌握业务事实的服务判断，否则前后两份规则可能越走越远。
+
+**试一试**　Python 接口超时，BFF 可以返回空数组吗？
+
+<details class="course-answer">
+<summary>核对思路</summary>
+
+返回明确的上游失败状态，让页面给出重试选项。空数组表示查过且确实没有结果。
+
+</details>
+
+**独立练习**　给上游响应加一个内部备注字段。检查浏览器拿到的 JSON 只含约定字段。再让上游失败，页面应能区分故障和零结果。
 <!-- /course-reading -->
 
+<details class="course-reference">
+<summary>展开本章详解、原理与练习</summary>
+
+[Node.js 是什么](#1-nodejs-是什么) · [三大基础模块](#2-三大基础模块) · [现代 Node 项目脚手架](#3-现代-node-项目脚手架) · [框架对比](#4-框架对比) · [Hono 入门](#5-hono-入门) · [类型化路由 + 校验](#6-类型化路由--校验) · [JWT / 中间件 / 错误处理](#7-jwt--中间件--错误处理) · [Drizzle ORM](#8-drizzle-orm) · [WebSocket / SSE in Hono](#9-websocket--sse-in-hono) · [Edge runtime（Cloudflare Workers](#10-edge-runtimecloudflare-workers) · [Bun runtime（可选](#11-bun-runtime可选) · [实战：用 Hono 重做 W02 的 Conduit API](#实战用-hono-重做-w02-的-conduit-api) · [综合案例：把本章知识连起来](#综合案例把本章知识连起来)
+
+<!-- course-material -->
+
 > 原作者：Karovia · [上游原文](https://github.com/Karovia/fullstack-ai-agent-roadmap/blob/8b32f5dea4c2d65f3ecceb331f7ce3780bfc5752/%E5%85%A8%E6%A0%88%E5%AD%A6%E4%B9%A0%E8%B7%AF%E7%BA%BF/05-%E5%90%8E%E7%AB%AF%E5%BC%80%E5%8F%91-FastAPI-Node/W05-Node%E4%B8%8EHono.md) · [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
-> 网页适配：转换 Obsidian 链接与页面格式，方便在本站阅读。
-> 本站增补：对应章节已合入原理详解、完整案例与进阶练习。
+> 本站改编了页面格式和部分讲解，另写了开篇案例与自测。
 
 > 类比：FastAPI 是"普通话"，Node/TS 是"广东话"——都讲后端这件事，词不同，文法相通。会两种就能听懂大半个行业。
 
@@ -642,8 +671,4 @@ Gateway 偏通用流量治理（路由、限流、TLS），BFF 偏某一客户�
 
 <!-- /course-capstones -->
 
-<!-- course-recap -->
-
-**本章带走**：能追踪浏览器、BFF、后端的契约与错误传播。
-
-<!-- /course-recap -->
+</details>

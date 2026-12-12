@@ -5,15 +5,37 @@ courseOwned: true
 # 第23章　项目实战一：DocPilot 从零到检索系统
 
 <!-- course-reading -->
-::: info 本章怎么读
-**前置**：能按装配顺序启动并逐层验证依赖。
 
-**本章问题**：DocPilot 怎样从零组合成有来源的检索系统？
+### DocPilot 怎样证明答案来自正确版本？
 
-:::
+从[练习题集](../../../practice/learning_projects/evaluation_cases.json)开始。在仓库根目录运行离线评测，使用一个新的输出文件保存逐题结果。
+
+```sh
+uv run --frozen python -m practice.learning_projects.evaluate --implementation practice.learning_projects.docpilot_reference --output .learning-labs/docpilot-first.json
+```
+
+先对照观察两个题号。`historical` 查询 6 月 30 日，应该命中 `a-old`。`current` 只换到 7 月 1 日，应该命中 `a-current`。打开各自的引用核对比例 30% 和 20%。再检查 `no_evidence`，它不应该获得一份看似相关的制度。
+
+默认回答器直接摘录候选，适合验证筛选、排序和引用。把参考实现换成自己的模块后，用原题重跑，逐题看第一次不同发生在哪里。
+
+**试一试**　候选名单正确，能证明模型概括得好吗？
+
+<details class="course-answer">
+<summary>核对思路</summary>
+
+还没有测到这个能力。默认运行用的是固定摘录函数。接上真实模型后还要核对原句是否支持最终结论。
+
+</details>
+
+**阶段验收**　用自己的检索函数重跑 historical、current 和 no_evidence。逐题记录候选、选中版本和引用，标出与参考实现首次不同的位置。
 <!-- /course-reading -->
 
-[上一章](../07-AI基础-Prompt与LLM/进阶22-AI评测、提示注入、追踪与成本.md) · [全书目录](../01-Python-从零到源码/Python-教材目录.md) · [下一章](../08-AI-Agent-框架与源码/进阶24-ToolCalling与手写AgentLoop.md)
+<details class="course-reference">
+<summary>展开本章详解、原理与练习</summary>
+
+[基础知识讲解](#2-基础知识讲解) · [原理讲解与推导](#3-原理讲解与推导) · [示例与逐步走查](#4-示例与逐步走查) · [动手练习](#5-动手练习) · [面试问答与迁移](#7-面试问答与迁移)
+
+<!-- course-material -->
 
 ## 1. 学习目标与前置知识
 
@@ -405,8 +427,4 @@ uv run --frozen --group web uvicorn practice.learning_projects.service:create_ap
 
 [上一章](../07-AI基础-Prompt与LLM/进阶22-AI评测、提示注入、追踪与成本.md) · [下一章](../08-AI-Agent-框架与源码/进阶24-ToolCalling与手写AgentLoop.md)
 
-<!-- course-recap -->
-
-**本章带走**：能走查输入、候选、引用与无证据处理。
-
-<!-- /course-recap -->
+</details>

@@ -1,16 +1,45 @@
 # W03 · LangGraph 入门
 
 <!-- course-reading -->
-::: info 本章怎么读
-**前置**：能用契约验证执行边界，而非只看最终文字。
 
-**本章问题**：循环怎样映射成图、节点、状态和边？
+### 把一段循环画成有出口的图
 
-:::
+手写循环里，历史记录保存信息，条件判断决定下一步去哪里。画成图后，可以把每次工作写在一个框里，把条件写在框之间的箭头上。先用普通函数试走一条路径。
+
+查采购项目时，先读取记录，再根据资料是否齐全选择后续动作。图里的节点负责做事，边负责说明下一步去哪儿，状态保存已经知道的内容。
+
+```python
+def route(state):
+    if state.get("budget") is None:
+        return "review"
+    return "compare"
+
+print(route({"budget": 0}), route({}))
+```
+
+输出 `compare review`。在 LangGraph 里把读取、复核和比较写成节点，把 `route` 用作条件边。读取节点返回需要更新的字段，路由函数读取合并后的状态。最终两条路径都要有结束位置。
+
+**试一试**　允许复核后重新读取，怎样防止一直回到起点？
+
+<details class="course-answer">
+<summary>核对思路</summary>
+
+把补充次数和已收到的字段写入状态。没有新材料或达到次数限制时，停在待人工处理的结果。
+
+</details>
+
+**独立练习**　给流程增加“材料不全”分支，画出补齐、拒绝和一直缺失的路径。每条都应能结束或暂停。
 <!-- /course-reading -->
 
+<details class="course-reference">
+<summary>展开本章详解、原理与练习</summary>
+
+[LangChain vs LangGraph：什么关系](#一langchain-vs-langgraph什么关系) · [为什么大家都选 LangGraph](#二为什么大家都选-langgraph) · [安装](#三安装) · [Hello Graph（最小例子](#四hello-graph最小例子) · [核心三概念](#五核心三概念) · [6 步构建 StateGraph](#六6-步构建-stategraph) · [实例 1：多节点顺序](#七实例-1多节点顺序) · [实例 2：条件分支](#八实例-2条件分支) · [实例 3：循环（条件边回到自己](#九实例-3循环条件边回到自己) · [Reducer：状态合并策略](#十reducer状态合并策略) · [ReAct Agent 模板](#十一react-agent-模板) · [ToolNode：把工具列表变节点](#十二toolnode把工具列表变节点) · [本周实战：用 LangGraph 重写 W01 的 5 模式](#十三本周实战用-langgraph-重写-w01-的-5-模式)
+
+<!-- course-material -->
+
 > 原作者：Karovia · [上游原文](https://github.com/Karovia/fullstack-ai-agent-roadmap/blob/8b32f5dea4c2d65f3ecceb331f7ce3780bfc5752/%E5%85%A8%E6%A0%88%E5%AD%A6%E4%B9%A0%E8%B7%AF%E7%BA%BF/08-AI-Agent-%E6%A1%86%E6%9E%B6%E4%B8%8E%E6%BA%90%E7%A0%81/W03-LangGraph%E5%85%A5%E9%97%A8.md) · [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
-> 网页适配：转换 Obsidian 链接与页面格式，方便在本站阅读。
+> 本站改编了页面格式和部分讲解，另写了开篇案例与自测。
 
 > 上一周你手写了 mini-agent，知道**循环**长什么样。这一周用 LangGraph 把"循环"变成"图"。
 
@@ -349,8 +378,4 @@ agent = g.compile()
 
 下一周：**子图、Send、Checkpointer、人工审批、Streaming、Studio**——LangGraph 进阶全家桶。
 
-<!-- course-recap -->
-
-**本章带走**：能逐步说明一次状态变化与路由选择。
-
-<!-- /course-recap -->
+</details>

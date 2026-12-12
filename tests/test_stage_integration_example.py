@@ -1,15 +1,18 @@
 """Keep the first independent integration exercise aligned with its stated contract."""
+import re
 from copy import deepcopy
 from pathlib import Path
-import re
+
+from scripts.course_content import read_lesson
 
 
 def test_order_report_integration_contract():
-    path = Path(__file__).resolve().parents[1] / "docs/project-practice/阶段整合任务.md"
-    blocks = re.findall(r"```python\n(.*?)```", path.read_text(encoding="utf-8"), re.S)
+    root = Path(__file__).resolve().parents[1]
+    path = root / "docs/project-practice/阶段整合任务.md"
+    blocks = re.findall(r"```python\n(.*?)```", read_lesson(path, root), re.DOTALL)
     implementation = next(block for block in blocks if block.startswith("def report("))
     namespace = {}
-    exec(compile(implementation, str(path), "exec"), namespace)
+    exec(compile(implementation, str(path), "exec"), namespace)  # noqa: S102
     report = namespace["report"]
     rows = [{"id": " A ", "amount_cents": 100}, {"id": "A", "amount_cents": 100}]
     original = deepcopy(rows)

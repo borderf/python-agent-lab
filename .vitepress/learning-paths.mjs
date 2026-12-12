@@ -30,13 +30,11 @@ const weekly = number => groupFiles(groupName(number)).filter(name => /^W\d\d-/.
   .map(name => step(`${base}/${groupName(number)}/${name}`))
 const python = stageSteps(['python'])
 const ai = weekly('07')
-const js = weekly('02')
-const react = weekly('04')
+const foundations = [...stageSteps(['ai']).filter(item => item.link.includes('/基础-')), ...ai]
 const service = range('python-book', 12, 17)
 const docpilot = [ai[0], ai[1], ...range('python-book', 18, 19), ai[3],
   ...range('python-book', 20, 21), ai[4], ...range('python-book', 22, 23)]
 const project = name => relocated(`docs/project-practice/${name}.md`)
-const browser = relocated('docs/typescript-book/附录D-JavaScript与浏览器基础.md')
 const delivery = [project('毕业项目与交付验收'), ...range('python-book', 29, 30)]
 const typescript = [...stageSteps(['web', 'javascript', 'react']), ...range('typescript-book', 5, 18)]
 
@@ -48,10 +46,10 @@ export const learningPaths = [
   { id: 'python', label: 'Python 基础与原理', steps: python },
   { id: 'application', label: 'AI 应用交付', steps: [...service, ...docpilot, ...delivery] },
   { id: 'agent', label: 'Agent 开发', steps: [...service, ...docpilot, ai[2], ...range('python-book', 24, 26), ...delivery] },
-  { id: 'fullstack', label: 'AI 全栈', steps: stageSteps(['web', 'javascript', 'react', 'api', 'data', 'delivery', 'ai', 'agent', 'projects']) },
+  { id: 'fullstack', label: 'AI 全栈', steps: stageSteps(['web', 'javascript', 'api', 'data', 'react', 'delivery', 'ai', 'agent', 'projects']) },
   { id: 'architecture', label: '软件架构', steps: range('architecture-book', 1, 14) },
   { id: 'product', label: '产品与创业', steps: range('product-founder-book', 1, 14) },
   { id: 'typescript', label: 'JavaScript、TypeScript 与全栈', steps: typescript },
-  { id: 'ai-foundations', label: 'AI 基础原理', steps: ai },
+  { id: 'ai-foundations', label: 'AI 基础原理', steps: foundations },
   { id: 'go', label: 'Go 语言与后端原理', steps: range('go-book', 1, 8) }
 ].map(route => ({ ...route, steps: unique(route.steps) }))

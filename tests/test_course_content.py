@@ -1,15 +1,49 @@
 """Merged explanations survive upstream refreshes and retain verifiable examples."""
 
+import ast
+import json
 from pathlib import Path
 import re
 
 import pytest
 
 from scripts.course_content import (
-    SUPPLEMENT, expand_theory_references, heading_sections, preserve_supplements, read_lesson,
+    REFERENCE, SUPPLEMENT, expand_theory_references, heading_sections, preserve_supplements, read_lesson,
 )
 
 ROOT = Path(__file__).resolve().parents[1]
+
+
+def test_short_lessons_match_the_catalog_and_keep_exercises_available():
+    course = ROOT / "docs/karovia-roadmap"
+    catalog = (course / "index.md").read_text(encoding="utf-8")
+    stages = json.loads((ROOT / ".vitepress/curriculum.json").read_text(encoding="utf-8"))
+    for stage in stages:
+        for entry in stage["steps"] + stage["extensions"]:
+            path = course / entry["path"]
+            page = path.read_text(encoding="utf-8")
+            reference = REFERENCE.search(page)
+            assert reference and page.count('class="course-reference"') == 1, path
+            main = page[:reference.start()]
+            assert entry["question"] in catalog and f'### {entry["question"]}\n' in main, path
+            assert main.index("**试一试**") < main.index('class="course-answer"'), path
+            assert "**机制推导**" not in reference[1], path
+            for code in re.findall(r"^```python\n(.*?)^```", main, re.M | re.S):
+                ast.parse(code, filename=str(path))
+
+
+def test_refresh_preserves_the_short_lesson_above_the_folded_reference():
+    path = next((ROOT / "docs/karovia-roadmap/01-Python-从零到源码").glob("W01-*.md"))
+    existing = path.read_text(encoding="utf-8")
+    reference = REFERENCE.search(existing)
+    imported = "# W01\n\n" + SUPPLEMENT.sub("", reference[1])
+    imported = imported.replace("## 3. 变量和赋值", "## 3. 变量：贴标签的盒子 📦")
+    refreshed = preserve_supplements(imported, existing)
+    twice = preserve_supplements(refreshed, refreshed)
+    assert twice.count('class="course-reference"') == twice.count('class="course-answer"') == 1
+    assert twice.count("## 3. 变量和赋值") == 1
+    assert twice.index("**试一试**") < twice.index("<!-- course-material -->") < twice.index("## 3. 变量和赋值")
+    assert existing.split("<!-- /course-reading -->")[0].split("<!-- course-reading -->")[1] in twice
 
 
 def test_import_refresh_preserves_each_integrated_section_once():
@@ -73,6 +107,8 @@ def test_headings_inside_code_are_not_course_sections():
     fence = chr(96) * 3
     source = f"## Real\n\n{fence}md\n## Example\n{fence}\n\n## Next\n"
     assert [title for title, *_ in heading_sections(source, 2)] == ["Real", "Next"]
+    readme = f"{fence}`markdown\n{source}{fence}`\n\n## Actual lesson\n"
+    assert [title for title, *_ in heading_sections(readme, 2)] == ["Actual lesson"]
 
 
 def test_textbook_verification_expands_the_moved_code_without_copying_it():

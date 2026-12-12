@@ -23,6 +23,7 @@ export function readProgress(storage) {
         && Number.isFinite(last.scroll) && last.scroll >= 0
         ? { title: last.title, path: canonicalLessonPath(last.path),
           scroll: canonicalLessonPath(last.path) === last.path ? last.scroll : 0,
+          ...(last.referenceOpen === true ? { referenceOpen: true } : {}),
           ...(canonicalLessonPath(last.path) !== last.path
             ? { anchor: canonicalLessonFragment(last.path) }
             : typeof last.anchor === 'string' && /^#[\p{L}\p{N}_%-]+$/u.test(last.anchor)

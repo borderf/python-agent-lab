@@ -7,15 +7,30 @@ courseOwned: true
 <!-- course-reading -->
 <a id="原理主线先读这里"></a>
 
-::: info 本章怎么读
-**前置**：能说明同步、取消传播与在途上限。
+### 怎样验证 Go 接口返回了什么？
 
-**本章问题**：真实 HTTP 处理怎样维持数据和错误契约？
+在 `practice/go_reconcile` 中打开[处理器](../../../practice/go_reconcile/handler.go)和[测试](../../../practice/go_reconcile/reconcile_test.go)。先跟踪正常请求怎样从 JSON 进入对账函数，再跟踪坏输入在哪里被拒绝。
 
-:::
+`httptest.NewRequest` 构造请求，`httptest.NewRecorder` 保存响应。把两者交给处理器，就可以在测试里读取状态码和正文，无需另开端口。接口层负责解释请求与错误，对账函数继续只处理数据。
+
+**试一试**　同一笔金额差异，经 CLI 和 HTTP 得到的分类不同，先查哪里？
+
+<details class="course-answer">
+<summary>核对思路</summary>
+
+先比两个入口交给对账函数的数据是否相同，再比较响应编码。让两个入口共用同一个纯函数和同一组期望结果。
+
+</details>
+
+**独立练习**　对同一接口测试正常、缺参和未命中。核对状态码和响应内容，再与 Python 版逐项比较。
 <!-- /course-reading -->
 
-[上一章](06-并发与取消.md) · [本册目录](教材目录.md) · [下一章](08-性能与架构取舍.md)
+<details class="course-reference">
+<summary>展开本章详解、原理与练习</summary>
+
+[中间件怎样包住处理器](#原理深挖-1--中间件怎样包住处理器) · [不启动服务器也能测试 HTTP 吗](#原理深挖-2--不启动服务器也能测试-http-吗) · [请求超时为什么还有查询在运行](#原理深挖-3--请求超时为什么还有查询在运行)
+
+<!-- course-material -->
 
 **前置**　会解释一个批次的有效性、差异与失败。现在把同一比较函数供浏览器或 Python 服务调用。
 
@@ -25,13 +40,13 @@ Handler 先检查路径和方法，然后限制请求体、调用 Decode，最�
 
 <!-- course-supplement: 一个请求中的四层判断 -->
 
-### 原理深挖 1 · Handler 接口与中间件链：函数组合出的洋葱
+<a id="原理深挖-1--handler-接口与中间件链函数组合出的洋葱"></a>
 
-**问题**：正文的 Handler 依次检查路径、限制请求体、解码、比较。若再加日志与鉴权，难道每个 Handler 都复制一遍？Go 没有框架注册机制，中间件链靠什么组装？
+### 原理深挖 1 · 中间件怎样包住处理器
 
-**机制推导**：http.Handler 是单方法接口：ServeHTTP(ResponseWriter, *Request)，任何实现它的类型都能处理请求。http.HandlerFunc 是官方适配器——给函数类型定义这个方法，普通函数便隐式满足接口（第 03 章的结构化类型）。中间件因此是高阶函数 func(http.Handler) http.Handler：接收内层，返回一个「先做点事、再调用内层」的新 Handler。包裹即组合：logging(auth(core)) 中请求先进 logging、再进 auth、最后到 core，响应沿调用栈原路返回——与 FastAPI 洋葱同构（W02 原理深挖 4），差别是 FastAPI 把包裹藏在 add_middleware 的注册顺序里（后添加者在外层），Go 把包裹顺序显式写在代码里。不调用 next 就是短路：auth 直接写 401 返回，core 根本不执行。
+中间件接收一个 Handler，返回另一个 Handler。外层可以先记录开始时间，调用里面的 `ServeHTTP`，等它返回后计算耗时。若身份检查失败，直接写响应并返回，里面的处理器就不会执行。
 
-**对照实验**：两层中间件包一个核心，对比有无凭证的进出顺序（进程内，不占端口）。
+两层中间件包一个核心，对比有无凭证的进出顺序（进程内，不占端口）。
 
 ```go
 package main
@@ -91,7 +106,7 @@ status: 200 body: "[]"
 
 无凭证时没有 core: compare，状态 401；带凭证才走到比较并返回空差异数组。log 的 enter/leave 夹住内层——洋葱就是函数调用与返回。
 
-**边界与常见误解**：中间件顺序是包裹顺序而非「注册顺序」，Go 没有注册表，包错顺序语义就变。FastAPI 的 Depends 是另一机制：按签名逐请求解析值注入参数（W02 原理深挖 3）；Go 中间件不改函数签名，给内层传值要靠 r.Context() 或闭包。误解「中间件能在响应后改状态码」：内层一旦 Write 响应已提交（下一节），外层只能观察、不能改写。
+中间件顺序是包裹顺序而非「注册顺序」，Go 没有注册表，包错顺序语义就变。FastAPI 的 Depends 是另一机制：按签名逐请求解析值注入参数（W02 原理深挖 3）。Go 中间件不改函数签名，给内层传值要靠 r.Context() 或闭包。误解「中间件能在响应后改状态码」：内层一旦 Write 响应已提交（下一节），外层只能观察、不能改写。
 
 
 <!-- /course-supplement -->
@@ -114,13 +129,13 @@ $response.Content
 
 <!-- course-supplement: 同一个样本经过真实 HTTP -->
 
-### 原理深挖 2 · httptest 进程内测试：不起端口也能打请求
+<a id="原理深挖-2--httptest-进程内测试不起端口也能打请求"></a>
 
-**问题**：正文说 go test -run TestHTTP 能定位 400 与 422 的分界——不启动服务、不占端口，请求是怎么「到达」Handler 的？这种测试覆盖了什么，又漏掉了什么？
+### 原理深挖 2 · 不启动服务器也能测试 HTTP 吗
 
-**机制推导**：真实服务的链路是：监听端口 → 把字节流解析成 *http.Request → 调用 ServeHTTP → 把响应写回连接。中间一步只是普通函数调用。httptest.NewRequest 直接在内存里构造解析好的请求对象，跳过 TCP 与报文解析；ResponseRecorder 是内存版 ResponseWriter：WriteHeader 记下状态码，Write 追加进缓冲，Header() 是普通 map。于是测试就是一次同步调用，无网络、无端口冲突、毫秒级完成。对照 FastAPI 的 TestClient（W02）：同样进程内，但 TestClient 走完整 ASGI 应用；这里把 mux 交给 recorder，路由也参与——错误路径得到真实 404。
+用 `httptest.NewRequest` 构造请求，`httptest.NewRecorder` 接收响应，直接调用处理器。这样能测试路由、参数和返回内容。要检查真实连接的读写和超时行为，还需要带网络的测试。
 
-**对照实验**：三种正文加一个错误路径，断言状态码与响应体。
+三种正文加一个错误路径，断言状态码与响应体。
 
 ```go
 package main
@@ -171,16 +186,16 @@ wrong path     -> 404
 
 合法 JSON 但金额为负是 422 而非 400——解码成功、业务校验失败；语法错误才是 400。200 分支没调 WriteHeader，首次 Write 隐式提交，正是上一节的机制。
 
-**边界与常见误解**：被跳过的正是测不到的：Server 的 ReadTimeout/WriteTimeout、TLS、chunked 传输、连接复用都不在这条链路上，所以正文要求「实际端口、传输和服务超时则要用启动服务后的请求验证」。httptest.NewServer 会监听真实本机端口，供需要真实客户端时使用，与 NewRecorder 是两种工具。误解「recorder 的 200 说明 Handler 显式返回了 200」：Code 初始值就是 200，从未写响应也是它，断言状态码区分不出这两种情况。
+被跳过的正是测不到的：Server 的 ReadTimeout/WriteTimeout、TLS、chunked 传输、连接复用都不在这条链路上，所以正文要求「实际端口、传输和服务超时则要用启动服务后的请求验证」。httptest.NewServer 会监听真实本机端口，供需要真实客户端时使用，与 NewRecorder 是两种工具。误解「recorder 的 200 说明 Handler 显式返回了 200」：Code 初始值就是 200，从未写响应也是它，断言状态码区分不出这两种情况。
 
 
-### 原理深挖 3 · 超时与 context：连接级期限与请求级取消
+<a id="原理深挖-3--超时与-context连接级期限与请求级取消"></a>
 
-**问题**：正文把「服务超时」留给真实请求验证——http.Server 的 ReadTimeout/WriteTimeout 到底管什么？客户端断开时，正在比较的 Handler 怎么知道该停？
+### 原理深挖 3 · 请求超时为什么还有查询在运行
 
-**机制推导**：超时是分层预算（W01 原理深挖 5）。Server 字段是连接级最后期限：ReadTimeout 限读完请求、WriteTimeout 限写完响应，作用于底层连接的读写期限，到期关闭连接——但不会打断正在执行的 Handler goroutine，计算照样继续。请求级取消走 r.Context()：客户端连接断开时服务器取消这个 context；Handler 把它传进耗时操作，用第 06 章的 select 监听 <-ctx.Done() 才能提前退出。给单个请求加预算用 context.WithTimeout，或中间件 http.TimeoutHandler：到期写 503 并不再等待，但内层 goroutine 只是「被通知」，不会被强杀——取消永远是协作式的。
+HTTP 服务器的读写时限约束连接操作。数据库查询能否及时结束，还取决于程序有没有把请求的 context 传给支持取消的查询方法。只给客户端设置等待时间，无法保证服务端同时停止。
 
-**对照实验**：断连、预算耗尽、TimeoutHandler 三条路径。
+断连、预算耗尽、TimeoutHandler 三条路径。
 
 ```go
 package main
@@ -235,15 +250,11 @@ TimeoutHandler: 503 budget exceeded
 
 前两条路径同一个 select 返回不同错误；第三条内层永不完成，TimeoutHandler 仍按时返回 503——预算与执行解耦。
 
-**边界与常见误解**：「设了 WriteTimeout，Handler 就会按时结束」不成立：它只管连接写期限，限制计算时长要用 TimeoutHandler 或自己的 WithTimeout。「cancel 能停掉任何代码」也不成立：不检查 ctx 的代码会跑到底，实验第三条的内层正是如此。httptest 链路不经过 Server，超时字段测不到——这正是正文要启动真实服务的原因。
+「设了 WriteTimeout，Handler 就会按时结束」不成立：它只管连接写期限，限制计算时长要用 TimeoutHandler 或自己的 WithTimeout。「cancel 能停掉任何代码」也不成立：不检查 ctx 的代码会跑到底，实验第三条的内层正是如此。httptest 链路不经过 Server，超时字段测不到——这正是正文要启动真实服务的原因。
 
 
 <!-- /course-supplement -->
 
 **迁移判断**　若扩成多租户服务，先决定由哪层得到可信身份、怎样给账单范围授权、日志可保留什么。当前单机样本演示输入到报告的行为。带真实账单上线时，这些决定会直接改变存储键、权限校验和验收样本。
 
-<!-- course-recap -->
-
-**本章带走**：能比较网络入口与纯函数的观察边界。
-
-<!-- /course-recap -->
+</details>

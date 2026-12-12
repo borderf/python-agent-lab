@@ -27,6 +27,32 @@
   padding: 8px 0;
 }
 
+.vp-doc .course-answer,
+.vp-doc .course-reference {
+  margin: 18px 0;
+  border-top: 1px solid var(--vp-c-divider);
+}
+
+.vp-doc :is(.course-answer, .course-reference) > summary {
+  padding: 14px 0;
+  color: var(--vp-c-brand-1);
+  font-weight: 600;
+}
+
+.vp-doc .course-answer[open] {
+  background: var(--vp-c-bg-soft);
+  padding: 0 16px 4px;
+}
+
+.vp-doc .course-reference :is(h2, h3, h4, h5, h6, a[id]) {
+  scroll-margin-top: 96px;
+}
+
+/* The long index becomes useful once the reader opens the examples. */
+.VPDoc:has(.course-reference:not([open])) .VPDocAsideOutline {
+  display: none;
+}
+
 .mermaid-diagram {
   margin: 24px 0;
   padding: 16px;

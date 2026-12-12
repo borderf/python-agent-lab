@@ -1,17 +1,45 @@
 # W08 · Docker 与部署：让世界访问到你写的服务
 
 <!-- course-reading -->
-::: info 本章怎么读
-**前置**：能区分替身验证与真实集成证据。
 
-**本章问题**：镜像、运行配置和发布流程怎样组成交付物？
+### 把搜索服务装进容器
 
-:::
+在包含 `main.py` 和 `requirements.txt` 的练习目录创建 `Dockerfile`，依赖文件中列出所需的 FastAPI 和 Uvicorn 版本。
+
+```dockerfile
+FROM python:3.12-slim
+WORKDIR /app
+COPY requirements.txt .
+RUN python -m pip install --no-cache-dir -r requirements.txt
+COPY main.py .
+CMD ["python", "-m", "uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8000"]
+```
+
+运行 `docker build -t search-demo .`，再运行 `docker run --rm -p 127.0.0.1:8080:8000 search-demo`。从本机打开 `http://127.0.0.1:8080/docs`。左边的 8080 属于宿主机，右边的 8000 属于容器。
+
+先复制依赖清单再复制源码，是为了只改代码时有机会复用安装层。镜像保存运行程序需要的文件，容器是据此启动的一次运行。
+
+**试一试**　把订单数据库放在容器自身的可写层里，删掉容器后还能拿回来吗？
+
+<details class="course-answer">
+<summary>核对思路</summary>
+
+不能依赖该层保存数据。把需要保留的文件放入独立卷或外部数据库，并实际验证恢复流程。
+
+</details>
+
+**独立练习**　从新容器访问一次搜索接口，记录端口映射和返回值。重建后再查一次，列出哪些内容来自镜像、哪些需要另外保存。
 <!-- /course-reading -->
 
+<details class="course-reference">
+<summary>展开本章详解、原理与练习</summary>
+
+[镜像 vs 容器](#1-镜像-vs-容器) · [Dockerfile 全语法](#2-dockerfile-全语法) · [多阶段构建（必学](#3-多阶段构建必学) · [.dockerignore 必写](#4-dockerignore-必写) · [缓存层优化](#5-缓存层优化) · [docker compose（多服务编排](#6-docker-compose多服务编排) · [Volumes / Networks / Env / Secrets](#7-volumes--networks--env--secrets) · [反向代理：Nginx vs Caddy](#8-反向代理nginx-vs-caddy) · [CI/CD：GitHub Actions](#9-cicdgithub-actions) · [部署平台对比](#10-部署平台对比) · [部署到 Fly.io（实战](#11-部署到-flyio实战) · [蓝绿 / 金丝雀（概念](#12-蓝绿--金丝雀概念) · [监控与告警](#13-监控与告警) · [实战：把 Conduit + 聊天后端部署上线](#实战把-conduit--聊天后端部署上线) · [综合案例：把本章知识连起来](#综合案例把本章知识连起来)
+
+<!-- course-material -->
+
 > 原作者：Karovia · [上游原文](https://github.com/Karovia/fullstack-ai-agent-roadmap/blob/8b32f5dea4c2d65f3ecceb331f7ce3780bfc5752/%E5%85%A8%E6%A0%88%E5%AD%A6%E4%B9%A0%E8%B7%AF%E7%BA%BF/05-%E5%90%8E%E7%AB%AF%E5%BC%80%E5%8F%91-FastAPI-Node/W08-Docker%E9%83%A8%E7%BD%B2.md) · [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
-> 网页适配：转换 Obsidian 链接与页面格式，方便在本站阅读。
-> 本站增补：对应章节已合入原理详解、完整案例与进阶练习。
+> 本站改编了页面格式和部分讲解，另写了开篇案例与自测。
 
 > 类比：**集装箱**。古代船运每家货物形状不同，装卸要重新摆放，又慢又乱。集装箱标准化之后，码头机器一抓一放——管它是袜子还是冰箱。Docker 就是软件的集装箱：你的应用 + 依赖 + 系统库都打成一个标准包，谁的机器都能跑。
 
@@ -811,8 +839,4 @@ health/liveness 表示进程活着，失败可重启；ready 表示能接流量�
 
 <!-- /course-capstones -->
 
-<!-- course-recap -->
-
-**本章带走**：能从独立环境运行服务并说明数据与配置的位置。
-
-<!-- /course-recap -->
+</details>

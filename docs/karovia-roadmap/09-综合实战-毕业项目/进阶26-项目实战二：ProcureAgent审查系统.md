@@ -5,15 +5,39 @@ courseOwned: true
 # 第26章　项目实战二：ProcureAgent 审查系统
 
 <!-- course-reading -->
-::: info 本章怎么读
-**前置**：能演示正常、空结果、旧请求和上游故障。
 
-**本章问题**：ProcureAgent 怎样保持批准、状态和真实效果一致？
+### ProcureAgent 怎样检查一份采购申请？
 
-:::
+DocPilot 回答“规定是什么”。ProcureAgent 还要比较申请和规定，把发现交给人复核。先亲手算一遍，留下与程序独立的预期结果，之后再看工具调用和审批记录。
+
+打开[虚构项目数据](../../../practice/enterprise_ai/data/projects.json)，先在纸上审查 P200。业务日期取 2026 年 10 月 1 日。
+
+| 项目 | 计算 | 结论 |
+| --- | --- | --- |
+| 预算 | 12000000 − 10000000 分 | 超预算 2000000 分 |
+| 预付 | 25% − 20% | 超出 5 个百分点 |
+| 证书 | 9 月 1 日到期 | 已过期 |
+
+程序先按项目号查供应商编号，再读取证书和当日制度。让代码计算这三项，模型可以负责组织说明。报告、批准和外部提交是三个步骤，每一步分别保存证据。
+
+**试一试**　把业务日期改成 2026 年 6 月 1 日，哪项风险还在？
+
+<details class="course-answer">
+<summary>核对思路</summary>
+
+只剩超预算。旧版允许预付 30%，证书当时也未过期。若三项完全没变，先查日期有没有传到制度和证书判断里。
+
+</details>
+
+**阶段验收**　对 P200 只改一项，让预付比例恰好等于上限。应少一项预付风险，超预算和证书过期仍须保留。
 <!-- /course-reading -->
 
-[上一章](../08-AI-Agent-框架与源码/进阶25-LangGraph、状态、Checkpoint与人工审核.md) · [全书目录](../01-Python-从零到源码/Python-教材目录.md) · [下一章](../08-AI-Agent-框架与源码/进阶27-MCP与跨系统工具边界.md)
+<details class="course-reference">
+<summary>展开本章详解、原理与练习</summary>
+
+[基础知识讲解](#2-基础知识讲解) · [原理讲解与推导](#3-原理讲解与推导) · [示例与逐步走查](#4-示例与逐步走查) · [动手练习](#5-动手练习) · [面试问答与迁移](#7-面试问答与迁移)
+
+<!-- course-material -->
 
 ## 1. 学习目标与前置知识
 
@@ -431,8 +455,4 @@ uv run --frozen python -m practice.enterprise_ai.policy_agent --compare --trials
 
 [上一章](../08-AI-Agent-框架与源码/进阶25-LangGraph、状态、Checkpoint与人工审核.md) · [下一章](../08-AI-Agent-框架与源码/进阶27-MCP与跨系统工具边界.md)
 
-<!-- course-recap -->
-
-**本章带走**：能演示暂停、重启恢复和效果核对。
-
-<!-- /course-recap -->
+</details>

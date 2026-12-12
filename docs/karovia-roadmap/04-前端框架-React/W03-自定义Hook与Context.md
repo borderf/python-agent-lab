@@ -3,16 +3,55 @@
 <!-- course-reading -->
 <a id="原理主线先读这里"></a>
 
-::: info 本章怎么读
-**前置**：能说明更新、闭包、依赖和清理的时序。
+### 连续搜两次，怎样防止旧结果盖住新结果？
 
-**本章问题**：重复的有状态行为怎样提取为 Hook？
+组件显示以后才需要发请求。`useEffect` 用来安排这类工作，依赖项变化时会先清理上一次的工作，再启动新的一次。把“哪次请求可以更新页面”写进清理逻辑。
 
-:::
+用户先搜“差”，接着搜“差旅”。第二次只用 100 毫秒，第一次却用了 800 毫秒。若每次响应到达都更新页面，最后会显示旧结果。
+
+```jsx
+import { useEffect, useState } from "react"
+
+function useSearch(q) {
+  const [result, setResult] = useState(null)
+  useEffect(() => {
+    let active = true
+    fetch("/api/search?q=" + encodeURIComponent(q))
+      .then(r => {
+        if (!r.ok) throw new Error(String(r.status))
+        return r.json()
+      })
+      .then(data => { if (active) setResult({ q, data }) })
+      .catch(() => { if (active) setResult({ q, error: true }) })
+    return () => { active = false }
+  }, [q])
+  return result?.q === q ? result : null
+}
+```
+
+在组件顶层调用 `useSearch(q)`。每次 Effect 都有独立的 `active`。关键词变化后，React 先清理旧 Effect，再启动新的。先前回调仍可能执行，但没有资格写入。返回时再核对关键词，避免加载期间短暂显示旧数据。
+
+**试一试**　两个组件调用同一个 `useSearch` 会共享请求结果吗？
+
+<details class="course-answer">
+<summary>核对思路</summary>
+
+自定义 Hook 复用的是逻辑，每个调用有自己的状态。要共享，可让共同父组件调用一次，再通过属性或 Context 把同一份结果传下去。
+
+</details>
+
+**独立练习**　人为让第一次请求最后到达。先搜“差”，再搜“差旅”，最终只能显示第二次的结果。把第一次改为失败也不能盖掉新页面。
 <!-- /course-reading -->
 
+<details class="course-reference">
+<summary>展开本章详解、原理与练习</summary>
+
+[两次调用同一个 Hook 会共享数据吗](#原理深挖-1--两次调用同一个-hook-会共享数据吗) · [搜索防抖为什么必须清理定时器](#原理深挖-2--搜索防抖为什么必须清理定时器) · [取消旧查询和忽略旧结果](#原理深挖-3--取消旧查询和忽略旧结果) · [监听器怎样用到最新回调](#原理深挖-4--监听器怎样用到最新回调) · [为什么包了 memo 也会更新](#原理深挖-5--为什么包了-memo-也会更新)
+
+<!-- course-material -->
+
 > 原作者：Karovia · [上游原文](https://github.com/Karovia/fullstack-ai-agent-roadmap/blob/8b32f5dea4c2d65f3ecceb331f7ce3780bfc5752/%E5%85%A8%E6%A0%88%E5%AD%A6%E4%B9%A0%E8%B7%AF%E7%BA%BF/04-%E5%89%8D%E7%AB%AF%E6%A1%86%E6%9E%B6-React/W03-%E8%87%AA%E5%AE%9A%E4%B9%89Hook%E4%B8%8EContext.md) · [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
-> 网页适配：转换 Obsidian 链接与页面格式，方便在本站阅读。
+> 本站改编了页面格式和部分讲解，另写了开篇案例与自测。
 
 ## 0. 什么时候该写自定义 Hook
 
@@ -33,17 +72,13 @@ const { data, loading, error, refetch } = useFetch(url)  // 字段多
 ---
 
 <!-- course-supplement: 0. 什么时候该写自定义 Hook -->
-### 原理深挖 1 · 自定义 Hook 的本质：共享逻辑，不共享状态
+<a id="原理深挖-1--自定义-hook-的本质共享逻辑不共享状态"></a>
 
-**问题**：两个组件都调用 `useFetch(url)`，它们拿到的是同一份 data 和 loading 吗？自定义 Hook 号称"逻辑乐高块"，那这块积木是全局单例吗？为什么它必须以 `use` 开头、又不能写在 if 里？
+### 原理深挖 1 · 两次调用同一个 Hook 会共享数据吗
 
-**机制推导**：自定义 Hook 就是普通函数，特殊之处只在函数体里调用了 useState、useEffect 等内置 Hook。React 不把状态存在"函数里"，而是存在每个组件实例自己的状态表中——当前实现是挂在 fiber 节点（React 内部代表组件实例的工作单元）上的有序槽位链表。渲染时先把"当前实例"指针指向该组件再执行函数体；每次调用 useState，按顺序从状态表领一个槽位。所以同一个 useXxx 被两个组件调用时，共享的只有代码，状态分别登记在两份状态表里——"共享逻辑、不共享状态"由存储结构直接决定。
+两个组件各自调用 `useCounter`，会分别得到自己的计数状态。它们共用的是函数里的更新规则。要显示同一个计数，让父组件调用一次，把结果传给两个孩子。
 
-由此也能推出两条规矩的真实理由。状态按调用顺序匹配：首次渲染按顺序建槽，后续渲染按同样顺序读回；把 Hook 写进条件分支，某次渲染少调用一个，后面槽位整体错位，状态就张冠李戴——"不能放在条件/循环里"是顺序匹配的硬性要求。`use` 前缀则是给 ESLint 插件和 DevTools 的静态命名契约，让工具检查"这个函数遵守 Hook 规则"，运行时不会因前缀做特殊分支。
-
-如果确实想跨组件共享状态，Hook 机制本身做不到——要么提升到共同祖先再用 Context 下发（第 6、7 节），要么放进外部 store（W04）。在自定义 Hook 里写模块级变量才是真正的全局共享，但那是 JS 模块单例在起作用，与 Hook 机制无关。
-
-**对照实验**：用纯 JS 模拟"当前实例 + 有序槽位"的存储结构，验证独立、累积与真共享三种情况。这是机制模拟，不是真实 React。
+用纯 JS 模拟"当前实例 + 有序槽位"的存储结构，验证独立、累积与真共享三种情况。这是机制模拟，不是真实 React。
 
 ```javascript
 // 机制模拟：React 按「当前组件实例 + 调用顺序」保存 Hook 状态
@@ -81,7 +116,7 @@ moduleShared = 2
 
 实例 A 自增两次后重渲染读到 2，B 仍是 0——同一个 useCounter，两份独立状态；moduleShared 却跨实例累积，说明模块级变量才是真共享。
 
-**边界与常见误解**：最常见的误解是以为多个组件调用同一个自定义 Hook 会"共用状态"——实际每个实例各有一份，N 个实例就有 N 份状态、N 份副作用（useFetch 会发 N 个请求）。"槽位链表"是当前实现细节，框架的稳定承诺是"状态按实例隔离、按调用顺序匹配"。另外，别用返回模块级对象来"共享状态"：那绕过了 React 的更新通知，状态改了视图也不刷新。
+最常见的误解是以为多个组件调用同一个自定义 Hook 会"共用状态"——实际每个实例各有一份，N 个实例就有 N 份状态、N 份副作用（useFetch 会发 N 个请求）。"槽位链表"是当前实现细节，框架的稳定承诺是"状态按实例隔离、按调用顺序匹配"。另外，别用返回模块级对象来"共享状态"：那绕过了 React 的更新通知，状态改了视图也不刷新。
 
 
 <!-- /course-supplement -->
@@ -144,15 +179,13 @@ useEffect(() => { /* 用 dq 发请求 */ }, [dq])
 ---
 
 <!-- course-supplement: 2. useDebounce -->
-### 原理深挖 2 · useDebounce：清理函数链与每轮渲染的快照
+<a id="原理深挖-2--usedebounce清理函数链与每轮渲染的快照"></a>
 
-**问题**：连续打字时，为什么只有停下来之后的最后一次输入会触发请求？前面设置的那些 setTimeout 都去哪儿了？effect 里读到的 value，为什么恰好是"那一轮渲染"的值而不是最新值？
+### 原理深挖 2 · 搜索防抖为什么必须清理定时器
 
-**机制推导**：先确立两个事实。第一，每次渲染都产生一组新的状态快照，那一轮写出的 effect 函数是一个闭包（携带出生环境变量的函数），捕获的是那一轮的 value——之后状态再变，这个 effect 里读到的仍是当轮旧值。第二，提交完成后 React 用 Object.is（与 === 几乎相同、但认为 NaN 等于自身的比较）逐项对比依赖数组，任何一项变化，就先执行上一次 effect 返回的清理函数（cleanup），再执行新的 effect。清理不只在卸载时跑，"下一次执行之前"同样是固定时机。
+输入“差”时设置一次 300 毫秒后的更新。100 毫秒后又输入“旅”，旧 Effect 的清理函数先取消第一次计时，再为“差旅”重新计时。用户停下后只会提交最后的词。
 
-把这两个事实套进 useDebounce：value 每变一次就触发一轮新 effect——先 clearTimeout 取消上一轮设的定时器（上一轮的 setDebounced 永远没机会执行），再 setTimeout 为"本轮的 value"设一个新定时器。连续输入时，每一轮的定时器都在到期前被下一轮取消，相当于不停把闹钟往后拨；只有输入停下，最后一轮的定时器才完整走完 delay，setDebounced(value) 把最后一轮的值写进状态，进而触发下游发请求的 effect。所以防抖的本质是"重置计时"，而 React 的清理链恰好提供了重置时机，不需要任何额外的全局定时器变量。
-
-**对照实验**：用手动推进的假时钟模拟"先清理上一轮、再执行本轮"的提交序列，并对照不清理的写法。这是机制模拟，不依赖真实时间，输出确定。
+用手动推进的假时钟模拟"先清理上一轮、再执行本轮"的提交序列，并对照不清理的写法。这是机制模拟，不依赖真实时间，输出确定。
 
 ```javascript
 // 机制模拟：假时钟 + 「先清理上一轮，再执行本轮」的 effect 提交序列
@@ -192,7 +225,7 @@ console.log('无清理:', fired2.join(','));
 
 有清理时只有 abc 存活到到期；无清理时每轮定时器都到期触发——那不是防抖，是延迟批量触发。
 
-**边界与常见误解**：忘记返回清理函数是最常见的 bug：定时器越积越多，每次输入都会在 delay 后触发一次。还有两个边界值得知道：delay 也在依赖数组里，所以修改 delay 同样会重置计时，这是合理行为但要有预期；effect 读的是当轮快照而非最新值，若想在触发时刻读最新值，要用第 4 节的 ref 模式。防抖是"只执行最后一次"，节流是"每段间隔至多执行一次"，两者目标不同，不要混用。"清理先于下一次 effect 执行"是框架承诺，依赖比较与调度的具体算法属于实现细节。
+忘记返回清理函数是最常见的 bug：定时器越积越多，每次输入都会在 delay 后触发一次。还有两个边界值得知道：delay 也在依赖数组里，所以修改 delay 同样会重置计时，这是合理行为但要有预期。effect 读的是当轮快照而非最新值，若想在触发时刻读最新值，要用第 4 节的 ref 模式。防抖是"只执行最后一次"，节流是"每段间隔至多执行一次"，两者目标不同，不要混用。"清理先于下一次 effect 执行"是框架承诺，依赖比较与调度的具体算法属于实现细节。
 
 
 <!-- /course-supplement -->
@@ -237,17 +270,13 @@ export function useFetch<T>(url: string) {
 ---
 
 <!-- course-supplement: 3. useFetch（loading / error / abort） -->
-### 原理深挖 3 · useFetch：竞态与 AbortController 的两层防线
+<a id="原理深挖-3--usefetch竞态与-abortcontroller-的两层防线"></a>
 
-**问题**：快速切换 url 时，页面为什么可能显示旧 url 的数据？`ctrl.abort()` 到底中止了什么？catch 里为什么要专门放走 AbortError，而不是把它当错误显示出来？
+### 原理深挖 3 · 取消旧查询和忽略旧结果
 
-**机制推导**：
+请求还在传输时，可以用 `AbortController` 请求停止。若响应已经到达，后续转换仍可能完成。提交结果前再检查这次查询是否仍有效，避免旧响应覆盖新页面。
 
-请求竞态是“较旧操作晚到，却覆盖当前结果”。请求 A 之后发出 B，A 可能最后返回；应用结果前需确认它仍属于当前操作，成功、失败和收尾三个分支都要检查。
-
-AbortController 可请求取消可支持的等待，但不保证远端未执行，也不代替结果归属检查。用请求标识、代次或清理标记丢弃过期结果，再结合取消减少无用工作。
-
-**对照实验**：手动控制响应到达顺序（旧请求慢、新请求快），对比有无清理时的最终状态。这是机制模拟，只建模状态写入这一侧，不模拟真实网络。
+手动控制响应到达顺序（旧请求慢、新请求快），对比有无清理时的最终状态。这是机制模拟，只建模状态写入这一侧，不模拟真实网络。
 
 ```javascript
 // 机制模拟：请求挂起在队列里，响应到达顺序由我们手动决定
@@ -281,7 +310,7 @@ console.log('有清理:', JSON.stringify(simulate(true)));
 
 无清理时晚到的 A 响应覆盖了 B；有清理时旧请求被标记中止，其响应被直接忽略，状态停留在 B。
 
-**边界与常见误解**：abort 是"取消"不是"回滚"——对非幂等的写请求，服务器可能已经执行完毕，客户端取消不会撤销服务端副作用。清理只在依赖变化或组件卸载时跑，不是每次渲染都跑；url 不变就不会重发请求。React 18 起卸载后 setState 不再警告，但竞态依然存在，别把"不报警告"当成"没有问题"。"清理先于下一次 effect"是框架承诺，abort 如何取消底层连接则是浏览器实现细节。
+abort 是"取消"不是"回滚"——对非幂等的写请求，服务器可能已经执行完毕，客户端取消不会撤销服务端副作用。清理只在依赖变化或组件卸载时跑，不是每次渲染都跑。url 不变就不会重发请求。React 18 起卸载后 setState 不再警告，但竞态依然存在，不要把"不报警告"当成"没有问题"。"清理先于下一次 effect"是框架承诺，abort 如何取消底层连接则是浏览器实现细节。
 
 
 <!-- /course-supplement -->
@@ -319,15 +348,13 @@ useEventListener('keydown', e => { if (e.key === 'Escape') onClose() })
 ---
 
 <!-- course-supplement: 4. useEventListener -->
-### 原理深挖 4 · useEventListener：useRef 与最新 handler 模式
+<a id="原理深挖-4--useeventlisteneruseref-与最新-handler-模式"></a>
 
-**问题**：传给 useEventListener 的箭头函数每次渲染都是新建的，为什么监听器没有不停地解绑重绑？直接把 handler 放进依赖数组不行吗？useRef 和 useState 到底差在哪里？
+### 原理深挖 4 · 监听器怎样用到最新回调
 
-**机制推导**：useRef 同样在实例状态表里占一个槽位，但它存的是一个可变对象 `{ current }`——同一实例的每次渲染拿到的都是同一个对象，引用永远稳定。这是它与 useState 的本质区别：写状态会触发重渲染，写 ref.current 只是改一个普通对象属性，React 不感知、不重渲。所以 ref 适合存"需要跨渲染存活、但不需要驱动视图"的实例变量。
+注册一次监听器后，它引用的函数可能仍在读取旧状态。可以在更新后把最新回调写入 ref，让固定的监听器每次执行时再去读它。卸载时还要用同一监听器解除订阅。
 
-本节的两个 effect 正是利用这个性质分工。第一个 effect 依赖 [handler]，唯一工作是每轮把最新 handler 写进 saved.current，它不绑事件；第二个 effect 依赖 [event, target]，只在这两者变化时才解绑重绑，绑上去的是一个稳定的包装函数 `e => saved.current(e)`。事件触发那一刻，包装函数现场读取 ref.current，执行的永远是最新 handler。若把 handler 直接放进第二个 effect 的依赖，每轮渲染的新函数引用都会触发解绑重绑——功能上正确但白白浪费，解绑与重绑之间还存在丢事件的时间窗口。这种"绑定稳定指针、内容另行更新"的手法，社区称为 latest-ref 模式。
-
-**对照实验**：模拟"ref 跨渲染是同一对象、包装函数现场读 current"，并对照直接绑定快照函数的写法。这是机制模拟。
+模拟"ref 跨渲染是同一对象、包装函数现场读 current"，并对照直接绑定快照函数的写法。这是机制模拟。
 
 ```javascript
 // 机制模拟：同一实例的 useRef 每次渲染返回同一个 { current } 对象
@@ -366,7 +393,7 @@ console.log(log.join(''));
 
 ref 版执行的是第 3 轮的最新 handler；快照版永远停在第 1 轮——闭包快照与活引用的差别，正是这两种模式的分水岭。
 
-**边界与常见误解**：别把"需要显示在视图上"的数据放进 ref——写它不触发渲染，视图不会更新，那是状态的工作。读写 ref 应放在 effect 或事件回调里，而不是渲染期间，否则并发渲染下可能读到中间值。另外，"handler 变化不触发解绑"是这个模式的设计选择，不是 React 的承诺——event 或 target 变化时照样重绑。引用稳定的思路与 useMemo 缓存 Context value 同构（原理深挖 5）：一个稳定函数引用，一个稳定对象引用。
+不要把"需要显示在视图上"的数据放进 ref——写它不触发渲染，视图不会更新，那是状态的工作。读写 ref 应放在 effect 或事件回调里，而不是渲染期间，否则并发渲染下可能读到中间值。另外，"handler 变化不触发解绑"是这个模式的设计选择，不是 React 的承诺——event 或 target 变化时照样重绑。引用稳定的思路与 useMemo 缓存 Context value 同构（原理深挖 5）：一个稳定函数引用，一个稳定对象引用。
 
 
 <!-- /course-supplement -->
@@ -478,15 +505,13 @@ const theme = useContextSelector(Ctx, v => v.theme)   // 只订阅 theme
 ---
 
 <!-- course-supplement: 7. Context 性能陷阱 -->
-### 原理深挖 5 · Context 传播：value 按引用判等，通知绕过 memo
+<a id="原理深挖-5--context-传播value-按引用判等通知绕过-memo"></a>
 
-**问题**：theme 根本没变，为什么 Layout 里切换一个无关状态，所有读 ThemeCtx 的组件都跟着重渲染？加一个 useMemo 为什么就能治好？给中间组件包上 memo，能挡住这种传播吗？
+### 原理深挖 5 · 为什么包了 memo 也会更新
 
-**机制推导**：Context 是一条独立于 props 链的订阅通道。组件调用 useContext(Ctx) 时，就把自己登记为该 Ctx 的消费者；Provider 重渲染时，React 用 Object.is 比较新旧 value——对对象而言这是引用相等，只问"是不是同一个对象"，不问"内容是否一样"。比较结果不同，React 就直接通知子树内所有消费者重渲染。这条通知走的是订阅通道而非 props，所以中间组件包了 memo 或 shouldComponentUpdate 也挡不住——它们拦截的是 props 那条路。
+组件直接读取某个 Context 时，提供者传入的 value 发生变化，它也会更新。`memo` 对传入属性的比较阻止不了这次通知。每次新建的对象会被视为不同的值，必要时把变化频率不同的数据分开提供。
 
-由此可以推出性能陷阱的完整因果链：`value={{ theme, setTheme }}` 是对象字面量，Layout 每次渲染都新建一个对象；即使 theme 没变，新旧 value 的引用必然不同，Object.is 判为不等，全体消费者收到通知。useMemo 的作用是按依赖数组缓存对象：theme 不变就返回同一个引用，Object.is 判等，通知被跳过。拆分 Context（7.1）则是另一个维度的优化——缩小订阅范围：只读 setter 的组件订阅 SetterCtx，theme 变化只通知 ValueCtx 的订阅者。两个手段针对的环节不同，可以叠加使用。
-
-**对照实验**：模拟订阅表与 Object.is 判等通知，对比对象字面量、缓存引用、真实变化三种情况。这是机制模拟。
+模拟订阅表与 Object.is 判等通知，对比对象字面量、缓存引用、真实变化三种情况。这是机制模拟。
 
 ```javascript
 // 机制模拟：Provider 用 Object.is 比较新旧 value，不同才通知订阅表
@@ -525,7 +550,7 @@ theme 变化后：通知次数 = 2
 
 内容相同但引用不同，照样通知两次；复用同一引用只通知一次；theme 真变化时缓存必须更新，通知正常发出——useMemo 不是"永不通知"，而是"值不变就不通知"。
 
-**边界与常见误解**：React 用的是 Object.is 而非 ===，差别在 NaN 等于自身、+0 与 -0 不等，对对象几乎无影响但值得知道。useMemo 是性能提示而非语义保证：React 未来可能丢弃缓存，别把正确性押在"引用一定不变"上。依赖里若放了每轮新建的函数（比如自定义 toggle），useMemo 会失效——要配合 useCallback，或直接用 useState 返回的稳定 setState。最后，Context 适合低频全局状态；高频更新应选 selector（7.2）或外部 store（W04），而不是指望"多包几层 memo"。
+React 用的是 Object.is 而非 ===，差别在 NaN 等于自身、+0 与 -0 不等，对对象几乎无影响但值得知道。useMemo 是性能提示而非语义保证：React 未来可能丢弃缓存，不要把正确性押在"引用一定不变"上。依赖里若放了每轮新建的函数（比如自定义 toggle），useMemo 会失效——要配合 useCallback，或直接用 useState 返回的稳定 setState。最后，Context 适合低频全局状态。高频更新应选 selector（7.2）或外部 store（W04），而不是指望"多包几层 memo"。
 
 
 <!-- /course-supplement -->
@@ -767,8 +792,4 @@ export function RequireAuth({ children }: { children: React.ReactNode }) {
 - react-i18next：<https://react.i18next.com/>
 - use-context-selector：<https://github.com/dai-shi/use-context-selector>
 
-<!-- course-recap -->
-
-**本章带走**：能说明状态归属，避免共享与生命周期混淆。
-
-<!-- /course-recap -->
+</details>

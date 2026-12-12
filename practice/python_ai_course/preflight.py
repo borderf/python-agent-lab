@@ -21,7 +21,7 @@ def main() -> None:
 
     print("\n订单基础练习需要标准库和 pytest，其余依赖按章节添加。")
     print("准备检查完成；TODO 实现和课程验收仍需要你完成。")
-    print("学习顺序见 docs/学习导航.md。第一题见 practice/python_ai_course/练习说明.md 的整数分迁移练习。")
+    print("学习顺序见 docs/学习导航.md。先做 W01 运费计算器，到 W09 再做订单汇总练习。")
 
 
 if __name__ == "__main__":

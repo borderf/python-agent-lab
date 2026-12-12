@@ -3,17 +3,71 @@
 <!-- course-reading -->
 <a id="原理主线先读这里"></a>
 
-::: info 本章怎么读
-**前置**：掌握 JavaScript 函数、对象、异步和模块。
+### 让 TypeScript 帮你发现漏掉的页面状态
 
-**本章问题**：类型检查能证明什么，运行时又缺哪层保证？
+先把 TypeScript 理解成带类型检查的 JavaScript。`type` 给一种数据形状命名，`|` 表示几种可能，`T` 是等调用者指定的类型。先看每种状态需要哪些字段，再看函数怎么区分它们。
 
-:::
+搜索可能正在加载、已经成功，或者失败。若只写三个可选字段，程序还允许“既成功又报错”。用一个字段明确区分状态。
+
+```ts
+type Hit = { id: string; title: string }
+type Result<T> =
+  | { kind: "loading" }
+  | { kind: "ok"; data: T }
+  | { kind: "error"; message: string }
+
+function describe(result: Result<Hit[]>): string {
+  switch (result.kind) {
+    case "loading": return "查询中"
+    case "error": return result.message
+    case "ok": return result.data.map(hit => hit.title).join("、") || "无结果"
+  }
+}
+
+console.log(describe({ kind: "ok", data: [] }))
+```
+
+保存为 `search.ts`，在已安装 TypeScript 的项目里运行 `npx tsc --strict --noEmit search.ts` 检查。例子里的输出逻辑会得到“无结果”。
+
+### 为什么进入分支以后才能读 data
+
+竖线 `|` 表示几种可能性中的一种。判断前只有 `kind` 保证存在。进入 `"ok"` 分支后，另外两种形状都被排除，编译器才允许读 `data`，这个过程叫**类型缩窄**。
+
+`T` 是类型参数。`Result<Hit[]>` 把成功数据指定为数组，`Result<number>` 则可以复用同一套状态表示总数。类型参数把输入和后续操作联系起来，保留了对元素类型的检查。
+
+### 网络返回值还要再查一次
+
+```ts
+function isHit(value: unknown): value is Hit {
+  return typeof value === "object" && value !== null &&
+    "id" in value && typeof value.id === "string" &&
+    "title" in value && typeof value.title === "string"
+}
+```
+
+`unknown` 要求先检查再使用。`value is Hit` 告诉编译器通过检查后的形状，真正执行检查的是函数体。写 `as Hit` 不会补出缺失的字段。若要验证整个列表，先用 `Array.isArray`，再对每个元素调用 `isHit`。
+
+**试一试**　新增 `{ kind: "denied" }` 后，为什么上面的 `describe` 要跟着改？
+
+<details class="course-answer">
+<summary>核对思路</summary>
+
+它承诺返回字符串，但新增分支会走到末尾。在严格检查下会报错。加上 `case "denied": return "无权查看"`，就不会把无权限误显示成空列表。
+
+</details>
+
+**独立练习**　给结果类型加入 cancelled 分支，先让编译器指出遗漏的处理，再补上“已取消”。检查成功但列表为空时依然属于成功。
 <!-- /course-reading -->
 
+<details class="course-reference">
+<summary>展开本章详解、原理与练习</summary>
+
+[浏览器到底执行了哪部分代码](#原理深挖-1--浏览器到底执行了哪部分代码) · [tsconfig 里哪些设置容易混淆](#原理深挖-2--tsconfig-里哪些设置容易混淆) · [什么时候用 unknown](#原理深挖-3--什么时候用-unknown) · [枚举编译后还在吗](#原理深挖-4--枚举编译后还在吗) · [联合和交叉分别允许哪些值](#原理深挖-5--联合和交叉分别允许哪些值) · [类型检查器怎样跟着分支判断](#原理深挖-6--类型检查器怎样跟着分支判断) · [接口和类型别名怎样选](#原理深挖-7--接口和类型别名怎样选) · [泛型约束能保证什么](#原理深挖-8--泛型约束能保证什么) · [为什么写了多个声明却只写一个函数体](#原理深挖-9--为什么写了多个声明却只写一个函数体) · [条件类型怎样处理联合成员](#原理深挖-10--条件类型怎样处理联合成员) · [怎样从字段名得到事件名](#原理深挖-11--怎样从字段名得到事件名) · [把所有属性变成可选会影响内层吗](#原理深挖-12--把所有属性变成可选会影响内层吗) · [方法装饰器什么时候执行](#原理深挖-13--方法装饰器什么时候执行) · [类型正确为什么仍会显示错的结果](#原理深挖-14--类型正确为什么仍会显示错的结果)
+
+<!-- course-material -->
+
 > 原作者：Karovia · [上游原文](https://github.com/Karovia/fullstack-ai-agent-roadmap/blob/8b32f5dea4c2d65f3ecceb331f7ce3780bfc5752/%E5%85%A8%E6%A0%88%E5%AD%A6%E4%B9%A0%E8%B7%AF%E7%BA%BF/02-JavaScript-%E4%BB%8E%E9%9B%B6%E5%88%B0%E6%BA%90%E7%A0%81/W09-TypeScript%E5%AE%8C%E5%85%A8%E6%8C%87%E5%8D%97.md) · [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
-> 网页适配：转换 Obsidian 链接与页面格式，方便在本站阅读。
-> 本站增补：各节“原理深挖”合并了配套原理解读与相关深入实验，可在当前页连续阅读。
+> 本站改编了页面格式和部分讲解，另写了开篇案例与自测。
 
 > 💡 **本周目标**：从"会写 JS"升级到"写有类型的 JS"。学会在编译阶段发现一部分类型契约错误，并在运行入口验证外部数据。
 
@@ -41,15 +95,13 @@ function getName(user: { name: string } | null) {
 ---
 
 <!-- course-supplement: ❓ 一、为什么需要 TypeScript？ -->
-### 原理深挖 1 · 类型在编译期：擦除与运行时边界
+<a id="原理深挖-1--类型在编译期擦除与运行时边界"></a>
 
-**问题**：`getName` 用 `?.` 就说"强制处理 null"，可注解写在 `.ts`、跑的是 `.js`——`: string`、`| null` 去哪了？编译器查过了，为什么 `JSON.parse` 的数据仍可能让程序崩？
+### 原理深挖 1 · 浏览器到底执行了哪部分代码
 
-**机制推导**：分清两个时刻：**编译期** `tsc` 给表达式标类型、判断操作是否适用；**运行期**引擎只执行擦除类型后的 JavaScript。接口、别名、注解都只活在编译期，生成 `.js` 时被删掉，即**类型擦除**——运行时没有 `User` 可供 `typeof`，只有值本身。
+`const n: number = 3` 中的类型标注供 TypeScript 检查，输出的 JavaScript 里只需保留赋值。写 `value as number` 也不会在运行时转换数据。要确认网络结果真是数字，还要检查 `typeof value`。
 
-所以类型检查证明的是"代码里值的可能类型彼此兼容"，不是"网络一定送来这个结构"。`as User` 是**断言**，只改编译器看法、不校验不转换：`JSON.parse('{"answer":20}')` 断言成 `{ answer: string }` 后 `typeof` 仍是 `number`。拦坏数据要靠运行时**类型守卫**检查结构，返回 `true` 才把 `unknown` 收窄。`strictNullChecks` 逼你处理已知的 `User | null`，却管不到外部输入：外部值先当 `unknown`，逐层校验形状、取值、业务约束再传播。编译通过只是"当前配置下没发现冲突"，竞态、金额、授权仍要单独推理；"90%""38%"无可复核来源，不作选型依据。
-
-**对照实验**：分开钉住"断言不改值"与"守卫真检查"。运行时核对结果。
+分开验证"断言不改值"与"守卫真检查"。运行时核对结果。
 
 ```typescript
 function assert(cond: boolean): void { if (!cond) throw new Error("assert"); }
@@ -83,7 +135,7 @@ TOM
 
 第一行证明断言没把 20 变成字符串；第二行证明守卫拒绝了坏结构；`getName` 的 `@ts-expect-error` 是类型层性质（strict 下 `tsc` 报错），运行时传合法对象仍输出 `TOM`。
 
-**边界与常见误解**：别把"编译通过"当"运行不会错"——擦除后类型不提供运行时保护。`as` 不是解析函数，`any` 会关闭检查并传染下游，错误的 `.d.ts` 同样削弱结论。[TypeScript Handbook: Everyday Types](https://www.typescriptlang.org/docs/handbook/2/everyday-types.html)
+不要把"编译通过"当"运行不会错"——擦除后类型不提供运行时保护。`as` 不是解析函数，`any` 会关闭检查并传染下游，错误的 `.d.ts` 同样削弱结论。[TypeScript Handbook: Everyday Types](https://www.typescriptlang.org/docs/handbook/2/everyday-types.html)
 
 
 <!-- /course-supplement -->
@@ -122,15 +174,13 @@ pnpm tsc --init   # 生成 tsconfig.json
 ---
 
 <!-- course-supplement: ⚙️ 二、安装 + tsconfig.json -->
-### 原理深挖 2 · tsconfig：检查范围、严格度与目标环境
+<a id="原理深挖-2--tsconfig检查范围严格度与目标环境"></a>
 
-**问题**：`target`、`lib`、`strict`、`noUncheckedIndexedAccess` 各管什么？为什么开了 `lib: ["DOM"]` 在 Node 里 `document` 还是 undefined？为什么编辑器不报红、命令行 `tsc` 却报错？
+### 原理深挖 2 · tsconfig 里哪些设置容易混淆
 
-**机制推导**：tsconfig 规定三件独立的事：**检查范围**（`include`/`files` 决定哪些文件进入编译，范围外不查）、**严格度**（`strict` 及独立开关决定查多细）、**目标环境**（`target` 输出语法层级、`lib` 可见的环境声明、`module`/`moduleResolution` 加载规则）。三者互不替代：`lib` 只是给编译器一份"环境有哪些全局"的声明清单，不往运行时注入能力。所以 `lib: ["DOM"]` 让编译器"相信"有 `document`、`document.title` 不报错，但 Node 运行时没有它，擦除后访问就是 undefined；`target: "ES5"` 只降级新语法，不给旧引擎补 `Array.prototype.at` 这类新方法，polyfill 要另配。
+`include` 决定从哪些文件开始检查，`strict` 控制一组检查规则，`target` 影响输出语法，`lib` 提供环境里的类型声明。声明中有某个浏览器接口，并不表示 Node 运行时也提供了它。
 
-`strict` 打开 `strictNullChecks`、`noImplicitAny` 等一组检查，但索引与可选属性另有独立开关：`noUncheckedIndexedAccess` 让 `arr[0]` 显式含 `undefined`，`exactOptionalPropertyTypes` 区分"没有属性"和"属性值是 undefined"。检查、转译、执行是三步——某些工具只删类型快速输出、不做完整检查，项目应有明确的 `tsc --noEmit` 入口并确认目标文件在范围内。
-
-**对照实验**：验证"声明不造能力"和"越界本就是 undefined"。
+验证"声明不造能力"和"越界本就是 undefined"。
 
 ```typescript
 function assert(cond: boolean): void { if (!cond) throw new Error("assert"); }
@@ -158,7 +208,7 @@ string
 
 `names[2]` 运行时就是 undefined，`noUncheckedIndexedAccess` 只是把它写进类型；`[].at` 在 Node 里存在与 `target` 无关；`document` 不存在证明 `lib` 不造能力；末行 `n` 声明 number 实际 string，说明只擦除不检查的工具会放行错误。
 
-**边界与常见误解**：`skipLibCheck` 跳过 `.d.ts` 检查是为提速，不代表你的代码不查。编辑器与命令行的 tsconfig 可能不同，别只看绿色标记；`strict` 要一上来就开。[tsconfig strict](https://www.typescriptlang.org/tsconfig#strict)
+`skipLibCheck` 跳过 `.d.ts` 检查是为提速，不代表你的代码不查。编辑器与命令行的 tsconfig 可能不同，别只看绿色标记。`strict` 要一上来就开。[tsconfig strict](https://www.typescriptlang.org/tsconfig#strict)
 
 
 
@@ -204,15 +254,13 @@ if (typeof u === 'string') u.toUpperCase();  // ✅ 收窄后可用
 ---
 
 <!-- course-supplement: 🧱 三、基础类型 -->
-### 原理深挖 3 · 推断与字面量拓宽：any、unknown、never 的分工
+<a id="原理深挖-3--推断与字面量拓宽anyunknownnever-的分工"></a>
 
-**问题**：`const status = "paid"` 不写注解时是 `"paid"` 还是 `string`？`any` 和 `unknown` 都说"什么都行"，为什么一个能 `a.foo.bar()`、另一个连 `u.foo` 都报错？
+### 原理深挖 3 · 什么时候用 unknown
 
-**机制推导**：编译器对没注解的变量做**推断**，在"精确值"与"可变范围"间选择：`const` 不可重新赋值，保留窄的**字面量类型** `"paid"`；`let` 可重新赋值，**拓宽**成 `string`，否则下次赋 `"pending"` 就报错。对象属性默认可变，`{ status: "paid" }` 的 `status` 拓宽为 `string`，加 `as const` 才锁成只读字面量——但这只是编译期约束，不让运行时对象自动不可变。
+声明 `let statusText = "ok"` 后还可以重新赋别的字符串，检查器通常推断为 string。对于外部返回的未知值，用 `unknown` 要求先检查再访问。`any` 会跳过许多检查，`never` 则表示已经没有可能的值。
 
-`any` 与 `unknown` 的差别在"谁负责证明"：`any` 关闭检查、随意读写还会**传染**（赋给 `string` 变量不报错，运行时值仍是原类型）；`unknown` 表示"现在不知道"，使用前必须用 `typeof`、`in` 或守卫**收窄**，否则属性访问报错。`never` 是正常不应有值到达的位置，用于穷尽检查；`void` 描述调用者不依赖返回值，不能与任意 `undefined` 互换。控制流分析也作用于数组、对象、可选值：判断 `typeof u === "number"` 后分支内才收窄成 number；断言只改检查器视角，不能为越界创造元素或把字符串转成数字。
-
-**对照实验**：钉住拓宽规则、any 传染、unknown 收窄、readonly 非冻结。
+验证拓宽规则、any 传染、unknown 收窄、readonly 非冻结。
 
 ```typescript
 type Eq<A, B> = [A] extends [B] ? ([B] extends [A] ? true : false) : false;
@@ -255,7 +303,7 @@ pending
 
 `leaked` 声明 string 实际 number，证明 any 传染；`u.toFixed` 收窄后才输出 `1.00`；`frozen.status` 被 `@ts-expect-error` 标记的赋值运行时仍改成 `pending`，证明 `as const` 只读只是编译期约束。
 
-**边界与常见误解**：`as const` 不冻结对象，其他引用仍能改，运行时不可变需 `Object.freeze` 或复制。能用 `unknown` 就别用 `any`；字面量拓宽只发生在可变位置。
+`as const` 不冻结对象，其他引用仍能改，运行时不可变需 `Object.freeze` 或复制。能用 `unknown` 就别用 `any`。字面量拓宽只发生在可变位置。
 
 
 
@@ -281,15 +329,13 @@ const c = Color.Red;   // 编译为 const c = 0;
 ---
 
 <!-- course-supplement: 🏷️ 四、枚举 enum -->
-### 原理深挖 4 · enum 的运行时存在：数字映射与字面量联合的取舍
+<a id="原理深挖-4--enum-的运行时存在数字映射与字面量联合的取舍"></a>
 
-**问题**：`Role[0]` 能拿到 `'Admin'`，说明 enum 运行时是真对象；可 `type Status = 'pending' | 'done'` 也是"有限状态"，它运行时存在吗？`const enum` 的"0 运行时开销"怎么做到的？
+### 原理深挖 4 · 枚举编译后还在吗
 
-**机制推导**：关键区别是**擦除后是否留下代码**。普通 `enum` 是少数生成运行时代码的类型语法：数字枚举编译成对象，有 `Admin → 0` 正向和 `0 → 'Admin'` 反向映射，故 `Role[0]` 取回名字；字符串枚举只有正向。`const enum` 编译期把成员引用替换成字面量（`Color.Red` 变 `0`），不生成对象，`typeof Color` 是 undefined。字面量联合纯是编译期约束，擦除后什么都不留，没有对象可遍历反查；既要约束又要遍历就用 `as const` 对象或数组，保留普通对象同时推断较窄属性。现代项目偏好联合，正因它最轻量。
+普通 `enum` 通常会生成可在运行时访问的对象，数字枚举还能按数值反查名字。若只想限制参数只能是 `"open"` 或 `"closed"`，字符串字面量联合已经足够，编译后无需额外对象。
 
-声明枚举不等于网络输入已是合法成员，外部值仍要校验；成员合法也要另行判断状态转换，别让"属于集合"和"动作被允许"共用模糊判断。数字枚举用于协议传输时，自动递增编号在插入成员后会改变含义，应显式固定传输值。
-
-**对照实验**：钉住数字枚举双向映射、字符串枚举无反向、const enum 与联合的运行时不存在。
+验证数字枚举双向映射、字符串枚举无反向、const enum 与联合的运行时不存在。
 
 ```typescript
 function assert(cond: boolean): void { if (!cond) throw new Error("assert"); }
@@ -325,7 +371,7 @@ undefined
 
 第二行 JSON 同时含数字键和名字键，证明数字枚举双向映射；字符串枚举没有 `"PENDING"` 反向键，取回 undefined；`const enum` 的 `Color.Red` 内联成 `0` 且对象不存在；字面量联合 `Light` 运行时也不存在。
 
-**边界与常见误解**：`const enum` 的内联依赖编译器，部分只擦除不内联的构建工具（如某些 babel/esbuild 配置）处理不同，跨包要留意。enum 是运行时对象、联合不是，别指望 `typeof Status` 或遍历联合。
+`const enum` 的内联依赖编译器，部分只擦除不内联的构建工具（如某些 babel/esbuild 配置）处理不同，跨包要留意。enum 是运行时对象、联合不是，别指望 `typeof Status` 或遍历联合。
 
 
 
@@ -346,17 +392,15 @@ function format(id: ID) {
 ---
 
 <!-- course-supplement: ➕ 五、联合 | 与交叉 & -->
-### 原理深挖 5 · 联合与交叉：判别收窄和约束叠加
+<a id="原理深挖-5--联合与交叉判别收窄和约束叠加"></a>
 
-**问题**：`type ID = string | number` 为什么要先 `typeof` 才能用对应方法，不能直接 `id.toFixed()`？`Admin = User & { role: 'admin' }` 的 `&` 是把两个对象拼起来吗？两边对同一字段冲突会怎样？
+### 原理深挖 5 · 联合和交叉分别允许哪些值
 
-**机制推导**：联合 `A | B` 是"值属于 A 或 B 之一"，未区分前只能用两者**共有**能力——`string`、`number` 无共有 `toFixed`，直接调用报错。给每个对象不同的 `kind` 字面量（**判别字段**），判断 `kind === "ready"` 后控制流把联合收窄到对应成员，独有 `value` 才可访问。这比三个可选布尔字段更能排除"既成功又失败"的不可能组合。
+`A | B` 允许满足其中一种类型的值。读取某一方专有的属性前，要先判断当前属于哪一类。`A & B` 要求同时满足两边的条件。两边若给同名字段规定互斥的值，就无法正常构造满足要求的对象。
 
-#### 从可构造的值推导联合与交叉
+<a id="从可构造的值推导联合与交叉"></a>
 
-交叉 `A & B` 是**类型层约束叠加**，不是运行时对象合并：值仍要手工构造出同时满足两边的形状。同一属性一边要求 `"ready"`、一边 `"error"` 时无公共值，该属性被约束成 `never`，整个交叉收敛为 `never`——用前先核对约束相容，别以为它一定得到"功能更多的对象"。把加载中/成功/失败建模成判别联合再配 `assertNever`：新增变体漏处理时 `default` 的值无法赋给 `never`，编译失败提醒补分支，而非悄悄落入默认展示。
-
-**对照实验**：钉住判别收窄、交叉是约束叠加、矛盾判别收敛 never。
+验证判别收窄、交叉是约束叠加、矛盾判别收敛 never。
 
 ```typescript
 function assert(cond: boolean): void { if (!cond) throw new Error("assert"); }
@@ -396,7 +440,7 @@ assertType<Eq<Ready & Failed, never>>();
 
 `describe` 判断 `kind` 后才读对应字段；`person` 必须手工提供两边字段，证明交叉不合并对象；`Ready & Failed` 因 `kind` 冲突收敛为 never（类型层性质）。把字段都改成可选会接受"既没值也没错误"的非法组合。
 
-**边界与常见误解**：判别字段必须每个分支取值不同，同一字面量无法收窄。交叉冲突得 never 是编译期结论，运行时不报错；外部 JSON 仍要先校验判别字段和该分支独有字段。[Discriminated Unions](https://www.typescriptlang.org/docs/handbook/2/narrowing.html#discriminated-unions)
+判别字段必须每个分支取值不同，同一字面量无法收窄。交叉冲突得 never 是编译期结论，运行时不报错。外部 JSON 仍要先校验判别字段和该分支独有字段。[Discriminated Unions](https://www.typescriptlang.org/docs/handbook/2/narrowing.html#discriminated-unions)
 
 
 
@@ -423,15 +467,13 @@ function isCat(a: Cat | Dog): a is Cat {
 ---
 
 <!-- course-supplement: 🔍 六、类型守卫（缩窄） -->
-### 原理深挖 6 · 类型守卫：控制流事实与运行时承诺
+<a id="原理深挖-6--类型守卫控制流事实与运行时承诺"></a>
 
-**问题**：`if (typeof x === 'string')` 后 `x` 就变成 string，编译器怎么"知道"的？自定义守卫 `a is Cat` 是编译器验证了函数体，还是我单方面告诉它的？
+### 原理深挖 6 · 类型检查器怎样跟着分支判断
 
-**机制推导**：收窄来自**控制流分析**——编译器沿代码路径收集"已建立的事实"：`typeof x === "string"` 为真的分支里 `x` 被剪到 string，`in`、`instanceof`、非空判断同理。但每个条件只证明对应性质：`typeof value === "object"` 不能排除 `null`（`typeof null` 也是 `"object"`），真值判断 `if (value)` 又会丢掉合法的 `0` 和空字符串。守卫条件必须与想证明的性质精确对应，先判非空再判类型再查字段。
+`typeof x === "string"` 成立时，检查器知道 x 可以调用字符串方法。自定义判断函数写 `x is Hit` 后，检查器也会相信这个结论。若函数只检查了 id，忽略 title，后面的代码就可能在运行时出错。
 
-自定义守卫 `value is User` 是**对检查器的承诺**而非被验证的定理：编译器只认签名，返回 `true` 就把值当 User，不证明函数体查完每个字段。只查 `id` 却承诺整个 User，运行时 `fake.name` 仍是 undefined、类型却说是 string——这是守卫与断言的共同风险：都能让属性访问过检查，但只有诚实的守卫才有运行时证据。收窄只在当前分支有效、函数调用后可能失效，对象还可能经别名被改；业务授权要按当前身份与资源单独判断，不能用守卫替代。
-
-**对照实验**：钉住"0 是合法值""守卫承诺可被滥用""typeof null 陷阱"。
+验证"0 是合法值""守卫承诺可被滥用""typeof null 陷阱"。
 
 ```typescript
 function assert(cond: boolean): void { if (!cond) throw new Error("assert"); }
@@ -470,7 +512,7 @@ object
 
 `parseCount(0)` 返回 0 证明用 `typeof` 而非真值判断才不丢合法零；`isUserLoose` 只查 id 就承诺 User，于是 `fake.name` 编译期是 string、运行时是 undefined；末行 `typeof null` 是 `object`，解释为何必须先判非空。
 
-**边界与常见误解**：`instanceof` 只对类等运行时构造器可靠，JSON 对象不是类实例，跨 iframe/跨包副本也可能失效。守卫函数体偷懒返回 `true` 类型系统不会发现，别用 `value!` 掩盖不确定。[控制流收窄](https://www.typescriptlang.org/docs/handbook/2/narrowing.html)
+`instanceof` 只对类等运行时构造器可靠，JSON 对象不是类实例，跨 iframe/跨包副本也可能失效。守卫函数体偷懒返回 `true` 类型系统不会发现，别用 `value!` 掩盖不确定。[控制流收窄](https://www.typescriptlang.org/docs/handbook/2/narrowing.html)
 
 
 <!-- /course-supplement -->
@@ -501,17 +543,13 @@ type Status = 'a' | 'b';         // type 才能写联合
 ---
 
 <!-- course-supplement: 📐 七、interface vs type -->
-### 原理深挖 7 · interface 与 type：结构兼容与扩展规则
+<a id="原理深挖-7--interface-与-type结构兼容与扩展规则"></a>
 
-**问题**：interface 能"声明合并"、type 能写联合，可两者都描述对象形状，差在哪？为什么带 `pwd` 的宽对象传给只要求 `name` 的函数不报错，直接传字面量却报错？
+### 原理深挖 7 · 接口和类型别名怎样选
 
-**机制推导**：两者都描述**静态约束**，不创建对象、不验证 JSON、不提供名义身份。差别在表达与扩展：interface 支持**声明合并**（同名自动拼接成员），适合需被使用者扩展的公共 API；type 是别名，能表示联合、交叉、条件、映射，但不能重复合并。选哪个看需要哪种类型运算与扩展方式。
+描述对象时，`interface` 和 `type` 都能列出需要的成员，兼容性主要看结构。希望同名声明继续补充成员时可以用接口。要表达联合、元组或条件类型等组合时，类型别名更直接。
 
-兼容性按**结构**：对象具有目标要求的成员即可赋值，含额外成员也行——结构化子类型。但**多余属性检查**会拒绝直接赋给窄类型的"新鲜"字面量里多出的字段，防拼写错误；先存进变量再传检查就放松，因为变量可能来自别处、字段是有意保留的。
-
-由此推出安全要点：宽对象传给窄接口**不会在运行时删除字段**，`pwd` 仍躺在对象里、`JSON.stringify` 照样序列化出去。出站若只能发送某些字段，必须显式重建输出对象，不能依赖类型"帮你过滤"。
-
-**对照实验**：钉住声明合并、结构兼容、多余属性检查只拦新鲜字面量、类型不删字段。
+验证声明合并、结构兼容、多余属性检查只拦新鲜字面量、类型不删字段。
 
 ```typescript
 interface User { name: string }
@@ -545,7 +583,7 @@ a
 
 `greet(wide)` 通过且 `wide` 序列化后仍含 `pwd`，证明结构兼容不删字段；直接传字面量被 `@ts-expect-error` 标记（多余属性检查）；只有 `safe` 显式重建后才真正去掉 `pwd`。
 
-**边界与常见误解**：多余属性检查不是数据校验，别依赖它过滤外部输入。声明合并是 interface 独有，type 重复声明报错；两者都能被类 `implements`，这不是选 interface 的充分理由。[Object Types](https://www.typescriptlang.org/docs/handbook/2/objects.html)
+多余属性检查不是数据校验，别依赖它过滤外部输入。声明合并是 interface 独有，type 重复声明报错。两者都能被类 `implements`，这不是选 interface 的充分理由。[Object Types](https://www.typescriptlang.org/docs/handbook/2/objects.html)
 
 
 
@@ -599,19 +637,15 @@ e.emit('xxx', null);                       // ❌ 不存在的事件
 ---
 
 <!-- course-supplement: 🧬 八、泛型 Generics（核心！） -->
-### 原理深挖 8 · 泛型：保留输入输出关联，约束不是构造器
+<a id="原理深挖-8--泛型保留输入输出关联约束不是构造器"></a>
 
-**问题**：`identity(42)` 不写 `<number>` 就能推断，`getKey(obj, key)` 按 key 返回精确类型——泛型"保住"了什么？为什么 `invent<T extends {id:string}>(): T { return {id:"A"} }` 报错，明明返回对象满足约束？
+### 原理深挖 8 · 泛型约束能保证什么
 
-**机制推导**：泛型核心是**保存输入与输出的对应关系**：`identity<T>(value: T): T` 把输入类型记进 T、原样返回，若都写 `any` 关联就断了。`getKey<T, K extends keyof T>(obj: T, key: K): T[K]` 更进一步——K 约束为 T 的合法键，`T[K]` 是该键值类型，传 `"amountCents"` 返回 number、传不存在的键报错。
+`T extends { id: string }` 表示传入的值至少有字符串 id，因此函数可以读取它。调用者选的 T 还可能要求 title。若函数承诺返回 T，仅仅新建一个只有 id 的对象就不够。直接返回原对象可以保留额外字段。
 
-#### 约束为什么不能让实现构造任意子类型
+<a id="约束为什么不能让实现构造任意子类型"></a>
 
-`extends` 声明"实现可依赖什么能力"，不是"把值转成约束类型"或"凭空制造任意 T 的构造器"。这是 `invent` 报错的根源：调用方选 `T = {id:string; title:string}` 满足 `{id:string}`，但实现只造 `{id:"A"}`、缺 `title`。约束只保证能**读** `id`，不保证造出的对象是每个可能的 T；`preserve` 成立是因为返回调用方传入的原值，结构天然完整。
-
-泛型运行时被擦除，`T` 不参与运行、不能判断网络内容；要运行时验证就传入验证函数或 schema。算法要返回新形状就声明真实形状或让调用方提供构造 T 的工厂，别用断言把缺字段风险推到执行时。
-
-**对照实验**：钉住 getKey 精确返回、preserve 保留结构、invent 缺字段被拒。
+下面的 preserve 会保留额外字段，invent 则漏掉了调用者要求的字段。
 
 ```typescript
 function assert(cond: boolean): void { if (!cond) throw new Error("assert"); }
@@ -644,7 +678,7 @@ undefined
 
 `getKey` 返回精确的 number；`preserve` 保留了 `title`；`invent` 的实现被 `@ts-expect-error` 标记（约束不是构造器），若用断言压过错误强行运行，`missing.title` 就是 undefined——缺字段风险落到执行时。
 
-**边界与常见误解**：显式写 `<string>` 是人工指定，不会把数字数组转成字符串。泛型不写约束时函数体无法安全访问字段；别为"通用"过早抽象，把业务规则不同的类型硬套一个泛型。[泛型机制](https://www.typescriptlang.org/docs/handbook/2/generics.html)
+显式写 `<string>` 是人工指定，不会把数字数组转成字符串。泛型不写约束时函数体无法安全访问字段。别为"通用"过早抽象，把业务规则不同的类型硬套一个泛型。[泛型机制](https://www.typescriptlang.org/docs/handbook/2/generics.html)
 
 
 
@@ -664,17 +698,13 @@ fn(42);     // number
 ---
 
 <!-- course-supplement: 📞 九、函数重载 -->
-### 原理深挖 9 · 函数重载：多组调用签名与单一实现
+<a id="原理深挖-9--函数重载多组调用签名与单一实现"></a>
 
-**问题**：写了两个 `fn(...)` 签名再加一个实现，为什么调用者只看到前两个、看不到 `fn(x: any)`？传 `string | number` 联合，每个成员都有对应重载，为什么还报错？
+### 原理深挖 9 · 为什么写了多个声明却只写一个函数体
 
-**机制推导**：重载把**调用契约**与**实现**分开：前面若干条**重载签名**是公开的合法调用形式，检查器按实参自上而下匹配第一条适用签名定返回类型；最后的**实现签名**须兼容所有重载，却对调用者**不可见**。运行时只有一份实现自行判断值形态——重载不生成多份函数，也不在运行时分派。
+重载声明列出允许的调用方式，例如传字符串返回数字，传数组返回数字数组。运行时只有一个函数体，它要自己判断实际输入。调用者能使用的是公开的重载签名，不能随意组合实现里的所有参数类型。
 
-匹配看的是**整个实参类型**能否赋给某条签名参数，不是逐成员匹配。`string | number` 不能整体赋给 `string` 或 `number` 参数，于是没有重载适用，即便每个成员单独看都有签名；此时应改用联合参数配联合结果或泛型。
-
-重载只描述合法调用，**不核对实现体是否兑现承诺**：实现可写 `return x` 却声称返回数组，编译器只查实现签名兼容重载，不验证每条分支真实返回。关联简单时泛型/判别联合比重载更清楚，仅在确需多组调用关系时才用重载。
-
-**对照实验**：钉住重载匹配、实现签名不可见、联合实参不匹配、实现可违背承诺。
+验证重载匹配、实现签名不可见、联合实参不匹配、实现可违背承诺。
 
 ```typescript
 function wrap(x: string): string[];
@@ -706,7 +736,7 @@ string false
 
 `wrap("hi")` 匹配第一条返回 `["hi"]`；`wrap(true)` 和 `wrap(sn)` 被 `@ts-expect-error` 标记（boolean 无重载、联合实参整体不匹配）；`liar("hi")` 编译期是 `string[]`，运行时 `typeof` 却是 string、`Array.isArray` 为 false，证明实现违背承诺。
 
-**边界与常见误解**：实现签名不算公开重载，别指望调用者能用它。签名越多越难维护，简单关联优先用泛型。
+实现签名不算公开重载，别指望调用者能用它。签名越多越难维护，简单关联优先用泛型。
 
 
 
@@ -742,19 +772,17 @@ type R = ToArray<string | number>;
 ---
 
 <!-- course-supplement: 🤯 十、条件类型 + infer -->
-### 原理深挖 10 · 条件类型：分发行为与 infer 提取
+<a id="原理深挖-10--条件类型分发行为与-infer-提取"></a>
 
-**问题**：`ToArray<string | number>` 得到 `string[] | number[]` 而不是 `(string|number)[]`，为什么联合会被"拆开"？`infer R` 怎么从函数类型里"抓"出返回类型，它读的是真实值吗？
+### 原理深挖 10 · 条件类型怎样处理联合成员
 
-#### 把分发条件类型展开成两次判断
+`T extends string ? T : never` 在这里逐个检查联合成员。传入 `string | number`，字符串留下，数字变成 never，最终得到 string。`infer` 可以在匹配结构时给其中一部分取名，例如取出数组元素类型。
 
-**机制推导**：条件类型 `T extends U ? X : Y` 是**类型层面**的关系选择，不在运行时执行 if。关键在**分发**：被检查位置是**裸类型参数** T 且代入联合时，编译器先把联合拆成各成员分别求值再合并。所以 `Each<string | number>` = `Each<string> | Each<number>` = `"text" | "other"`。把 T 包进元组 `[T] extends [string]` 就关闭分发——此时检查"整个联合能否赋给 string"，`string | number` 不能，整体得 `"other"`。这就是"逐成员选择"与"整体判断"的区别。
+把判断改为 `[T] extends [string] ? T : never`，检查的就是整个联合。`string | number` 不能整体当作字符串，结果变成 `never`。若要取出数组元素类型，可以写 `T extends readonly (infer U)[] ? U : never`，匹配时 U 就是元素类型。
 
-`infer` 在条件为真的分支里**声明一个待推断的类型变量**，从满足指定结构的类型中提取组成部分：`T extends (...args:any[]) => infer R ? R : never` 匹配函数结构抓出返回类型，`T extends readonly (infer U)[] ? U : never` 抓出数组元素。它操作类型，不是读真实数组里的值。匹配失败走 `never` 分支，`never` 在联合里不贡献正常成员，这正是 `Exclude` 等工具类型"筛掉"成员的原理。
+<a id="把分发条件类型展开成两次判断"></a>
 
-设计复杂类型先手算单个输入，再手算联合、空分支（`never`）与不匹配输入，避免递归变成黑盒；类型运算有编译成本与可读性边界，别无限嵌套。
-
-**对照实验**：钉住分发 vs 整体、infer 提取、never 分支。
+下面把两种写法放在一起比较。
 
 ```typescript
 type Eq<A, B> = [A] extends [B] ? ([B] extends [A] ? true : false) : false;
@@ -785,7 +813,7 @@ console.log(item);
 
 `Each` 分发得 `"text" | "other"`、`Whole` 整体判断得 `"other"`、`Item<string>` 匹配失败得 never，都是类型层性质（`tsc` 验证）；运行时只有 `item` 输出 3，证明条件类型本身不产生代码。
 
-**边界与常见误解**：分发只发生在裸类型参数位置，包元组即关闭；`infer` 抓的是类型不是值。递归条件类型要有终止条件，否则类型死循环。[条件类型与 infer](https://www.typescriptlang.org/docs/handbook/2/conditional-types.html)
+分发只发生在裸类型参数位置，包元组即关闭。`infer` 抓的是类型不是值。递归条件类型要有终止条件，否则类型死循环。[条件类型与 infer](https://www.typescriptlang.org/docs/handbook/2/conditional-types.html)
 
 <!-- /course-supplement -->
 
@@ -810,15 +838,13 @@ type Params = ExtractParam<'/:userId/post/:postId'>;
 ---
 
 <!-- course-supplement: 📝 十一、模板字面量类型 -->
-### 原理深挖 11 · 模板字面量类型：字符串形态的笛卡尔积
+<a id="原理深挖-11--模板字面量类型字符串形态的笛卡尔积"></a>
 
-**问题**：`` type Greet = `Hello, ${string}!` `` 把字符串模板写进类型，和运行时模板字符串是一回事吗？`ExtractParam<'/:userId/post/:postId'>` 能"解析"参数名，收到真实 URL 会自动校验吗？
+### 原理深挖 11 · 怎样从字段名得到事件名
 
-**机制推导**：模板字面量类型把**字符串形态的组合提升到类型层**：`` `${Resource}:${Action}` `` 里 Resource 为 `user | order`、Action 为 `created | deleted` 时，编译器按**笛卡尔积**展开成四个字面量的联合。它描述"合法字符串集合"，与运行时模板字符串（求值产生一个字符串）完全不同——类型层不产生代码，也不自动解析或校验收到的字符串。多位置组合时成员数相乘（n×m），适合受控协议的有限命名，超大组合则拖慢检查、错误难读；`Uppercase`/`Capitalize` 及配合 `infer` 的递归提取都是类型层字符串运算。
+假设字段名只允许 name 和 age，后缀只允许 Changed 和 Saved。模板字面量类型把每个字段与每个后缀组合，一共得到四个事件名。这样拼错事件时，检查器在运行前就能指出。
 
-关键边界：外部文本进入仍要检查实际形态与业务允许集合。断言把任意字符串标成事件名会绕过保护——`"user:updated" as EventName` 编译通过，值却原样非法。要解析出资源与动作，应让解析函数返回经过验证的结构，而非只承诺一个好看的字符串类型。
-
-**对照实验**：钉住笛卡尔积、断言绕过、运行时解析须自写。
+验证笛卡尔积、断言绕过、运行时解析须自写。
 
 ```typescript
 type Eq<A, B> = [A] extends [B] ? ([B] extends [A] ? true : false) : false;
@@ -859,7 +885,7 @@ null
 
 `EventName` 展开成四个合法组合（类型层性质）；`forged` 用断言把非法的 `user:updated` 原样放行；`parseEvent` 在运行时真正校验，合法返回结构、非法返回 null。
 
-**边界与常见误解**：模板字面量类型不做运行时解析，`infer` 提取的是类型不是真实子串；组合爆炸会拖慢编译。断言能骗过编译器，外部字符串必须运行时校验。
+模板字面量类型不做运行时解析，`infer` 提取的是类型不是真实子串。组合爆炸会拖慢编译。断言能骗过编译器，外部字符串必须运行时校验。
 
 
 
@@ -901,17 +927,13 @@ type UserMap = Record<string, User>;
 ---
 
 <!-- course-supplement: 🔧 十二、Mapped Types + 内置工具类型 -->
-### 原理深挖 12 · 映射类型：按键变换与浅层工具类型
+<a id="原理深挖-12--映射类型按键变换与浅层工具类型"></a>
 
-**问题**：`MyPartial<T> = { [K in keyof T]?: T[K] }` 一行就把所有字段变可选，`[K in keyof T]` 在遍历什么？`Omit<User,'pwd'>` 号称"排除 pwd"，把真实对象传出去时 pwd 会被删掉吗？`Partial` 会让嵌套对象也逐层可选吗？
+### 原理深挖 12 · 把所有属性变成可选会影响内层吗
 
-**机制推导**：映射类型按**属性键**生成新约束：`keyof T` 取 T 所有键的联合，`[K in keyof T]` 逐键遍历，`T[K]` 取该键值类型；遍历中可加 `?`（可选）、`readonly`（只读），或用 `as` 子句**重映射键名**（如 `name`→`getName`）。它改变检查器看到的结构，**不复制对象、不改属性描述符**——运行时无代码生成。
+`Partial<T>` 遍历 `keyof T` 中的键，给每个顶层属性加上可选标记。如果提供了嵌套对象，里面原本必填的字段仍然必填。`Readonly<T>` 同样只直接作用于这一层，运行时也不会冻结对象。
 
-`Partial`/`Readonly`/`Pick`/`Omit` 都是这些运算的常用组合，且通常**浅层**：`Partial<T>` 只让顶层字段可选，嵌套对象不自动逐层变可选；`Readonly<T>` 也只锁顶层，不能据此认为内部数组在运行时被冻结。要深层效果得自己写递归映射（见本周练习 `DeepReadonly`）。
-
-安全要点：`Pick`/`Omit` 不会替你从真实对象删字段。`Omit<User,'pwd'>` 只在类型层去 pwd，把含 pwd 的宽对象赋给它（经变量绕过多余属性检查）后 `JSON.stringify` 照样输出 pwd。部分更新要区分"缺字段"与"显式清空"，别把完整模型套上 Partial 就承诺所有组合合法；静态变换后运行时仍要按协议构造、校验、应用数据。
-
-**对照实验**：钉住 Omit 类型层去键、运行时不删字段、Partial 浅层、键重映射。
+验证 Omit 类型层去键、运行时不删字段、Partial 浅层、键重映射。
 
 ```typescript
 type Eq<A, B> = [A] extends [B] ? ([B] extends [A] ? true : false) : false;
@@ -952,7 +974,7 @@ tom
 
 `assigned` 类型是 `PublicUser` 却仍序列化出 pwd、`"pwd" in assigned` 为 true，证明 Omit 不删运行时字段；`MyPartial<Nested>["profile"]` 仍是完整对象（只顶层可选）；`Getters` 把键 `name` 重映射成 `getName`。
 
-**边界与常见误解**：映射类型不复制对象、不改属性描述符；`Partial`/`Readonly` 是浅层，深层要递归。`Omit` 不去运行时字段，出站要显式重建。[映射类型](https://www.typescriptlang.org/docs/handbook/2/mapped-types.html)
+映射类型不复制对象、不改属性描述符。`Partial`/`Readonly` 是浅层，深层要递归。`Omit` 不去运行时字段，出站要显式重建。[映射类型](https://www.typescriptlang.org/docs/handbook/2/mapped-types.html)
 
 
 
@@ -980,17 +1002,13 @@ class Api {
 ---
 
 <!-- course-supplement: 🎀 十三、装饰器（实验性 → Stage 3） -->
-### 原理深挖 13 · 装饰器：类定义期的方法替换与契约保全
+<a id="原理深挖-13--装饰器类定义期的方法替换与契约保全"></a>
 
-**问题**：`@log` 贴在方法上就能调用前打印日志，它什么时候执行——每次调用还是类定义时？为什么包装器少写一个 `return`，日志正常、方法却"坏"了？TS 5 新装饰器和旧 `experimentalDecorators` 能混用吗？
+### 原理深挖 13 · 方法装饰器什么时候执行
 
-**机制推导**：装饰器是**类定义期**的转换，不是"调用前加一段函数"。旧模型方法装饰器接收 `(target, key, descriptor)`，类定义时执行一次，改写 `descriptor.value` 把原方法换成包装器，此后每次调用都走它。现代（Stage 3）装饰器接收被装饰值与上下文，按协议返回替代方法或登记初始化，参数模型与元数据都与旧版不同，两套不能混用。
+装饰器在定义类时可以接收原方法，并返回替代方法。真正调用时才会运行替代方法里的日志和业务代码。把调用转给原方法时要保留 `this`、参数和返回值。新旧两套装饰器接口的参数约定不同。
 
-包装器要**保全原方法契约**：保留 `this`（用 `function` 而非箭头函数、`orig.apply(this, args)`）、参数、返回值及异步异常语义。丢掉 `return` 返回值就被吞成 undefined；把拒绝的 Promise 变成正常 undefined，日志虽成功、结果已错。多个装饰器的应用与初始化次序按实际标准核对。
-
-用框架前先确认它要哪种装饰器模型与构建配置，"编译器认识语法"不等于"旧库都兼容"。装饰器是少数生成运行时代码的 TS 语法，与深挖 1 的"纯擦除"恰成对照。
-
-**对照实验**：用旧模型（`experimentalDecorators: true`，与上面示例一致）对比"保全返回值"与"丢掉返回值"。
+用旧模型（`experimentalDecorators: true`，与上面示例一致）对比"保全返回值"与"丢掉返回值"。
 
 ```typescript
 function assert(cond: boolean): void { if (!cond) throw new Error("assert"); }
@@ -1038,7 +1056,7 @@ undefined
 
 `@log` 保全返回值，`get(7)` 拿到 `{id:7}`；`@broken` 少了 `return`，`lost(7)` 日志照常打印却返回 undefined——契约已被破坏。两次 `call` 日志都在调用时出现，但替换发生在类定义期。
 
-**边界与常见误解**：箭头函数包装器会丢 `this`；异步方法要保留 Promise 链，别把拒绝吞成正常值。旧模型需 `experimentalDecorators: true`。[两套模型的区别](https://www.typescriptlang.org/docs/handbook/release-notes/typescript-5-0.html)
+箭头函数包装器会丢 `this`。异步方法要保留 Promise 链，不要把拒绝吞成正常值。旧模型需 `experimentalDecorators: true`。[两套模型的区别](https://www.typescriptlang.org/docs/handbook/release-notes/typescript-5-0.html)
 
 
 
@@ -1064,17 +1082,13 @@ pick(u, ['xxx']);          // ❌
 ---
 
 <!-- course-supplement: 🏋️ 十四、综合实战 -->
-### 原理深挖 14 · 综合：静态契约、运行时校验与状态一致
+<a id="原理深挖-14--综合静态契约运行时校验与状态一致"></a>
 
-**问题**：`pick<T, K extends keyof T>` 串起泛型、约束、工具类型，可真实项目里"类型都对了"为什么界面还显示过期结果？静态契约、运行时校验、界面状态三层怎么对齐？
+### 原理深挖 14 · 类型正确为什么仍会显示错的结果
 
-**机制推导**：三层须保持**同一语义**：静态契约——外部响应先作 `unknown`、经校验器构成可用模型（深挖 6、8）；运行时校验——坏 JSON、超时、空结果在边界拦住并分类（深挖 1）；界面状态——判别联合表示加载/成功/失败，避免"有错误却显示旧成功"的模糊组合（深挖 5）。缺一层，类型正确≠程序正确。
+两个查询都能返回合法的 `Hit[]`，类型检查无法知道哪个请求更新。先验证响应的字段，再比较请求编号。只有结果属于当前查询，才把页面从加载状态切换到成功状态。
 
-关键在**请求交错**：并发时先发可能后返回，把任何结果直接写进状态会让旧响应覆盖新结果——类型全对、运行时却出错的典型。解法是为每次请求分配标识或版本，应用前核对它仍属当前操作，否则丢弃。
-
-最后同时核对**编译错误样本**（不兼容调用被拒，如 `pick(u,['xxx'])`）与**运行失败样本**（坏 JSON、超时、空结果、旧响应被正确处理），才把"有类型的代码"推进为"边界清楚的程序"。
-
-**对照实验**：钉住"过期响应被丢弃、当前响应被应用"。
+验证"过期响应被丢弃、当前响应被应用"。
 
 ```typescript
 function assert(cond: boolean): void { if (!cond) throw new Error("assert"); }
@@ -1107,7 +1121,7 @@ loading
 
 请求 1 的结果迟到时 `requestId` 不匹配当前 2，被丢弃，状态仍是 loading；请求 2 的结果匹配才进入 success。判别联合让每个状态只带自己的字段，`assert` 钉住了这两步。
 
-**边界与常见误解**：取消旧请求不等于旧结果不会被处理，仍要核对标识；类型正确不保证时序正确。边界校验、状态判别、业务授权各管一段，别混成模糊判断。
+取消旧请求不等于旧结果不会被处理，仍要核对标识。类型正确不保证时序正确。边界校验、状态判别、业务授权各管一段，别混成模糊判断。
 
 
 
@@ -2463,8 +2477,4 @@ UI、重试和日志依赖错误类型：输入错不该重试，网络错可退
 
 <!-- /course-capstones -->
 
-<!-- course-recap -->
-
-**本章带走**：能用收窄、泛型和运行时验证建立一致边界。
-
-<!-- /course-recap -->
+</details>

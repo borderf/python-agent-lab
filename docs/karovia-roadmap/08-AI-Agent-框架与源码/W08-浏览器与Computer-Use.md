@@ -1,17 +1,34 @@
 # W08 浏览器与 Computer Use
 
 <!-- course-reading -->
-::: info 本章怎么读
-**前置**：能验证分工收益与最终证据的一致性。
 
-**本章问题**：浏览器动作怎样变成可核对的外部效果？
+### 页面上点了提交，怎样知道真的成功？
 
-:::
+先在练习页面做一次只读搜索。记录操作前的关键词和结果标题，输入“采购”，点击查询，等加载提示消失，再检查结果是否包含对应制度。
+
+浏览器工具报告“已点击”，只能说明动作已经发出。页面可能还在等待，也可能显示失败。自动化步骤应包含当前页面、操作和能观察到的预期变化。优先用控件角色和名称定位，固定坐标容易受布局影响。
+
+**试一试**　如果提交后页面没有变化，可以再点一次吗？
+
+<details class="course-answer">
+<summary>核对思路</summary>
+
+先查任务列表、确认页或请求记录。第一次可能已经生效，重复点击会产生第二次提交。不可确认时保留未知状态。
+
+</details>
+
+**独立练习**　先查到一条制度，再断开练习服务重新提交。记录点击、请求、结果三处证据，检查旧标题没有被算成本次成功。
 <!-- /course-reading -->
 
+<details class="course-reference">
+<summary>展开本章详解、原理与练习</summary>
+
+[一句话开场](#0-一句话开场) · [浏览器 Agent 为何爆火](#1-浏览器-agent-为何爆火) · [三种范式](#2-三种范式) · [Anthropic Computer Use](#3-anthropic-computer-use) · [browser-use 入门](#4-browser-use-入门) · [Playwright 基础速成](#5-playwright-基础速成) · [自己造轮子：DOM + 视觉双路](#6-自己造轮子dom--视觉双路) · [风险与安全](#7-风险与安全) · [应用场景](#8-应用场景) · [实战 1：自动找工作 Agent](#9-实战-1自动找工作-agent) · [实战 2：自动填报销 Agent](#10-实战-2自动填报销-agent) · [练习](#11-练习) · [综合案例：把本章知识连起来](#综合案例把本章知识连起来)
+
+<!-- course-material -->
+
 > 原作者：Karovia · [上游原文](https://github.com/Karovia/fullstack-ai-agent-roadmap/blob/8b32f5dea4c2d65f3ecceb331f7ce3780bfc5752/%E5%85%A8%E6%A0%88%E5%AD%A6%E4%B9%A0%E8%B7%AF%E7%BA%BF/08-AI-Agent-%E6%A1%86%E6%9E%B6%E4%B8%8E%E6%BA%90%E7%A0%81/W08-%E6%B5%8F%E8%A7%88%E5%99%A8%E4%B8%8EComputer-Use.md) · [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
-> 网页适配：转换 Obsidian 链接与页面格式，方便在本站阅读。
-> 本站增补：对应章节已合入原理详解、完整案例与进阶练习。
+> 本站改编了页面格式和部分讲解，另写了开篇案例与自测。
 
 ## 0. 一句话开场
 
@@ -676,8 +693,4 @@ test.describe("搜索主路径", () => {
 
 <!-- /course-capstones -->
 
-<!-- course-recap -->
-
-**本章带走**：能区分观察、操作、批准与真实完成。
-
-<!-- /course-recap -->
+</details>

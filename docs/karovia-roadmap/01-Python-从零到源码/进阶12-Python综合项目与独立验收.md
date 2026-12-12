@@ -5,15 +5,61 @@ courseOwned: true
 # 第12章　Python 综合项目与独立验收
 
 <!-- course-reading -->
-::: info 本章怎么读
-**前置**：能从干净环境运行入口，并解释每项检查的覆盖范围。
 
-**本章问题**：离开逐行提示，能否独立组装一个完整 CLI？
+### 做一份重复运行也算得准的订单报告
 
-:::
+文件里有三行，A 被重复发送，B 还没付。先把下面内容保存为 `orders.jsonl`，每行都是独立的 JSON 对象。
+
+```json
+{"id":"A","user":"li","amount_cents":6000,"status":"paid"}
+{"id":"A","user":"li","amount_cents":6000,"status":"paid"}
+{"id":"B","user":"wu","amount_cents":4000,"status":"pending"}
+```
+
+先处理已校验过的行，把去重和汇总写成一个可以单独测试的函数。
+
+```python
+def build_report(rows):
+    seen = {}
+    count = 0
+    for row in rows:
+        count += 1
+        key = row["id"]
+        if key in seen and seen[key] != row:
+            raise ValueError(key)
+        seen[key] = row
+    paid = sum(r["amount_cents"] for r in seen.values()
+               if r["status"] == "paid")
+    return dict(input_count=count, order_count=len(seen), paid_amount_cents=paid)
+
+import json
+with open("orders.jsonl", encoding="utf-8") as f:
+    print(build_report(json.loads(line) for line in f))
+```
+
+结果依次为 3、2、6000。行数在去重前统计，订单数在去重后统计，金额还要筛选已付。顺序换了，就可能把重复付款算两遍。
+
+把脚本做成命令行工具时，在入口逐行解析、清理 ID、校验字段并保留行号。算完再写同目录临时文件，成功后替换旧报告。下方完整项目给出参数、安装和失败处理。
+
+**试一试**　第二行金额改成 6100，旧报告应该显示什么？
+
+<details class="course-answer">
+<summary>核对思路</summary>
+
+旧报告保持原样，新命令以非零状态结束并说明 A 有冲突。金额冲突与合法的空批次含义不同，不能都输出三个零。
+
+</details>
+
+**阶段验收**　保留一份成功报告，依次加入重复行、冲突行和半截 JSON。第一次结果不变，后两次应报错且旧文件逐字节不变。用自己的实现测试，不要只运行参考程序。
 <!-- /course-reading -->
 
-[上一章](W07-并发与异步.md#深入精讲异步线程进程与性能边界) · [全书目录](Python-教材目录.md) · [下一章](../05-后端开发-FastAPI-Node/进阶13-环境、分层、配置与工程交付.md)
+<details class="course-reference">
+<summary>展开本章详解、原理与练习</summary>
+
+[基础知识讲解](#2-基础知识讲解) · [原理讲解与推导](#3-原理讲解与推导) · [示例与逐步走查](#4-示例与逐步走查) · [动手练习](#5-动手练习) · [面试问答与迁移](#7-面试问答与迁移)
+
+<!-- course-material -->
+
 ## 1. 学习目标与前置知识
 
 这是项目实战的起点。先给订单报告写出正常、空列表和冲突三个用例，再独立实现 [4.1 统一业务函数](#41-写统一业务函数)和 [4.2 文件入口与安装](#42-接文件入口并声明安装信息)。需要追查去重、报告写入或取消行为时，分别回读[第 3 章](W02-数据结构.md#深入精讲一批记录容器查找与聚合)、[第 7 章](W06-迭代器与生成器.md#深入精讲从模块到可运行报告)和[第 11 章](W07-并发与异步.md#深入精讲异步线程进程与性能边界)。
@@ -390,8 +436,4 @@ if (name := raw.strip()):
 
 [上一章](W07-并发与异步.md#深入精讲异步线程进程与性能边界) · [下一章](../05-后端开发-FastAPI-Node/进阶13-环境、分层、配置与工程交付.md)
 
-<!-- course-recap -->
-
-**本章带走**：能处理正常、重复、冲突和坏末行，保护旧报告。
-
-<!-- /course-recap -->
+</details>

@@ -5,15 +5,40 @@ courseOwned: true
 # 第24章　Tool Calling 与手写 Agent Loop
 
 <!-- course-reading -->
-::: info 本章怎么读
-**前置**：能解释真实观察、预算和失败路径。
 
-**本章问题**：最小工具循环怎样接受坏参数和未知工具的挑战？
+### 两次工具调用返回顺序颠倒，怎么对上？
 
-:::
+```python
+calls = {"c1": "项目报价", "c2": "项目预算"}
+received = [("c2", 10000000), ("c1", 12000000)]
+results = {}
+for key, value in received:
+    if key not in calls or key in results:
+        raise ValueError(key)
+    results[key] = value
+print(results["c1"] - results["c2"])
+```
+
+输出 2000000 分，说明报价超出预算。按到达先后直接相减会得到负数。调用编号把每个结果送回提出问题的位置。正式循环还需检查参数和权限，所有必要结果齐备后才计算。
+
+**试一试**　缺少 c2 时用 0 补上，有什么后果？
+
+<details class="course-answer">
+<summary>核对思路</summary>
+
+会把缺少预算误判成预算为零。保留缺失状态，请求补充或进入复核。
+
+</details>
+
+**独立练习**　依次模拟乱序、重复编号和缺失编号。乱序仍能正确配对，后两种应明确报错，不能把缺失预算当作零。
 <!-- /course-reading -->
 
-[上一章](../09-综合实战-毕业项目/进阶23-项目实战一：DocPilot从零到检索系统.md) · [全书目录](../01-Python-从零到源码/Python-教材目录.md) · [下一章](进阶25-LangGraph、状态、Checkpoint与人工审核.md)
+<details class="course-reference">
+<summary>展开本章详解、原理与练习</summary>
+
+[基础知识讲解](#2-基础知识讲解) · [原理讲解与推导](#3-原理讲解与推导) · [示例与逐步走查](#4-示例与逐步走查) · [动手练习](#5-动手练习) · [面试问答与迁移](#7-面试问答与迁移)
+
+<!-- course-material -->
 
 ## 1. 学习目标与前置知识
 
@@ -536,8 +561,4 @@ print("executed", len(executed))
 
 [上一章](../09-综合实战-毕业项目/进阶23-项目实战一：DocPilot从零到检索系统.md) · [下一章](进阶25-LangGraph、状态、Checkpoint与人工审核.md)
 
-<!-- course-recap -->
-
-**本章带走**：能用契约验证执行边界，而非只看最终文字。
-
-<!-- /course-recap -->
+</details>

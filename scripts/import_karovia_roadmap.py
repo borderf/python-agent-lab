@@ -125,20 +125,20 @@ def import_roadmap(checkout, revision):
     for relative, (_, body) in pages.items():
         text = convert_page(relative, body, catalog, stems, pages, revision, unresolved)
         existing = DESTINATION / relative
-        if existing.is_file():
-            text = preserve_supplements(text, existing.read_text(encoding="utf-8"))
         attribution = (
             f"> 原作者：Karovia · [上游原文]({upstream_url(revision, relative)}) · "
             "[CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)\n"
             "> 网页适配：转换 Obsidian 链接与页面格式，方便在本站阅读。"
         )
-        if "<!-- course-supplement:" in text:
-            attribution += "\n> 本站增补：各节“原理深挖”合并了配套原理解读与相关深入实验，可在当前页连续阅读。"
         title, *rest = text.splitlines()
         if title.startswith("# "):
             rendered_pages[relative] = "\n".join([title, "", attribution, *rest])
         else:
             rendered_pages[relative] = f"# {pages[relative][0]}\n\n{attribution}\n\n{text}"
+        if existing.is_file():
+            rendered_pages[relative] = preserve_supplements(
+                rendered_pages[relative], existing.read_text(encoding="utf-8")
+            )
 
     for relative, text in rendered_pages.items():
         write_page(relative, text)

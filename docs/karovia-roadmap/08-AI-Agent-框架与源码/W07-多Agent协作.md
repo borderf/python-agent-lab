@@ -1,16 +1,34 @@
 # W07 多 Agent 协作
 
 <!-- course-reading -->
-::: info 本章怎么读
-**前置**：能按同一任务比较适配与运行语义。
 
-**本章问题**：多 Agent 的分工、并行与交接何时有价值？
+### 一个人读合同，另一个人查预算
 
-:::
+把任务交给两个 Agent 前，先写下他们需要交换的最少信息。合同审查返回“P200、预付 25%、合同第 4 条”。制度检索返回“2026-10-01、上限 20%、来源编号”。汇总者比较这两项，就能解释超出五个百分点的结论。
+
+分开处理可以让每个任务只读所需上下文，也增加了调用次数。若读取合同前根本不知道适用哪个团队，就先确定团队，再查询制度。并行之前要弄清先后依赖。
+
+**试一试**　两边都说“通过”，能让汇总者直接照抄吗？
+
+<details class="course-answer">
+<summary>核对思路</summary>
+
+要核对两边检查的是不是同一项目、同一天、同一版本。缺少数字和原文时，汇总者没法复算结论。
+
+</details>
+
+**独立练习**　让两位审查者分别引用不同日期的制度。汇总时应暂停并标出冲突，不能直接采用较新的数字。
 <!-- /course-reading -->
 
+<details class="course-reference">
+<summary>展开本章详解、原理与练习</summary>
+
+[一句话开场](#0-一句话开场) · [为什么要多 Agent](#1-为什么要多-agent) · [多 Agent 三种拓扑](#2-多-agent-三种拓扑) · [CrewAI 入门](#3-crewai-入门) · [AutoGen v0.4 入门](#4-autogen-v04-入门) · [LangGraph 多 Agent 模式](#5-langgraph-多-agent-模式) · [三框架对比](#6-三框架对比) · [多 Agent 反模式](#7-多-agent-反模式) · [Agent 间通信协议](#8-agent-间通信协议) · [实战：AI 投资研究小组](#9-实战ai-投资研究小组) · [练习](#10-练习)
+
+<!-- course-material -->
+
 > 原作者：Karovia · [上游原文](https://github.com/Karovia/fullstack-ai-agent-roadmap/blob/8b32f5dea4c2d65f3ecceb331f7ce3780bfc5752/%E5%85%A8%E6%A0%88%E5%AD%A6%E4%B9%A0%E8%B7%AF%E7%BA%BF/08-AI-Agent-%E6%A1%86%E6%9E%B6%E4%B8%8E%E6%BA%90%E7%A0%81/W07-%E5%A4%9AAgent%E5%8D%8F%E4%BD%9C.md) · [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
-> 网页适配：转换 Obsidian 链接与页面格式，方便在本站阅读。
+> 本站改编了页面格式和部分讲解，另写了开篇案例与自测。
 
 ## 0. 一句话开场
 
@@ -441,8 +459,4 @@ print(crew.kickoff(inputs={"ticker": "NVDA"}))
 
 下一周（W08），我们让 Agent 长出"手"——直接操作浏览器和电脑。
 
-<!-- course-recap -->
-
-**本章带走**：能说明依赖、汇总标准与额外成本。
-
-<!-- /course-recap -->
+</details>

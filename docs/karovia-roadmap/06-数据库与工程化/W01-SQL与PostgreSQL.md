@@ -3,20 +3,50 @@
 <!-- course-reading -->
 <a id="原理主线先读这里"></a>
 
-::: info 本章怎么读
-**前置**：已理解 HTTP 接口、文件与资源管理。
+### 订单有三笔，付款只有两笔，怎样保留缺的那笔？
 
-**本章问题**：表、键和 SQL 怎样表达数据关系？
+先认识表。表里一行代表一条记录，一列保存同一类信息。`SELECT` 列出要看的列，`FROM` 指定从哪张表开始。可以直接在 Python 里运行本页第一段查询，把整段 SQL 放进三引号字符串 `sql`，再运行 `import sqlite3` 和 `print(sqlite3.connect(":memory:").execute(sql).fetchall())`。这个临时数据库无需单独安装。
 
-:::
+这段 SQL 可以在 SQLite 或 PostgreSQL 里直接执行。`WITH` 给两组临时数据起名，便于练习。
+
+```sql
+WITH orders(id) AS (VALUES ('A'), ('B'), ('C')),
+     payments(id, cents) AS (VALUES ('A', 6000), ('B', 0))
+SELECT o.id, p.cents
+FROM orders AS o
+LEFT JOIN payments AS p ON p.id = o.id
+ORDER BY o.id;
+```
+
+结果是 A 对应 6000，B 对应 0，C 对应 `NULL`。左连接保留左表的每一行。C 在右表没有匹配项，所以右侧各列都用 `NULL` 补齐。找缺付款的订单，可以在排序前加 `WHERE p.id IS NULL`。
+
+**先确定一行代表什么。** 如果 A 分两次到账，连接后 A 会出现两行。想看每单实收，就先按订单号 `GROUP BY id` 并 `SUM(cents)`，再与应收表连接。
+
+**试一试**　在原查询中把选择列表改为 `COUNT(*), COUNT(p.cents)` 并去掉排序，结果是什么？
+
+<details class="course-answer">
+<summary>核对思路</summary>
+
+3 和 2。前者数连接后的行，后者只数金额非空的行。金额 0 是有效数值，仍被计入。
+
+</details>
+
+**独立练习**　再给 A 增加一笔 500 分付款。连接结果应有四行，A 的付款合计 6500 分，B 为 0，C 仍缺记录。说明直接数行会多算谁。
 <!-- /course-reading -->
+
+<details class="course-reference">
+<summary>展开本章详解、原理与练习</summary>
+
+[列写着整数就只能放整数吗](#原理深挖-1--列写着整数就只能放整数吗) · [WHERE 里为什么用不了刚起的别名](#原理深挖-2--where-里为什么用不了刚起的别名) · [统计行数和统计金额有何不同](#原理深挖-3--统计行数和统计金额有何不同) · [关联后行数为什么变多](#原理深挖-4--关联后行数为什么变多) · [NOT IN 遇到空值会怎样](#原理深挖-5--notin-遇到空值会怎样) · [怎样显示每笔交易和累计金额](#原理深挖-6--怎样显示每笔交易和累计金额)
+
+<!-- course-material -->
 
 本章若使用 Docker 命令启动 PostgreSQL，先把容器理解为一个隔离的数据库运行环境，确认 Docker 已安装并启动即可；也可连接已有的 PostgreSQL 实例。这里学习的是表、查询与关系，镜像、网络和持久卷在部署章完整解释。
 
 
 
 > 原作者：Karovia · [上游原文](https://github.com/Karovia/fullstack-ai-agent-roadmap/blob/8b32f5dea4c2d65f3ecceb331f7ce3780bfc5752/%E5%85%A8%E6%A0%88%E5%AD%A6%E4%B9%A0%E8%B7%AF%E7%BA%BF/06-%E6%95%B0%E6%8D%AE%E5%BA%93%E4%B8%8E%E5%B7%A5%E7%A8%8B%E5%8C%96/W01-SQL%E4%B8%8EPostgreSQL.md) · [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
-> 网页适配：转换 Obsidian 链接与页面格式，方便在本站阅读。
+> 本站改编了页面格式和部分讲解，另写了开篇案例与自测。
 
 ## 一、为什么这周很重要
 
@@ -111,17 +141,13 @@ docker exec -it pg psql -U dev -d playground
 ---
 
 <!-- course-supplement: 四、数据类型速查 -->
-### 原理深挖 1 · 类型系统：PostgreSQL 强类型与 SQLite 类型亲和性
+<a id="原理深挖-1--类型系统postgresql-强类型与-sqlite-类型亲和性"></a>
 
-**问题**：本节表格列了十几种类型，但同一句 `CREATE TABLE` 在 PostgreSQL 和 SQLite 里建出来的表真的相同吗？为什么往声明为 `integer` 的列里塞字符串，一个报错、一个照单全收？"钱不能用 float"背后的机制又是什么？
+### 原理深挖 1 · 列写着整数就只能放整数吗
 
-**机制推导**：
+PostgreSQL 按列类型和允许的转换规则处理输入。SQLite 的普通表会尽量按列偏好的类型转换，转换不了时仍可能保留其他类型。需要严格限制时，结合严格表、约束和应用校验验证实际写入。
 
-PostgreSQL 的列有明确类型，输入转换和运算受类型规则约束。SQLite 采用不同的类型系统，普通表的列亲和性会影响转换，但不总能阻止其他存储类型；STRICT 表又有额外限制。
-
-因此，同一字段声明与同一 SQL 在两种数据库中未必接受相同输入。金额单位、日期表示、空值和约束要显式设计，并在目标数据库上验证，不能把 SQLite 本地演示的成功直接当作 PostgreSQL 的行为保证。
-
-**对照实验**：用标准库 sqlite3 建内存库，看"INTEGER 列"里到底存了什么。
+用标准库 sqlite3 建内存库，看"INTEGER 列"里到底存了什么。
 
 ```python
 import sqlite3
@@ -147,7 +173,7 @@ False
 
 第一行证明 SQLite 把字符串存进了"INTEGER 列"；同样的插入在 PG 会抛出 `invalid input syntax for type integer`。后两行展示二进制浮点的经典误差。
 
-**边界与常见误解**：不要把"SQLite 能跑通"当成"PG 也能跑通"。SQLite 的 `varchar(20)` 不检查长度，PG 超长会报错；SQLite 没有真正的布尔类型，`TRUE`/`FALSE` 只是 1/0 的别名（后面实验里布尔结果都显示为整数），PG 的 boolean 是独立类型。反过来，PG 的 `uuid`、`jsonb`、数组是 PG 扩展类型，标准 SQL 没有，SQLite 更没有——第十一节的 jsonb 查询全部属于 PG 特有行为。选型时的判断是：约束越靠近数据层，脏数据越难进门。
+不要把"SQLite 能跑通"当成"PG 也能跑通"。SQLite 的 `varchar(20)` 不检查长度，PG 超长会报错。SQLite 没有真正的布尔类型，`TRUE`/`FALSE` 只是 1/0 的别名（后面实验里布尔结果都显示为整数），PG 的 boolean 是独立类型。反过来，PG 的 `uuid`、`jsonb`、数组是 PG 扩展类型，标准 SQL 没有，SQLite 更没有——第十一节的 jsonb 查询全部属于 PG 特有行为。选型时的判断是：约束越靠近数据层，脏数据越难进门。
 
 
 <!-- /course-supplement -->
@@ -253,17 +279,15 @@ LIMIT 20 OFFSET 40;
 ---
 
 <!-- course-supplement: 七、DQL：查询 -->
-### 原理深挖 2 · SELECT 的逻辑执行顺序：WHERE 为什么看不见别名
+<a id="原理深挖-2--select-的逻辑执行顺序where-为什么看不见别名"></a>
 
-**问题**：`SELECT length(body) AS len FROM posts WHERE len > 100` 在 PostgreSQL 里报"列不存在"，在 SQLite 里却能跑通；把 `len` 放进 `ORDER BY` 则两边都允许。SELECT 明明写在最前面，为什么 WHERE 能否使用它起的别名，还要看数据库？
+### 原理深挖 2 · WHERE 里为什么用不了刚起的别名
 
-**机制推导**：
+从查询含义看，先从表中取行并用 WHERE 筛选，再由 SELECT 计算输出列。输出别名此时才出现。想用别名筛选，可以把计算放进子查询，外层再筛。数据库实际执行时仍可能调整顺序。
 
-SELECT 的逻辑处理可按 `FROM/JOIN → WHERE → GROUP BY → HAVING → SELECT → DISTINCT → ORDER BY → LIMIT/OFFSET` 理解。WHERE 先过滤行，SELECT 后计算输出，因此 PostgreSQL 的 WHERE 不能直接使用输出别名；ORDER BY 可按其规则使用别名。
+[SELECT 处理规则](https://www.postgresql.org/docs/current/sql-select.html)
 
-这是语义模型，不是优化器必须逐步执行的物理计划。SQLite 对别名有扩展，不能据此推广到其他数据库。分页需要明确排序；大 OFFSET 通常仍要跳过前面的行，实际成本取决于执行计划。[SELECT 处理规则](https://www.postgresql.org/docs/current/sql-select.html)
-
-**对照实验**：先验证 SQLite 的别名简写与聚合底线，再对比 NULL 的默认排序位置。
+先验证 SQLite 的别名简写与聚合底线，再对比 NULL 的默认排序位置。
 
 ```python
 import sqlite3
@@ -304,7 +328,7 @@ SQLite ASC 默认: [(3, None), (1, 2), (2, 120)]
 
 前两段展示方言差异与共同底线；后两段对比 NULL 的排序位置：`length(NULL)` 得 NULL，SQLite 把 NULL 当最小值，ASC 时排最前；PG 的 ASC 默认却是 NULLS LAST。显式写 `NULLS LAST` 两边行为一致。
 
-**边界与常见误解**：别名规则有方言差异，跨库需核对。LIMIT 是否减少扫描或排序成本，要看执行计划，不能只凭返回行数判断。
+别名规则有方言差异，跨库需核对。LIMIT 是否减少扫描或排序成本，要看执行计划，不能只凭返回行数判断。
 
 <!-- /course-supplement -->
 
@@ -328,17 +352,13 @@ ORDER BY day;
 ---
 
 <!-- course-supplement: 八、聚合与分组 -->
-### 原理深挖 3 · 聚合是行的折叠：count 的两种口径与 WHERE/HAVING 两道闸
+<a id="原理深挖-3--聚合是行的折叠count-的两种口径与-wherehaving-两道闸"></a>
 
-**问题**：`count(*)` 和 `count(author_id)` 为什么数出来不一样？WHERE 和 HAVING 都是过滤，为什么要两个关键字？空表做 `avg` 返回的是 0 还是 NULL？
+### 原理深挖 3 · 统计行数和统计金额有何不同
 
-**机制推导**：
+三行金额分别为 10、0、NULL。`COUNT(*)` 得到 3，`COUNT(amount)` 得到 2。前者数行，后者跳过空值。分组前筛单笔金额用 WHERE，分组后筛总金额用 HAVING。
 
-分组聚合把每组多行变成一行。`count(*)` 数行数，`count(col)` 数非 NULL 值；sum、avg 等也有各自的 NULL 规则，不能把一种规则推广给全部聚合函数。
-
-WHERE 先过滤输入行，HAVING 再过滤聚合后的组，位置改变会影响计数。空输入且没有 GROUP BY 时，聚合仍返回一行：count 为 0，sum、avg 通常为 NULL；有分组时则没有可输出的组。空数据与零值应分别处理。
-
-**对照实验**：一张含 NULL 的小表，依次验证 count 口径、两道闸的顺序、空表的两种形态。
+一张含 NULL 的小表，依次验证 count 口径、两道闸的顺序、空表的两种形态。
 
 ```python
 import sqlite3
@@ -379,7 +399,7 @@ assert con.execute(
 
 第一行：4 行里 author_id 只有 3 个非 NULL；avg 只对 3 个非 NULL 分数求均值。第二、三行：同一个 HAVING，加上 WHERE 后作者 10 的组从 2 行缩到 1 行，被门槛淘汰。最后两行对比空表的两种输出形态。
 
-**边界与常见误解**：avg 的分母通常是非 NULL 输入数；若业务要求把 NULL 当零，需明确使用如 avg(coalesce(score, 0)) 的规则。
+avg 的分母通常是非 NULL 输入数。若业务要求把 NULL 当零，需明确使用如 avg(coalesce(score, 0)) 的规则。
 
 <!-- /course-supplement -->
 
@@ -417,17 +437,13 @@ LEFT JOIN employees m ON m.id = e.manager_id;
 ---
 
 <!-- course-supplement: 九、JOIN：多表的灵魂 -->
-### 原理深挖 4 · JOIN 的匹配语义：行的乘法、NULL 填充与 LEFT JOIN 退化
+<a id="原理深挖-4--join-的匹配语义行的乘法null-填充与-left-join-退化"></a>
 
-**问题**：LEFT JOIN 号称"左表全保留"，为什么加一个 WHERE 条件后，没发过文章的用户就消失了？为什么 JOIN 之后 count/sum 会莫名变大？
+### 原理深挖 4 · 关联后行数为什么变多
 
-**机制推导**：
+一张订单有两笔付款，连接后订单会出现两次。此时把订单金额直接求和就会重复。先把付款按订单号汇总，再与订单连接。若还要保留没有付款的订单，用左连接并留意右表的筛选条件。
 
-JOIN 按匹配条件组合行。同一键左边有 m 行、右边有 n 行且全部匹配，就会产生 m×n 行；连接前后的重复会放大后续汇总，不能默认“一行订单对应一行结果”。
-
-LEFT JOIN 保留没有匹配的左行，并把右侧补成 NULL。随后在 WHERE 要求右侧字段满足普通条件，可能又排除这些行；需要限制匹配范围时，判断条件应放在正确的 ON 或过滤位置。
-
-**对照实验**：三个用户、三篇文章（carol 没发文），对比两种 count 口径与条件放 WHERE/ON 的差异。
+三个用户、三篇文章（carol 没发文），对比两种 count 口径与条件放 WHERE/ON 的差异。
 
 ```python
 import sqlite3
@@ -464,7 +480,7 @@ assert con.execute(q.format(extra="AND p.score >= 80")).fetchall() == [
 
 第一行是 LEFT JOIN + 两种 count 的口径差；后两行同一条件放 WHERE 与放 ON 的结果对比：前者只剩 alice，后者三个用户都在。
 
-**边界与常见误解**：ON 里的等值比较对 NULL 永不成立（NULL = NULL 是 UNKNOWN），所以 author_id 为 NULL 的文章不会匹配任何用户，LEFT JOIN 时它们也不出现在结果里——"右表全保留"是 RIGHT/FULL JOIN 的事。FULL OUTER JOIN 是标准语法，PG 原生支持，SQLite 直到 3.39 才支持，旧版要用 LEFT JOIN UNION 模拟。误区一是"LEFT JOIN 行数不变"（扇出会增多）；误区二是"条件放哪都一样"（对 INNER 等价，对 OUTER 不等价）。
+ON 里的等值比较对 NULL 永不成立（NULL = NULL 是 UNKNOWN），所以 author_id 为 NULL 的文章不会匹配任何用户，LEFT JOIN 时它们也不出现在结果里——"右表全保留"是 RIGHT/FULL JOIN 的事。FULL OUTER JOIN 是标准语法，PG 原生支持，SQLite 直到 3.39 才支持，旧版要用 LEFT JOIN UNION 模拟。误区一是"LEFT JOIN 行数不变"（扇出会增多）。误区二是"条件放哪都一样"（对 INNER 等价，对 OUTER 不等价）。
 
 
 <!-- /course-supplement -->
@@ -534,17 +550,13 @@ FROM exam;
 ---
 
 <!-- course-supplement: 十、子查询、CTE、窗口函数 -->
-### 原理深挖 5 · 三值逻辑与半连接：NOT IN 为什么一碰 NULL 就全军覆没
+<a id="原理深挖-5--三值逻辑与半连接not-in-为什么一碰-null-就全军覆没"></a>
 
-**问题**：`WHERE id NOT IN (SELECT author_id FROM posts)` 在子查询含一个 NULL 时返回空集，哪怕明明有用户没发过文章；换成 NOT EXISTS 就正常。NULL 到底对比较做了什么？
+### 原理深挖 5 · NOT IN 遇到空值会怎样
 
-**机制推导**：
+判断 3 是否不在 `(1, NULL)` 中，需要确认它不等于每一项。和 NULL 比较只能得到未知，WHERE 又只保留真，于是这一行消失。要表达“找不到匹配行”，可用相关的 `NOT EXISTS`。
 
-窗口函数在关联的一组行上计算，同时保留各行，不像 GROUP BY 那样将组折成一行。`PARTITION BY` 定义分区，窗口 ORDER BY 定义计算顺序，frame 决定当前行实际看到的范围。
-
-累计和必须核对 frame；排序有并列时，还需区分 ROWS 与 RANGE 等规则。窗口 ORDER BY 不保证最终输出顺序，最终展示仍要显式排序。过滤窗口结果通常放到外层查询。
-
-**对照实验**：用户 1、2、3，文章的 author_id 为 1 和 NULL，对比三种写法。
+用户 1、2、3，文章的 author_id 为 1 和 NULL，对比三种写法。
 
 ```python
 import sqlite3
@@ -585,20 +597,16 @@ assert con.execute("""SELECT id FROM users WHERE id NOT IN
 
 第一行：三种 NULL 比较都得 UNKNOWN（Python 里显示为 None）。第二行是 AND/OR 真值表（SQLite 用 1/0 表示布尔，PG 显示 t/f）。第三行 NOT IN 返回空；NOT EXISTS 与"先过滤 NULL 再 NOT IN"都正确返回 2、3。
 
-**边界与常见误解**：判断 NULL 要用 `IS NULL`/`IS NOT NULL`——它们是专门的谓词，不是比较运算，所以第七节表格说"`= NULL` 是错的"。NOT IN 后面跟字面量列表含 NULL 同样中毒。方言边界：Oracle 把空字符串当 NULL，PG 与 SQLite 把 `''` 当普通字符串，跨库迁移时这是隐蔽的语义差。误区是把 NULL 理解成"一个特殊的值"——它是"没有值"的标记，参与算术与比较时按 UNKNOWN 传播，而不是按某个默认值计算。实践准则：子查询列可能为 NULL 时，优先 NOT EXISTS，或显式过滤 NULL。
+判断 NULL 要用 `IS NULL`/`IS NOT NULL`——它们是专门的谓词，不是比较运算，所以第七节表格说"`= NULL` 是错的"。NOT IN 后面跟字面量列表含 NULL 同样中毒。方言边界：Oracle 把空字符串当 NULL，PG 与 SQLite 把 `''` 当普通字符串，跨库迁移时这是隐蔽的语义差。误区是把 NULL 理解成"一个特殊的值"——它是"没有值"的标记，参与算术与比较时按 UNKNOWN 传播，而不是按某个默认值计算。实践准则：子查询列可能为 NULL 时，优先 NOT EXISTS，或显式过滤 NULL。
 
 
-### 原理深挖 6 · 窗口函数：分组但不折叠行
+<a id="原理深挖-6--窗口函数分组但不折叠行"></a>
 
-**问题**：想给每行附上"班级总分"和"班内排名"，GROUP BY 会把行折叠掉，自连接或相关子查询又绕又慢。OVER 子句到底改变了什么？
+### 原理深挖 6 · 怎样显示每笔交易和累计金额
 
-**机制推导**：窗口函数与聚合的分界线是**折不折叠行**。聚合把一组行压成一行；窗口函数在逻辑顺序上位于 WHERE/GROUP BY/HAVING 之后、ORDER BY/LIMIT 之前，对**每一行**计算一个值，计算时能看到"与当前行相关的一个窗口"里的其他行，行数保持不变。`OVER (PARTITION BY ... ORDER BY ...)` 定义窗口：PARTITION BY 把行划成分区（类似分组但不折叠），ORDER BY 定义分区内的排序。
+普通分组求和把一组记录合并为一行。窗口函数保留每笔记录，同时在指定范围内计算合计。按用户分区，按时间和流水号排序，再指定从第一行到当前行，就能逐笔看到累计金额。
 
-排名三兄弟的差异只在**如何处理平局**：ORDER BY 值相同的行互为"同位行"（peers）。ROW_NUMBER 不管平局强行编 1,2,3,4，同分行谁 2 谁 3 是任意的，想要确定结果必须加唯一排序键；RANK 同分同名次、之后跳号（1,2,2,4）；DENSE_RANK 同分不跳号（1,2,2,3）。LAG/LEAD 则按分区内排序取前/后第 N 行，越界默认补 NULL。
-
-最隐蔽的机制是**窗口框架**（frame）：聚合加 OVER 且带 ORDER BY 时，默认框架是 RANGE UNBOUNDED PRECEDING TO CURRENT ROW——"从分区开头到当前行，且包含所有同位行"，所以 SUM 变成累计和，同分的两行累计值相同；不带 ORDER BY 时框架是整个分区，SUM 才是分区总和。显式写 ROWS BETWEEN ... 则按物理行计数，不含同位行。一字之差，结果完全不同。
-
-**对照实验**：A 班三人（b、c 同分）、B 班一人，验证排名、两种框架与"组内 Top N"。
+A 班三人（b、c 同分）、B 班一人，验证排名、两种框架与"组内 Top N"。
 
 ```python
 import sqlite3
@@ -662,7 +670,7 @@ assert rows == [("a", 90), ("d", 70)]
 
 前四行：b、c 同分，RANK 与 DENSE_RANK 都给 2，不带 ORDER BY 的 SUM 给分区总分 250；ROW_NUMBER 的断言只验证确定性质（a、d 为 1，b、c 占 2、3）。中间两行对比默认 RANGE（同分一起累计，都是 250）与显式 ROWS（逐行 90、170、250）。最后一行是"组内 Top N"套路：窗口函数不能直接写在 WHERE 里（它在 WHERE 之后才计算），必须包一层子查询或 CTE 再过滤 rn。
 
-**边界与常见误解**：窗口函数在 SELECT 列表里书写，但逻辑上晚于 WHERE/GROUP BY 执行，因此 WHERE 里引用 rn 会报错（PG 报列不存在，SQLite 报 misuse of aliased window function）——与原理深挖 2 的可见性问题同根。误区一是"SUM OVER 加了 ORDER BY 还是总和"（变累计）；误区二是"ROW_NUMBER 结果稳定"（平局时不稳定）；误区三是把窗口函数当聚合用在不带 OVER 的场合。SQLite 3.28 起、PG 8.4 起支持窗口函数，框架语义两边都遵循标准。
+窗口函数在 SELECT 列表里书写，但逻辑上晚于 WHERE/GROUP BY 执行，因此 WHERE 里引用 rn 会报错（PG 报列不存在，SQLite 报 misuse of aliased window function）——与原理深挖 2 的可见性问题同根。误区一是"SUM OVER 加了 ORDER BY 还是总和"（变累计）。误区二是"ROW_NUMBER 结果稳定"（平局时不稳定）。误区三是把窗口函数当聚合用在不带 OVER 的场合。SQLite 3.28 起、PG 8.4 起支持窗口函数，框架语义两边都遵循标准。
 
 
 <!-- /course-supplement -->
@@ -723,8 +731,4 @@ REFRESH MATERIALIZED VIEW CONCURRENTLY mv_daily_stats;
 
 下一周进入索引、事务、锁——把"会写 SQL"升级成"会写**快**的 SQL"。
 
-<!-- course-recap -->
-
-**本章带走**：能按明确条件查询、关联与汇总记录。
-
-<!-- /course-recap -->
+</details>

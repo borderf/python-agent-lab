@@ -1,17 +1,36 @@
 # W06 · Claude Agent SDK 与 OpenAI Agents SDK
 
 <!-- course-reading -->
-::: info 本章怎么读
-**前置**：能检查上下文、参数和结果的信任范围。
 
-**本章问题**：SDK 替你管理哪些机制，哪些仍需应用负责？
+### 换一套 Agent SDK，要重写哪些代码？
 
-:::
+把同一次查询拆成两部分。业务函数接收日期和当前身份，返回允许查看的制度。适配器把 SDK 的工具请求转换成这组参数，再把查询结果变回 SDK 需要的消息。
+
+例如，一家把工具请求作为消息里的内容块，另一家把它放在单独的调用列表中。两边转换后都应能恢复 `调用编号、名称、参数、结果、结束原因`。
+
+比较两种 SDK 时，用同一个任务分别跑一次正常查询、未知工具和提前取消。先核对真实调用次数，再看最终文字。
+
+**试一试**　SDK 自动帮忙重复调用，程序里的重试还要保留吗？
+
+<details class="course-answer">
+<summary>核对思路</summary>
+
+先弄清哪一层正在重试以及最多几次。两层各尝试三次，底层最多可能执行九次。设一份总预算，写操作另查重复效果。
+
+</details>
+
+**独立练习**　把同一个查询分别写成两种 SDK 的输入示意。转换回业务函数参数后，日期、团队和调用编号应逐项对应。
 <!-- /course-reading -->
 
+<details class="course-reference">
+<summary>展开本章详解、原理与练习</summary>
+
+[为什么有官方 SDK](#一为什么有官方-sdk) · [Anthropic Claude Agent SDK](#二anthropic-claude-agent-sdk) · [OpenAI Agents SDK](#三openai-agents-sdk) · [两家对比表](#四两家对比表) · [何时用谁](#五何时用谁) · [本周实战：同一任务用三种方式做](#六本周实战同一任务用三种方式做) · [第 08 章总结：你现在会什么](#九第-08-章总结你现在会什么) · [综合案例：把本章知识连起来](#综合案例把本章知识连起来)
+
+<!-- course-material -->
+
 > 原作者：Karovia · [上游原文](https://github.com/Karovia/fullstack-ai-agent-roadmap/blob/8b32f5dea4c2d65f3ecceb331f7ce3780bfc5752/%E5%85%A8%E6%A0%88%E5%AD%A6%E4%B9%A0%E8%B7%AF%E7%BA%BF/08-AI-Agent-%E6%A1%86%E6%9E%B6%E4%B8%8E%E6%BA%90%E7%A0%81/W06-Claude%E4%B8%8EOpenAI-Agent-SDK.md) · [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
-> 网页适配：转换 Obsidian 链接与页面格式，方便在本站阅读。
-> 本站增补：对应章节已合入原理详解、完整案例与进阶练习。
+> 本站改编了页面格式和部分讲解，另写了开篇案例与自测。
 
 > 2025 年底，Anthropic 和 OpenAI **同期推出官方 Agent SDK**。它们把 W02 你手写的"循环 + 工具 + handoff + guardrail"打磨成了开箱即用的库。本周对比学习两家。
 
@@ -802,8 +821,4 @@ async function handleToolCalls(actor: Actor, calls: ToolCall[]): Promise<ToolRes
 
 <!-- /course-capstones -->
 
-<!-- course-recap -->
-
-**本章带走**：能按同一任务比较适配与运行语义。
-
-<!-- /course-recap -->
+</details>

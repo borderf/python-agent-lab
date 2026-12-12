@@ -1,16 +1,50 @@
 # Git 与 GitHub 入门
 
 <!-- course-reading -->
-::: info 本章怎么读
-**前置**：能确认实际使用的 Python 和 Node 环境。
 
-**本章问题**：一次修改怎样成为可追溯的版本？
+### 提交时，Git 到底保存了哪一版？
 
-:::
+Git 在本地记录文件的不同版本。用 `git --version` 确认能启动它，找不到命令时展开下方安装说明。另建一个空文件夹，在里面打开终端并执行 `git init`。文件内容先在工作目录里，选中准备提交的版本会放入暂存区。今天只在这个练习目录操作，无需注册账号。
+
+在自己的练习仓库里，新建 `notes.txt`，写下“满 100 免运费”并保存。运行下面两条命令。
+
+```sh
+git status
+git add notes.txt
+```
+
+现在把文件改成“超过 100 免运费”并保存。先别再 `add`。
+
+```sh
+git diff
+git diff --cached
+```
+
+第一条比较工作目录和暂存区，能看到“满”变成了“超过”。第二条比较暂存区和上次提交，显示准备提交的内容，里面仍然是“满”。
+
+`git add` 把**当时的内容**放进暂存区。`git commit -m "记录运费规则"` 默认根据暂存区创建本地提交。要把提交同步给协作者，还需要向对应的远程分支推送。
+
+**试一试**　想提交第二版，同时保留同目录里其他文件的修改，怎么做？
+
+<details class="course-answer">
+<summary>核对思路</summary>
+
+再执行 `git add notes.txt`，用 `git diff --cached` 确认暂存区只有想提交的内容，再提交。未暂存的其他修改仍留在工作目录。
+
+</details>
+
+**独立练习**　只把第一版放入暂存区。分别运行 `git diff` 和 `git diff --cached`，指出“超过”出现在哪一份差异中。别在有其他改动的项目里练习提交。
 <!-- /course-reading -->
 
+<details class="course-reference">
+<summary>展开本章详解、原理与练习</summary>
+
+[什么是版本控制](#一什么是版本控制) · [Git 安装与初始配置](#二git-安装与初始配置-) · [四大区域模型（必须看懂](#三四大区域模型必须看懂) · [核心 10 命令场景手册](#四核心-10-命令场景手册-) · [GitHub 注册 + SSH key 配置](#五github-注册--ssh-key-配置-) · [第一个 PR 实战](#六第一个-pr-实战-) · [约定式提交规范](#七约定式提交规范-) · [常见报错解决方案](#八常见报错解决方案-)
+
+<!-- course-material -->
+
 > 原作者：Karovia · [上游原文](https://github.com/Karovia/fullstack-ai-agent-roadmap/blob/8b32f5dea4c2d65f3ecceb331f7ce3780bfc5752/%E5%85%A8%E6%A0%88%E5%AD%A6%E4%B9%A0%E8%B7%AF%E7%BA%BF/00-%E5%AD%A6%E4%B9%A0%E6%96%B9%E6%B3%95%E8%AE%BA/02-Git%E4%B8%8EGitHub%E5%85%A5%E9%97%A8.md) · [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
-> 网页适配：转换 Obsidian 链接与页面格式，方便在本站阅读。
+> 本站改编了页面格式和部分讲解，另写了开篇案例与自测。
 
 > 不会 Git 的程序员就像不会保存文件的作家——所有努力都可能瞬间归零。
 
@@ -358,8 +392,4 @@ git push origin main
 
 全部打勾 → 进入下一节《命令行终端基础》🚀
 
-<!-- course-recap -->
-
-**本章带走**：能查看差异、提交修改并恢复一个试验。
-
-<!-- /course-recap -->
+</details>

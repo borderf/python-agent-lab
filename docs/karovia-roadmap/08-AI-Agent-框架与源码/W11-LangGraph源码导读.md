@@ -1,16 +1,32 @@
 # W11 LangGraph 源码导读
 
 <!-- course-reading -->
-::: info 本章怎么读
-**前置**：完成本阶段主线后再读。已掌握工具协议、模型调用、评测与持久化。
 
-**本章问题**：框架源码怎样实现已经学过的运行机制？
+### 从一条消息读懂图的执行过程
 
-:::
+先做一个只有 A、B 和汇总节点的图。A、B 同一轮都读取 `count=0`，分别提交增加 1 和增加 2 的更新。若这个字段按加法合并，下一轮汇总节点读到 3。
+
+沿这个例子查源码，只追踪三件事。哪里选择本轮运行的节点，节点把更新暂存在哪里，哪里把更新合并成下一轮可见的状态。按轮推进的执行方式让同一轮的节点能读取一致的起始状态。
+
+**试一试**　如果没有为同一个字段指定并发合并规则，会怎样？
+
+<details class="course-answer">
+<summary>核对思路</summary>
+
+框架可能拒绝同一轮的多次写入。先检查状态类型和更新规则，不能假定最后完成的节点一定覆盖其他节点。
+
+</details>
 <!-- /course-reading -->
 
+<details class="course-reference">
+<summary>展开本章详解、原理与练习</summary>
+
+[一句话开场](#0-一句话开场) · [为什么读源码](#1-为什么读源码) · [准备工作](#2-准备工作) · [StateGraph 内部](#3-stategraph-内部) · [Pregel 模型简介](#4-pregel-模型简介) · [Pregel 在 LangGraph 中的实现](#5-pregel-在-langgraph-中的实现) · [Channel：节点间通信](#6-channel节点间通信) · [中断（interrupt）实现](#7-中断interrupt实现) · [Checkpointer 设计](#8-checkpointer-设计) · [流式实现](#9-流式实现) · [阅读路线推荐](#10-阅读路线推荐) · [边读边记笔记](#11-边读边记笔记) · [实战：给 _runner.py 加中文注释 + 写博客](#12-实战给-_runnerpy-加中文注释--写博客) · [练习](#13-练习)
+
+<!-- course-material -->
+
 > 原作者：Karovia · [上游原文](https://github.com/Karovia/fullstack-ai-agent-roadmap/blob/8b32f5dea4c2d65f3ecceb331f7ce3780bfc5752/%E5%85%A8%E6%A0%88%E5%AD%A6%E4%B9%A0%E8%B7%AF%E7%BA%BF/08-AI-Agent-%E6%A1%86%E6%9E%B6%E4%B8%8E%E6%BA%90%E7%A0%81/W11-LangGraph%E6%BA%90%E7%A0%81%E5%AF%BC%E8%AF%BB.md) · [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
-> 网页适配：转换 Obsidian 链接与页面格式，方便在本站阅读。
+> 本站改编了页面格式和部分讲解，另写了开篇案例与自测。
 
 ## 0. 一句话开场
 
@@ -401,8 +417,4 @@ PR 不一定能合并（项目主语为英文），但你的注释版可以放�
 
 下一周（W12）是收尾——我们把这八周所学融合，**亲手写一个 mini-agent-sdk**。
 
-<!-- course-recap -->
-
-**本章带走**：先能解释状态图，再沿一条调用链阅读实现。
-
-<!-- /course-recap -->
+</details>

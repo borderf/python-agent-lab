@@ -1,16 +1,41 @@
 # W04 · LangGraph 进阶
 
 <!-- course-reading -->
-::: info 本章怎么读
-**前置**：能逐步说明一次状态变化与路由选择。
 
-**本章问题**：并行、检查点和人工暂停怎样保持执行语义？
+### 并行查三项风险，结果怎样合并？
 
-:::
+预算检查发现超支，资格检查发现证书过期。两个任务读取同一份初始状态，如果都用自己的完整列表覆盖结果，就可能丢掉一项。
+
+```python
+findings = {}
+for source, code in [("budget", "over"), ("cert", "expired"), ("budget", "over")]:
+    findings[source] = code
+print(sorted(findings.items()))
+```
+
+这里同一来源只给一个结论，所以按来源合并，重复返回一次也只保留一项。在图中，负责把旧值和新值合成结果的函数称为 reducer。保存检查点后，重启时能取回已完成的状态。
+
+**试一试**　同一来源返回两个互相冲突的结论，还能直接覆盖吗？
+
+<details class="course-answer">
+<summary>核对思路</summary>
+
+不能依赖谁最后返回。先检查版本和证据，若同版本冲突，将两份结果都交给复核。
+
+</details>
+
+**独立练习**　颠倒预算和资质检查的完成顺序，再重复提交同一结果。最终应各保留一条发现，不能丢项或重复。
 <!-- /course-reading -->
 
+<details class="course-reference">
+<summary>展开本章详解、原理与练习</summary>
+
+[子图（Subgraph）：把图当节点](#一子图subgraph把图当节点) · [并行节点（fan-out / fan-in](#二并行节点fan-out--fan-in) · [Send API：动态 fan-out](#三send-api动态-fan-out) · [Checkpointer：持久化与时间旅行](#四checkpointer持久化与时间旅行) · [Human-in-the-Loop：interrupt](#五human-in-the-loopinterrupt) · [Streaming：4 种模式](#六streaming4-种模式) · [LangGraph Studio：可视化调试](#七langgraph-studio可视化调试) · [LangGraph Cloud / Server（部署，简介](#八langgraph-cloud--server部署简介) · [本周实战：客服 Agent](#九本周实战客服-agent)
+
+<!-- course-material -->
+
 > 原作者：Karovia · [上游原文](https://github.com/Karovia/fullstack-ai-agent-roadmap/blob/8b32f5dea4c2d65f3ecceb331f7ce3780bfc5752/%E5%85%A8%E6%A0%88%E5%AD%A6%E4%B9%A0%E8%B7%AF%E7%BA%BF/08-AI-Agent-%E6%A1%86%E6%9E%B6%E4%B8%8E%E6%BA%90%E7%A0%81/W04-LangGraph%E8%BF%9B%E9%98%B6.md) · [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
-> 网页适配：转换 Obsidian 链接与页面格式，方便在本站阅读。
+> 本站改编了页面格式和部分讲解，另写了开篇案例与自测。
 
 > 入门会画图，进阶才能上线。本周覆盖**子图、并行、Send、Checkpointer、人工审批、Streaming、Studio**，并落地一个完整的客服 Agent。
 
@@ -361,8 +386,4 @@ app.invoke(Command(resume="approve"), config=config)
 
 下一周：**MCP 协议**——比 LangGraph 更底层、跨厂商的工具/资源标准。
 
-<!-- course-recap -->
-
-**本章带走**：能解释恢复、合并和外部效果的区别。
-
-<!-- /course-recap -->
+</details>

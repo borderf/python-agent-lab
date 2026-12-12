@@ -1,16 +1,50 @@
 # W12 写 mini-agent-sdk + 章节收尾
 
 <!-- course-reading -->
-::: info 本章怎么读
-**前置**：完成本阶段主线后再读。已掌握工具协议、模型调用、评测与持久化。
 
-**本章问题**：怎样将已理解的机制抽成最小 SDK？
+### 给工具循环写一个最小 SDK
 
-:::
+先提供两个动作，登记可用函数，再按名字调用。用本地函数就能检查分发是否正确。
+
+```python
+class Registry:
+    def __init__(self):
+        self.tools = {}
+
+    def add(self, name, fn):
+        if name in self.tools:
+            raise ValueError(name)
+        self.tools[name] = fn
+
+    def call(self, name, **args):
+        return self.tools[name](**args)
+
+r = Registry()
+r.add("double", lambda n: 2 * n)
+print(r.call("double", n=7))
+```
+
+结果是 14。模型适配器只产生工具名和参数，注册表负责定位函数。步数限制、权限、参数检查和记录由外层执行器统一完成。这样更换模型时，业务函数仍能原样复用。
+
+**试一试**　为什么不让后注册的同名函数直接覆盖旧函数？
+
+<details class="course-answer">
+<summary>核对思路</summary>
+
+已有调用者可能在毫不知情的情况下改用另一套实现。明确拒绝重名，或提供单独的替换接口并记录版本。
+
+</details>
 <!-- /course-reading -->
 
+<details class="course-reference">
+<summary>展开本章详解、原理与练习</summary>
+
+[一句话开场](#0-一句话开场) · [项目结构](#2-项目结构) · [完整代码（约 480 行](#3-完整代码约-480-行) · [测试（pytest](#4-测试pytest) · [开源到 GitHub](#5-开源到-github) · [第 08 章总结](#6-第-08-章总结) · [进入毕业项目（第 09 章）的准备清单](#7-进入毕业项目第-09-章的准备清单) · [练习（章节级](#8-练习章节级)
+
+<!-- course-material -->
+
 > 原作者：Karovia · [上游原文](https://github.com/Karovia/fullstack-ai-agent-roadmap/blob/8b32f5dea4c2d65f3ecceb331f7ce3780bfc5752/%E5%85%A8%E6%A0%88%E5%AD%A6%E4%B9%A0%E8%B7%AF%E7%BA%BF/08-AI-Agent-%E6%A1%86%E6%9E%B6%E4%B8%8E%E6%BA%90%E7%A0%81/W12-%E5%86%99mini-agent-sdk.md) · [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
-> 网页适配：转换 Obsidian 链接与页面格式，方便在本站阅读。
+> 本站改编了页面格式和部分讲解，另写了开篇案例与自测。
 
 ## 0. 一句话开场
 
@@ -512,8 +546,4 @@ gh repo create mini-agent --public --source=. --push
 
 第 08 章到此结束。下一章是毕业项目——把所学的一切，凝结成你简历上最响亮的一行。
 
-<!-- course-recap -->
-
-**本章带走**：能明确抽象边界，保持既有契约与可观察性。
-
-<!-- /course-recap -->
+</details>

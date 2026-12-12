@@ -1,16 +1,51 @@
 # W10 · 手写 mini-react v2（Hooks + Diff + Lane）
 
 <!-- course-reading -->
-::: info 本章怎么读
-**前置**：完成本阶段主线后再读。已掌握 HTML/CSS、JavaScript 异步与 TypeScript 基础。
 
-**本章问题**：Hook、协调与调度怎样组成渲染器？
+### 重新渲染后，状态为什么还在？
 
-:::
+下面只模拟一个组件。数组保存跨渲染的数据，每次渲染从第一个位置开始取。
+
+```js
+const slots = []
+let cursor = 0
+function state(initial) {
+  const i = cursor++
+  if (!(i in slots)) slots[i] = initial
+  return [slots[i], value => { slots[i] = value }]
+}
+function render() {
+  cursor = 0
+  const [page, setPage] = state(1)
+  console.log(page)
+  return setPage
+}
+const change = render()
+change(2)
+render()
+```
+
+先输出 1，再输出 2。更新函数记住的是槽位 `i`。下次渲染重置游标，保留数组，因此同一位置能读取新值。真实 React 还要区分不同组件实例、安排更新和提交 DOM，这个模型只演示调用顺序。
+
+**试一试**　在第一个 `state` 前有条件地插入一次调用，原页码会从哪里读取？
+
+<details class="course-answer">
+<summary>核对思路</summary>
+
+条件成立时第二个调用会读槽位 1，原页码仍在槽位 0。这解释了为什么普通状态 Hook 要保持每次调用顺序一致。
+
+</details>
 <!-- /course-reading -->
 
+<details class="course-reference">
+<summary>展开本章详解、原理与练习</summary>
+
+[第 7 步：实现 useState](#一第-7-步实现-usestate) · [第 8 步：实现 useEffect](#二第-8-步实现-useeffect) · [第 9 步：Diff 算法](#三第-9-步diff-算法) · [第 10 步：Lane 模型（优先级调度](#四第-10-步lane-模型优先级调度) · [第 11 步：并发渲染（可中断](#五第-11-步并发渲染可中断) · [第 12 步：三类 Fiber](#六第-12-步三类-fiber) · [项目验收：跑一个小应用](#七项目验收跑一个小应用) · [写一篇博客《React Fiber 是什么，为什么需要它](#八写一篇博客react-fiber-是什么为什么需要它) · [常见错误](#常见错误) · [第 04 章 完结语](#第-04-章-完结语)
+
+<!-- course-material -->
+
 > 原作者：Karovia · [上游原文](https://github.com/Karovia/fullstack-ai-agent-roadmap/blob/8b32f5dea4c2d65f3ecceb331f7ce3780bfc5752/%E5%85%A8%E6%A0%88%E5%AD%A6%E4%B9%A0%E8%B7%AF%E7%BA%BF/04-%E5%89%8D%E7%AB%AF%E6%A1%86%E6%9E%B6-React/W10-%E6%89%8B%E5%86%99mini-react-v2.md) · [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
-> 网页适配：转换 Obsidian 链接与页面格式，方便在本站阅读。
+> 本站改编了页面格式和部分讲解，另写了开篇案例与自测。
 
 > 上周把"骨架"立起来了：Element → Fiber → Commit。
 > 这周往里塞**灵魂**：useState、useEffect、diff、优先级调度。
@@ -442,8 +477,4 @@ MiniReact.render(<TodoApp />, document.getElementById('app')!)
 
 下一章见——**第 05 章 Vue 生态**。
 
-<!-- course-recap -->
-
-**本章带走**：承接 mini-react 第一篇，区分教学实现与真实框架。
-
-<!-- /course-recap -->
+</details>

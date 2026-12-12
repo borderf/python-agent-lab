@@ -26,6 +26,14 @@ test('resume accepts a lesson in this site and validates its position', () => {
   }
 })
 
+test('resuming a long chapter remembers whether the reader expanded the reference', () => {
+  const last = { path: '/docs/karovia-roadmap/01-Python-从零到源码/W01-语法基础.html', title: '变量', scroll: 5800 }
+  for (const referenceOpen of [true, false, 'false', undefined]) {
+    const local = storage(JSON.stringify({ version: 1, last: { ...last, referenceOpen } }))
+    assert.equal(Boolean(readProgress(local).last.referenceOpen), referenceOpen === true)
+  }
+})
+
 test('the project route goes from retrieval to evaluation and DocPilot', () => {
   const steps = learningPaths.find(item => item.id === 'application').steps.filter(step => step.link.includes('/进阶'))
   const index = steps.findIndex(step => step.link.includes('/进阶21-'))

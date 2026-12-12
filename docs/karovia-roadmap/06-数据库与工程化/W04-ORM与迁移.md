@@ -1,17 +1,38 @@
 # 第 06 章 · 第 04 周 · ORM 与迁移
 
 <!-- course-reading -->
-::: info 本章怎么读
-**前置**：能结合执行计划和时间线解释查找与更新。
 
-**本章问题**：ORM 如何映射 SQL，迁移又怎样改变结构？
+### 给已有订单增加一个必填字段
 
-:::
+程序今天开始要求订单带币种。旧记录没有这个字段，直接发布只接受非空币种的新代码，读历史记录时就可能失败。
+
+1. 先加允许为空的列，例如 `ALTER TABLE orders ADD COLUMN currency TEXT`。
+2. 新代码写入币种，读取旧数据时能处理缺失。确认历史来源后分批补值。
+3. 用 `SELECT COUNT(*) FROM orders WHERE currency IS NULL` 核对。旧写入程序都已退出、缺失为零后，再按数据库支持的方式设为非空。
+
+ORM 把对象操作转换为 SQL，迁移脚本负责让已有库从旧结构变到新结构。修改模型类不会替你判断历史订单用哪种货币。
+
+**试一试**　补值一次后数量为零，第二天又出现空值，先查哪里？
+
+<details class="course-answer">
+<summary>核对思路</summary>
+
+查仍在运行的旧版本、导入脚本和延迟任务。它们可能继续写入旧格式。补数据之前先控制新增缺失。
+
+</details>
+
+**独立练习**　画出新增列、补齐旧数据、停止旧写入、收紧约束四步。在每一步标明旧程序能否写入，找出最早可以回滚的方式。
 <!-- /course-reading -->
 
+<details class="course-reference">
+<summary>展开本章详解、原理与练习</summary>
+
+[ORM 是什么](#一orm-是什么) · [SQLAlchemy 2.0 新风格](#二sqlalchemy-20-新风格) · [查询](#三查询) · [N+1 问题诊断与解决](#四n1-问题诊断与解决) · [Alembic 迁移](#五alembic-迁移) · [连接池与读写分离](#六连接池与读写分离) · [Drizzle ORM（Node 现代选择](#七drizzle-ormnode-现代选择) · [ORM 对比表](#八orm-对比表) · [综合案例：把本章知识连起来](#综合案例把本章知识连起来)
+
+<!-- course-material -->
+
 > 原作者：Karovia · [上游原文](https://github.com/Karovia/fullstack-ai-agent-roadmap/blob/8b32f5dea4c2d65f3ecceb331f7ce3780bfc5752/%E5%85%A8%E6%A0%88%E5%AD%A6%E4%B9%A0%E8%B7%AF%E7%BA%BF/06-%E6%95%B0%E6%8D%AE%E5%BA%93%E4%B8%8E%E5%B7%A5%E7%A8%8B%E5%8C%96/W04-ORM%E4%B8%8E%E8%BF%81%E7%A7%BB.md) · [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
-> 网页适配：转换 Obsidian 链接与页面格式，方便在本站阅读。
-> 本站增补：对应章节已合入原理详解、完整案例与进阶练习。
+> 本站改编了页面格式和部分讲解，另写了开篇案例与自测。
 
 ## 一、ORM 是什么
 
@@ -636,8 +657,4 @@ HTTP请求仍按第11章在可信身份下校验，不把unknown断言成NewDocu
 
 <!-- /course-capstones -->
 
-<!-- course-recap -->
-
-**本章带走**：能观察真实查询与事务，避免把对象操作当作无成本调用。
-
-<!-- /course-recap -->
+</details>

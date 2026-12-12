@@ -3,10 +3,13 @@ layout: home
 hero:
   name: Python 与 AI 开发
   text: 从写出程序，到交付 AI 产品
-  tagline: 沿同一套章节学习用法、机制、推导与实战，从 Python、TypeScript、AI 到 Go、架构、产品与创业。
+  tagline: 从三笔运费开始，学完函数就做第一个分类器。给它接上网页，再做有原文可查的制度问答和能恢复审批的采购助手。
   actions:
     - theme: brand
       text: 开始连续学习
+      link: /docs/karovia-roadmap/00-学习方法论/00-如何高效学习编程
+    - theme: alt
+      text: 按例子选课
       link: /docs/karovia-roadmap/
 features:
   - title: 知识索引
@@ -18,7 +21,7 @@ features:
     link: /docs/karovia-roadmap/09-综合实战-毕业项目/项目-index
     linkText: 选一个项目
   - title: 完整课程
-    details: 按阶段顺读基础、原理、工程与项目；对应讲解已经合入相关章节。
+    details: 按顺序学习编程、全栈开发、AI、架构与产品，也可以选修 Go。
     link: /docs/karovia-roadmap/
     linkText: 打开完整课程
 ---

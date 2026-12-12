@@ -3,16 +3,47 @@
 <!-- course-reading -->
 <a id="原理主线先读这里"></a>
 
-::: info 本章怎么读
-**前置**：能解释类型、转换、相等判断与数据修改。
+### 方法单独拿出来，为什么找不到原对象？
 
-**本章问题**：函数的参数与 this 各由什么决定？
+在控制台先运行 `function add(a, b) { return a + b }`，再输入 `add(2, 3)`。花括号圈出函数体。把函数放进对象，就能用 `对象.方法()` 调用它。下面的 `this` 要看调用方式。
 
-:::
+```js
+const query = {
+  word: "差旅",
+  label() { return this.word }
+}
+const show = query.label.bind(query)
+console.log(query.label(), show())
+console.log(query.label.call({ word: "采购" }))
+```
+
+前两次输出“差旅”，最后一次输出“采购”。普通函数调用时，`obj.fn()` 把点号左边的对象作为 `this`。`call` 为这一次调用指定对象，`bind` 返回一个固定接收者的新函数。
+
+写 `const fn = query.label` 只取出了函数。严格模式下直接调用 `fn()`，这里的 `this` 是 `undefined`，读取 `word` 会报错。把方法传给事件处理器时尤其容易丢掉这个关系。
+
+箭头函数沿用定义位置外层的 `this`。在方法内部写 `() => this.word` 可以保留本次调用的对象。
+
+**试一试**　先创建 `show`，再把 `query.word` 改成“休假”，调用 `show()` 得到什么？
+
+<details class="course-answer">
+<summary>核对思路</summary>
+
+得到“休假”。`bind` 固定了对象，函数执行时才读取这个对象当前的属性。
+
+</details>
+
+**独立练习**　让同一个方法分别读出“采购”和“差旅”。把方法作为回调传出前绑定对象，确认两次输出仍分别属于原对象。
 <!-- /course-reading -->
 
+<details class="course-reference">
+<summary>展开本章详解、原理与练习</summary>
+
+[为什么有的函数能先调用再定义](#原理深挖-1--为什么有的函数能先调用再定义) · [箭头函数里的 this 从哪里来](#原理深挖-2--箭头函数里的-this-从哪里来) · [默认值什么时候生效](#原理深挖-3--默认值什么时候生效) · [普通函数里的 this 由谁决定](#原理深挖-4--普通函数里的-this-由谁决定) · [bind 为什么能固定调用对象](#原理深挖-5--bind-为什么能固定调用对象)
+
+<!-- course-material -->
+
 > 原作者：Karovia · [上游原文](https://github.com/Karovia/fullstack-ai-agent-roadmap/blob/8b32f5dea4c2d65f3ecceb331f7ce3780bfc5752/%E5%85%A8%E6%A0%88%E5%AD%A6%E4%B9%A0%E8%B7%AF%E7%BA%BF/02-JavaScript-%E4%BB%8E%E9%9B%B6%E5%88%B0%E6%BA%90%E7%A0%81/W02-%E5%87%BD%E6%95%B0%E4%B8%8Ethis.md) · [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
-> 网页适配：转换 Obsidian 链接与页面格式，方便在本站阅读。
+> 本站改编了页面格式和部分讲解，另写了开篇案例与自测。
 
 > 本周目标：把 JS 函数玩明白。重点是 `this` 的 5 种绑定（这是 JS 区别于 Python 的最大坑），以及箭头函数为何不绑 this。结束时你应该能手写 `myCall / myApply / myBind`。
 
@@ -37,15 +68,13 @@ const sub = function(a, b) { return a - b; };
 > **类比 Python**：Python 的 `def f():` 必须先定义后调用，类似 JS 的"表达式"。JS 的"声明式提升"是独有的小坑。
 
 <!-- course-supplement: 1. 函数声明 vs 函数表达式 -->
-### 原理深挖 1 · 函数是一等对象：提升发生在执行之前
+<a id="原理深挖-1--函数是一等对象提升发生在执行之前"></a>
 
-**问题**：表格里声明式"整个提升"、表达式"不提升"，可 `add(1, 2)` 写在定义之前为什么能跑通，`const sub` 提前调用却报 ReferenceError？差别发生在哪个阶段？
+### 原理深挖 1 · 为什么有的函数能先调用再定义
 
-**机制推导**：JS 引擎处理脚本分两个阶段。先是编译与实例化：扫描整段代码，为作用域登记所有绑定——函数声明在这一步就把"名字 → 完整函数对象"登记完毕；`const`/`let` 的名字也登记，但标记为"未初始化"，要等执行阶段跑到那一行才赋值。之后才逐行执行。所以提升不是把代码搬到文件顶部，而是**绑定在作用域初始化时就已就绪**：执行第一行时 `add` 已可调用，`sub` 还在暂时性死区（TDZ），访问即抛 ReferenceError。
+普通函数声明在进入作用域时就已完成初始化。把函数表达式赋给 `const f` 则要等赋值语句执行。两种写法之后都可以把函数作为参数传递，区别在于从什么时候开始能用。
 
-再深一层：函数是**一等对象**，和数字一样可以存进变量、塞进数组、当参数传递、当返回值交出，甚至挂自定义属性。声明与表达式的区别只在"名字何时绑定到函数对象"，函数对象本身没有区别。正因函数是值，`fns = { add, sub }` 与 `arr.map(f => f(6, 2))` 才成立。推荐场景由此而来：顶层工具函数用声明式，任何位置可调；其余用 `const` + 表达式，绑定晚、不可重赋值，阅读顺序与执行顺序一致。
-
-**对照实验**：先预测输出再运行，验证"声明已就绪、表达式在死区"，以及函数能被当作值传递。
+先预测输出再运行，验证"声明已就绪、表达式在死区"，以及函数能被当作值传递。
 
 ```javascript
 import assert from 'node:assert/strict';
@@ -76,7 +105,7 @@ ReferenceError
 
 第一行证明声明式函数定义前就能调用；ReferenceError 证明 const 绑定在赋值行之前不可访问；最后证明函数可像普通值一样存储、遍历、调用。
 
-**边界与常见误解**：提升不是"引擎偷偷挪代码"，函数体仍在调用时才执行。`var` 的函数表达式只提升名字不提升值，提前调用得到 TypeError 而非 ReferenceError。避免在 `if` 块内写函数声明，块级函数声明有历史兼容差异。TDZ 让"先用后定义"第一时间暴露，而不是悄悄拿到 undefined。
+提升不是"引擎偷偷挪代码"，函数体仍在调用时才执行。`var` 的函数表达式只提升名字不提升值，提前调用得到 TypeError 而非 ReferenceError。避免在 `if` 块内写函数声明，块级函数声明有历史兼容差异。TDZ 让"先用后定义"第一时间暴露，而不是悄悄拿到 undefined。
 
 
 <!-- /course-supplement -->
@@ -98,15 +127,13 @@ const make = x => ({ value: x });       // 返回对象字面量要套 ()
 5. **不能 `yield`**（不能写 generator）
 
 <!-- course-supplement: 2. 箭头函数 -->
-### 原理深挖 2 · 箭头函数的词法 this：定义时捕获，调用时不改
+<a id="原理深挖-2--箭头函数的词法-this定义时捕获调用时不改"></a>
 
-**问题**：5 大区别里"没有自己的 this"最抽象。普通函数的 this 由调用方式决定（第 6 节展开），箭头的 this 由什么决定？为什么提取出来、甚至用 `call` 强行指定都改不了？
+### 原理深挖 2 · 箭头函数里的 this 从哪里来
 
-**机制推导**：普通函数每次被调用，引擎都新建执行上下文，按调用形式现场计算 this 填入。箭头函数**不创建自己的 this 绑定**：函数体里的 this 像普通变量一样沿作用域链向外找，直到最近一层拥有 this 的外层函数。它在**外层函数执行的那一刻**被捕获，之后固定不变。
+普通方法里创建的箭头函数，使用外层方法这次调用时的 `this`。稍后把箭头函数交给定时器，它仍能找到原来的对象。用 `call` 给这个箭头函数指定另一个对象也不会改变这一点。
 
-由此推出连锁结论。外层函数每执行一次就产生新的 this 环境，同一段箭头代码在不同次执行中捕获不同 this——"词法"指定义时的执行环境，不是源码位置。call/apply/bind 的原理是替换"本次调用的 this 绑定"，箭头没有这个槽位，thisArg 被直接忽略。new 需要 [[Construct]] 内部方法与 prototype，箭头皆无，故抛 TypeError；arguments 也是普通函数调用时才创建的局部对象，箭头同样没有。五条区别不是零散记忆点，而是同一设计决策的连锁结果：箭头被刻意做成"轻量、词法绑定"的函数，把 this 控制权交给外层。
-
-**对照实验**：让外层函数以不同 this 执行，观察箭头捕获结果；再尝试 call 改写与 new 构造。
+让外层函数以不同 this 执行，观察箭头捕获结果。再尝试 call 改写与 new 构造。
 
 ```javascript
 import assert from 'node:assert/strict';
@@ -139,7 +166,7 @@ A C undefined
 
 `locked.call({tag:'B'})` 仍返回 `'A'`，证明显式绑定对箭头无效；`plain()` 返回 undefined，证明捕获的就是外层调用时的 this；TypeError 证明箭头不能当构造函数。
 
-**边界与常见误解**：箭头不是"更好的普通函数"。对象字面量不构成作用域层，`obj = { fn: () => this.x }` 捕获的是外层 this，永远拿不到 obj；ESM 顶层 this 是 undefined，顶层箭头亦然。正确姿势：方法用普通函数写，方法内回调用箭头继承方法的 this。需要全部实参时用 `(...args) => {}`，不要找 arguments。
+箭头不是"更好的普通函数"。对象字面量不构成作用域层，`obj = { fn: () => this.x }` 捕获的是外层 this，永远拿不到 obj。ESM 顶层 this 是 undefined，顶层箭头亦然。正确姿势：方法用普通函数写，方法内回调用箭头继承方法的 this。需要全部实参时用 `(...args) => {}`，不要找 arguments。
 
 
 <!-- /course-supplement -->
@@ -163,17 +190,13 @@ sum(1, 2, 3, 4);          // 10
 > 类比 Python：`def greet(name='陌生人')` 一样，`*args` ↔ `...nums`。
 
 <!-- course-supplement: 3. 默认参数 + 剩余参数 -->
-### 原理深挖 3 · 参数绑定：默认值只认 undefined，arguments 不是数组
+<a id="原理深挖-3--参数绑定默认值只认-undefinedarguments-不是数组"></a>
 
-**问题**：`greet()` 拿到默认值"陌生人"，那 `greet(null)`、`greet(0)`、`greet('')` 呢？arguments 和 `...nums` 都能收集实参，是同一东西的两种写法，还是两套机制？
+### 原理深挖 3 · 默认值什么时候生效
 
-**机制推导**：调用时引擎按参数表从左到右绑定实参。默认值的触发条件被精确定义为**实参严格等于 undefined**（含根本没传）。null、0、''、false 都是有意义的值，照单全收。Python 常拿 None 当"没传"的哨兵，JS 把"没传"与"传了 null"分得更严。默认值表达式每次调用才求值，且可引用左边已绑定的参数，故 `function f(a, b = a * 2)` 合法。
+参数写成 `n = 3`，省略它或显式传 `undefined` 都会采用 3。传 `null` 或 0 则保留原值。`arguments` 记录实际传入的参数，读取剩余参数时也可以用 `...rest` 直接拿到数组。
 
-arguments 是普通函数（非箭头）调用时自动创建的**类数组对象**：有 length 和下标，没有数组方法，`Array.isArray` 为 false。历史包袱：非严格模式下它与命名参数联动，改 `arguments[0]` 会同步改参数；严格模式切断联动。ESM 与 class 天然严格，现代代码里 arguments 永远独立。
-
-剩余参数 `...nums` 把"未被前面参数认领的实参"打包成**真正的数组**，天然支持 reduce/map 等全部数组方法，必须放参数表最后。它就是 arguments 的官方替代品。
-
-**对照实验**：钉住默认值触发边界、arguments 的类数组本质与严格模式下的独立性。
+验证默认值触发边界、arguments 的类数组本质与严格模式下的独立性。
 
 ```javascript
 import assert from 'node:assert/strict';
@@ -211,7 +234,7 @@ console.log(greet(null), probe(1, 2, 3).n, sum());
 
 `greet(null)` 输出 `你好, null!` 证明 null 不触发默认值；`mutate(1)` 得到 `[99, 1]` 证明严格模式下参数与 arguments 已解耦；`sum()` 得 0 证明剩余参数兜底为空数组。
 
-**边界与常见误解**：最常见误解是"传了假值就用默认值"——只有 undefined 算没传，想把 null 也当缺省要写 `name ?? '陌生人'`。默认值每次调用重新求值，`f(arr = [])` 不会像 Python 可变默认参数那样跨调用共享。箭头内访问 arguments 会找到外层的或直接报错，统一用剩余参数；转数组用 `[...arguments]`。
+最常见误解是"传了假值就用默认值"——只有 undefined 算没传，想把 null 也当缺省要写 `name ?? '陌生人'`。默认值每次调用重新求值，`f(arr = [])` 不会像 Python 可变默认参数那样跨调用共享。箭头内访问 arguments 会找到外层的或直接报错，统一用剩余参数。转数组用 `[...arguments]`。
 
 
 <!-- /course-supplement -->
@@ -327,17 +350,13 @@ obj.fn2();      // undefined  fn2 的外层是全局，没有 name
 ### 优先级：new > 显式 > 隐式 > 默认
 
 <!-- course-supplement: 6. `this` 的 5 种绑定（JS 最大坑） -->
-### 原理深挖 4 · this 在调用点确定：绑定规则与优先级
+<a id="原理深挖-4--this-在调用点确定绑定规则与优先级"></a>
 
-**问题**：同一个 `hi`，`user.hi()` 拿到 `'Tom'`，提取成 `fn()` 就丢 this；bind 锁死 this，new 为什么还能抢走？五条规则背后有没有统一判定模型？
+### 原理深挖 4 · 普通函数里的 this 由谁决定
 
-**机制推导**：统一模型：**this 不属于函数定义，而属于每一次调用**。引擎按引用的获取方式判定：`user.hi()` 是属性引用，引擎记下 base 对象 user，调用时填进本次执行上下文的 this 槽——隐式绑定。`const fn = user.hi` 只取出函数值，base 在赋值时丢弃，`fn()` 走默认绑定：严格填 undefined，非严格填全局对象。this 丢失是引用信息在传递中自然脱落。
+`obj.f()` 把 obj 交给函数当作 `this`。把 f 取出来单独调用，在严格模式下通常得到 `undefined`。想显式指定这一次调用的对象，可以写 `f.call(obj)`。
 
-call/apply 直接把 thisArg 塞进 this 槽；非严格函数把原始值装箱、把 null/undefined 换成全局对象，严格模式原样保留。new 创建新对象并接好原型链，填进 this 槽执行函数体，默认返回它——**函数体显式返回对象时会覆盖新对象**，返回原始值则被忽略。箭头没有 this 槽，五条规则全部失效（第 2 节）。
-
-优先级可推导：new 穿透绑定函数，丢弃绑定的 this（预置参数仍生效）；显式压过隐式，隐式压过默认。判断 this 题只需四问：是不是 new → 有没有 call/apply/bind → 调用点有没有 base → 严格与否。
-
-**对照实验**：钉住方法提取丢失、严格/非严格装箱差异、构造返回对象覆盖、new 穿透 bind 四个反直觉行为。
+验证方法提取丢失、严格/非严格装箱差异、构造返回对象覆盖、new 穿透 bind 四个反直觉行为。
 
 ```javascript
 import assert from 'node:assert/strict';
@@ -375,7 +394,7 @@ undefined plain N
 
 `stolen()` 输出 undefined 复现规则 2 的丢失；`new Weird()` 拿到 `'plain'` 证明返回对象会覆盖实例；`new Bound('N')` 拿到 `'N'` 证明 new 的优先级高于 bind。
 
-**边界与常见误解**：别背"this 指向调用它的对象"——`fn()` 也是调用却没有对象，准确说是"指向调用点属性引用的 base"。装箱与全局替换只发生在非严格函数收到原始值/null 时，ESM 与 class 天然严格。new 绑定函数时预置参数仍生效。`setTimeout(obj.fn, 0)`、事件监听都是提取后丢失，修复靠 bind 或箭头包裹。
+别背"this 指向调用它的对象"——`fn()` 也是调用却没有对象，准确说是"指向调用点属性引用的 base"。装箱与全局替换只发生在非严格函数收到原始值/null 时，ESM 与 class 天然严格。new 绑定函数时预置参数仍生效。`setTimeout(obj.fn, 0)`、事件监听都是提取后丢失，修复靠 bind 或箭头包裹。
 
 
 <!-- /course-supplement -->
@@ -411,17 +430,13 @@ Function.prototype.myCall = function(ctx, ...args) {
 ```
 
 <!-- course-supplement: 7. 手写 `myBind`（面试高频） -->
-### 原理深挖 5 · bind 的不可变绑定：内部槽位与闭包模拟的差距
+<a id="原理深挖-5--bind-的不可变绑定内部槽位与闭包模拟的差距"></a>
 
-**问题**：上面的 `myBind` 用闭包 + apply"实现"了 bind。原生 bind 特殊在哪？差距何时暴露？
+### 原理深挖 5 · bind 为什么能固定调用对象
 
-**机制推导**：原生 bind 返回的是**绑定函数**，内部三槽位：[[BoundThis]] 存 this、[[BoundArgs]] 存预置参数、[[TargetFunction]] 存原函数。调用时引擎无视 thisArg，取 [[BoundThis]]、拼接参数转发原函数；再 bind 只是包一层，内层槽位先生效。**不可变性来自槽位读取顺序，而非运行时检查**。new 时引擎穿透到 [[TargetFunction]] 走 new 流程——第 6 节"new > 显式"的底层实现。
+`const g = f.bind(a, 1)` 创建了新函数，保存原函数、接收对象和预先填入的参数。普通调用 `g.call(b, 2)` 时，f 仍收到 a 和参数 1、2。若原函数可以构造，`new g()` 则使用新建的实例。
 
-手写版用闭包模拟：把 ctx 与 preArgs 存进闭包，返回普通函数，调用时 `fn.apply(ctx, ...)` 转发。闭包版的 this 同样改不了——它不读自己的 this 槽，call 的 thisArg 被无视，与原生一致。真正的差距在 new：原生版被穿透，用原函数构造实例、接好原型链；手写版 new 出来的是包装函数的实例，值仍写进闭包里的 ctx——新实例空，原型链没接上。
-
-myCall 反向利用隐式绑定：把函数临时挂成 ctx 的属性，用 `ctx[key](.)` 制造"有 base 的调用"让引擎填 this，用完删掉；Symbol 作键避免属性冲突。显式绑定因此能用"隐式绑定 + 闭包"两块积木搭出。
-
-**对照实验**：call 都改不了 this，new 让差距立现；验证 myCall 的挂载与清理。
+call 都改不了 this，new 让差距立现。验证 myCall 的挂载与清理。
 
 ```javascript
 import assert from 'node:assert/strict';
@@ -477,7 +492,7 @@ N undefined
 
 普通调用一致；new 后原生版拿到 `'N'`，手写版新实例却是 undefined——值写进闭包里的旧对象。
 
-**边界与常见误解**：手写版缺 new 穿透与原型链衔接；别误以为"闭包版能被 call 改写"，差距只在 new 与 name/length 等元信息。bind 预置参数是柯里化最小形态，参数 bind 在前、调用在后拼接。对箭头函数 bind 无效（第 2 节：没有 this 槽）。myCall 的 `ctx ?? globalThis` 只处理 null/undefined，传原始值需区分严格/非严格，是第 6 节装箱规则的延伸。
+手写版缺 new 穿透与原型链衔接。别误以为"闭包版能被 call 改写"，差距只在 new 与 name/length 等元信息。bind 预置参数是柯里化最小形态，参数 bind 在前、调用在后拼接。对箭头函数 bind 无效（第 2 节：没有 this 槽）。myCall 的 `ctx ?? globalThis` 只处理 null/undefined，传原始值需区分严格/非严格，是第 6 节装箱规则的延伸。
 
 
 <!-- /course-supplement -->
@@ -562,8 +577,4 @@ new Calc(10).add(5).sub(3).mul(2).result(); // 24
 - 你不知道的 JavaScript（上卷）第 2 部分 this
 - MDN this：https://developer.mozilla.org/zh-CN/docs/Web/JavaScript/Reference/Operators/this
 
-<!-- course-recap -->
-
-**本章带走**：能逐次说明调用方式、参数和 this 的来源。
-
-<!-- /course-recap -->
+</details>

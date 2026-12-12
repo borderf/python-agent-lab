@@ -3,16 +3,73 @@
 <!-- course-reading -->
 <a id="原理主线先读这里"></a>
 
-::: info 本章怎么读
-**前置**：能校验响应，设置统一预算并解释重试前提。
+### 写一个能用浏览器查询的 FastAPI 接口
 
-**本章问题**：框架怎样把请求转换成受约束的调用？
+要让浏览器查制度，先解决两个小问题。用什么规则找标题？浏览器怎么把关键词交给这个规则？
 
-:::
+### 先在终端找到标题
+
+输入是一个词，输出是所有匹配的标题。在仓库根目录新建 `main.py`，运行 `uv run --frozen python main.py`。
+
+```python
+titles = ["采购制度", "差旅报销"]
+
+def find_titles(word):
+    matches = []
+    for title in titles:
+        if word in title:
+            matches.append(title)
+    return matches
+
+print(find_titles("采购"))
+print(find_titles("火星"))
+```
+
+第一行输出只含“采购制度”的列表，第二行是空列表。试着传入空字符串，会发现两条都匹配。我们希望提醒用户填词，所以在接收请求时先检查。
+
+### 让浏览器使用同一条规则
+
+保留列表和函数，删掉两行打印，把下面这段追加到同一个文件。
+
+```python
+from fastapi import FastAPI, Query
+
+app = FastAPI()
+
+@app.get("/search")
+def search(q: str = Query(min_length=1)):
+    return {"items": find_titles(q)}
+```
+
+运行 `uv run --frozen --group web python -m uvicorn main:app`。Uvicorn 负责接收请求，`main:app` 表示加载 `main.py` 里名为 `app` 的应用。等终端提示启动完成，在浏览器打开 `http://127.0.0.1:8000/search?q=采购`。
+
+1. `@app.get("/search")` 把这条路径上的 GET 请求交给 `search`。
+2. `?q=采购` 把“采购”交给参数 `q`。FastAPI 先检查参数是否存在、长度是否至少为 1。
+3. `find_titles` 返回列表，FastAPI 把外层字典变成 JSON。浏览器会看到 `{"items":["采购制度"]}`。
+
+把关键词换成“火星”，会收到 200 和空列表。删掉整个 `?q=采购`，参数缺失会得到 422。访问 `/docs` 可以在页面里反复试请求。完成后按 Ctrl+C 停止。
+
+**试一试**　输入一个空格能通过 `min_length=1` 吗？
+
+<details class="course-answer">
+<summary>核对思路</summary>
+
+能。长度为 1。若业务禁止纯空白，先对 `q` 调用 `strip()`，结果为空时返回明确的参数错误，避免空串匹配所有标题。
+
+</details>
+
+**独立练习**　关掉示例，新增订单号搜索。用 A、Z、空白分别验证有匹配、成功但无结果、拒绝无效参数。别让空白匹配全部订单。
 <!-- /course-reading -->
 
+<details class="course-reference">
+<summary>展开本章详解、原理与练习</summary>
+
+[FastAPI 怎样读函数参数](#原理深挖-1--fastapi-怎样读函数参数) · [校验通过就说明原始类型正确吗](#原理深挖-2--校验通过就说明原始类型正确吗) · [同一次请求要查几次当前用户](#原理深挖-3--同一次请求要查几次当前用户) · [中间件按什么顺序执行](#原理深挖-4--中间件按什么顺序执行) · [响应发出后任务一定做完了吗](#原理深挖-5--响应发出后任务一定做完了吗) · [什么时候适合创建共享资源](#原理深挖-6--什么时候适合创建共享资源)
+
+<!-- course-material -->
+
 > 原作者：Karovia · [上游原文](https://github.com/Karovia/fullstack-ai-agent-roadmap/blob/8b32f5dea4c2d65f3ecceb331f7ce3780bfc5752/%E5%85%A8%E6%A0%88%E5%AD%A6%E4%B9%A0%E8%B7%AF%E7%BA%BF/05-%E5%90%8E%E7%AB%AF%E5%BC%80%E5%8F%91-FastAPI-Node/W02-FastAPI%E5%85%A5%E9%97%A8.md) · [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
-> 网页适配：转换 Obsidian 链接与页面格式，方便在本站阅读。
+> 本站改编了页面格式和部分讲解，另写了开篇案例与自测。
 
 > 类比：FastAPI 像"会自动给文件夹生成索引"的图书管理员。你只要把书（路由）放上架并贴上标签（Pydantic 类型），它就替你写好"目录"（OpenAPI 文档）、"借阅卡"（请求校验）、"归还单"（响应序列化）。
 
@@ -89,17 +146,13 @@ def create_article(payload: ArticleIn):             # 请求体（自动 422）
 3. `response_model` 永远写上，它才是真正"出门检查"
 
 <!-- course-supplement: 3. 路径参数 / 查询参数 / 请求体 -->
-### 原理深挖 1 · 签名即合约：参数解析、校验与响应过滤
+<a id="原理深挖-1--签名即合约参数解析校验与响应过滤"></a>
 
-**问题**：代码只是给参数写了 `: int` 和 `payload: ArticleIn`，FastAPI 怎么知道哪个从路径取、哪个从查询串取、哪个从请求体取？校验失败时处理函数为什么一行都不执行？`response_model` 凭什么叫"出门检查"？
+### 原理深挖 1 · FastAPI 怎样读函数参数
 
-**机制推导**：Python 的类型注解没有强制力：解释器不据此检查任何东西，它们只是存在 `__annotations__` 里的元数据。FastAPI 把元数据变成合约——**应用启动时**（装饰器执行那一刻）读取路由函数签名，逐个参数分类：名字出现在路径模板 `{article_id}` 里的是路径参数；int、str、bool 等标量类型是查询参数；Pydantic `BaseModel` 类型是请求体。分类只做一次，结果编译成该路由专属的校验模型。
+路径里的 `{item_id}` 对应函数参数 `item_id`。声明为整数后，框架会尝试把路径文本转换成整数，失败时返回校验错误。声明响应模型后，输出也会按约定的字段和类型处理。
 
-**请求到达时**才进入第二阶段：从路径和查询串取出原始字符串、把请求体解析成 JSON，交给 Pydantic 做"转换 + 约束检查"（`"3"` → `3`、`ge=1`、`min_length`）。任何字段不合格就返回 422 和逐字段错误清单，处理函数根本不被调用，函数体内因此可以放心假设 `article_id` 已是合法 int。
-
-返程还有一道闸门：返回值再经 `response_model` 过滤，没声明的字段被剥掉。这就是"永远写上 response_model"的原因：它不是装饰，而是防止内部字段（如密码哈希）混进响应的出门检查。
-
-**对照实验**：用 TestClient 进程内离线发请求（不开端口、不联网），验证三道闸门。
+用 TestClient 进程内离线发请求（不开端口、不联网），验证三道闸门。
 
 ```python
 from fastapi import FastAPI, Path, Query
@@ -156,7 +209,7 @@ print("非法请求体:", r.status_code, "处理函数被调用次数增量:", l
 
 非法输入挡在门外（422），合法输入转换后进门，多余字段出门时被剥掉。
 
-**边界与常见误解**：两个坑。其一，注解不是静态检查：绕过 HTTP 直接调用 `get_article("abc")`，Python 不会拦——校验只在请求路径上。其二，`tags: list[str] = []` 在普通函数里会被多次调用共享，但 Pydantic 为每个实例深拷贝默认值，请求间互不污染；这是框架行为，不是语言保证。另外 422 是"校验失败"的约定，与 404"资源不存在"别混用。
+两个坑。其一，注解不是静态检查：绕过 HTTP 直接调用 `get_article("abc")`，Python 不会拦——校验只在请求路径上。其二，`tags: list[str] = []` 在普通函数里会被多次调用共享，但 Pydantic 为每个实例深拷贝默认值，请求间互不污染。这是框架行为，不是语言保证。另外 422 是"校验失败"的约定，与 404"资源不存在"别混用。
 
 
 <!-- /course-supplement -->
@@ -189,17 +242,13 @@ class UserOut(BaseModel):
 `from_attributes=True`（旧名 `orm_mode`）让你能 `UserOut.model_validate(user_orm_obj)` 直接转换 SQLAlchemy 对象。
 
 <!-- course-supplement: 4. Pydantic v2 关键技巧 -->
-### 原理深挖 2 · Pydantic：构造即校验与类型转换的边界
+<a id="原理深挖-2--pydantic构造即校验与类型转换的边界"></a>
 
-**问题**：`UserCreate(email="x")` 在哪一步报错——定义类、构造对象，还是读字段时？为什么 `"18"` 有时变成 18 有时被拒？`field_validator` 和 `min_length` 谁先执行？
+### 原理深挖 2 · 校验通过就说明原始类型正确吗
 
-**机制推导**：Pydantic 的校验发生在**构造时**。类定义阶段，元类收集带注解的字段，编译成校验器（核心是 Rust 实现的 pydantic-core）；每次调用 `UserCreate(...)` 或 `model_validate(...)` 才真正运行它。这是运行时行为，与 mypy 等静态检查互不相干：类不会被"检查一次就定型"，每次构造都重新校验。
+Pydantic 的普通整数字段可能把文本 `"12"` 转换成整数 12。校验成功说明得到的字段满足要求。若要拒绝这种转换，就要使用严格规则，再测试实际接收数据的入口。
 
-每个字段顺序过三道关卡：先**转换**（宽松模式 `"18"` → `18`、`"true"` → `True`），再**约束检查**（`min_length`、`ge`），最后自定义 `field_validator`。某关失败只标记该字段，其余继续——`ValidationError` 一次收集全部错误，`errors()` 给出位置与类型，前端能一次标红所有非法输入。约束没过，自定义校验器轮不到执行。
-
-`from_attributes=True` 改变的是**数据来源**：不从 dict 的键取值，改从对象属性取值，ORM 行对象可直接喂给 `model_validate`。它只是输入端开关，后面的关卡完全一样。
-
-**对照实验**：不经过 HTTP，直接验证构造时校验、错误收集、严格模式与属性转换。
+不经过 HTTP，直接验证构造时校验、错误收集、严格模式与属性转换。
 
 ```python
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
@@ -264,7 +313,7 @@ print("构造后赋值不触发校验:", u.password)
 
 password 只报 `string_too_short`：约束失败后自定义校验器不再执行，错误按字段收集。
 
-**边界与常见误解**：最大误解是把 Pydantic 当静态类型系统：构造后赋值 `u.password = "x"` 默认不触发校验，要开启需设 `validate_assignment=True`。另一边界是转换模式：宽松接受 `"18"`，严格拒绝；对外契约常用严格更安全。转换细则随类型与版本变化，别凭记忆，写实验验证。
+最大误解是把 Pydantic 当静态类型系统：构造后赋值 `u.password = "x"` 默认不触发校验，要开启需设 `validate_assignment=True`。另一边界是转换模式：宽松接受 `"18"`，严格拒绝。对外契约常用严格更安全。转换细则随类型与版本变化，别凭记忆，写实验验证。
 
 
 <!-- /course-supplement -->
@@ -355,17 +404,13 @@ def delete_article(id: int, _: None = Depends(require_admin)):
 观察：`require_admin` 嵌套依赖了 `get_current_user`，后者又嵌套了 `get_db`。FastAPI 会按拓扑顺序执行，并把同一请求的 `get_db` 共享。
 
 <!-- course-supplement: 6. 依赖注入（核心！） -->
-### 原理深挖 3 · 依赖注入：按请求解析、缓存与替换
+<a id="原理深挖-3--依赖注入按请求解析缓存与替换"></a>
 
-**问题**：`get_db` 只是普通函数，没人显式调用，谁执行它？三处依赖它，为什么一个请求只开一次连接？`dependency_overrides` 凭什么一行换掉实现而上层毫无察觉？
+### 原理深挖 3 · 同一次请求要查几次当前用户
 
-**机制推导**：`Depends(get_db)` 本质是标记对象，只记录"我需要这个可调用对象的结果"。启动时 FastAPI 递归扫描路由与依赖的签名，构建依赖树；请求到达时**深度优先**解析——先算叶子 `get_db`，再算 `get_user`、`get_admin`，最后把结果作为参数交给处理函数。依赖自己的参数（如 `Header`）也走与路由参数相同的解析校验。
+两个依赖都需要当前用户时，FastAPI 通常可以在一次请求内复用同一个依赖的结果。下一次请求还要重新判断。测试中可以替换这个依赖，用固定用户验证不同角色的响应。
 
-关键在缓存的**作用域**：每个请求一份缓存字典，以依赖函数为键。同一函数被多处依赖只执行一次，后续节点复用结果——所以是"每请求一个连接"，不是"每应用一个"，更不是"每个依赖点一个"。请求结束缓存丢弃，下个请求从零开始。
-
-`yield` 型依赖切成两半：之前的代码在解析阶段执行，之后的登记为清理回调，在响应生成之后执行；即使路由抛 `HTTPException`，`finally` 也运行，连接不泄漏。`dependency_overrides` 则在解析前替换"函数对象 → 实现"的映射：树不变，叶子被换，上层拿到的就是假实现——这是测试一行替换的原理。
-
-**对照实验**：用日志记录执行顺序，验证缓存共享、按请求隔离、清理时机与覆盖替换（TestClient 进程内离线）。
+用日志记录执行顺序，验证缓存共享、按请求隔离、清理时机与覆盖替换（TestClient 进程内离线）。
 
 ```python
 from fastapi import Depends, FastAPI
@@ -422,7 +467,7 @@ print("替换后:", r.json(), log)
 
 `open` 只出现一次且三处拿到同一对象；`close` 排在 `handler` 之后；第二次请求重新开合；替换后 `open/close` 消失，解析顺序不变。
 
-**边界与常见误解**：别把 `Depends` 当全局单例——承诺是"同一请求内共享"，跨请求天然隔离；进程级共享用 lifespan（原理深挖 6），同请求多份实例用 `use_cache=False`。细节：overrides 的键是**原函数对象**，包一层函数就失配；`yield` 清理在响应生成后，别指望它改响应。
+不要把 `Depends` 当全局单例——承诺是"同一请求内共享"，跨请求天然隔离。进程级共享用 lifespan（原理深挖 6），同请求多份实例用 `use_cache=False`。细节：overrides 的键是**原函数对象**，包一层函数就失配。`yield` 清理在响应生成后，别指望它改响应。
 
 
 <!-- /course-supplement -->
@@ -462,17 +507,13 @@ app.add_middleware(RequestIDMiddleware)
 ```
 
 <!-- course-supplement: 7. 中间件 -->
-### 原理深挖 4 · 中间件与请求生命周期：洋葱模型
+<a id="原理深挖-4--中间件与请求生命周期洋葱模型"></a>
 
-**问题**：先 `add_middleware` A 再 add B，为什么请求先经过 B？中间件包住的只是处理函数，还是连路由匹配、参数校验也在内？422 错误响应能带上 `X-Request-ID` 吗？
+### 原理深挖 4 · 中间件按什么顺序执行
 
-**机制推导**：ASGI 应用本质是一个异步可调用对象，接收 scope（请求元数据）、receive、send。`add_middleware` 不是往列表里插代码，而是把当前应用整个包进新一层：**后添加的中间件在外层**。请求从最外层向内走，响应从最内层向外回，像洋葱也像函数调用栈：B-in → A-in → 内层处理 → A-out → B-out。
+假设外层记录耗时，内层检查身份。请求先开始计时，再检查身份，最后才到接口函数。响应沿原路返回，外层计时就包含身份检查的时间。若身份检查提前返回，接口函数不会运行。
 
-被包在里面的是完整路由流水线：URL 匹配、参数解析校验（原理深挖 1）、依赖解析（原理深挖 3）、处理函数执行、异常到响应的转换。中间件在校验**之前**看到请求，在校验**之后**看到最终响应——无论 200、422 还是 404 都沿洋葱逐层穿出，所以请求 ID、耗时头对错误响应同样生效。
-
-`call_next` 是"交给内层"的开关：不调用它而直接返回响应，内层就完全不执行——这是中间件做限流、鉴权短路的机制。反过来，内层未捕获的异常沿洋葱向外传播；第 8 节的全局异常处理器位于中间件内侧，先把业务异常转成响应再交回各层，所以中间件看到的通常是成品响应而非裸异常。
-
-**对照实验**：包两层记录中间件，观察正常、校验失败、路径不存在三种请求的进出顺序（TestClient 进程内离线）。
+包两层记录中间件，观察正常、校验失败、路径不存在三种请求的进出顺序（TestClient 进程内离线）。
 
 ```python
 from fastapi import FastAPI, Query
@@ -526,7 +567,7 @@ print(r.status_code, trace)
 
 后添加的 B 在外层；422 与 404 同样穿过全部中间件，只是没走到 `handler`。
 
-**边界与常见误解**：最常见的误解是"中间件只包住成功的请求"——实验证明错误响应一样经过。另一边界：`add_middleware` 必须在应用开始处理请求前调用，启动后再加会抛 `RuntimeError`。还有实现取舍：`BaseHTTPMiddleware` 把内层处理放进单独任务，直观但在高并发流式场景有额外开销；纯 ASGI 中间件直接操作 scope/receive/send，没有这层负担——这是实现差异，不是框架承诺的差异。
+最常见的误解是"中间件只包住成功的请求"——实验证明错误响应一样经过。另一边界：`add_middleware` 必须在应用开始处理请求前调用，启动后再加会抛 `RuntimeError`。还有实现取舍：`BaseHTTPMiddleware` 把内层处理放进单独任务，直观但在高并发流式场景有额外开销。纯 ASGI 中间件直接操作 scope/receive/send，没有这层负担——这是实现差异，不是框架承诺的差异。
 
 
 <!-- /course-supplement -->
@@ -569,17 +610,13 @@ def register(payload: UserCreate, bg: BackgroundTasks, svc=Depends(get_user_serv
 注意：BackgroundTasks 是**同进程**任务，崩了就没。要可靠投递走 W06 的任务队列。
 
 <!-- course-supplement: 9. 后台任务 -->
-### 原理深挖 5 · 后台任务：响应之后执行与可靠性边界
+<a id="原理深挖-5--后台任务响应之后执行与可靠性边界"></a>
 
-**问题**：`bg.add_task(send_welcome_email, ...)` 之后邮件立刻发出去了吗？响应已回到客户端手里，任务再失败还能改状态码吗？为什么正文强调"崩了就没"？
+### 原理深挖 5 · 响应发出后任务一定做完了吗
 
-**机制推导**：`BackgroundTasks` 是 FastAPI 注入的**每请求**容器（本质是特殊依赖，见原理深挖 3）。`add_task` 只做一件事：把（函数, 参数）追加进内部列表，此刻没有任何执行。处理函数返回后，FastAPI 把列表挂到 Response 对象上，随响应进入发送流程。
+后台任务可以在发出响应后继续工作，用户不必一直等。但进程若在任务完成前退出，这项工作可能丢失。必须完成的操作先保存任务记录，再让工作进程执行并记录结果。
 
-执行时机写在 Starlette 的响应发送逻辑里：先把状态行、响应头、响应体完整发给客户端，**然后**按注册顺序执行任务列表。客户端感知到"接口很快返回"，耗时的发邮件发生在响应之后——但仍在同一进程、同一事件循环里：async 任务被直接 await，同步任务丢进线程池，避免阻塞循环。
-
-由此推出可靠性边界：任务列表只在内存，没有持久化与重试。进程崩溃或部署重启，未执行的任务直接消失；任务抛异常时响应早已发出，状态码无法更改，服务端只能记日志。这正是"可靠投递走任务队列"的原因——队列先写 broker 再消费，是另一种可靠性契约。
-
-**对照实验**：用日志验证执行顺序，再让一个任务抛异常，观察它在 TestClient 里如何冒泡（进程内离线）。
+用日志验证执行顺序，再让一个任务抛异常，观察它在 TestClient 里如何冒泡（进程内离线）。
 
 ```python
 from fastapi import BackgroundTasks, FastAPI
@@ -626,7 +663,7 @@ except RuntimeError as e:
 
 `handler` 在前、两封"邮件"按注册顺序在后。TestClient 等整个 ASGI 调用结束才返回，拿到响应时任务已跑完；真实部署里响应先发出。失败任务的异常在测试中冒泡，而处理函数早已正常返回 `{"ok": True}`。
 
-**边界与常见误解**：别把 `add_task` 当 `asyncio.create_task`——后者立即调度，前者等响应发送之后。也别用它做"重要的写操作"：它适合通知、统计这类尽力而为的副作用，关键投递必须走队列（W06）。还有一个细节：任务异常不影响已发出的响应，但 TestClient 默认把服务端异常重新抛给测试代码——这是测试工具为暴露问题做的选择，不是生产行为。
+不要把 `add_task` 当 `asyncio.create_task`——后者立即调度，前者等响应发送之后。也别用它做"重要的写操作"：它适合通知、统计这类尽力而为的副作用，关键投递必须走队列（W06）。还有一个细节：任务异常不影响已发出的响应，但 TestClient 默认把服务端异常重新抛给测试代码——这是测试工具为暴露问题做的选择，不是生产行为。
 
 
 <!-- /course-supplement -->
@@ -648,17 +685,13 @@ app = FastAPI(lifespan=lifespan)
 ```
 
 <!-- course-supplement: 10. lifespan：启动 / 关闭 -->
-### 原理深挖 6 · lifespan：进程级资源与启动关闭钩子
+<a id="原理深挖-6--lifespan进程级资源与启动关闭钩子"></a>
 
-**问题**：Redis 连接池为什么放 lifespan 里，而不是每请求建一个？`yield` 后的代码何时执行？为什么有人的测试从没触发过 startup？
+### 原理深挖 6 · 什么时候适合创建共享资源
 
-**机制推导**：ASGI 在请求通道之外定义了 lifespan 通道：服务器开始接受请求前发送 startup 事件，FastAPI 据此运行你的 `asynccontextmanager` 直到 `yield`；进程收到优雅退出信号时发送 shutdown 事件，`yield` 之后的代码接着执行。两半代码横跨**整个进程生命周期**：启动一次、关闭一次，与 `Depends` 的每请求执行（原理深挖 3）完全不同。
+每次请求新建连接池会反复支付初始化成本。用 lifespan 在应用启动时创建，关闭时释放。不同工作进程通常各有一份池，因此计算连接总数时要把进程数乘进去。
 
-启动时创建的资源挂在 `app.state` 上——属于应用实例的命名空间对象，所有请求共用同一份。由此得到两层资源模型：**进程级共享资源**（连接池、模型权重）放 lifespan，**请求级临时资源**（数据库会话、当前用户）放 Depends。共享侧必须并发安全，临时侧天然隔离；放错层就互相污染。
-
-失败语义：`yield` 前抛异常则 startup 失败，应用不服务——宁可拒绝启动也不带病运行；`yield` 后只在优雅退出时执行，`kill -9` 或断电不给机会，关键状态别只靠关闭钩子落盘。
-
-**对照实验**：用计数"连接池"验证资源共享与 shutdown 时机，再故意不用 with 观察 startup 缺席（TestClient 进程内离线）。
+用计数"连接池"验证资源共享与 shutdown 时机，再故意不用 with 观察 startup 缺席（TestClient 进程内离线）。
 
 ```python
 from contextlib import asynccontextmanager
@@ -710,7 +743,7 @@ print("不用 with:", r.status_code, log)
 
 `uses` 累加到 2：两请求共享同一个池；退出 with 块才触发 shutdown。第二个应用没进 lifespan，`app.state.pool` 不存在，请求 500——TestClient 只有用作上下文管理器才触发 lifespan。
 
-**边界与常见误解**：最常见的测试陷阱即最后一条：`TestClient(app)` 不加 with，startup 永远不跑，报错像业务 bug，其实是资源没初始化。另一误解是把 lifespan 当"每请求初始化"——它一个进程只跑一次。还有，`app.state` 只是普通对象，挂什么、怎么取自己约定，框架不校验。
+最常见的测试陷阱即最后一条：`TestClient(app)` 不加 with，startup 永远不跑，报错像业务 bug，其实是资源没初始化。另一误解是把 lifespan 当"每请求初始化"——它一个进程只跑一次。还有，`app.state` 只是普通对象，挂什么、怎么取自己约定，框架不校验。
 
 
 <!-- /course-supplement -->
@@ -808,8 +841,4 @@ def delete(id: int, db: Session = Depends(get_session), me=Depends(get_current_u
 
 下周：把"谁能进来"和"谁能干嘛"这两件事讲透。
 
-<!-- course-recap -->
-
-**本章带走**：能解释路由、校验、依赖和异常到响应的路径。
-
-<!-- /course-recap -->
+</details>

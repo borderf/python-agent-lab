@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { readdirSync, readFileSync } from 'node:fs'
 import path from 'node:path'
+import { runInNewContext } from 'node:vm'
 import test from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { courseLessons, courseAliases, canonicalLessonTarget } from '../course-catalog.mjs'
@@ -72,5 +73,48 @@ test('relocated chapters have one body, compatibility links and readable nested 
       assert.ok(!alias.includes('lesson-begin:'))
       assert.ok(source.indexOf('<!-- course-capstones -->') < source.indexOf('<!-- lesson-begin: ' + item.id), item.id)
     } else assert.ok(source.includes('courseOwned: true'))
+  }
+})
+
+test('classification form distinguishes manual review, invalid input and a failed request', async () => {
+  const path = 'docs/karovia-roadmap/05-后端开发-FastAPI-Node/实作-问题分流网页.md'
+  const page = readFileSync(new URL('../../' + path, import.meta.url), 'utf8')
+  const script = page.match(/<script>([\s\S]*?)<\/script>/)[1]
+  const button = {}
+  const output = {}
+  let submit, query, reply, requested
+  const form = {
+    querySelector: () => button,
+    addEventListener(event, handler) {
+      assert.equal(event, 'submit')
+      submit = handler
+    }
+  }
+  runInNewContext(script, {
+    document: { querySelector: selector => selector === 'form' ? form : output },
+    URLSearchParams,
+    FormData: function () { return [['q', query]] },
+    async fetch(url) {
+      requested = new URL(url, 'http://localhost')
+      if (!reply) throw Error('offline')
+      return reply
+    }
+  })
+  for (const [input, response, expected] of [
+    ['退款进度', {ok: true, json: async () => ({team: '售后'})}, '售后'],
+    ['地址', {ok: true, json: async () => ({team: '转人工'})}, '转人工'],
+    ['   ', {ok: false, status: 422}, '请填写问题'],
+    ['退款&发票', null, '请求失败，请重试']
+  ]) {
+    query = input
+    reply = response
+    const pending = submit({preventDefault() {}})
+    assert.equal(button.disabled, true)
+    assert.equal(output.textContent, '查询中')
+    await pending
+    assert.equal(requested.pathname, '/route')
+    assert.equal(requested.searchParams.get('q'), input)
+    assert.equal(output.textContent, expected)
+    assert.equal(button.disabled, false)
   }
 })

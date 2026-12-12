@@ -22,7 +22,10 @@ function save() {
 }
 
 function remember() {
-  state.value.last = { path: currentPath.value, title: page.value.title, scroll: window.scrollY }
+  state.value.last = {
+    path: currentPath.value, title: page.value.title, scroll: window.scrollY,
+    referenceOpen: Boolean(document.querySelector('.vp-doc .course-reference[open]'))
+  }
   save()
 }
 
@@ -46,7 +49,8 @@ onMounted(() => {
   try { storage = window.localStorage; state.value = readProgress(storage) } catch { /* Private storage may be unavailable. */ }
   fontChanged()
   const bookmark = state.value.last
-  if (bookmark?.path === currentPath.value && bookmark.scroll > 0) {
+  if (!window.location.hash && bookmark?.path === currentPath.value && bookmark.scroll > 0) {
+    if (bookmark.referenceOpen) document.querySelector('.vp-doc .course-reference')?.setAttribute('open', '')
     window.requestAnimationFrame(() => window.scrollTo({ top: bookmark.scroll, behavior: 'instant' }))
   } else {
     remember()

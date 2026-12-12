@@ -1,16 +1,41 @@
 # W06 · Next.js 全栈
 
 <!-- course-reading -->
-::: info 本章怎么读
-**前置**：完成本阶段主线后再读。已掌握 HTML/CSS、JavaScript 异步与 TypeScript 基础。
 
-**本章问题**：服务端与客户端组件边界怎样改变数据流？
+### 搜索结果在哪生成，按钮又在哪响应？
 
-:::
+在 Next.js App Router 中，一个页面可以在服务端读数据，把需要点击的部分交给客户端组件。下面是页面文件里的核心片段，假设项目已提供 `loadHits` 和 `SaveButton`。
+
+```tsx
+export default async function Page() {
+  const rows = await loadHits()
+  return rows.map(row => <SaveButton key={row.id} id={row.id} />)
+}
+```
+
+服务端组件可调用服务端数据函数。按钮所在模块用 `"use client"` 声明客户端入口，在那里处理点击和本地状态。跨边界传递的属性必须能被框架序列化，所以只把按钮需要的 ID 传过去。
+
+页面首屏可以已有可读内容，交互仍要等相应的客户端代码就绪。把所有组件都放进客户端入口会扩大浏览器需要加载的依赖范围。
+
+**试一试**　用户看不到某个字段，能把完整记录传给按钮，再让按钮只画标题吗？
+
+<details class="course-answer">
+<summary>核对思路</summary>
+
+不应这样传。进入客户端的数据可能被读取。服务端先限定可访问记录，再挑出页面所需字段。
+
+</details>
 <!-- /course-reading -->
 
+<details class="course-reference">
+<summary>展开本章详解、原理与练习</summary>
+
+[为什么需要 Next.js（30 分钟读懂](#一为什么需要-nextjs30-分钟读懂) · [创建项目（5 分钟](#二创建项目5-分钟) · [文件路由约定（背下来](#三文件路由约定背下来) · [Server Components vs Client Components（重点](#四server-components-vs-client-components重点) · [数据获取（fetch 被增强了](#五数据获取fetch-被增强了) · [Metadata API（SEO 一行搞定](#六metadata-apiseo-一行搞定) · [Server Actions（最革命的特性](#七server-actions最革命的特性) · [流式渲染 + Suspense](#八流式渲染--suspense) · [Parallel / Intercepting Routes（高级](#九parallel--intercepting-routes高级) · [中间件鉴权 middleware.ts](#十中间件鉴权-middlewarets) · [部署到 Vercel（5 分钟](#十一部署到-vercel5-分钟) · [实战：Markdown 博客 + 评论](#十二实战markdown-博客--评论) · [常见错误](#常见错误)
+
+<!-- course-material -->
+
 > 原作者：Karovia · [上游原文](https://github.com/Karovia/fullstack-ai-agent-roadmap/blob/8b32f5dea4c2d65f3ecceb331f7ce3780bfc5752/%E5%85%A8%E6%A0%88%E5%AD%A6%E4%B9%A0%E8%B7%AF%E7%BA%BF/04-%E5%89%8D%E7%AB%AF%E6%A1%86%E6%9E%B6-React/W06-Next.js%E5%85%A8%E6%A0%88.md) · [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
-> 网页适配：转换 Obsidian 链接与页面格式，方便在本站阅读。
+> 本站改编了页面格式和部分讲解，另写了开篇案例与自测。
 
 > 上周你已经能用 Vite + React + Router + Zustand 写一个 SPA。
 > 这周升级：**一个 Next.js 项目同时干掉 前端 + 后端 + 部署**。
@@ -366,8 +391,4 @@ export async function renderMd(md: string) {
 - RSC 解释：https://github.com/reactwg/server-components/discussions/4
 - Vercel 部署：https://vercel.com/docs
 
-<!-- course-recap -->
-
-**本章带走**：在 HTTP 与后端章节后，结合运行环境理解 Next.js。
-
-<!-- /course-recap -->
+</details>

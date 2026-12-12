@@ -1,11 +1,10 @@
 """Check generated site destinations and heading anchors before publication."""
-from html.parser import HTMLParser
-from pathlib import Path
 import json
 import posixpath
 import re
+from html.parser import HTMLParser
+from pathlib import Path
 from urllib.parse import unquote, urlsplit
-
 
 ROOT = Path(__file__).resolve().parents[1] / ".vitepress" / "dist"
 BASE = "/python-agent-lab/"
@@ -16,6 +15,8 @@ class Page(HTMLParser):
         super().__init__(convert_charrefs=True)
         self.ids = set()
         self.links = []
+        self.lesson_links = []
+        self._in_lesson_nav = False
         self.h2 = []
         self.h4 = []
         self._in_h4 = False
@@ -34,8 +35,12 @@ class Page(HTMLParser):
                 self._vp_doc_depth = 1
         if "id" in attributes:
             self.ids.add(attributes["id"])
+        if tag == "nav":
+            self._in_lesson_nav = "reading-next" in attributes.get("class", "").split()
         if tag == "a" and attributes.get("href"):
             self.links.append(attributes["href"])
+            if self._in_lesson_nav:
+                self.lesson_links.append(unquote(attributes["href"]))
         if tag == "h2" and self._vp_doc_depth:
             self._in_h2 = True
             self._h2_parts = []
@@ -50,6 +55,8 @@ class Page(HTMLParser):
             self._h4_parts.append(data)
 
     def handle_endtag(self, tag):
+        if tag == "nav":
+            self._in_lesson_nav = False
         if tag == "h2" and self._in_h2:
             self.h2.append("".join(self._h2_parts).strip())
             self._in_h2 = False
@@ -81,8 +88,18 @@ def verify(root=ROOT, base=BASE):
         sections = [heading for heading in page.h4 if heading.startswith(lesson["prefix"] + " · ")] if lesson["id"] else page.h2
         if len(sections) != 8:
             failures.append(f"{lesson['old']}: expected 8 canonical rendered sections, found {len(sections)}")
+    curriculum = json.loads(manifest.with_name("curriculum.json").read_text(encoding="utf-8"))
+    route = ["docs/karovia-roadmap/" + entry["path"].removesuffix(".md") + ".html"
+             for stage in curriculum if not stage["optional"] for entry in stage["steps"]]
+    for index, source in enumerate(route):
+        neighbors = [base + route[i] for i in (index - 1, index + 1) if 0 <= i < len(route)]
+        lesson_page = pages.get(root / source)
+        if lesson_page is None or lesson_page.lesson_links != neighbors:
+            failures.append(f"{source}: missing or incorrect previous/next lesson links")
+
+    # The sidebar repeats the same destinations on every page.
+    destinations = {}
     for file, page in pages.items():
-        relative = file.relative_to(root).as_posix()
         for href in page.links:
             target = urlsplit(href)
             if target.scheme or target.netloc:
@@ -96,20 +113,22 @@ def verify(root=ROOT, base=BASE):
             else:
                 parent = file.parent.relative_to(root).as_posix()
                 relative = posixpath.join(parent, path) if path else file.relative_to(root).as_posix()
-            destination = (root / relative).resolve()
+            if relative not in destinations:
+                destinations[relative] = (root / relative).resolve()
+            destination = destinations[relative]
             if not destination.is_relative_to(root):
                 failures.append(f"{file.relative_to(root)}: outside build: {href}")
                 continue
-            if destination.is_dir():
+            if destination not in pages and destination.is_dir():
                 destination /= "index.html"
-            if not destination.is_file():
+            if destination not in pages and not destination.is_file():
                 failures.append(f"{file.relative_to(root)}: missing destination: {href}")
                 continue
             count += 1
             fragment = unquote(target.fragment)
             if fragment and destination in pages and fragment not in pages[destination].ids:
                 failures.append(f"{file.relative_to(root)}: missing anchor: {href}")
-    return {"pages": len(pages), "chapter_sections_checked": chapter_sections_checked,
+    return {"pages": len(pages), "lessons_checked": len(route), "chapter_sections_checked": chapter_sections_checked,
             "internal_links": count, "failures": failures}
 
 

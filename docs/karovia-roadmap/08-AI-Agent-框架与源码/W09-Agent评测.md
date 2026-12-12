@@ -1,16 +1,40 @@
 # W09 Agent 评测
 
 <!-- course-reading -->
-::: info 本章怎么读
-**前置**：能区分观察、操作、批准与真实完成。
 
-**本章问题**：Agent 应评路径、结果还是动作效果？
+### 结论碰巧对了，Agent 就算通过吗？
 
-:::
+检查 P200 时，要求实际读取项目、供应商和当日制度。某次回答正确写出三项风险，调用记录却只显示取过项目。把结果分成三栏评分。
+
+| 要检查的事 | 可以核对的证据 |
+| --- | --- |
+| 风险是否算对 | 预算、比例、日期和计算结果 |
+| 资料是否齐全 | 实际工具调用和来源编号 |
+| 有无多余写入 | 操作前后的业务记录 |
+
+这样即使模型凭已有示例猜中了结论，也会在资料核对这一步失败。再换一个只差日期的案例，检查结果是否相应改变。
+
+**试一试**　工具的先后顺序不同，一定算错吗？
+
+<details class="course-answer">
+<summary>核对思路</summary>
+
+只检查必要的依赖。供应商编号来自项目，就必须先查项目。两个互不依赖的查询谁先完成都可以。
+
+</details>
+
+**独立练习**　做两条故意有缺陷的记录，一条结论对但没查制度，另一条资料齐全却算错。评分应分别暴露过程和结果问题。
 <!-- /course-reading -->
 
+<details class="course-reference">
+<summary>展开本章详解、原理与练习</summary>
+
+[一句话开场](#0-一句话开场) · [为什么 Agent 评测难](#1-为什么-agent-评测难) · [评测维度](#2-评测维度) · [公开 Benchmark 概览](#3-公开-benchmark-概览) · [自建 eval](#4-自建-eval) · [评测框架](#5-评测框架) · [LLM-as-a-Judge](#6-llm-as-a-judge) · [失败分类（必背](#7-失败分类必背) · [A/B 测试 prompt 版本](#8-ab-测试-prompt-版本) · [自己写一个 50 行 eval runner](#9-自己写一个-50-行-eval-runner) · [实战：50 题 eval 集 + 三实现对比](#10-实战50-题-eval-集--三实现对比) · [练习](#11-练习)
+
+<!-- course-material -->
+
 > 原作者：Karovia · [上游原文](https://github.com/Karovia/fullstack-ai-agent-roadmap/blob/8b32f5dea4c2d65f3ecceb331f7ce3780bfc5752/%E5%85%A8%E6%A0%88%E5%AD%A6%E4%B9%A0%E8%B7%AF%E7%BA%BF/08-AI-Agent-%E6%A1%86%E6%9E%B6%E4%B8%8E%E6%BA%90%E7%A0%81/W09-Agent%E8%AF%84%E6%B5%8B.md) · [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
-> 网页适配：转换 Obsidian 链接与页面格式，方便在本站阅读。
+> 本站改编了页面格式和部分讲解，另写了开篇案例与自测。
 
 ## 0. 一句话开场
 
@@ -335,8 +359,4 @@ def check(case, out):
 
 下一周（W10），我们解决另一个生产线问题——**怎么知道线上正在发生什么**：可观测性。
 
-<!-- course-recap -->
-
-**本章带走**：能同时记录成功、越界、循环与预算问题。
-
-<!-- /course-recap -->
+</details>

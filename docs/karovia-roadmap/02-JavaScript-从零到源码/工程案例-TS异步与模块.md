@@ -5,13 +5,57 @@ courseOwned: true
 # TypeScript 工程案例：异步请求与模块边界
 
 <!-- course-reading -->
-::: info 本章怎么读
-**前置**：能用收窄、泛型和运行时验证建立一致边界。
 
-**本章问题**：前面的异步、模块和类型怎样接到真实请求？
+### 同时查两份资料，其中一个失败怎么办？
 
-:::
+在 `sources.ts` 中导出两个独立的查询。这里用可重复的本地结果模拟远程服务。
+
+```ts
+export async function policy(): Promise<string> { return "差旅制度" }
+export async function archive(): Promise<string> { throw new Error("档案库离线") }
+```
+
+在 `main.ts` 中决定页面怎样处理失败。
+
+```ts
+import { policy, archive } from "./sources.js"
+
+async function main() {
+  const results = await Promise.allSettled([policy(), archive()])
+  for (const r of results) {
+    console.log(r.status === "fulfilled" ? r.value : "该来源不可用")
+  }
+}
+main()
+```
+
+在装有 TypeScript 的环境里，新建一个空的练习目录放这两个文件。再在**练习目录**新建 `package.json`，写入 `{"type":"commonjs"}`。这让 Node 按编译器输出的模块格式加载文件，不受上级项目的配置影响。
+
+```sh
+npx tsc --strict --target es2020 --module commonjs main.ts sources.ts
+node main.js
+```
+
+输出依次是“差旅制度”和“该来源不可用”。导入路径中的 `.js` 对应编译后的文件。
+
+`allSettled` 等所有调用结束，逐个保留成败状态。`Promise.all` 在其中一个拒绝时就会拒绝，其他操作仍可能继续。模块负责提供能力，页面负责判断残缺的结果是否还有用。
+
+**试一试**　如果档案库离线，把它显示成“共 0 条”有什么问题？
+
+<details class="course-answer">
+<summary>核对思路</summary>
+
+0 条意味着查询成功且没有命中。离线意味着数量未知。若业务必须查全才能出报告，就应阻止生成完整报告。
+
+</details>
+
+**独立练习**　让一份资料正常返回、另一份失败。先保留能用的结果并标清缺失来源，再交换两者的完成顺序，结果归属不能改变。
 <!-- /course-reading -->
+
+<details class="course-reference">
+<summary>展开本章详解、原理与练习</summary>
+
+<!-- course-material -->
 
 先读 JavaScript 的异步、模块与 TypeScript 类型课，再做下面两个案例。此时 Promise、类型收窄和模块导入都已有具体含义，可以集中推演超时、取消与工程边界，而不必在学习 JavaScript 异步时猜测类型语法。
 
@@ -816,8 +860,4 @@ ESM 是静态模块系统，导入导出在编译期可分析，浏览器原生�
 
 <!-- /course-capstones -->
 
-<!-- course-recap -->
-
-**本章带走**：能推演超时、取消、错误分类与模块契约。
-
-<!-- /course-recap -->
+</details>

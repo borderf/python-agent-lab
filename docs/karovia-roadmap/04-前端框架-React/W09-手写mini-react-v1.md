@@ -1,16 +1,43 @@
 # W09 · 手写 mini-react v1（Fiber 核心）
 
 <!-- course-reading -->
-::: info 本章怎么读
-**前置**：完成本阶段主线后再读。已掌握 HTML/CSS、JavaScript 异步与 TypeScript 基础。
 
-**本章问题**：一个最小渲染器怎样组织工作单元？
+### 手写一次从描述到页面的转换
 
-:::
+在浏览器控制台运行一段只认识文字和标签的渲染器。
+
+```js
+function mount(node) {
+  if (typeof node === "string") return document.createTextNode(node)
+  const el = document.createElement(node.tag)
+  for (const child of node.children) el.append(mount(child))
+  return el
+}
+const tree = { tag: "button", children: ["查询"] }
+document.body.append(mount(tree))
+```
+
+`tree` 只是普通数据。`mount` 先创建按钮，再递归处理孩子。字符串结束递归，成为文本节点，最后才把按钮插入页面。把孩子替换成另一个带 `tag` 和 `children` 的对象，就能创建多层结构。
+
+**试一试**　连续执行两次最后一行，会更新同一个按钮吗？
+
+<details class="course-answer">
+<summary>核对思路</summary>
+
+会多出一个按钮。每次调用都创建新节点。要更新旧页面，渲染器需要保留旧结构，比较哪些节点能复用。
+
+</details>
 <!-- /course-reading -->
 
+<details class="course-reference">
+<summary>展开本章详解、原理与练习</summary>
+
+[为什么要手写](#一为什么要手写) · [React 整体架构（必背](#二react-整体架构必背) · [第 1 步：JSX 转换 + 自己实现 createElement](#三第-1-步jsx-转换--自己实现-createelement) · [第 2 步：Element → DOM（递归版，演示问题](#四第-2-步element--dom递归版演示问题) · [第 3 步：Fiber 是什么](#五第-3-步fiber-是什么) · [第 4 步：双缓冲（current vs workInProgress](#六第-4-步双缓冲current-vs-workinprogress) · [第 5 步：requestIdleCallback 调度](#七第-5-步requestidlecallback-调度) · [performUnitOfWork：一次干一点活](#八performunitofwork一次干一点活) · [第 6 步：commit 阶段](#九第-6-步commit-阶段) · [对外 API：render](#十对外-apirender) · [画图理解（务必动手画](#十一画图理解务必动手画) · [常见错误](#常见错误)
+
+<!-- course-material -->
+
 > 原作者：Karovia · [上游原文](https://github.com/Karovia/fullstack-ai-agent-roadmap/blob/8b32f5dea4c2d65f3ecceb331f7ce3780bfc5752/%E5%85%A8%E6%A0%88%E5%AD%A6%E4%B9%A0%E8%B7%AF%E7%BA%BF/04-%E5%89%8D%E7%AB%AF%E6%A1%86%E6%9E%B6-React/W09-%E6%89%8B%E5%86%99mini-react-v1.md) · [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
-> 网页适配：转换 Obsidian 链接与页面格式，方便在本站阅读。
+> 本站改编了页面格式和部分讲解，另写了开篇案例与自测。
 
 > "**用过 ≠ 懂**"。本周用 ~300 行代码复刻一个能跑的小 React，
 > 直到你能在白板上画出 Fiber 树。
@@ -381,8 +408,4 @@ rerender()
 - React 源码导读：https://react.iamkasong.com/
 - React 团队 RFC：https://github.com/reactjs/rfcs
 
-<!-- course-recap -->
-
-**本章带走**：完成组件应用后，再用小模型回看 Fiber 的概念。
-
-<!-- /course-recap -->
+</details>

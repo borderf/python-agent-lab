@@ -12,7 +12,7 @@ export default {
   extends: DefaultTheme,
   Layout: () => h(DefaultTheme.Layout, null, {
     'doc-before': () => [h(CourseRedirect), h(ReadingTools)],
-    'doc-footer-before': () => h(ReadingNext),
+    'doc-after': () => h(ReadingNext),
     'home-hero-after': () => h(ContinueReading)
   }),
   enhanceApp({ app, siteData }) {

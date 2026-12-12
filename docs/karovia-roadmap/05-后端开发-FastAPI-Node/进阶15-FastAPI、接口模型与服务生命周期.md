@@ -5,15 +5,52 @@ courseOwned: true
 # 第15章　FastAPI、接口模型与服务生命周期
 
 <!-- course-reading -->
-::: info 本章怎么读
-**前置**：能解释路由、校验、依赖和异常到响应的路径。
 
-**本章问题**：应用资源由谁创建、注入和关闭？
+### 数据库连接池应该什么时候创建？
 
-:::
+数据库连接让程序可以反复发送查询。每次使用前都重新建立连接会耗时，于是服务可以预先准备一组连接，需要时借出，用完归还，这一组叫连接池。先用已熟悉的列表观察启动和关闭，下一阶段再换成数据库。
+
+假设建立连接池要 300 毫秒。每收到一个请求就重建一次，查询还没开始就花掉了 300 毫秒。把共享资源的创建和释放放到应用生命周期里。
+
+```python
+from contextlib import asynccontextmanager
+from fastapi import FastAPI
+
+@asynccontextmanager
+async def lifespan(app):
+    app.state.titles = ["采购制度", "差旅报销"]
+    try:
+        yield
+    finally:
+        app.state.titles.clear()
+
+app = FastAPI(lifespan=lifespan)
+
+@app.get("/titles")
+def titles() -> list[str]:
+    return list(app.state.titles)
+```
+
+先用列表模拟可重复使用的资源。`yield` 前完成准备，退出时执行清理。换成真正的连接池，启动时建池，处理请求时借还连接，关闭时释放池。接口返回模型还可以限制哪些字段离开服务。
+
+**试一试**　启动四个独立工作进程，每个池最多十条连接，总数最多多少？
+
+<details class="course-answer">
+<summary>核对思路</summary>
+
+这四个池合计可到 40 条。进程通常各有自己的内存，池的上限要结合实例数、工作进程数和数据库容量一起算。
+
+</details>
+
+**阶段验收**　让准备和清理各打印一条日志。启动一次、请求两次、正常停止，应该只看到一次准备和一次清理。解释为什么请求数和初始化次数不同。
 <!-- /course-reading -->
 
-[上一章](进阶14-外部数据模型、HTTP与可靠调用.md) · [全书目录](../01-Python-从零到源码/Python-教材目录.md) · [下一章](../06-数据库与工程化/进阶16-数据库、任务状态、幂等与审批.md)
+<details class="course-reference">
+<summary>展开本章详解、原理与练习</summary>
+
+[基础知识讲解](#2-基础知识讲解) · [原理讲解与推导](#3-原理讲解与推导) · [示例与逐步走查](#4-示例与逐步走查) · [动手练习](#5-动手练习) · [面试问答与迁移](#7-面试问答与迁移)
+
+<!-- course-material -->
 
 ## 1. 学习目标与前置知识
 
@@ -360,8 +397,4 @@ assert shared.is_closed
 
 [上一章](进阶14-外部数据模型、HTTP与可靠调用.md) · [下一章](../06-数据库与工程化/进阶16-数据库、任务状态、幂等与审批.md)
 
-<!-- course-recap -->
-
-**本章带走**：能走查一次请求及启动关闭时的资源生命周期。
-
-<!-- /course-recap -->
+</details>
