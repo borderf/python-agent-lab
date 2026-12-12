@@ -2,11 +2,13 @@
 courseOwned: true
 ---
 
-# 第28章　Multi-Agent 的分工、并行与合并
+# Multi-Agent 的分工、并行与合并
 
 <!-- course-reading -->
 
 ### 合并并行结果时，怎样处理少一份报告？
+
+三项检查，只回来了两份“正常”。这够不够判定全部通过？用应该收到的名单减去实际收到的名单。
 
 ```python
 expected = {"budget", "contract", "certificate"}
@@ -28,11 +30,16 @@ print(sorted(missing))
 
 </details>
 
-**独立练习**　模拟资质检查晚到、失败和重复到达。三种记录都要能解释当前是否可出结论，不能把缺项写成通过。
+<details class="course-practice">
+<summary>独立练习</summary>
+
+模拟资质检查晚到、失败和重复到达。三种记录都要能解释当前是否可出结论，不能把缺项写成通过。
+
+</details>
 <!-- /course-reading -->
 
 <details class="course-reference">
-<summary>展开本章详解、原理与练习</summary>
+<summary>选读 · 完整讲解与更多例子</summary>
 
 [基础知识讲解](#2-基础知识讲解) · [原理讲解与推导](#3-原理讲解与推导) · [示例与逐步走查](#4-示例与逐步走查) · [动手练习](#5-动手练习) · [面试问答与迁移](#7-面试问答与迁移)
 

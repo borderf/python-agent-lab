@@ -8,7 +8,7 @@ courseOwned: true
 
 **面向已有 Python/Java 后端经验、希望用 TypeScript 交付 AI 应用界面与工具链的学习者。**
 
-首次做页面可先跟着[全栈搜索切片](../09-综合实战-毕业项目/项目-最小全栈切片.md)跑通一次请求。需要补 DOM、Promise 或 Hooks 时，看[知识索引 · 浏览器与 TypeScript](../../核心知识依赖图.md#浏览器与-typescript)里的 Karovia 章节。
+首次做页面可先跟着[全栈搜索切片](../09-综合实战-毕业项目/项目-最小全栈切片.md)跑通一次请求。需要补 DOM、Promise 或 Hooks 时，看[知识索引 · 浏览器与 TypeScript](../../核心知识依赖图.md#浏览器与-typescript)里的例子。
 
 AI 应用的主线仍然是 Python：模型调用、检索、Agent、评测和后端服务在 Python 教材中完成。TypeScript 补的是另一条交付边界：把后端契约变成前端类型，把流式响应稳定地渲染出来，把工具调用、审批和恢复做成可操作的控制台。两本书共用同一个 DocPilot/ProcureAgent 项目，不另起一套业务。
 

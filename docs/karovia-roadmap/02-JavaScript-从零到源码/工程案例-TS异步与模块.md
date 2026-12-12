@@ -8,7 +8,7 @@ courseOwned: true
 
 ### 同时查两份资料，其中一个失败怎么办？
 
-在 `sources.ts` 中导出两个独立的查询。这里用可重复的本地结果模拟远程服务。
+能查到制度，档案库却刚好离线。页面应该怎样保留可用的那一半？新建 `sources.ts`，让一个函数返回文字，另一个故意报错。
 
 ```ts
 export async function policy(): Promise<string> { return "差旅制度" }
@@ -49,11 +49,16 @@ node main.js
 
 </details>
 
-**独立练习**　让一份资料正常返回、另一份失败。先保留能用的结果并标清缺失来源，再交换两者的完成顺序，结果归属不能改变。
+<details class="course-practice">
+<summary>独立练习</summary>
+
+让一份资料正常返回、另一份失败。先保留能用的结果并标清缺失来源，再交换两者的完成顺序，结果归属不能改变。
+
+</details>
 <!-- /course-reading -->
 
 <details class="course-reference">
-<summary>展开本章详解、原理与练习</summary>
+<summary>选读 · 完整讲解与更多例子</summary>
 
 <!-- course-material -->
 

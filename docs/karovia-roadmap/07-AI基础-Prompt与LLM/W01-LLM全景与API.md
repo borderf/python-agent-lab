@@ -1,13 +1,15 @@
-# W01 · LLM 全景与 API
+---
+courseOwned: true
+---
+
+# 语言模型怎样生成回答
 
 <!-- course-reading -->
 <a id="原理主线先读这里"></a>
 
 ### 模型为什么能把错的数字说得很流畅？
 
-刚才的分类器在物流和售后之间选一个。大语言模型（LLM）也是反复做选择，每次从许多文字片段中选下一段。先把词表缩成两个选项，观察上一课的概率在生成时怎么用。
-
-问“预付款上限是多少”，模型回答“30%”。在练习资料里，这恰好是甲团队的旧规定。光看这句话，无法判断回答对应哪个团队、哪一天。
+问模型“上限是多少”，它答“30%”。这恰好是旧版规定。为什么一句听起来很肯定的话，也可能答错？
 
 模型先把输入拆成一串编号，每个编号代表一个 token，可能是一个字、词的一部分或标点。它根据前文给每个候选打分，转换成概率，选出下一个 token，再把新内容加回上下文。重复这个过程就生成一段回答。
 
@@ -36,38 +38,26 @@ for temp in (1, 0.5):
 
 </details>
 
-**独立练习**　反转两个候选的分数，分别用两种温度运行。记下错误候选领先时的概率变化，再解释为什么应先检查输入的制度版本。
+<details class="course-practice">
+<summary>独立练习</summary>
+
+反转两个候选的分数，分别用两种温度运行。记下错误候选领先时的概率变化，再解释为什么应先检查输入的制度版本。
+
+</details>
 <!-- /course-reading -->
 
 <details class="course-reference">
-<summary>展开本章详解、原理与练习</summary>
-
-[收到回答以后还要检查什么](#原理深挖-0--收到回答以后还要检查什么) · [模型怎样接着写下一个词](#原理深挖-1--模型怎样接着写下一个词) · [模型什么时候学到新东西](#原理深挖-2--模型什么时候学到新东西) · [便宜的模型为什么可能花费更多](#原理深挖-3--便宜的模型为什么可能花费更多) · [能下载模型就能自己运行吗](#原理深挖-4--能下载模型就能自己运行吗) · [下一次请求怎样接着上一次回答](#原理深挖-5--下一次请求怎样接着上一次回答) · [图片和文字怎样放进同一条消息](#原理深挖-6--图片和文字怎样放进同一条消息) · [上下文还能放多少资料](#原理深挖-7--上下文还能放多少资料) · [同一段提示为什么第二次更快](#原理深挖-8--同一段提示为什么第二次更快) · [同一份权重为什么在本机答得不同](#原理深挖-9--同一份权重为什么在本机答得不同) · [流式回答中断时保存哪部分](#原理深挖-10--流式回答中断时保存哪部分)
+<summary>选读 · 原理与实验</summary>
 
 <!-- course-material -->
 
-> 原作者：Karovia · [上游原文](https://github.com/Karovia/fullstack-ai-agent-roadmap/blob/8b32f5dea4c2d65f3ecceb331f7ce3780bfc5752/%E5%85%A8%E6%A0%88%E5%AD%A6%E4%B9%A0%E8%B7%AF%E7%BA%BF/07-AI%E5%9F%BA%E7%A1%80-Prompt%E4%B8%8ELLM/W01-LLM%E5%85%A8%E6%99%AF%E4%B8%8EAPI.md) · [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
-> 本站改编了页面格式和部分讲解，另写了开篇案例与自测。
-
-> 一句话：**LLM 是一台"读完前文就猜下一个字"的超级机器**。把这个直觉刻进脑子，后面所有玄学（Prompt、RAG、Agent）都能落回到地面。
-
----
-
-## 0. 写在前面：本周学完你能做什么
-
-- 能向同事用大白话解释"LLM 是什么 / 怎么训出来的"
-- 知道 2026 年主流模型分别擅长什么、贵不贵、上下文多大
-- 能用 Anthropic API 写出**流式 + 多轮 + 切模型 + prompt cache** 的命令行聊天工具
-- 能在自己的 Mac 上用 Ollama 跑本地 Llama 4
-- 看见账单不慌，能用 tokenizer 反推一段对话花了多少钱
-
----
-
-<!-- course-supplement: 0. 写在前面：本周学完你能做什么 -->
 <a id="原理深挖-0--调用结果是候选不是已核验的事实"></a>
 
-### 原理深挖 0 · 收到回答以后还要检查什么
+<a id="0-写在前面本周学完你能做什么"></a>
 
+## 原理深挖 0 · 收到回答以后还要检查什么
+
+<!-- course-supplement: 原理深挖 0 · 收到回答以后还要检查什么 -->
 HTTP 200 说明接口返回了成功响应。接着检查生成是否完整、字段能否解析，最后对照原文核实内容。回答里的比例即使是合法数字，也可能来自去年的制度。
 
 离线模拟"截断、完整、结构正确但内容过期"三种响应，分别独立验收。
@@ -115,40 +105,15 @@ assert evaluate(cases["过期"], policy)["content_ok"] is False
 截断在完整性层被拒；过期响应结构通过、内容核对失败——两种"失败"在不同层，记录保留原始文本，随时回放定位。
 
 语气自信是训练目标的产物，不是事实证据。但截断也别一律当垃圾——头脑风暴里半成品可能有价值，验收标准由业务定义，不由 HTTP 状态码定义。传输层失败（429/529）有专门重试策略（见 5.8 节），别和内容校验混在一个 try 里。
-
-
-
 <!-- /course-supplement -->
 
-## 1. LLM 是什么：5 分钟建立心智模型
-
-### 1.1 一句话定义
-
-> **LLM (Large Language Model) = 给定一串 token，预测下一个 token 概率分布的神经网络。**
-
-### 1.2 类比：写作接龙的天才学生
-
-想象一个从小读完了整个互联网的学生，你给他半句话"今天天气真"，他立刻知道接"好"的概率 70%、"差"的概率 20%、"热"的概率 10%……然后他从这个分布里**采样**一个词，写出来，再把这个词加回去，继续猜下一个。
-
-ChatGPT、Claude、Gemini 本质都在做这件事。
-
-### 1.3 为什么"只是猜下一个词"能涌现智能？
-
-训练目标是更好预测后续 token。大规模、多样文本中的这一目标，可以推动模型学习与下面任务有关的规律：
-- 语法（不然句子不通）
-- 事实（不然下一个词错）
-- 推理（不然解不了"小明有 3 个苹果……"）
-- 风格（不然不像人写的）
-
-这些能力的表现与数据、规模、训练方式和评测任务共同相关，不能由“下一个 token 预测”推出模型必然掌握所有事实或可靠推理。先把生成过程看清，再用具体任务测能力。
-
----
-
-<!-- course-supplement: 1. LLM 是什么：5 分钟建立心智模型 -->
 <a id="原理深挖-1--自回归生成条件概率的链式分解"></a>
 
-### 原理深挖 1 · 模型怎样接着写下一个词
+<a id="1-llm-是什么5-分钟建立心智模型"></a>
 
+## 原理深挖 1 · 模型怎样接着写下一个词
+
+<!-- course-supplement: 原理深挖 1 · 模型怎样接着写下一个词 -->
 生成“上限为 20%”时，每一步都把之前的内容作为条件。若简化成两个 token，连着生成 A 和 B 的概率就是 `P(A) × P(B | A)`。第一步选了不同的词，第二步看到的前文也就变了。
 
 用字典当"玩具模型"，亲手走两条生成路径。
@@ -187,40 +152,15 @@ assert model[("预",)] != model[("退",)]  # 首步不同，后续分布就不�
 两条路径共享同一"模型"，首步不同第二步分布就不同；路径概率恰等于各步条件概率之积。
 
 概率高只表示"在此上下文下更可能"，不表示"事实为真"，训练数据里常见的错误说法同样拿高概率。温度、top-k、top-p 改变"怎么选"，不改变承载的知识，调温度治不了幻觉。真实词表几万到几十万项，这里只是玩具。softmax 数值例子见深入精讲。
-
-
 <!-- /course-supplement -->
 
-## 2. 训练流程速览：从乱码到 ChatGPT
-
-```
-原始互联网文本 (15T tokens)
-     │ Pretrain（无监督，下一个词预测）
-     ▼
-基础模型 (Base Model) — 会接龙但不会聊天
-     │ SFT（监督微调，给"指令-回答"对）
-     ▼
-指令模型 (Instruct Model) — 会聊天但有时不听话
-     │ RLHF / DPO（用人类偏好对齐）
-     ▼
-对齐后模型 (Chat Model) — 你在用的 Claude/GPT
-```
-
-| 阶段 | 数据 | 算力 | 时间 |
-|---|---|---|---|
-| Pretrain | 万亿 tokens | 数千 H100，数月 | 占 99% 成本 |
-| SFT | 数万-数百万对话 | 几十张卡，几天 | 教礼貌 |
-| RLHF/DPO | 数万人类偏好 | 同上 | 教价值观 |
-
-记一句：**Pretrain 决定了"知道多少"，后训练决定了"听不听话"**。
-
----
-
-<!-- course-supplement: 2. 训练流程速览：从乱码到 ChatGPT -->
 <a id="原理深挖-2--训练改参数推理用参数"></a>
 
-### 原理深挖 2 · 模型什么时候学到新东西
+<a id="2-训练流程速览从乱码到-chatgpt"></a>
 
+## 原理深挖 2 · 模型什么时候学到新东西
+
+<!-- course-supplement: 原理深挖 2 · 模型什么时候学到新东西 -->
 预训练让模型从大量内容中学习预测。监督微调用示例调整回答方式，偏好训练再利用比较或奖励信号调整模型。日常提问通常只改变本次输入，补上一份新制度后回答变了，模型的参数可以完全没变。
 
 用单参数玩具模型，把"训练改参数"和"推理用参数"拆开验证。
@@ -259,66 +199,15 @@ assert frozen == w
 三步训练让 w 逼近目标 3；推理无论多少次、换什么输入，w 都不变——区别就在这行断言里。
 
 知识高频更新时 RAG 通常比微调合适——检索库即时更新、可引用、可按权限过滤，参数更新慢、难溯源、可能过时。"答得礼貌"不等于"核验过事实"，偏好优化调的是倾向，不是真伪。玩具只有一个参数，真实训练有数十亿参数，但"目标决定能改善什么"的骨架一致。
-
-
-
 <!-- /course-supplement -->
 
-## 3. 2026 主流模型现状（重要！背下来）
-
-> 截至 2026 年 6 月，下面是真实在用的旗舰阵容。
-
-### 3.1 Claude（Anthropic）— 代码与 Agent 之王
-
-| 模型 | 定位 | 上下文 | 特点 |
-|---|---|---|---|
-| **Claude Opus 4.5** | 最强旗舰 | 1M | 长任务规划、复杂代码 |
-| **Claude Sonnet 4.5** | 主力 | 1M | 性价比之王，extended thinking |
-| **Claude Haiku 4.5** | 小快灵 | 200K | 高频调用、便宜快 |
-
-亮点：1M 上下文、Tool Use 稳定、prompt caching 省钱、computer use。
-
-### 3.2 OpenAI
-
-| 模型 | 定位 | 备注 |
-|---|---|---|
-| **GPT-5** | 旗舰 | 通用强 |
-| **GPT-4.5** | 上一代主力 | 仍在大量产品中 |
-| **o3 / o4** | 推理系列 | 数学/代码题霸 |
-
-### 3.3 Google Gemini 2.5
-
-- **Pro**：多模态最强（视频原生）
-- **Flash**：超长上下文 + 极便宜
-
-### 3.4 开源阵营
-
-| 模型 | 厂家 | 特点 |
-|---|---|---|
-| **Llama 4** | Meta | 开源旗舰，本地可跑 |
-| **DeepSeek V3 / R1** | DeepSeek | 推理强 + 价格屠夫 |
-| **Qwen 3** | 阿里 | 中文最强开源 |
-
-### 3.5 选型矩阵
-
-| 场景 | 推荐 |
-|---|---|
-| 写代码 / Agent | Claude Sonnet 4.5 |
-| 极致便宜批处理 | Haiku 4.5 / DeepSeek V3 |
-| 多模态视频 | Gemini 2.5 Pro |
-| 离线 / 数据敏感 | Llama 4 本地 |
-| 中文创作 | Qwen 3 / Claude |
-| 数学题 | o4 / DeepSeek R1 |
-
-**比较维度**：上下文、价格（input/output）、速度（tok/s）、推理能力、Tool Use 稳定性、多模态、是否开源。
-
----
-
-<!-- course-supplement: 3. 2026 主流模型现状（重要！背下来） -->
 <a id="原理深挖-3--选型看任务约束与总成本不是排行榜"></a>
 
-### 原理深挖 3 · 便宜的模型为什么可能花费更多
+<a id="3-2026-主流模型现状重要背下来"></a>
 
+## 原理深挖 3 · 便宜的模型为什么可能花费更多
+
+<!-- course-supplement: 原理深挖 3 · 便宜的模型为什么可能花费更多 -->
 处理一百份表格，每份省一角钱，共省十元。若多出五份需要人工复核，每份复核花三元，总成本反而多五元。用同一批任务比较成功率、等待、调用和复核成本，才看得出哪个方案更合适。
 
 用期望值算"便宜但不稳"和"贵但稳"的总成本。
@@ -345,28 +234,15 @@ assert cheap > strong                    # 单价低 3 倍，总成本反而更�
 便宜模型 API 费用确实低，但 666 次失败的人工兜底把总成本推到 5000，反超贵模型的 3421——只看单价表就会选错。
 
 基准成绩别直接外推到自己的任务，题集污染与评测口径会让分数虚高。"1M 上下文"不等于"塞进一整本书效果一样"，窗口大小与长文利用是两回事。成功率与复核成本是假设值，要在自己任务集上实测。"背下来"只为熟悉格局，决策仍回到约束与实测。
-
-
-
 <!-- /course-supplement -->
 
-## 4. 闭源 vs 开源 vs 本地
-
-| | 闭源 API | 开源 API | 本地 (Ollama) |
-|---|---|---|---|
-| 质量 | 最强 | 中-强 | 弱-中 |
-| 成本 | 按 token | 按 token / 自建 | 一次电费 |
-| 隐私 | 数据出境 | 看供应商 | 100% 本地 |
-| 延迟 | 网络 | 网络 | 取决于硬件 |
-| 适合 | 产品上线 | 国内合规 | 学习/原型 |
-
----
-
-<!-- course-supplement: 4. 闭源 vs 开源 vs 本地 -->
 <a id="原理深挖-4--开放权重开源与本地部署是三个维度"></a>
 
-### 原理深挖 4 · 能下载模型就能自己运行吗
+<a id="4-闭源-vs-开源-vs-本地"></a>
 
+## 原理深挖 4 · 能下载模型就能自己运行吗
+
+<!-- course-supplement: 原理深挖 4 · 能下载模型就能自己运行吗 -->
 拿到权重只表示有了模型参数。推理还需要匹配的模型结构、分词器、运行工具和足够的内存。能否修改或分发要另看许可和开放范围。先分别核对能拿到什么、能做什么和机器能否运行。
 
 算 8B 模型不同精度的权重占用，再叠加运行时开销。
@@ -398,138 +274,15 @@ int4 + 运行时开销: 5.73 GiB
 fp16 权重就占 14.90 GiB，几乎吃满 16G 机器；int4 后权重 3.73 GiB，加运行时开销整机 5.73 GiB——不是 fp16 的四分之一。
 
 能下载权重不等于可随意商用，部分许可限制月活或使用场景。本地跑也不是零成本，电费、折旧与运维都是账。比较质量先固定任务再测，别直接比不同量化、硬件下的同一模型。具体型号按当前权重与许可核对。
-
-
-
 <!-- /course-supplement -->
 
-## 5. Anthropic API 完整教程
-
-### 5.1 申请 API key
-
-1. 打开 console.anthropic.com → 注册
-2. Billing 充值（最低 5 美元）
-3. API Keys → Create Key → 复制 `sk-ant-xxx`
-4. 写进 `~/.zshrc`：
-
-```bash
-export ANTHROPIC_API_KEY="sk-ant-xxx"
-```
-
-### 5.2 安装 SDK
-
-```bash
-pip install anthropic
-```
-
-### 5.3 第一个请求
-
-```python
-from anthropic import Anthropic
-
-client = Anthropic()  # 自动读 ANTHROPIC_API_KEY
-
-resp = client.messages.create(
-    model="claude-sonnet-4-5",
-    max_tokens=1024,
-    messages=[
-        {"role": "user", "content": "用一句话解释 LLM"}
-    ],
-)
-print(resp.content[0].text)
-```
-
-### 5.4 messages 接口三种角色
-
-```python
-messages = [
-    {"role": "user", "content": "你好"},          # 用户
-    {"role": "assistant", "content": "您好！"},    # 模型上一轮
-    {"role": "user", "content": "讲个笑话"},
-]
-
-resp = client.messages.create(
-    model="claude-sonnet-4-5",
-    system="你是一位幽默的相声演员，回答都用包袱。",  # ← system 单独传
-    max_tokens=512,
-    messages=messages,
-)
-```
-
-注意：**system 不放在 messages 里**，是顶级参数。
-
-### 5.5 关键参数
-
-| 参数 | 作用 | 建议 |
-|---|---|---|
-| `temperature` | 0=确定，1=随机 | 代码/事实 0，创作 0.7 |
-| `top_p` | 核采样 | 一般保持默认 |
-| `max_tokens` | 最长输出 | 设上限，防失控 |
-| `stop_sequences` | 遇到就停 | 自定义边界 |
-
-### 5.6 流式输出（SSE）
-
-```python
-with client.messages.stream(
-    model="claude-sonnet-4-5",
-    max_tokens=1024,
-    messages=[{"role": "user", "content": "写一首关于秋天的诗"}],
-) as stream:
-    for text in stream.text_stream:
-        print(text, end="", flush=True)
-```
-
-底层是 Server-Sent Events，每个 `event: content_block_delta` 携带一片 token。
-
-### 5.7 Extended Thinking（推理模式）
-
-Sonnet 4.5 支持显式"先想再答"：
-
-```python
-resp = client.messages.create(
-    model="claude-sonnet-4-5",
-    max_tokens=8192,
-    thinking={"type": "enabled", "budget_tokens": 4000},
-    messages=[{"role": "user", "content": "证明根号 2 是无理数"}],
-)
-for block in resp.content:
-    if block.type == "thinking":
-        print("【思考】", block.thinking)
-    elif block.type == "text":
-        print("【回答】", block.text)
-```
-
-`budget_tokens` 是模型可以"在脑子里写草稿"的预算。
-
-### 5.8 错误处理
-
-| 状态码 | 含义 | 处理 |
-|---|---|---|
-| 400 | 请求格式错 | 修代码 |
-| 401 | key 错 | 检查 env |
-| 429 | 速率限制 | 退避重试 |
-| 529 | 服务器忙 | 退避重试 |
-
-```python
-import time, anthropic
-def call_with_retry(fn, max_try=5):
-    for i in range(max_try):
-        try:
-            return fn()
-        except (anthropic.RateLimitError, anthropic.APIStatusError) as e:
-            if e.status_code in (429, 529) and i < max_try - 1:
-                time.sleep(2 ** i)
-                continue
-            raise
-```
-
----
-
-<!-- course-supplement: 5. Anthropic API 完整教程 -->
 <a id="原理深挖-5--消息结构无状态接口与重试退避"></a>
 
-### 原理深挖 5 · 下一次请求怎样接着上一次回答
+<a id="5-anthropic-api-完整教程"></a>
 
+## 原理深挖 5 · 下一次请求怎样接着上一次回答
+
+<!-- course-supplement: 原理深挖 5 · 下一次请求怎样接着上一次回答 -->
 用户接着问“那上个月呢”，只发这句话通常缺少查询对象。使用无状态接口时，应用要把相关历史一起发回去。请求失败准备重试时，还要分清是临时不可用、输入有误，还是前一次结果尚不确定。
 
 离线拼装请求结构，再用假 sleep 模拟"失败两次后成功"，验证退避序列。
@@ -582,48 +335,15 @@ assert result == "ok" and slept == [1, 2]
 第一条断言钉住"system 不在 messages 里"；退避序列 `[1, 2]` 正是 2⁰、2¹——第三次成功，不再等待。
 
 SDK 调用成功不等于内容处理正确，升级 SDK 要用固定的脚本化响应检查解析。把 system 塞进 messages 不会获得同等效果，可能被拒绝或当普通消息。退避只对瞬时错误有效，写操作还要考虑幂等，不能盲目重试。工具调用块 W03 展开。
-
-
-
 <!-- /course-supplement -->
 
-## 6. 多模态：图片与 PDF
-
-### 6.1 图片输入
-
-```python
-import base64, httpx
-img = base64.standard_b64encode(httpx.get("https://...").content).decode()
-resp = client.messages.create(
-    model="claude-sonnet-4-5",
-    max_tokens=1024,
-    messages=[{
-        "role": "user",
-        "content": [
-            {"type": "image", "source": {"type": "base64",
-             "media_type": "image/jpeg", "data": img}},
-            {"type": "text", "text": "图里有几只猫？"},
-        ],
-    }],
-)
-```
-
-### 6.2 PDF 输入
-
-```python
-{"type": "document", "source": {"type": "base64",
- "media_type": "application/pdf", "data": pdf_b64}}
-```
-
-Claude 会把 PDF 当成"图 + 文"理解，长 PDF 自动分页。
-
----
-
-<!-- course-supplement: 6. 多模态：图片与 PDF -->
 <a id="原理深挖-6--多模态输入内容块与解析边界"></a>
 
-### 原理深挖 6 · 图片和文字怎样放进同一条消息
+<a id="6-多模态图片与-pdf"></a>
 
+## 原理深挖 6 · 图片和文字怎样放进同一条消息
+
+<!-- course-supplement: 原理深挖 6 · 图片和文字怎样放进同一条消息 -->
 多模态接口常用一组内容块表示文字、图片等输入。每一块都带类型，服务端据此读取相应内容。先检查图像能否解码、格式是否匹配，再判断模型有没有看清文字，可以把传输问题和识别问题分开。
 
 验证 base64 往返与膨胀，拼装内容块，模拟扫描页的提取状态。
@@ -662,46 +382,15 @@ print("第2页状态:", results[2]["status"], "→ 不能推断「没有相关�
 17 字节编码后 24 字符（膨胀约三分之一），解码分毫不差；第 2 页提取为空被标记 unreadable，而不是当成"这页没有条款"。
 
 别用文件大小估图片费用，分辨率高的小文件也可能拆出大量视觉 token。PDF"打开成功"不等于每页被读到，加密、损坏、纯扫描页各有各的失败方式。内容块顺序也有意义，多图时注明每个问题指向哪张图。完整方法在进阶 19 展开。
-
-
-
 <!-- /course-supplement -->
 
-## 7. Tokenizer 与成本
-
-### 7.1 BPE 速览
-
-LLM 不直接看字符，先把文本切成 **token**（一段子词）。Claude/GPT 用 BPE 算法：高频组合合并成一个 id。
-
-经验值（英文）：1 token ≈ 0.75 词；（中文）：1 字 ≈ 1.5-2 token。
-
-### 7.2 算 token
-
-```python
-# Anthropic 提供 count_tokens
-n = client.messages.count_tokens(
-    model="claude-sonnet-4-5",
-    messages=[{"role": "user", "content": "你好"}],
-)
-print(n.input_tokens)
-```
-
-### 7.3 成本心算公式
-
-```
-成本 = input_tokens × 单价_in + output_tokens × 单价_out
-       - cached_tokens × (1 - 0.1)   # 命中缓存只收 10%
-```
-
-每次调用前估一估，月底就不会被账单吓到。
-
----
-
-<!-- course-supplement: 7. Tokenizer 与成本 -->
 <a id="原理深挖-7--token-计费与上下文预算"></a>
 
-### 原理深挖 7 · 上下文还能放多少资料
+<a id="7-tokenizer-与成本"></a>
 
+## 原理深挖 7 · 上下文还能放多少资料
+
+<!-- course-supplement: 原理深挖 7 · 上下文还能放多少资料 -->
 假设模型允许输入和输出合计 8000 个 token，已有消息和工具说明占 2500，准备留 1500 给回答，资料最多还可用 4000。实际计数使用相应分词器和接口规则，不能直接把汉字数当作 token 数。
 
 用公式算单次费用，再模拟三轮对话，看历史重发怎样累积成本。
@@ -740,36 +429,15 @@ assert total > naive                     # 历史重发让输入成本累积
 三轮输入从 100 涨到 420 再到 780；总成本 0.015150 高于"只算本轮"的 0.012240，差值就是被重发的历史。
 
 别用 `len(text)` 当 token 数。按 token 硬截断可能切断证据句或工具参数——JSON 尾部 `"limit":20}` 从中间截断，20 可能变成 2。缓存命中、批处理、模型版本都影响实际单价，公式只是基础项。经验值是量级，不是合同。
-
-
 <!-- /course-supplement -->
 
-## 8. Prompt Caching（重点！能省 90%）
-
-如果你的 system prompt 很长（比如塞了一本说明书），每次都重传太浪费。Anthropic 让你**缓存前缀**：
-
-```python
-resp = client.messages.create(
-    model="claude-sonnet-4-5",
-    max_tokens=1024,
-    system=[
-        {"type": "text", "text": "You are a helpful assistant."},
-        {"type": "text", "text": LONG_DOC,
-         "cache_control": {"type": "ephemeral"}},   # ← 缓存这一段
-    ],
-    messages=[{"role": "user", "content": "总结第三章"}],
-)
-```
-
-第一次写入贵 25%，之后 5 分钟内命中只收 10%。RAG / Agent / 长 system 必开。
-
----
-
-<!-- course-supplement: 8. Prompt Caching（重点！能省 90%） -->
 <a id="原理深挖-8--前缀缓存复用计算不是复用答案"></a>
 
-### 原理深挖 8 · 同一段提示为什么第二次更快
+<a id="8-prompt-caching重点能省-90"></a>
 
+## 原理深挖 8 · 同一段提示为什么第二次更快
+
+<!-- course-supplement: 原理深挖 8 · 同一段提示为什么第二次更快 -->
 多次请求的开头完全相同时，支持前缀缓存的服务可能复用这部分已经完成的计算。把稳定的说明放前面，变化的问题放后面，通常更容易命中。后续回答仍要生成，缓存期限和计费以具体服务为准。
 
 用字典模拟前缀缓存，比较"同一前缀调用 5 次"与"前缀被改动"的账单。
@@ -809,40 +477,15 @@ assert cached_total < plain_total
 首次 write 花 1250，之后四次 hit 各 100，共 1650，是不缓存 5000 的 33%；前缀加两个字立刻重新 write——命中条件就是这么严格。
 
 前缀缓存复用计算，应用层答案缓存复用结果，后者还要考虑租户、资料版本与授权，不能跨用户复用业务答案。时间戳、随机 ID 别放进前缀。命中不免除输出校验——答案仍是新生成的。最小长度、支持模型与有效期以官方文档为准。
-
-
-
 <!-- /course-supplement -->
 
-## 9. 用 Ollama 跑本地 Llama 4
-
-```bash
-brew install ollama
-ollama serve &
-ollama pull llama4
-ollama run llama4 "你好"
-```
-
-也提供 OpenAI 兼容 API：
-
-```python
-from openai import OpenAI
-local = OpenAI(base_url="http://localhost:11434/v1", api_key="ollama")
-print(local.chat.completions.create(
-    model="llama4",
-    messages=[{"role": "user", "content": "你好"}],
-).choices[0].message.content)
-```
-
-M2/M3 Mac 16G 跑 8B 模型流畅，70B 需要 64G+。
-
----
-
-<!-- course-supplement: 9. 用 Ollama 跑本地 Llama 4 -->
 <a id="原理深挖-9--本地推理链路与聊天模板"></a>
 
-### 原理深挖 9 · 同一份权重为什么在本机答得不同
+<a id="9-用-ollama-跑本地-llama-4"></a>
 
+## 原理深挖 9 · 同一份权重为什么在本机答得不同
+
+<!-- course-supplement: 原理深挖 9 · 同一份权重为什么在本机答得不同 -->
 聊天模板会把角色、消息和开始生成的位置转成模型熟悉的输入序列。模板或分词器不匹配，模型实际看到的编号就变了。先对照输入编号和结束标记，再比较量化方式、采样参数和模型版本。
 
 用字符串模拟正确与错误的聊天模板，看同一消息怎样变成两种输入。
@@ -880,74 +523,15 @@ assert good.endswith("<|assistant|>")
 正确模板保留角色边界，以 `<|assistant|>` 收尾提示模型接话；错误模板把三轮对话拼成连续文本，只能被当待续写的文章。
 
 别手写特殊 token 拼消息，用自带的聊天模板。"本地跑"不等于数据不出机器，日志、遥测与外部工具仍可能联网（见深挖 4）。别只用短问句测速度，预填充与解码是两个瓶颈。型号按当前权重与许可核对。
-
-
-
 <!-- /course-supplement -->
 
-## 10. 实战：chat CLI
-
-需求：命令行聊天，支持历史、流式、`/model` 切换、`/clear` 清空。
-
-```python
-# chat_cli.py
-import os, sys
-from anthropic import Anthropic
-
-MODELS = {
-    "1": "claude-haiku-4-5",
-    "2": "claude-sonnet-4-5",
-    "3": "claude-opus-4-5",
-}
-
-def main():
-    client = Anthropic()
-    model = MODELS["2"]
-    history = []
-    system = "你是一位耐心的中文助教。"
-    print(f"模型 {model}，输入 /help 查看命令")
-    while True:
-        try:
-            user = input("\n你> ").strip()
-        except (EOFError, KeyboardInterrupt):
-            break
-        if not user:
-            continue
-        if user.startswith("/"):
-            cmd, *arg = user.split(maxsplit=1)
-            if cmd == "/help":
-                print("/model 1|2|3  /clear  /quit"); continue
-            if cmd == "/model" and arg and arg[0] in MODELS:
-                model = MODELS[arg[0]]; print("已切到", model); continue
-            if cmd == "/clear":
-                history = []; print("历史已清空"); continue
-            if cmd == "/quit":
-                break
-            print("未知命令"); continue
-
-        history.append({"role": "user", "content": user})
-        print("AI> ", end="", flush=True)
-        with client.messages.stream(
-            model=model, max_tokens=1024, system=system, messages=history,
-        ) as stream:
-            chunks = []
-            for t in stream.text_stream:
-                print(t, end="", flush=True); chunks.append(t)
-        history.append({"role": "assistant", "content": "".join(chunks)})
-
-if __name__ == "__main__":
-    main()
-```
-
-跑：`python chat_cli.py`，体验流式吐字。
-
----
-
-<!-- course-supplement: 10. 实战：chat CLI -->
 <a id="原理深挖-10--流式累积与历史提交"></a>
 
-### 原理深挖 10 · 流式回答中断时保存哪部分
+<a id="10-实战chat-cli"></a>
 
+## 原理深挖 10 · 流式回答中断时保存哪部分
+
+<!-- course-supplement: 原理深挖 10 · 流式回答中断时保存哪部分 -->
 一段 JSON 可能分几次到达，第一次只收到左括号。显示文字可以逐步追加，解析工具参数要按调用编号收集完整片段。连接提前结束时标记为未完成，避免下轮把半条回答当作确定结果。
 
 用事件列表模拟正常流与中断流，验证"只有正常终止才提交"。
@@ -990,43 +574,15 @@ assert history == []
 正常流把"好的"提交进历史；中断流只留草稿"半段"，历史条数纹丝不动——下一轮上下文不被污染。
 
 屏幕显示完不等于生成完成。用户取消不等于服务端不计费。裁剪历史须记录丢弃了什么。工具请求事件（结束原因 tool_use）既非完成也非失败，要执行工具回传结果继续，W03 展开。
-
-
-
 <!-- /course-supplement -->
 
-## 11. 练习
-
-1. 把上面 CLI 加上 `/save filename.md`，把对话存成 Markdown。
-2. 给 system prompt 加一段 5000 字的"使用手册"，开 prompt cache，比较 1/2/10 次调用账单。
-3. 写一个脚本：读取一张图（图里是手写算式），调 Sonnet 4.5 算出结果。
-4. 在 Ollama 上跑 Llama 4，让它和 Claude Haiku 回答同一个问题，肉眼对比。
-5. 用 `count_tokens` 估算一份 100 页 PDF 塞进 1M 上下文要花多少钱。
-
----
-
-## 12. Checklist
-
-- [ ] 能说清 Pretrain / SFT / RLHF 三阶段
-- [ ] 能背出 2026 年 5 家主流厂商的旗舰名字
-- [ ] API Key 已配好，第一个请求跑通
-- [ ] system / user / assistant 三角色不混
-- [ ] 流式输出能跑
-- [ ] Extended thinking 至少试过一次
-- [ ] 知道 429 / 529 怎么处理
-- [ ] 多模态（图 + PDF）至少各试一次
-- [ ] 用 count_tokens 算过一次成本
-- [ ] prompt caching 能正确写 cache_control
-- [ ] Ollama 本地跑通一个开源模型
-- [ ] chat CLI 完成且支持流式 + 切模型
-
-读完这一周，你已经站在 LLM 应用开发的起跑线上。下一周我们让 Prompt 从"能用"变成"好用"。
-
+<details class="course-practice">
+<summary>综合案例 · 学完本阶段后再做</summary>
 
 <!-- course-capstones -->
 ## 综合案例：把本章知识连起来
 
-先完成上面的用法与对应原理，再用下面的完整案例串起输入、执行过程和失败边界。各节原理保留在知识点旁；这里集中走查整段程序，便于连续推演。
+
 
 ### 深入精讲：一张地图：从文本到行为
 
@@ -1534,5 +1090,10 @@ token 是模型词表里的离散单位，由 tokenizer 决定；字符是文本
 <!-- lesson-end -->
 
 <!-- /course-capstones -->
+
+</details>
+
+> 原作者：Karovia · [上游原文](https://github.com/Karovia/fullstack-ai-agent-roadmap/blob/8b32f5dea4c2d65f3ecceb331f7ce3780bfc5752/%E5%85%A8%E6%A0%88%E5%AD%A6%E4%B9%A0%E8%B7%AF%E7%BA%BF/07-AI%E5%9F%BA%E7%A1%80-Prompt%E4%B8%8ELLM/W01-LLM%E5%85%A8%E6%99%AF%E4%B8%8EAPI.md) · [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
+> 本站重新选材并改写了讲解与练习。
 
 </details>

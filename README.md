@@ -1,6 +1,6 @@
 # python-agent-lab
 
-零基础从[第一课](docs/karovia-roadmap/00-学习方法论/00-如何高效学习编程.md)开始。先算三笔运费，学完 Python 函数就做[离线问题分类器](docs/karovia-roadmap/01-Python-从零到源码/实作-问题分类器.md)。接着写订单报告、做网页、接数据库。最后完成可以引用制度原文的 DocPilot 和能暂停审批、重启恢复的 ProcureAgent。
+零基础从[第一课](docs/karovia-roadmap/00-学习方法论/00-如何高效学习编程.md)开始。学会判断、循环和函数后，动手做一个[离线短句分类器](docs/karovia-roadmap/01-Python-从零到源码/实作-问题分类器.md)。再给分类器加上网页，学习数据库和模型原理。最后完成可以引用制度原文的 DocPilot 和能暂停审批、重启恢复的 ProcureAgent。
 
 [学习路线](docs/学习导航.md)按作品说明每个阶段学到哪里可以继续。[完整目录](docs/karovia-roadmap/index.md)与网站的“下一课”顺序一致。已经会编程的读者可以先做阶段验收，再回到第一个没能独立完成的步骤。
 
@@ -10,13 +10,13 @@
 
 手机阅读版使用 VitePress 构建，包含中文搜索、学习路线、字号、已读标记、续读和可放大的架构图。首次发布与本地预览见[文档网站使用说明](docs/文档网站使用说明.md)。
 
-[全栈 AI Agent 扩展教程](docs/karovia-roadmap/index.md)收录 Karovia 的学习方法、全栈章节和开源资源。该专区的引入文章及其网页适配沿用 CC BY-SA 4.0。
+[原理选读](docs/karovia-roadmap/原理选读.md)用小实验解释容易混淆的概念。[带着问题读代码](docs/karovia-roadmap/_资源库/资源总览.md)供做完课内练习后选用。教材来源和改编许可见[课程说明](docs/karovia-roadmap/index.md#来源与许可)。
 
-Python 从[第一课](docs/karovia-roadmap/01-Python-从零到源码/W01-语法基础.md)连续学习，用法、原理与实验都在对应知识点展开；工程与实战按课程阶段接续。[原章号索引](docs/karovia-roadmap/01-Python-从零到源码/Python-教材目录.md)仅用于复习和查找旧链接。
+环境已准备好，可以直接读[数字与文字](docs/karovia-roadmap/01-Python-从零到源码/实作-数字与文字.md)。[原章号索引](docs/karovia-roadmap/01-Python-从零到源码/Python-教材目录.md)仅用于复习和查找旧链接。
 
 ## 第一次开始
 
-刚开始可以先用纸笔做第一课。下面的命令用于准备配套仓库，等学到环境配置再运行。只要能运行 Python 并打印出 100，就能开始做运费题。
+刚开始可以先用纸笔做第一课。下面的命令用于准备配套仓库，等学到环境配置再运行。只要能运行 Python 并打印出 100，就能开始 Python 练习。
 
 在终端用 `uv --version` 确认工具可用。首次使用时可按系统选择安装方式。[uv 官方安装说明](https://docs.astral.sh/uv/getting-started/installation/)
 
@@ -28,11 +28,11 @@ uv run --frozen python -X utf8 -m practice.python_ai_course.preflight
 uv run --frozen python -m pytest practice/python_ai_course/checks_week01.py -q -k "name or format"
 ```
 
-最后一条检查起始代码已经接通的名称清理与金额展示。第一次自己写代码，做 [W01 运费计算器](docs/karovia-roadmap/01-Python-从零到源码/W01-语法基础.md)的 79、80、81 元变式。
+最后一条确认配套练习可以运行。第一次写代码从 [Python 数字与文字](docs/karovia-roadmap/01-Python-从零到源码/实作-数字与文字.md)开始。
 
 ## 学完函数、类型和测试后再改订单项目
 
-到 [W09 工程化与发布](docs/karovia-roadmap/01-Python-从零到源码/W09-工程化与发布.md)时，打开[整数分迁移练习](practice/python_ai_course/练习说明.md#从旧订单迁移到整数分)，只实现 [week01_orders.py](practice/python_ai_course/week01_orders.py) 的 `total_amount_cents`，用下面的命令验证空输入、按状态汇总和换一组金额：
+到 [Python 综合项目](docs/karovia-roadmap/01-Python-从零到源码/进阶12-Python综合项目与独立验收.md)时，打开[整数分迁移练习](practice/python_ai_course/练习说明.md#从旧订单迁移到整数分)，只实现 [week01_orders.py](practice/python_ai_course/week01_orders.py) 的 `total_amount_cents`，用下面的命令验证空输入、按状态汇总和换一组金额：
 
 ```powershell
 uv run --frozen python -m pytest practice/python_ai_course/checks_week01.py -q -k "money_total or money_not_hardcoded"

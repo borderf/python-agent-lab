@@ -2,13 +2,13 @@
 courseOwned: true
 ---
 
-# 第12章　Python 综合项目与独立验收
+# 综合实作 · 文件报告
 
 <!-- course-reading -->
 
 ### 做一份重复运行也算得准的订单报告
 
-文件里有三行，A 被重复发送，B 还没付。先把下面内容保存为 `orders.jsonl`，每行都是独立的 JSON 对象。
+现在做一次完整练习。文件里有三行，A 重复了一次，B 还没付款。你觉得“读了几行”“有几笔订单”和“收到多少钱”会分别得到什么？先写下答案，再将下面三行保存为 `orders.jsonl`。每行是一个独立的 JSON 对象。
 
 ```json
 {"id":"A","user":"li","amount_cents":6000,"status":"paid"}
@@ -16,7 +16,7 @@ courseOwned: true
 {"id":"B","user":"wu","amount_cents":4000,"status":"pending"}
 ```
 
-先处理已校验过的行，把去重和汇总写成一个可以单独测试的函数。
+下面先假设每行字段都齐全。`json.loads` 把一行文字读成字典。`seen` 按编号保存每张订单，最后只加状态为 `paid` 的金额。金额用整数分表示。
 
 ```python
 def build_report(rows):
@@ -50,11 +50,18 @@ with open("orders.jsonl", encoding="utf-8") as f:
 
 </details>
 
+<details class="course-practice">
+<summary>配套练习</summary>
+
+第一次做项目时，可以先只写 [week01_orders.py](../../../practice/python_ai_course/week01_orders.py) 中的 `total_amount_cents`。保持已有的函数签名。`status` 是 `None` 就加全部，否则只加匹配的状态。空列表返回 0。检查方法见[整数分练习](../../../practice/python_ai_course/练习说明.md#从旧订单迁移到整数分)。
+
+</details>
+
 **阶段验收**　保留一份成功报告，依次加入重复行、冲突行和半截 JSON。第一次结果不变，后两次应报错且旧文件逐字节不变。用自己的实现测试，不要只运行参考程序。
 <!-- /course-reading -->
 
 <details class="course-reference">
-<summary>展开本章详解、原理与练习</summary>
+<summary>选读 · 完整讲解与更多例子</summary>
 
 [基础知识讲解](#2-基础知识讲解) · [原理讲解与推导](#3-原理讲解与推导) · [示例与逐步走查](#4-示例与逐步走查) · [动手练习](#5-动手练习) · [面试问答与迁移](#7-面试问答与迁移)
 

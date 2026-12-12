@@ -1,13 +1,17 @@
-# W01 React 入门与 JSX
+---
+courseOwned: true
+---
+
+# React 组件与 JSX
 
 <!-- course-reading -->
 <a id="原理主线先读这里"></a>
 
 ### 把一行查询结果写成组件
 
-原生页面要找到元素再改文字。React 让你用函数描述“这份数据应该显示成什么样”。先只画一条结果，下一课再让它随点击变化。
+列表里有十行，难道要手写十个标签吗？先让一个函数负责画一行，把标题传进去，得到可以显示的内容。这样的函数就是一个 React 组件。
 
-在自己的练习目录运行 `npm create vite@latest search-demo -- --template react`，进入新目录 `cd search-demo`，执行 `npm install`、`npm run dev`，打开终端给出的地址。把下面的代码放在 `src/App.jsx`。详解中的 TypeScript 版使用 `App.tsx`，其中还需声明参数类型。
+在自己的练习目录运行 `npm create vite@latest search-demo -- --template react`，进入新目录 `cd search-demo`，执行 `npm install`、`npm run dev`，打开终端给出的地址。把下面的代码放在 `src/App.jsx`。
 
 ```jsx
 function Hit({ title }) {
@@ -34,162 +38,26 @@ export default function App() {
 
 </details>
 
-**独立练习**　把固定数组换成两条同名不同版本的制度，显示标题和版本。交换顺序后检查每个版本仍有独立且稳定的标识。
+<details class="course-practice">
+<summary>独立练习</summary>
+
+把固定数组换成两条同名不同版本的制度，显示标题和版本。交换顺序后检查每个版本仍有独立且稳定的标识。
+
+</details>
 <!-- /course-reading -->
 
 <details class="course-reference">
-<summary>展开本章详解、原理与练习</summary>
-
-[JSX 变成了什么](#原理深挖-1--jsx-变成了什么) · [组件函数运行多次，状态为什么还在](#原理深挖-2--组件函数运行多次状态为什么还在) · [子组件怎样让父组件改值](#原理深挖-3--子组件怎样让父组件改值) · [为什么页面上莫名出现一个零](#原理深挖-4--为什么页面上莫名出现一个零) · [列表排序后谁保留原来的输入](#原理深挖-5--列表排序后谁保留原来的输入) · [输入框为什么打不进字](#原理深挖-6--输入框为什么打不进字)
+<summary>选读 · 原理与实验</summary>
 
 <!-- course-material -->
 
-> 原作者：Karovia · [上游原文](https://github.com/Karovia/fullstack-ai-agent-roadmap/blob/8b32f5dea4c2d65f3ecceb331f7ce3780bfc5752/%E5%85%A8%E6%A0%88%E5%AD%A6%E4%B9%A0%E8%B7%AF%E7%BA%BF/04-%E5%89%8D%E7%AB%AF%E6%A1%86%E6%9E%B6-React/W01-React%E5%85%A5%E9%97%A8%E4%B8%8EJSX.md) · [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
-> 本站改编了页面格式和部分讲解，另写了开篇案例与自测。
-
-## 0. 一句话理解 React
-
-> React = "**用 JS 描述 UI**" 的库。
-
-类比：以前写网页是「**手动操作 DOM**」——
-拿到 div，改 textContent，再 appendChild 一个 button，再 addEventListener……像在工地搬砖。
-
-React 是「**声明式 UI 模板引擎**」——
-你只描述「**当数据是这样时，UI 应该长什么样**」，剩下的「**怎么把旧 UI 变成新 UI**」交给 React。
-
-```js
-// 命令式（旧）：你告诉浏览器一步一步怎么做
-const div = document.createElement('div')
-div.textContent = '点击次数: 0'
-document.body.appendChild(div)
-
-// 声明式（React）：你告诉 React UI 长什么样
-function Counter() {
-  const [n, setN] = useState(0)
-  return <div onClick={() => setN(n + 1)}>点击次数: {n}</div>
-}
-```
-
-记住这句：**UI = f(state)**。状态变了，UI 自动跟着变。
-
----
-
-## 1. React 18 / 19 / Server Components 现状
-
-到 2026 年，主流栈如下：
-
-| 版本 | 关键特性 |
-|---|---|
-| React 18 (2022) | 并发渲染、Suspense、Automatic Batching |
-| React 19 (2024) | `use()` Hook、Actions、Server Components 稳定、表单 hook |
-| React Compiler (2024-2025) | 自动 memo，告别 useMemo/useCallback 滥用 |
-
-**Server Components (RSC)**：组件可以"在服务端渲染、不发送 JS 到客户端"。本周不用，第 5 章讲 Next.js 时再深入。
-
-**并发渲染**：React 可以"暂停"一个慢渲染去做更紧急的事，让界面不卡。靠 `useTransition` / `useDeferredValue` 触发。
-
-本周只学**客户端 React + 函数组件 + Hook**——这是 90% 项目的基础。
-
----
-
-## 2. 创建项目（Vite + React 19 + TS）
-
-```bash
-pnpm create vite my-app --template react-ts
-cd my-app
-pnpm install
-pnpm dev
-```
-
-打开 `http://localhost:5173`，看到旋转 logo 就成功了。
-
-> 没有 pnpm？`npm i -g pnpm` 装一下。或者用 `npm create vite@latest`。
-
-### 2.1 项目结构详解
-
-```
-my-app/
-├── index.html          # 入口 HTML，<div id="root"></div>
-├── vite.config.ts      # Vite 配置
-├── tsconfig.json       # TS 配置
-├── package.json
-├── public/             # 静态资源（不会被打包）
-└── src/
-    ├── main.tsx        # JS 入口，把 <App /> 挂到 #root
-    ├── App.tsx         # 根组件
-    ├── App.css
-    ├── index.css       # 全局样式
-    └── assets/         # 会被打包的资源
-```
-
-`main.tsx` 长这样：
-
-```tsx
-// src/main.tsx
-import { StrictMode } from 'react'
-import { createRoot } from 'react-dom/client'
-import './index.css'
-import App from './App.tsx'
-
-createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <App />
-  </StrictMode>,
-)
-```
-
-类比：`index.html` 是「**舞台**」，`<div id="root">` 是「**演出区**」，`createRoot().render(<App/>)` 是「**把演员（组件树）放上舞台**」。
-
-`StrictMode` 是「**严苛模式**」——开发时会**故意**让组件渲染两次帮你发现副作用 bug，生产环境不会。
-
----
-
-## 3. JSX：HTML 长在 JS 里
-
-```tsx
-const el = <h1 className="title">Hello, {name}</h1>
-```
-
-这就是 JSX——它**不是 HTML**，是 JS 语法糖。Vite 会编译成：
-
-```js
-const el = React.createElement('h1', { className: 'title' }, 'Hello, ', name)
-```
-
-### 3.1 JSX 五条铁律
-
-**① 花括号嵌入表达式**（不是语句）：
-
-```tsx
-const name = 'Tom'
-<p>你好 {name}, 1+1={1 + 1}</p>          // ✅
-<p>{ if (x) {...} }</p>                   // ❌ 不能写语句
-<p>{ x > 0 ? '正' : '负' }</p>            // ✅ 三元是表达式
-```
-
-**② 单根元素**——一个组件 return 必须只有一个根：
-
-```tsx
-return <div><A/><B/></div>      // ✅
-return <><A/><B/></>            // ✅ Fragment（不渲染额外标签）
-return <A/><B/>                 // ❌ 编译报错
-```
-
-**③ class → className，for → htmlFor**（class 是 JS 关键字）。
-
-**④ 自闭合标签必须斜杠**：`<img/>`、`<br/>`，不能 `<br>`。
-
-**⑤ 属性驼峰**：`onclick → onClick`，`tabindex → tabIndex`。
-
----
-
-<!-- course-supplement: 3. JSX：HTML 长在 JS 里 -->
 <a id="原理深挖-1--jsx-的本质编译成函数调用元素只是对象"></a>
 
 <a id="原理深挖-1--jsx-转换与-react-元素"></a>
 
-### 原理深挖 1 · JSX 变成了什么
+## 原理深挖 1 · JSX 变成了什么
 
+<!-- course-supplement: 原理深挖 1 · JSX 变成了什么 -->
 `<button>查询</button>` 会被工具转换为创建 React 元素的调用。元素记录要显示的类型和属性。React 得到这些描述后再决定怎样更新页面。具体生成 `createElement` 还是 `jsx` 等调用取决于转换配置。
 
 [JSX 规则](https://react.dev/learn/writing-markup-with-jsx)
@@ -229,33 +97,13 @@ console.log('组件元素的 type 是函数:', comp.type === Hello)
 元素对象可以被 `JSON.stringify` 序列化、可以在 Node 里创建——它和 DOM 毫无关系；`{name}` 在传参那一刻就已求值成 `'Tom'`，元素里存的是结果而不是表达式。
 
 元素描述不是 DOM 节点，不能直接用于 appendChild。自动 JSX 转换与内部元素字段会随工具和版本变化，不要依赖某一种展开形式。
-
 <!-- /course-supplement -->
-
-## 4. 函数组件 vs 类组件
-
-```tsx
-// 类组件（旧，不学）
-class Hello extends React.Component {
-  render() { return <h1>Hi</h1> }
-}
-
-// 函数组件（现代，唯一推荐）
-function Hello() {
-  return <h1>Hi</h1>
-}
-```
-
-理由：函数组件 + Hook 心智负担小，没有 `this` 烦恼，是 2026 年唯一标准。
-
----
-
-<!-- course-supplement: 4. 函数组件 vs 类组件 -->
 
 <a id="原理深挖-2--函数组件的调用模型渲染即调用状态在函数之外"></a>
 
-### 原理深挖 2 · 组件函数运行多次，状态为什么还在
+## 原理深挖 2 · 组件函数运行多次，状态为什么还在
 
+<!-- course-supplement: 原理深挖 2 · 组件函数运行多次，状态为什么还在 -->
 每次渲染都会重新执行组件函数，普通局部变量也重新创建。React 会根据组件在树中的位置、类型和键找到它保存的状态。换成不同的组件身份，原来的状态就可能被重置。
 
 用纯 JS 模拟"外部保管 state + 每次重新调用"。这是机制模拟，React 实际行为以官方文档为准。
@@ -293,91 +141,13 @@ console.log('两次返回值是同一对象吗:', first === second)
 `local` 两次都是 1，说明局部变量随调用重建；`count` 从 0 变 1，说明外部保管的值跨调用保留；两次返回不同对象，说明每次渲染产出新描述。
 
 重渲染不等于重新挂载：只要组件在树中的位置不变，外部记录就在，state 保留。位置变了（条件分支切换、把组件定义在另一个组件内部导致每次都是新函数）才会销毁重建、state 丢失。常见误区是把函数组件当成"只跑一次的脚本"，在里面写 `let count = 0; count++` 指望它累积——它每次渲染都从头执行。Hook 按顺序索引是当前的实现机制，"状态与树中位置绑定"才是稳定承诺。
-
-
-
 <!-- /course-supplement -->
 
-## 5. Props：组件的参数
-
-```tsx
-// src/components/Greet.tsx
-interface GreetProps {
-  name: string
-  age?: number          // ? = 可选
-}
-
-export function Greet({ name, age = 18 }: GreetProps) {
-  return <p>{name} 今年 {age} 岁</p>
-}
-```
-
-使用：
-
-```tsx
-import { Greet } from './components/Greet'
-
-<Greet name="小明" />
-<Greet name="小红" age={20} />
-```
-
-类比：组件是「**函数**」，props 是「**参数**」，UI 是「**返回值**」。
-
-### 5.1 Children prop
-
-```tsx
-interface CardProps {
-  title: string
-  children: React.ReactNode
-}
-
-export function Card({ title, children }: CardProps) {
-  return (
-    <div className="card">
-      <h3>{title}</h3>
-      <div>{children}</div>
-    </div>
-  )
-}
-
-// 使用
-<Card title="提示">
-  <p>这里是任意内容</p>
-  <button>关闭</button>
-</Card>
-```
-
-`children` 是写在 `<Card>...</Card>` 中间的所有东西。
-
-### 🔧 动手 1：写一个 `<Avatar src size name>` 组件
-
-要求：size 默认 48，缺省 src 时显示 name 首字母。
-
-<details><summary>答案</summary>
-
-```tsx
-// src/components/Avatar.tsx
-interface Props { src?: string; size?: number; name: string }
-
-export function Avatar({ src, size = 48, name }: Props) {
-  const style = { width: size, height: size, borderRadius: '50%' }
-  return src
-    ? <img src={src} style={style} alt={name} />
-    : <div style={{ ...style, background: '#888', color: '#fff',
-        display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-        {name[0].toUpperCase()}
-      </div>
-}
-```
-</details>
-
----
-
-<!-- course-supplement: 5. Props：组件的参数 -->
 <a id="原理深挖-3--props-单向数据流只读参数与回调上行"></a>
 
-### 原理深挖 3 · 子组件怎样让父组件改值
+## 原理深挖 3 · 子组件怎样让父组件改值
 
+<!-- course-supplement: 原理深挖 3 · 子组件怎样让父组件改值 -->
 父组件把当前页码和翻页函数一起传下去。子组件收到点击后调用这个函数，父组件更新状态，再把新页码传下来。这样只需在一处保存页码，两个组件就不会各自改出不同的结果。
 
 模拟 props 的构造、冻结与"回调上行—新 props 下行"的完整回路。这是机制模拟，React 实际行为以官方文档为准。
@@ -420,35 +190,13 @@ console.log('新一轮 props:', el2.props.name)
 冻结让子组件的修改直接抛 TypeError；走回调路径后，新元素拿到新值，旧 props 快照保持原样——这正是"替换而非修改"的更新观。
 
 开发模式的冻结是**浅冻结**且只在开发环境生效，属于辅助检查而非语言级保证。props 里引用的对象内部仍可能被改，只是这样做违反约定、后果自负。另一个常见误区是把 props 复制进 state 再编辑（`useState(props.value)`），之后父组件更新时子组件的副本不会跟着变，形成两份不同步的数据。能由 props 算出的值应在渲染时直接推导。
-
-
 <!-- /course-supplement -->
 
-## 6. 条件渲染
-
-```tsx
-// 三元
-{isLogin ? <Dashboard/> : <Login/>}
-
-// && 短路
-{hasError && <p style={{color:'red'}}>出错了</p>}
-
-// 提前 return（推荐复杂场景）
-function User({ user }: { user: User | null }) {
-  if (!user) return <p>请登录</p>
-  return <Profile user={user} />
-}
-```
-
-⚠️ **&& 坑**：`{count && <Foo/>}` 当 count 是 0，会渲染出"0"！改成 `{count > 0 && <Foo/>}`。
-
----
-
-<!-- course-supplement: 6. 条件渲染 -->
 <a id="原理深挖-4--条件渲染是表达式求值-的返回值与-0-的去向"></a>
 
-### 原理深挖 4 · 为什么页面上莫名出现一个零
+## 原理深挖 4 · 为什么页面上莫名出现一个零
 
+<!-- course-supplement: 原理深挖 4 · 为什么页面上莫名出现一个零 -->
 `count && <List />` 在 count 为 0 时直接返回数字 0，React 会显示这个数字。写成 `count > 0 && <List />`，左边变成布尔值，条件不成立就不会显示数字。
 
 先按 JS 语义求值，再模拟 React 的子值处理规则。这是机制模拟，React 实际行为以官方文档为准。
@@ -485,37 +233,15 @@ null 的值: (跳过)
 `0 && 'x'` 的值是 0，被当数字渲染；换成 `count > 0` 后左侧是 false，落进跳过名单；`NaN` 同样会显示出来。
 
 不要概括成“所有假值都不显示”。先求出表达式结果，再按 React 对该值的规则判断显示内容。
-
 <!-- /course-supplement -->
 
-## 7. 列表渲染 + key
-
-```tsx
-const todos = [
-  { id: 1, text: '学 React' },
-  { id: 2, text: '学 TS' },
-]
-
-return (
-  <ul>
-    {todos.map(t => <li key={t.id}>{t.text}</li>)}
-  </ul>
-)
-```
-
-**key 必须稳定唯一**——React 用 key 判断"哪个是哪个"，否则增删时会复用错组件，导致**输入框内容串行**。
-
-⚠️ **千万别用 index 做 key**（除非列表完全静态）。
-
----
-
-<!-- course-supplement: 7. 列表渲染 + key -->
 <a id="原理深挖-5--key-与元素身份diff-按-key-匹配不按位置"></a>
 
 <a id="原理深挖-5--key-与列表项身份"></a>
 
-### 原理深挖 5 · 列表排序后谁保留原来的输入
+## 原理深挖 5 · 列表排序后谁保留原来的输入
 
+<!-- course-supplement: 原理深挖 5 · 列表排序后谁保留原来的输入 -->
 同一组列表中，React 用 key 和元素类型识别每一行。订单换了位置但 ID 没变，使用订单 ID 作键就能让编辑状态跟着它走。用行号当键，状态可能留给下一张占据这个位置的订单。
 
 模拟按 key 匹配的列表 diff，对比稳定 id 与 index 两种 key。这是机制模拟，React 实际行为以官方文档为准。
@@ -568,52 +294,13 @@ key=2 新建实例，文本 学 TS
 稳定 id 下只有新项新建、旧项全部复用；index 下位置 0 被"复用"但文本已换成新项——真实 React 里，这个被复用的实例还带着旧行的输入内容，串行由此发生。
 
 完全静态、永不增删排序的列表用 index 做 key 是安全的，因为位置与身份恰好一一对应。反过来，故意改变某项的 key 可以强制销毁重建，常用来重置组件 state。常见误区有二：以为 key 会传进子组件（读 `props.key` 是 undefined，需要就另传一个 prop）。以为 key 是性能优化开关——它的首要职责是**身份正确**，性能只是复用带来的副产品。真实 diff 还有移动优化等实现细节，"按 key 匹配身份"才是稳定承诺。
-
-
 <!-- /course-supplement -->
 
-## 8. 组件拆分原则
-
-「**一个组件只做一件事**」——SRP（单一职责）。
-
-判断标准：「**这段 JSX 我能起一个清晰的名字吗？**」能就拆。
-
-```tsx
-// 坏：UserPage 啥都管
-function UserPage() { return <div>{/* 100 行 */}</div> }
-
-// 好：拆开
-function UserPage() {
-  return <><UserHeader/><UserPosts/><UserFooter/></>
-}
-```
-
----
-
-## 9. 受控 vs 非受控组件
-
-```tsx
-// 受控（推荐）：值由 React state 控制
-const [v, setV] = useState('')
-<input value={v} onChange={e => setV(e.target.value)} />
-
-// 非受控：值由 DOM 自己管，用 ref 取
-const ref = useRef<HTMLInputElement>(null)
-<input ref={ref} defaultValue="hi" />
-<button onClick={() => alert(ref.current?.value)}>读</button>
-```
-
-类比：受控 = 「**遥控车**」，每一帧都听你的；非受控 = 「**惯性玩具车**」，自己跑。
-
-99% 用受控；表单大、性能敏感时用非受控（W05 React Hook Form 就是非受控）。
-
----
-
-<!-- course-supplement: 9. 受控 vs 非受控组件 -->
 <a id="原理深挖-6--受控组件value-是状态的投影onchange-是回流通道"></a>
 
-### 原理深挖 6 · 输入框为什么打不进字
+## 原理深挖 6 · 输入框为什么打不进字
 
+<!-- course-supplement: 原理深挖 6 · 输入框为什么打不进字 -->
 设了 `value={text}` 后，输入框显示的内容由 text 决定。若 `onChange` 没有把新值写回状态，React 仍按旧值显示。先同步更新 text，耗时的搜索可以稍后触发。
 
 模拟"敲键 → onChange → 重渲染写回"的闭环与断环。这是机制模拟，React 实际行为以官方文档为准。
@@ -658,107 +345,15 @@ console.log('非受控，DOM 自己保留:', dom2.value)
 onChange 更新 state 时输入保留；onChange 为空时写回旧值，输入被撤销；非受控没有人写回，DOM 值自然保留。
 
 `value={undefined}`（或 null）会让 React 按非受控处理，运行中在受控/非受控之间切换会收到警告——事实来源必须从一而终。`defaultValue` 只在挂载时生效，之后改它不会更新输入框。常见误区是以为受控组件"拦截了每次按键"：React 并不阻止输入事件，它只是在提交阶段重新同步 DOM。写回的具体时机属于实现细节，"state 是唯一事实来源、onChange 是唯一回流通道"才是可依赖的模型。表单库（W05 React Hook Form）选择非受控，正是为了省掉每次按键的重渲染。
-
-
 <!-- /course-supplement -->
 
-## 10. React DevTools
-
-Chrome 扩展商店搜 "React Developer Tools" 装上。多两个面板：
-- **Components**：看组件树、实时改 props/state
-- **Profiler**：录一段操作，看哪个组件渲染了几次、多慢
-
-调试 React 必备，**今天就装**。
-
----
-
-## 11. 实战：Todo 最简版
-
-```tsx
-// src/App.tsx
-import { useState } from 'react'
-
-interface Todo { id: number; text: string; done: boolean }
-
-export default function App() {
-  const [todos, setTodos] = useState<Todo[]>([])
-  const [input, setInput] = useState('')
-
-  const add = () => {
-    if (!input.trim()) return
-    setTodos([...todos, { id: Date.now(), text: input, done: false }])
-    setInput('')
-  }
-
-  const toggle = (id: number) =>
-    setTodos(todos.map(t => t.id === id ? { ...t, done: !t.done } : t))
-
-  const remove = (id: number) =>
-    setTodos(todos.filter(t => t.id !== id))
-
-  return (
-    <div style={{ maxWidth: 400, margin: '40px auto' }}>
-      <h1>Todo</h1>
-      <input value={input} onChange={e => setInput(e.target.value)}
-             onKeyDown={e => e.key === 'Enter' && add()} />
-      <button onClick={add}>添加</button>
-      <ul>
-        {todos.map(t => (
-          <li key={t.id}>
-            <input type="checkbox" checked={t.done} onChange={() => toggle(t.id)} />
-            <span style={{ textDecoration: t.done ? 'line-through' : 'none' }}>
-              {t.text}
-            </span>
-            <button onClick={() => remove(t.id)}>删</button>
-          </li>
-        ))}
-      </ul>
-    </div>
-  )
-}
-```
-
-把它粘进 StackBlitz 的 vite-react-ts 模板，立刻能跑。
-
-### 🔧 动手 2：扩展 Todo
-
-加一个"全部完成 / 未完成 / 全部"过滤按钮。
-
-<details><summary>提示</summary>
-
-新增 `const [filter, setFilter] = useState<'all'|'done'|'todo'>('all')`，渲染前 `todos.filter(...)`。
-</details>
-
----
-
-## 周末检查
-
-### ✅ Checklist
-- [ ] 能讲清"声明式 vs 命令式"
-- [ ] 用 Vite 起了一个 React-TS 项目
-- [ ] 知道 JSX 五条规则
-- [ ] 写过 ≥5 个函数组件，会用 Props 和 children
-- [ ] 列表渲染懂 key
-- [ ] 装好了 React DevTools
-- [ ] Todo 实战跑通
-
-### 🐛 错误清单
-- "Each child should have unique key" → map 没加 key
-- "Objects are not valid as a React child" → 直接 `{obj}` 渲对象，要 `{obj.name}`
-- 输入框无法输入 → 写了 value 没写 onChange，或 value={undefined}
-- `cannot read properties of null` → `useRef` 初始用得太早，加 `?.` 或 `if(ref.current)`
-
-### 📚 资源
-- 官方教程（**必读**）：<https://react.dev/learn>
-- 中文版：<https://zh-hans.react.dev/>
-- 《React 设计原理》关苏 - 进阶
-- StackBlitz：<https://stackblitz.com/> 在线练手
-
+<details class="course-practice">
+<summary>综合案例 · 学完本阶段后再做</summary>
 
 <!-- course-capstones -->
 ## 综合案例：把本章知识连起来
 
-先完成上面的用法与对应原理，再用下面的完整案例串起输入、执行过程和失败边界。各节原理保留在知识点旁；这里集中走查整段程序，便于连续推演。
+
 
 ### 深入精讲：React 组件、状态与数据流
 
@@ -1079,5 +674,10 @@ props/state → 渲染快照 → 事件更新（替换而非原地改）→ effe
 <!-- lesson-end -->
 
 <!-- /course-capstones -->
+
+</details>
+
+> 原作者：Karovia · [上游原文](https://github.com/Karovia/fullstack-ai-agent-roadmap/blob/8b32f5dea4c2d65f3ecceb331f7ce3780bfc5752/%E5%85%A8%E6%A0%88%E5%AD%A6%E4%B9%A0%E8%B7%AF%E7%BA%BF/04-%E5%89%8D%E7%AB%AF%E6%A1%86%E6%9E%B6-React/W01-React%E5%85%A5%E9%97%A8%E4%B8%8EJSX.md) · [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
+> 本站重新选材并改写了讲解与练习。
 
 </details>

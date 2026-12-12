@@ -2,13 +2,13 @@
 courseOwned: true
 ---
 
-# 第21章　混合检索、重排与 RAG 评测
+# 混合检索、重排与 RAG 评测
 
 <!-- course-reading -->
 
 ### 两种检索分数差很多，怎样合并名单？
 
-关键词检索给出 A、B、C，向量检索给出 B、D、A。一个打分可能是十几，另一个不到 1。直接相加容易让量级大的那一路支配结果。
+两位同学给资料排序，一位用百分制，一位用五分制。直接加分，谁说了算？把分数换成名次试试。下面两份名单分别来自关键词检索和向量检索。
 
 ```python
 from collections import Counter
@@ -33,11 +33,16 @@ print(scores.most_common())
 
 </details>
 
-**独立练习**　把第二份排名中的 B 换成 E。手算 B 少掉的分数，再与程序排序核对。若名次相同，写下固定的排序规则。
+<details class="course-practice">
+<summary>独立练习</summary>
+
+把第二份排名中的 B 换成 E。手算 B 少掉的分数，再与程序排序核对。若名次相同，写下固定的排序规则。
+
+</details>
 <!-- /course-reading -->
 
 <details class="course-reference">
-<summary>展开本章详解、原理与练习</summary>
+<summary>选读 · 完整讲解与更多例子</summary>
 
 [基础知识讲解](#2-基础知识讲解) · [原理讲解与推导](#3-原理讲解与推导) · [示例与逐步走查](#4-示例与逐步走查) · [动手练习](#5-动手练习) · [面试问答与迁移](#7-面试问答与迁移)
 

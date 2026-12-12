@@ -1,14 +1,13 @@
 """Convert a local Karovia roadmap snapshot into VitePress reading pages."""
 
 import argparse
-from collections import Counter
-from pathlib import Path
 import posixpath
 import re
+from collections import Counter
+from pathlib import Path
 from urllib.parse import quote, unquote
 
 from course_content import preserve_supplements
-
 
 ROOT = Path(__file__).resolve().parents[1]
 DESTINATION = ROOT / "docs" / "karovia-roadmap"
@@ -115,7 +114,7 @@ def import_roadmap(checkout, revision):
     existing = {file.relative_to(DESTINATION).as_posix() for file in DESTINATION.rglob("*.md")}
     authored = {
         relative for relative in existing
-        if re.search(r"^courseOwned: true$", (DESTINATION / relative).read_text(encoding="utf-8"), re.M)
+        if re.search(r"^courseOwned: true$", (DESTINATION / relative).read_text(encoding="utf-8"), re.MULTILINE)
     }
     stale = existing - pages.keys() - {"index.md"} - authored
     if stale:
@@ -123,6 +122,9 @@ def import_roadmap(checkout, revision):
     unresolved = Counter()
     rendered_pages = {}
     for relative, (_, body) in pages.items():
+        # Locally rewritten chapters keep the old URL for bookmarks.
+        if relative in authored:
+            continue
         text = convert_page(relative, body, catalog, stems, pages, revision, unresolved)
         existing = DESTINATION / relative
         attribution = (
@@ -145,7 +147,7 @@ def import_roadmap(checkout, revision):
 
     for (relative, target), times in sorted(unresolved.items()):
         print(f"{relative}: 保留文字 {target!r} ({times})")
-    print(f"导入 {len(pages)} 篇，{sum(unresolved.values())} 处双链无法指向现有文件。")
+    print(f"导入 {len(rendered_pages)} 篇，{sum(unresolved.values())} 处双链无法指向现有文件。")
 
 
 if __name__ == "__main__":

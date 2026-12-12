@@ -9,6 +9,8 @@ courseOwned: true
 
 ### 怎样验证 Go 接口返回了什么？
 
+怎样在不开端口的情况下，知道处理器究竟返回了什么？
+
 在 `practice/go_reconcile` 中打开[处理器](../../../practice/go_reconcile/handler.go)和[测试](../../../practice/go_reconcile/reconcile_test.go)。先跟踪正常请求怎样从 JSON 进入对账函数，再跟踪坏输入在哪里被拒绝。
 
 `httptest.NewRequest` 构造请求，`httptest.NewRecorder` 保存响应。把两者交给处理器，就可以在测试里读取状态码和正文，无需另开端口。接口层负责解释请求与错误，对账函数继续只处理数据。
@@ -22,11 +24,16 @@ courseOwned: true
 
 </details>
 
-**独立练习**　对同一接口测试正常、缺参和未命中。核对状态码和响应内容，再与 Python 版逐项比较。
+<details class="course-practice">
+<summary>独立练习</summary>
+
+对同一接口测试正常、缺参和未命中。核对状态码和响应内容，再与 Python 版逐项比较。
+
+</details>
 <!-- /course-reading -->
 
 <details class="course-reference">
-<summary>展开本章详解、原理与练习</summary>
+<summary>选读 · 完整讲解与更多例子</summary>
 
 [中间件怎样包住处理器](#原理深挖-1--中间件怎样包住处理器) · [不启动服务器也能测试 HTTP 吗](#原理深挖-2--不启动服务器也能测试-http-吗) · [请求超时为什么还有查询在运行](#原理深挖-3--请求超时为什么还有查询在运行)
 

@@ -1,8 +1,7 @@
 """Preserve authored course additions when refreshing imported lessons."""
 
-import re
 import json
-from pathlib import Path
+import re
 
 SUPPLEMENT = re.compile(
     r"(?ms)^<!-- course-supplement: (.+?) -->\n(.*?)^<!-- /course-supplement -->\n?"
@@ -49,11 +48,12 @@ def read_lesson(path, root):
         body = re.sub(r"(?m)^(#{4,6}) " + prefix,
                       lambda m: m[1][2:] + " ", match[1])
         return "# " + location["title"] + "\n\n" + body.lstrip()
-    source = re.sub(r"\A---\n.*?\n---\n", "", source, count=1, flags=re.S).lstrip()
+    source = re.sub(r"\A---\n.*?\n---\n", "", source, count=1, flags=re.DOTALL).lstrip()
     if REFERENCE.search(source):
         source = re.sub(r"(?ms)^<!-- course-reading -->.*?^<!-- /course-reading -->\n", "", source)
         source = unwrap_reference(source)
-    return source
+    # The old book has numbered chapters, while the live course uses topic names.
+    return re.sub(r"\A# [^\n]+", lambda _: "# " + location["title"], source, count=1)
 
 
 def heading_sections(text, level):

@@ -1,87 +1,66 @@
-# W06 · 从零实现 GPT
+---
+courseOwned: true
+---
+
+# 注意力与下一个词的预测
 
 <!-- course-reading -->
 <a id="原理主线先读这里"></a>
 
 ### 从两个词算出一次注意力，再看 GPT 怎样学习
 
-回忆向量课的点积和概率课的 softmax。现在把它们连在一起，算“当前位置应该参考前文各个词多少”。先手算一次输出，再展开详解读完整训练代码。
+读到“上限是”时，模型要猜下一个词。它可以看前面的“上限”和“是”，却不能偷看答案。先把这两个位置各自提供的信息简化成一个数，分别是 2 和 6。
 
-先把训练句子简化成三个 token，分别记作“上限”“是”“20%”。训练时输入前两个，目标向左错开一位。
+假设第二个位置得到的关注是第一个的三倍。那就把四份权重分成一份和三份。算一算，`2 × 0.25 + 6 × 0.75 = 5`。这就是一次加权求和。
 
-| 当前能看到的内容 | 要预测的下一个 token |
-| --- | --- |
-| 上限 | 是 |
-| 上限、是 | 20% |
+### 权重从哪来
 
-每个编号先查表得到一行向量，这张可学习的表叫 embedding。模型还要利用位置信息分辨顺序。若一批有 B 句，每句 T 个位置，每个位置用 D 个数表示，张量形状就是 `(B, T, D)`。
-
-### 当前位置需要读前面的哪些信息
-
-以“是”为例。注意力层对每个位置的向量做三组线性变换，得到查询 Q、键 K、值 V。用当前位置的 Q 和各个可见位置的 K 做点积，得到匹配分数。V 是要取回的内容。
-
-假设缩放后的两项分数恰好是 0 和 `ln(3)`，两项内容先简化成标量 2 和 6。
+当前位置给出一个查询向量 Q，每个能看到的位置给出一个键向量 K。用点积计算匹配分数，缩放后再用[概率课](基础-概率与损失.md)学过的 softmax 把分数换成权重。
 
 ```python
 from math import exp, log
+
 scores = [0, log(3)]
 weights = [exp(s) / sum(exp(x) for x in scores) for s in scores]
-print(weights, sum(w * v for w, v in zip(weights, [2, 6])))
+print(weights)
+print(sum(w * v for w, v in zip(weights, [2, 6])))
 ```
 
-取指数后是 1 和 3，除以总和得到约 0.25 和 0.75。加权结果为 `0.25 × 2 + 0.75 × 6 = 5`。真实模型逐维加权得到向量。不同注意力头可以学到不同的组合方式。
+因为 `exp(0)` 是 1，`exp(log(3))` 是 3，所以结果正好和手算一致。这里的 2 和 6 代表要取回的内容 V。真实模型里的 V 是一组数，每一维都做同样的计算。
 
-**为什么先缩放？** 点积是很多乘积的和。在各项近似独立、均值为零、方差为一的简化条件下，和的方差随键维度 d 增长。除以 `√d` 有助于控制分数的幅度，避免 softmax 过早把权重挤到一个位置。因果遮罩则在归一化前排除未来位置，防止训练时直接读到答案。
+模型用混合后的信息预测下一个词。训练时拿预测和正确答案比较，用损失调整参数。生成时把选中的词接在末尾，继续往下猜。
 
-### 从向量到下一个词
-
-注意力混合不同位置的信息，前馈网络在每个位置变换特征。残差连接把输入加回变换结果，归一化帮助控制数值尺度。重复多层后，输出层给词表中的每个候选一个分数，再用 softmax 得到概率。
-
-若正确词的概率从 0.2 提升到 0.8，本位置的交叉熵损失 `-ln(p)` 从约 1.61 降到 0.22。训练时对有效位置汇总损失，反向传播算出各参数的梯度，优化器据此更新参数。生成时固定参数，每次选一个 token 接在末尾，再预测下一次。
-
-**试一试**　生成第十个 token 时，为什么能复用前面位置的 K 和 V？
+**试一试**　两个分数一样时，结果是多少？
 
 <details class="course-answer">
 <summary>核对思路</summary>
 
-在普通因果解码且前缀、位置和模型保持一致时，旧位置看不到新追加的词，旧表示不变。缓存每层的 K、V 能省去重复计算，但新查询仍需与已有键匹配，缓存也会随上下文增长。
+各占一半，结果是 4。权重决定取多少，V 决定取回什么。
 
 </details>
 
-**阶段验收**　把两项分数改成相同值，内容仍为 2 和 6。先算出输出 4，再遮住第二项，结果应为 2。用这个变化解释为什么训练时要挡住未来词。
+<details class="course-practice">
+<summary>独立练习</summary>
+
+只允许看到第一个位置，结果应为 2。解释训练时为什么要挡住未来的词。
+
+</details>
+
+[原理选读 · 分数缩放与 KV 缓存](../原理选读.md#vectors)
 <!-- /course-reading -->
 
 <details class="course-reference">
-<summary>展开本章详解、原理与练习</summary>
-
-[为什么先让模型记住一小批样本](#原理深挖-0--为什么先让模型记住一小批样本) · [预测错了，怎样调整分数](#原理深挖-1--预测错了怎样调整分数) · [看张量先看每一维代表什么](#原理深挖-2--看张量先看每一维代表什么) · [训练时标签为什么往前错一位](#原理深挖-3--训练时标签为什么往前错一位) · [分词器怎样学会合并字符](#原理深挖-4--分词器怎样学会合并字符) · [一个编号怎样变成向量](#原理深挖-5--一个编号怎样变成向量) · [注意力怎样分配权重](#原理深挖-6--注意力怎样分配权重) · [多头注意力为什么要拆开算](#原理深挖-7--多头注意力为什么要拆开算) · [模型怎么知道词的先后](#原理深挖-8--模型怎么知道词的先后) · [为什么要把原来的输入加回来](#原理深挖-9--为什么要把原来的输入加回来) · [模型最后输出的是概率吗](#原理深挖-10--模型最后输出的是概率吗) · [每轮训练为什么清梯度](#原理深挖-11--每轮训练为什么清梯度) · [温度和两种截断各改变什么](#原理深挖-12--温度和两种截断各改变什么) · [两段实现怎样比较](#原理深挖-13--两段实现怎样比较) · [生成新词为什么可以少算一部分](#原理深挖-14--生成新词为什么可以少算一部分) · [怎样确认模型没有提前看到答案](#原理深挖-15--怎样确认模型没有提前看到答案)
+<summary>选读 · 原理与实验</summary>
 
 <!-- course-material -->
 
-> 原作者：Karovia · [上游原文](https://github.com/Karovia/fullstack-ai-agent-roadmap/blob/8b32f5dea4c2d65f3ecceb331f7ce3780bfc5752/%E5%85%A8%E6%A0%88%E5%AD%A6%E4%B9%A0%E8%B7%AF%E7%BA%BF/07-AI%E5%9F%BA%E7%A1%80-Prompt%E4%B8%8ELLM/W06-%E4%BB%8E%E9%9B%B6%E5%AE%9E%E7%8E%B0GPT.md) · [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
-> 本站改编了页面格式和部分讲解，另写了开篇案例与自测。
-
-> 这一周是**整章的终极挑战**：你将不再把 LLM 当黑盒，而是亲手把 Transformer 的每一个齿轮拼起来。完成它，你看 Claude / GPT 的眼神都不一样了。
-
----
-
-## 0. 为什么必须从零写一遍
-
-读 100 篇 RAG 综述不如自己训出一个 GPT 的那个下午。原因：
-
-1. **建立心智模型**：调 prompt、做 RAG、写 Agent，本质都基于"模型怎么看 token"的直觉
-2. **去神秘化**：Transformer 加起来 200 行代码，没那么玄
-3. **求职资本**：项目+博客比 leetcode 抢眼
-
-不是要你训 GPT-5，而是把"小莎士比亚 GPT"训出来——它会写"To be or not to be"风的废话，但**每一行代码你都懂**。
-
----
-
-<!-- course-supplement: 0. 为什么必须从零写一遍 -->
 <a id="原理深挖-0--最小闭环先过拟合再谈规模"></a>
 
-### 原理深挖 0 · 为什么先让模型记住一小批样本
+<a id="0-为什么必须从零写一遍"></a>
 
+## 原理深挖 0 · 为什么先让模型记住一小批样本
+
+<!-- course-supplement: 原理深挖 0 · 为什么先让模型记住一小批样本 -->
 固定很小的一批输入，反复训练，预期训练损失明显下降。若连这几条都学不会，先查标签有没有错位、梯度有没有产生、参数有没有更新。能记住小样本后，再换新数据检查能否推广。
 
 标准库实现加一平滑的 bigram 模型，看"背下训练文本"与"未见文本"的损失差距。
@@ -119,44 +98,15 @@ train ppl: 1.0488
 训练损失 0.048（困惑度≈1.05），验证损失 2.06：背下 "ab" 交替，遇 "aa" 就不知所措。先确认能记住，再用独立验证集查泛化。
 
 过拟合检查只是必要条件。加一平滑给未见事件留非零概率，否则验证损失无穷大，神经模型靠 softmax 保证。生成"像语言"的文本同样是弱证据，强证据见原理深挖 15 的因果检查。
-
-
-
 <!-- /course-supplement -->
 
-## 1. 神经网络 10 分钟速览
-
-> 已学过可跳。
-
-### 1.1 神经元
-
-输入 x，权重 w，偏置 b，激活 σ：
-
-```
-y = σ(w·x + b)
-```
-
-### 1.2 层
-
-把 N 个神经元堆一起 = 一层；堆 L 层 = 深度网络。
-
-### 1.3 训练 = 找 w
-
-定义 **损失** L（预测与真值差距），对 w 求梯度（链式法则 = 反向传播），用 **优化器**（SGD / Adam）沿负梯度更新 w。
-
-```
-w ← w - lr × ∂L/∂w
-```
-
-数据反复喂进来 → loss 一步步降 → 模型学会任务。
-
----
-
-<!-- course-supplement: 1. 神经网络 10 分钟速览 -->
 <a id="原理深挖-1--从损失到梯度softmax--交叉熵的一次手算更新"></a>
 
-### 原理深挖 1 · 预测错了，怎样调整分数
+<a id="1-神经网络-10-分钟速览"></a>
 
+## 原理深挖 1 · 预测错了，怎样调整分数
+
+<!-- course-supplement: 原理深挖 1 · 预测错了，怎样调整分数 -->
 假设两个词的预测概率是 0.8 和 0.2，正确词是第二个。损失是 `-ln(0.2)`。softmax 配合交叉熵时，对两个输入分数的梯度分别是 `0.8 - 0` 和 `0.2 - 1`。沿负梯度调整分数，前者降低，后者升高。
 
 设原始分数为 z，正确词下标为 t。把 `pᵢ = exp(zᵢ) / Σ exp(zⱼ)` 代入 `−ln(pₜ)`，得到 `ln(Σ exp(zⱼ)) − zₜ`。第一项对任一分数 zᵢ 求导得到 pᵢ，第二项只在 i 等于 t 时贡献 −1。这就是上面两次减法的来源。
@@ -195,51 +145,15 @@ print("更新后 p =", [round(v, 4) for v in p2], "loss =", round(loss2, 4))
 初始各 0.5、损失 ln2≈0.6931；一步更新后目标概率 0.5498、损失 0.5981——方向正是"抬目标、压非目标"。
 
 `p - y` 只对"softmax + 交叉熵"成立，换损失要重推。标签是监督目标，不是允许输入偷看的答案（防偷看靠因果掩码，深挖 6）。数值实现用减最大值的 log-sum-exp 防溢出（深挖 10）。学习率过大发散见深入精讲 AI05 · 2.2 的 `L(w)=(w-1)²` 演示。
-
-
-
 <!-- /course-supplement -->
 
-## 2. PyTorch 最小集
-
-```python
-import torch, torch.nn as nn
-
-# 1. tensor
-x = torch.tensor([1.0, 2, 3], requires_grad=True)
-
-# 2. autograd
-y = (x ** 2).sum()
-y.backward()
-print(x.grad)   # tensor([2., 4., 6.])
-
-# 3. nn.Module
-class Net(nn.Module):
-    def __init__(self):
-        super().__init__()
-        self.fc = nn.Linear(3, 1)
-    def forward(self, x): return self.fc(x)
-
-# 4. optimizer
-net = Net()
-opt = torch.optim.AdamW(net.parameters(), lr=1e-3)
-loss_fn = nn.MSELoss()
-
-for _ in range(100):
-    pred = net(torch.randn(8, 3))
-    loss = loss_fn(pred, torch.zeros(8, 1))
-    opt.zero_grad(); loss.backward(); opt.step()
-```
-
-知道这五样（tensor / autograd / nn.Module / optimizer / loss）就够入门。
-
----
-
-<!-- course-supplement: 2. PyTorch 最小集 -->
 <a id="原理深挖-2--张量语义轴广播与计算图"></a>
 
-### 原理深挖 2 · 看张量先看每一维代表什么
+<a id="2-pytorch-最小集"></a>
 
+## 原理深挖 2 · 看张量先看每一维代表什么
+
+<!-- course-supplement: 原理深挖 2 · 看张量先看每一维代表什么 -->
 形状 `(2, 3, 4)` 可以表示两句话、每句三个位置、每个位置四个特征。加上长度为 4 的偏置时，广播会把同一组偏置用于六个位置。反向传播时，六处对同一偏置的梯度贡献会相加。
 
 例如 `y = x₁² + x₂²`，分别对两个输入求导得到 `2x₁` 和 `2x₂`。输入为 2 和 3 时，`backward()` 得到的梯度应为 4 和 6。
@@ -278,31 +192,15 @@ transpose: [[1, 4], [2, 5], [3, 6]]
 两个样本的位置 0 都加上同一个 `[10,20]`；reshape 与 transpose 元素相同、配对不同，用错一个，后面所有矩阵乘法都在算别的任务。
 
 广播概念上复制、实现上通常不占内存。"不报维度错误"只是第一道检查，方阵下的静默错误要用小整数逐格核对。梯度累加到 `.grad`，不清零会叠加（深挖 11）。`view` 要求内存连续，`reshape` 必要时会复制。
-
-
-
 <!-- /course-supplement -->
 
-## 3. 数据：tinyshakespeare
-
-```bash
-curl -O https://raw.githubusercontent.com/karpathy/char-rnn/master/data/tinyshakespeare/input.txt
-```
-
-约 1MB，全是莎翁戏剧。我们让模型学会接龙。
-
-```python
-text = open("input.txt").read()
-print(text[:200])
-```
-
----
-
-<!-- course-supplement: 3. 数据：tinyshakespeare -->
 <a id="原理深挖-3--自回归标签错一位的监督与数据切分"></a>
 
-### 原理深挖 3 · 训练时标签为什么往前错一位
+<a id="3-数据tinyshakespeare"></a>
 
+## 原理深挖 3 · 训练时标签为什么往前错一位
+
+<!-- course-supplement: 原理深挖 3 · 训练时标签为什么往前错一位 -->
 用 A、B、C、D 训练下一个词预测，输入是 A、B、C，目标是 B、C、D。若标签和输入完全一样，模型可以复制眼前的词。切分训练集与验证集时，先分开原文再生成窗口，避免相邻窗口大量重叠。
 
 手工核对错位标签，并对比"随机分窗口"与"连续切分"的泄漏差异。
@@ -336,54 +234,15 @@ print("连续切分:", train_part, "|", val_part)
 相邻窗口 `abcd` 与 `bcde` 共享 3 个字符——随机划分等于把训练材料换个位置再考一遍。正文 `get_batch` 里 `i+1:i+1+block_size` 的 `+1` 就是错位标签的实现。
 
 按文档切分仍可能泄漏主题风格，真实语料还要去重，重复文本会同时虚增训练与验证分数。验证损失才是早停与选模型的依据，训练损失持续下降说明不了泛化。
-
-
-
 <!-- /course-supplement -->
 
-## 4. Tokenizer：先字符级，再 BPE
-
-### 4.1 字符级（最简单）
-
-```python
-chars = sorted(set(text))
-vocab = {c:i for i,c in enumerate(chars)}
-ivocab = {i:c for c,i in vocab.items()}
-
-encode = lambda s: [vocab[c] for c in s]
-decode = lambda l: "".join(ivocab[i] for i in l)
-```
-
-vocab 大约 65 个字符。
-
-### 4.2 BPE（GPT 用的）
-
-字符级太长（"hello" = 5 token），效率低。BPE 把高频字符对**合并**：
-
-```
-初始：h e l l o
-统计："l l" 频率最高 → 合并为 "ll"
-新序列：h e ll o
-继续统计：合并最高频对……
-```
-
-可以用 `tiktoken` 直接看 GPT 的 tokenizer：
-
-```python
-import tiktoken
-enc = tiktoken.get_encoding("cl100k_base")
-print(enc.encode("hello world"))  # [15339, 1917]
-```
-
-第六周教程**先用字符级**通关，最后选做章节再写 BPE。
-
----
-
-<!-- course-supplement: 4. Tokenizer：先字符级，再 BPE -->
 <a id="原理深挖-4--bpe贪心合并怎样权衡词表与序列长度"></a>
 
-### 原理深挖 4 · 分词器怎样学会合并字符
+<a id="4-tokenizer先字符级再-bpe"></a>
 
+## 原理深挖 4 · 分词器怎样学会合并字符
+
+<!-- course-supplement: 原理深挖 4 · 分词器怎样学会合并字符 -->
 BPE 从较小的符号开始统计相邻组合。若 a 和 b 经常相邻，就可以把 ab 合成一个新符号，再继续统计。合并后常见文本需要的编号更少，但词表会变大，模型也要为更多编号保存参数。
 
 用小语料手工模拟两步合并，验证贪心选择与序列压缩。
@@ -424,30 +283,15 @@ newest: 6 个符号 -> 4 个符号
 第一步 `e s` 共出现 9 次，压过 `l o` 的 7 次；第二步 `es t` 继承这 9 次继续胜出。词表每步只加 1 个符号，序列却整体缩短。
 
 真实 GPT 用字节级 BPE，从 256 个字节出发，任何 UTF-8 文本都能表示。合并规则来自训练语料，分布外压缩率会下降。token 数、字符数、字形数是三个量，计费与上下文预算按 token 算。
-
-
-
 <!-- /course-supplement -->
 
-## 5. Embedding 层
-
-把整数 token id 映射成 d 维稠密向量：
-
-```python
-emb = nn.Embedding(vocab_size, n_embd)
-ids = torch.tensor([5, 12, 7])
-print(emb(ids).shape)   # (3, n_embd)
-```
-
-理解：每个 token 学到一个"语义向量"。
-
----
-
-<!-- course-supplement: 5. Embedding 层 -->
 <a id="原理深挖-5--embedding查表分布式表示与共享梯度"></a>
 
-### 原理深挖 5 · 一个编号怎样变成向量
+<a id="5-embedding-层"></a>
 
+## 原理深挖 5 · 一个编号怎样变成向量
+
+<!-- course-supplement: 原理深挖 5 · 一个编号怎样变成向量 -->
 把词表看成一张表，每个编号对应一行可学习的数。输入编号 7 就取第 7 号向量。编号在一句话里出现两次，两处都用同一行，反向传播时也会共同影响这行参数。
 
 手工查表、验证"编号远语义近"，并模拟共享行的梯度累积。
@@ -482,64 +326,15 @@ id0 累积梯度: [2.0, 2.0]
 cat 与 kitten 编号差 2 却点积 0.96，cat 与 dog 编号相邻却正交——语义在坐标不在编号。id0 出现两次，梯度行恰是两份上游梯度之和。
 
 权重绑定（输出投影与嵌入共享矩阵）是省参技巧，不是定义的一部分。C 与 V 相互独立。特殊 token 也各占一行，语义由训练用法决定。查表没有非线性，表达能力全部来自后面的层。
-
-
-
 <!-- /course-supplement -->
 
-## 6. Self-Attention 核心
-
-> 这是 Transformer 的灵魂，必懂。
-
-### 6.1 直觉
-
-读到 "The bank raised rates"，你想搞清 bank 是哪个 bank，会**回头看上下文**。Attention 让每个 token **看其他 token，并加权融合信息**。
-
-### 6.2 公式
-
-对每个 token 学 3 个投影：
-
-- Q (query)：我要找什么
-- K (key)：我能被什么找到
-- V (value)：我携带什么信息
-
-```
-Attention(Q,K,V) = softmax(Q K^T / √d_k) V
-```
-
-`Q K^T` 衡量每对 token 相似度；除 √d_k 防数值过大；softmax 转概率；乘 V 加权聚合。
-
-### 6.3 PyTorch 实现（单头）
-
-```python
-class SelfAttention(nn.Module):
-    def __init__(self, n_embd, head_size, block_size):
-        super().__init__()
-        self.q = nn.Linear(n_embd, head_size, bias=False)
-        self.k = nn.Linear(n_embd, head_size, bias=False)
-        self.v = nn.Linear(n_embd, head_size, bias=False)
-        self.register_buffer("mask",
-            torch.tril(torch.ones(block_size, block_size)))
-        self.head_size = head_size
-
-    def forward(self, x):
-        B, T, C = x.shape
-        Q, K, V = self.q(x), self.k(x), self.v(x)
-        att = Q @ K.transpose(-2, -1) / self.head_size**0.5
-        att = att.masked_fill(self.mask[:T,:T] == 0, float("-inf"))
-        att = att.softmax(-1)
-        return att @ V
-```
-
-注意 `tril` 下三角 mask = **causal mask**：第 t 个 token 只能看 0..t，不能偷看未来。
-
----
-
-<!-- course-supplement: 6. Self-Attention 核心 -->
 <a id="原理深挖-6--注意力相似度加权缩放与因果掩码"></a>
 
-### 原理深挖 6 · 注意力怎样分配权重
+<a id="6-self-attention-核心"></a>
 
+## 原理深挖 6 · 注意力怎样分配权重
+
+<!-- course-supplement: 原理深挖 6 · 注意力怎样分配权重 -->
 当前位置的查询向量 Q 和各位置的键 K 做点积，分数除以键维度的平方根，再用 softmax 转成总和为 1 的权重。每个位置的值 V 按权重相加，就是读回的内容。
 
 未来位置要在归一化前排除。假设两个位置原本各占一半，事后只把第二项置零，剩下的权重只有 0.5。先排除它再归一化，第一个位置才会得到完整的 1。
@@ -591,37 +386,15 @@ d=64 点积方差: 65.7 缩放后: 1.027
 位置 0 只读自己，输出 (4,0)；位置 1 权重 (0.881, 0.119)，输出 (3.523, 0.954)；错误顺序行和只剩 0.731。2000 次随机点积方差≈64，除 √64 后回到约 1——缩放推导被证实。
 
 T×T 矩阵是数学定义，FlashAttention 分块计算避免显式保存整矩阵——定义与内存策略分开理解。[PyTorch 注意力接口](https://docs.pytorch.org/docs/stable/generated/torch.nn.functional.scaled_dot_product_attention.html) 掩码方向写反时 loss 仍会下降，必须用原理深挖 15 的因果检查抓泄漏。
-
-
-
 <!-- /course-supplement -->
 
-## 7. Multi-Head Attention
-
-把 d 维拆成 h 个 head 各看一部分，再拼起来：
-
-```python
-class MHA(nn.Module):
-    def __init__(self, n_embd, n_head, block_size):
-        super().__init__()
-        head_size = n_embd // n_head
-        self.heads = nn.ModuleList([
-            SelfAttention(n_embd, head_size, block_size) for _ in range(n_head)])
-        self.proj = nn.Linear(n_embd, n_embd)
-    def forward(self, x):
-        out = torch.cat([h(x) for h in self.heads], dim=-1)
-        return self.proj(out)
-```
-
-每个 head 学不同关系（句法 / 共指 / 语义……），效果远好于单头。
-
----
-
-<!-- course-supplement: 7. Multi-Head Attention -->
 <a id="原理深挖-7--多头子空间并行与拼接还原"></a>
 
-### 原理深挖 7 · 多头注意力为什么要拆开算
+<a id="7-multi-head-attention"></a>
 
+## 原理深挖 7 · 多头注意力为什么要拆开算
+
+<!-- course-supplement: 原理深挖 7 · 多头注意力为什么要拆开算 -->
 假设每个位置有 128 个特征，分成四个头，每个头可以用自己的 32 维查询、键和值分别算出权重。不同头能关注不同位置。把四份结果拼回 128 维，再用一次线性变换组合它们。
 
 两头、两位置、每头 2 维，手工拼接并对比错误轴。再演示两个头在同一分数上也能学出不同混合。
@@ -662,45 +435,15 @@ print("头A混合:", [round(v, 3) for v in mix(w_sharp)],
 正确拼接保持 2 个位置、每位置 4 维；错误拼法变成 4 行。同一组分数下，"尖锐"头几乎只取 V₁，"平缓"头混入 V₂——两种风格并存，拼接与 W_o 再组合。
 
 GQA/MQA 让多个查询头共享 K/V 头，是为省 KV 缓存（深挖 14 公式的 H_kv），不是"效果更好的多头"。验证拆分/合并：用小整数两头两位置，分别跑循环版与向量化版逐元素对照——形状相同仍要核对元素归属。
-
-
-
 <!-- /course-supplement -->
 
-## 8. Position Embedding
-
-Attention 本身**对顺序无感**（"猫咬狗" = "狗咬猫"），必须加位置信息。
-
-### 8.1 绝对位置 (GPT-2)
-
-```python
-pos_emb = nn.Embedding(block_size, n_embd)
-x = tok_emb + pos_emb(torch.arange(T))
-```
-
-### 8.2 相对 / RoPE (LLaMA / Claude)
-
-把 Q、K 旋转一个与位置相关的角度，自然带相对位置信息，且能外推到更长序列。简化版：
-
-```python
-def rope(x, pos):
-    d = x.size(-1); half = d // 2
-    freq = 1 / (10000 ** (torch.arange(0, half) / half))
-    angle = pos[:, None] * freq[None, :]
-    cos, sin = angle.cos(), angle.sin()
-    x1, x2 = x[..., :half], x[..., half:]
-    return torch.cat([x1*cos - x2*sin, x1*sin + x2*cos], -1)
-```
-
-入门先用绝对位置，跑通后再换 RoPE。
-
----
-
-<!-- course-supplement: 8. Position Embedding -->
 <a id="原理深挖-8--位置信息排列对称性与旋转编码"></a>
 
-### 原理深挖 8 · 模型怎么知道词的先后
+<a id="8-position-embedding"></a>
 
+## 原理深挖 8 · 模型怎么知道词的先后
+
+<!-- course-supplement: 原理深挖 8 · 模型怎么知道词的先后 -->
 两句话用词相同，调换顺序后意思可能完全不同。可以把位置向量加到词向量里，也可以按位置旋转查询和键。后一种方法让点积随两个位置的相对距离变化，为注意力提供顺序信息。
 
 先验证无位置时的排列等变，再加位置打破对称。最后验证 RoPE 点积只依赖相对距离。
@@ -744,50 +487,15 @@ print("旋转后点积(距离3):", round(d1, 6), "平移后:", round(d2, 6))
 无位置时交换输入只是交换输出行；加位置后同一 token 在不同位置得到不同表示。位置 (2,5) 与 (9,12) 相对距离相同，RoPE 点积相等。
 
 排列等变是"输出随输入同步重排"，不是"输出不变"。KV 缓存生成时新 token 位置必须接在历史后，不能每步归零。RoPE 外推有限度，超长需 NTK/YaRN 扩展。绝对位置与 RoPE 不是可随意互换的配置，权重依赖训练时的位置机制。
-
-
-
 <!-- /course-supplement -->
 
-## 9. Feed Forward + LayerNorm + 残差
-
-```python
-class FFN(nn.Module):
-    def __init__(self, n_embd):
-        super().__init__()
-        self.net = nn.Sequential(
-            nn.Linear(n_embd, 4*n_embd),
-            nn.GELU(),
-            nn.Linear(4*n_embd, n_embd),
-        )
-    def forward(self, x): return self.net(x)
-```
-
-Block 把它们组合：
-
-```python
-class Block(nn.Module):
-    def __init__(self, n_embd, n_head, block_size):
-        super().__init__()
-        self.ln1 = nn.LayerNorm(n_embd)
-        self.attn = MHA(n_embd, n_head, block_size)
-        self.ln2 = nn.LayerNorm(n_embd)
-        self.ffn = FFN(n_embd)
-    def forward(self, x):
-        x = x + self.attn(self.ln1(x))   # 残差
-        x = x + self.ffn(self.ln2(x))
-        return x
-```
-
-**Pre-LN** 写法（先 norm 再 sublayer），训练稳定性好。
-
----
-
-<!-- course-supplement: 9. Feed Forward + LayerNorm + 残差 -->
 <a id="原理深挖-9--layernorm-与残差尺度控制与梯度高速公路"></a>
 
-### 原理深挖 9 · 为什么要把原来的输入加回来
+<a id="9-feed-forward--layernorm--残差"></a>
 
+## 原理深挖 9 · 为什么要把原来的输入加回来
+
+<!-- course-supplement: 原理深挖 9 · 为什么要把原来的输入加回来 -->
 残差连接写成 `y = x + F(x)`。这一层只需学习在 x 上补充什么。反向传播时，加法还给梯度留了一条直接回到 x 的路径。LayerNorm 则在每个位置的特征维度上计算均值和方差，调整数值尺度。
 
 验证 LayerNorm 逐位置、尺度无关，并对比 10 层堆叠下有无残差的梯度量级。
@@ -821,58 +529,15 @@ LN([1,2,3]): [-1.2247, 0.0, 1.2247]
 `[1,2,3]` 与 `[10,20,30]` 归一化后相同——统计只看该位置自己的特征。10 层小导数连乘只剩 10⁻³⁰，加恒等路径后仍约 1.01："梯度高速公路"的数值含义。
 
 LayerNorm 不保证激活永远在固定范围（γ 可以放大），残差缓解但不消灭深度训练的所有困难。RMSNorm 只除均方根、不减均值，是 LLaMA 系常见变体。玩具用标量导数近似，真实网络是雅可比矩阵，量级结论依赖谱范数而非单个数。
-
-
-
 <!-- /course-supplement -->
 
-## 10. 完整 GPT 模型
-
-```python
-class GPT(nn.Module):
-    def __init__(self, vocab_size, n_embd=192, n_head=6, n_layer=6, block_size=128):
-        super().__init__()
-        self.block_size = block_size
-        self.tok_emb = nn.Embedding(vocab_size, n_embd)
-        self.pos_emb = nn.Embedding(block_size, n_embd)
-        self.blocks = nn.Sequential(*[
-            Block(n_embd, n_head, block_size) for _ in range(n_layer)])
-        self.ln_f = nn.LayerNorm(n_embd)
-        self.head = nn.Linear(n_embd, vocab_size, bias=False)
-
-    def forward(self, idx, targets=None):
-        B, T = idx.shape
-        x = self.tok_emb(idx) + self.pos_emb(torch.arange(T, device=idx.device))
-        x = self.blocks(x); x = self.ln_f(x)
-        logits = self.head(x)
-        loss = None
-        if targets is not None:
-            loss = nn.functional.cross_entropy(
-                logits.view(-1, logits.size(-1)), targets.view(-1))
-        return logits, loss
-
-    @torch.no_grad()
-    def generate(self, idx, max_new=200, temperature=1.0, top_k=None):
-        for _ in range(max_new):
-            idx_cond = idx[:, -self.block_size:]
-            logits, _ = self(idx_cond)
-            logits = logits[:, -1, :] / temperature
-            if top_k:
-                v, _ = torch.topk(logits, top_k)
-                logits[logits < v[:, [-1]]] = -float("inf")
-            probs = logits.softmax(-1)
-            nxt = torch.multinomial(probs, 1)
-            idx = torch.cat((idx, nxt), 1)
-        return idx
-```
-
----
-
-<!-- course-supplement: 10. 完整 GPT 模型 -->
 <a id="原理深挖-10--输出层logits交叉熵与困惑度"></a>
 
-### 原理深挖 10 · 模型最后输出的是概率吗
+<a id="10-完整-gpt-模型"></a>
 
+## 原理深挖 10 · 模型最后输出的是概率吗
+
+<!-- course-supplement: 原理深挖 10 · 模型最后输出的是概率吗 -->
 输出层先给词表里的每个候选一个原始分数，称为 logit。softmax 再把分数变成概率。训练常直接把原始分数交给交叉熵函数。若平均损失使用自然对数，取指数就得到困惑度，比较时要保持分词方式和数据一致。
 
 手写稳定版交叉熵，验证均匀分布锚点、自信对错的惩罚差异与"双重 softmax"错误。
@@ -915,62 +580,15 @@ loss 1.5 -> ppl = 4.4817
 3 类均匀分布损失恰为 ln3、困惑度恰为 3；同一组 logits，正确损失 0.417，双重 softmax 却算出 0.8021——两者都"能训练"，必须靠对照才能发现。
 
 padding 用 ignore_index 排除，否则损失被填充符稀释。平均损失低仍可能藏着困难位置，要看逐位置错误。[交叉熵输入约定](https://docs.pytorch.org/docs/stable/generated/torch.nn.CrossEntropyLoss.html) 训练是教师强制（每步见正确前缀），生成只见自己的前缀，早期错误会放大——训练目标与使用方式的差异，不是 bug。
-
-
-
 <!-- /course-supplement -->
 
-## 11. 训练循环
-
-```python
-import torch
-data = torch.tensor(encode(text), dtype=torch.long)
-n = int(0.9 * len(data))
-train_data, val_data = data[:n], data[n:]
-
-block_size, batch_size = 128, 64
-device = "mps" if torch.backends.mps.is_available() else "cpu"
-
-def get_batch(split):
-    src = train_data if split == "train" else val_data
-    ix = torch.randint(len(src) - block_size - 1, (batch_size,))
-    x = torch.stack([src[i:i+block_size] for i in ix])
-    y = torch.stack([src[i+1:i+1+block_size] for i in ix])
-    return x.to(device), y.to(device)
-
-model = GPT(vocab_size=len(chars), block_size=block_size).to(device)
-opt = torch.optim.AdamW(model.parameters(), lr=3e-4)
-
-for step in range(5000):
-    xb, yb = get_batch("train")
-    _, loss = model(xb, yb)
-    opt.zero_grad(set_to_none=True); loss.backward(); opt.step()
-    if step % 500 == 0:
-        with torch.no_grad():
-            xv, yv = get_batch("val")
-            _, vloss = model(xv, yv)
-        print(f"step {step}: train {loss.item():.3f}  val {vloss.item():.3f}")
-
-# 生成
-ctx = torch.zeros((1,1), dtype=torch.long, device=device)
-print(decode(model.generate(ctx, 500)[0].tolist()))
-```
-
-M1/M2 Mac MPS 上约 **10-20 分钟**能训到 loss ~1.5，输出已有莎翁味儿：
-
-```
-ROMEO:
-That stay'd to break the field and the fortune
-Of Lancaster the doom which my brother...
-```
-
----
-
-<!-- course-supplement: 11. 训练循环 -->
 <a id="原理深挖-11--训练循环清零累积与优化器状态"></a>
 
-### 原理深挖 11 · 每轮训练为什么清梯度
+<a id="11-训练循环"></a>
 
+## 原理深挖 11 · 每轮训练为什么清梯度
+
+<!-- course-supplement: 原理深挖 11 · 每轮训练为什么清梯度 -->
 在 PyTorch 中，多次反向传播通常会把梯度累加到参数上。若本轮只想用这一批数据更新参数，就先清掉上次的梯度，再计算损失、反向传播、执行更新。若有意分批累积，要按总样本或有效位置数调整权重。
 
 模拟不清零的梯度叠加、正确的累积缩放，以及 Adam 状态丢失后的轨迹分歧。
@@ -1017,28 +635,15 @@ print("连续4步 w =", round(w_full, 4), " 丢失状态恢复 w =", round(w_res
 不清零三步吃进 6 份梯度，w 冲到 −0.2；正确清零走 3 份到 0.4。Adam 连续 4 步与"2 步 + 丢状态再 2 步"终点不同——权重相同不代表优化器相同。
 
 `torch.no_grad()` 只关梯度记录，评估行为要 `model.eval()`。`set_to_none=True` 把梯度置 None，省内存，是推荐写法。梯度裁剪防爆炸，与 AdamW 权重衰减互不替代。恢复训练还要还原数据采样位置与随机状态，验证数据必须独立（深挖 3）。
-
-
 <!-- /course-supplement -->
 
-## 12. 生成策略
-
-| 方法 | 说明 |
-|---|---|
-| **贪心** | 每步取最大概率，重复严重 |
-| **temperature** | <1 更确定，>1 更随机 |
-| **top-k** | 只在概率前 k 中采样 |
-| **top-p (nucleus)** | 累计概率到 p 内采样，更自适应 |
-
-实战：`temperature=0.8, top_k=200` 是常用组合。
-
----
-
-<!-- course-supplement: 12. 生成策略 -->
 <a id="原理深挖-12--解码温度top-k-与-top-p-怎样改写概率"></a>
 
-### 原理深挖 12 · 温度和两种截断各改变什么
+<a id="12-生成策略"></a>
 
+## 原理深挖 12 · 温度和两种截断各改变什么
+
+<!-- course-supplement: 原理深挖 12 · 温度和两种截断各改变什么 -->
 温度改变分数之间的相对差距。top-k 只保留分数最高的 k 个候选，top-p 按概率从高到低累加，保留达到目标总概率的一组候选。分布很集中时，达到同样的 p 需要的词就更少。
 
 同一组 logits 在三个温度下的分布与熵，top-k 截断归一化，top-p 的自适应集合。
@@ -1088,28 +693,15 @@ top-p=0.9 保留: [0, 1] 累计: 0.9014
 T=0.5 头部概率 0.864，T=2 降到 0.502，熵上升而排序不变。top-p=0.9 保留前两个候选（累计 0.9014）；分布更平坦时同样的 p 纳入更多。
 
 更确定不等于更真实——低温只是更常选模型最相信的 token，不修复知识错误。top-k 与 top-p 常叠加，顺序要写清。固定种子可复现采样但跨设备不保证逐位一致。终止条件决定结构完整性，达到长度上限可能留半句话。
-
-
-
 <!-- /course-supplement -->
 
-## 13. 跟着两本"圣经"
-
-### 13.1 nanoGPT (Karpathy)
-
-仓库：`karpathy/nanoGPT`。一个 ~300 行 Python 实现 GPT-2 复现。**所有概念**都看得见摸得着。建议把 `model.py` 抄一遍。
-
-### 13.2 LLMs-from-scratch (Sebastian Raschka)
-
-仓库：`rasbt/LLMs-from-scratch`。**章节式教学**（含 BPE、SFT、LoRA、DPO），中文社区翻译多。和本周联动学最佳。
-
----
-
-<!-- course-supplement: 13. 跟着两本"圣经" -->
 <a id="原理深挖-13--对照参考实现数值不变量与等价写法"></a>
 
-### 原理深挖 13 · 两段实现怎样比较
+<a id="13-跟着两本圣经"></a>
 
+## 原理深挖 13 · 两段实现怎样比较
+
+<!-- course-supplement: 原理深挖 13 · 两段实现怎样比较 -->
 让两段代码使用同一组参数和输入，关闭随机失活，再逐层比较形状和数值。浮点运算次序不同可能带来微小差异，用适当误差范围判断。找到第一层明显偏离的位置，再核对维度和遮罩。
 
 同一分数矩阵上比较四种写法：先掩码、后掩码+重归一化、后掩码不重归一化、漏缩放。
@@ -1166,30 +758,15 @@ print("漏缩放 行1权重:", [round(v, 4) for v in D[1]])
 前两种写法逐元素相等，是同一算法；第三种行和只剩 0.1192；第四种每行仍是合法概率分布，权重却从 (0.881, 0.119) 变成 (0.982, 0.018)——只有对照参考值才能发现。
 
 跨设备逐位一致不现实，对照用 isclose 加容差。先最小对照再扩大规模，遇到变化才知道从哪层排查。"能跑 + loss 降"只是必要条件。参考实现会更新，记下 commit 与版本。
-
-
-
 <!-- /course-supplement -->
 
-## 14. 推理优化简介（了解即可）
-
-| 技术 | 一句话 |
-|---|---|
-| **KV Cache** | 推理时缓存历史 K/V，避免重复计算 |
-| **Flash Attention** | IO 感知的 attention 实现，2-4× 提速 |
-| **量化 (GGUF / AWQ / GPTQ)** | 把 fp16 压成 int4，内存降 4× |
-| **PagedAttention (vLLM)** | 像 OS 分页一样管理 KV，吞吐 ↑↑ |
-| **Speculative Decoding** | 小模型先猜，大模型批量校验 |
-
-llama.cpp + GGUF 让 70B 模型在你笔记本上跑成为可能。
-
----
-
-<!-- course-supplement: 14. 推理优化简介（了解即可） -->
 <a id="原理深挖-14--kv-缓存复用什么省下多少占多少内存"></a>
 
-### 原理深挖 14 · 生成新词为什么可以少算一部分
+<a id="14-推理优化简介了解即可"></a>
 
+## 原理深挖 14 · 生成新词为什么可以少算一部分
+
+<!-- course-supplement: 原理深挖 14 · 生成新词为什么可以少算一部分 -->
 因果模型里，旧位置看不到后来追加的词。在模型和前缀没变时，可以保存各层旧位置的 K 和 V。新位置只需计算自己的向量，再读取旧缓存。上下文越长，要存储和读取的内容也越多。
 
 玩具注意力逐步生成，验证缓存与全量重算输出一致，并数出计算份数、核对内存公式。
@@ -1236,30 +813,15 @@ K/V 计算份数 无缓存: 36  有缓存: 8
 8 步生成里，缓存把 K/V 计算从 36 份压到 8 份，每步输出与全量重算逐元素一致——复用不改变数学结果；内存公式恰好 2 GiB。
 
 KV 缓存存的是中间张量，不是"最终答案"的业务缓存，换用户、换资料不能无依据复用。公式是估算。FlashAttention 省的是注意力矩阵的 IO，不是 KV 本身。[KV 缓存机制](https://huggingface.co/docs/transformers/en/kv_cache)
-
-
 <!-- /course-supplement -->
 
-## 15. 实战交付
-
-完成清单：
-
-1. **跑通**字符级小 GPT，loss < 1.5
-2. **可视化** loss 曲线（matplotlib / wandb）
-3. **生成 500 字莎翁腔**
-4. **加 dropout** 看过拟合改善
-5. **换 RoPE**，对比效果
-6. **写 5000 字博客**：《我从零实现了一个 GPT》
-   - 结构：动机 → Transformer 拆解 → 关键代码截图 → loss 曲线 → 生成样例 → 踩过的坑 → 我学到了什么
-   - 发布到 GitHub Pages / 掘金 / 知乎
-
----
-
-<!-- course-supplement: 15. 实战交付 -->
 <a id="原理深挖-15--交付验收因果不变量与可复现证据"></a>
 
-### 原理深挖 15 · 怎样确认模型没有提前看到答案
+<a id="15-实战交付"></a>
 
+## 原理深挖 15 · 怎样确认模型没有提前看到答案
+
+<!-- course-supplement: 原理深挖 15 · 怎样确认模型没有提前看到答案 -->
 保持前几个输入完全相同，只修改后面的词。在关闭随机因素的情况下，前面各位置的预测分数应当基本不变。若改动未来的词影响了前面的预测，先检查因果遮罩的方向和索引。
 
 玩具注意力做"未来扰动"检查，演示掩码失效时检查如何报警。
@@ -1300,55 +862,15 @@ print("掩码失效: 过去输出改变 -> 泄漏被检出")
 把最后一个 token 换成极端值 `[9,-9]`，正确掩码下前两个位置的输出纹丝不动；一旦全可见，过去输出立刻改变——泄漏被确定性检查抓住。
 
 检查要在评估模式、关闭 dropout 下做，否则随机性造成假警报。通过因果检查不等于全面正确，要配合深挖 13 的逐层对照。交付重点是机制、限制与可复现证据，不是承诺实用质量。
-
-
-
 <!-- /course-supplement -->
 
-## 16. 练习
-
-1. **数据替换**：用《红楼梦》训中文小 GPT
-2. **加 SFT**：手工编 100 对"指令-回答"，让模型听话
-3. **加 LoRA**：只训低秩矩阵，省 10× 显存
-4. **加 KV Cache**：让 generate 速度翻倍
-5. **跑 Karpathy 的 GPT-2 复现**：扩到 124M 参数
-
----
-
-## 17. Checklist
-
-- [ ] PyTorch 五件套熟练
-- [ ] 能口述 Q/K/V/softmax/causal mask
-- [ ] 多头、残差、LayerNorm、FFN 全写过
-- [ ] 绝对位置 + RoPE 都试过
-- [ ] tinyshakespeare loss < 1.5
-- [ ] 生成莎翁腔输出
-- [ ] 至少 4 种解码策略实验过
-- [ ] nanoGPT 阅读 + 注释
-- [ ] LLMs-from-scratch 至少跑完前 5 章
-- [ ] 推理优化 5 个名词能解释
-- [ ] 5000 字博客发布
-
----
-
-## 18. 第 07 章总结
-
-到这里，你已经：
-
-- **W01** 知道 LLM 是什么、市场上有什么、怎么调 API
-- **W02** 能用 prompt 精确控制模型
-- **W03** 让模型动手做事（Tool Use）
-- **W04** 给模型外接知识库（RAG）
-- **W05** 能科学地评测 LLM 应用
-- **W06** 从零实现了 Transformer，建立了终极心智模型
-
-下一章 **08 Agent 系统** 将把这一切组合起来：让 LLM **自己规划、自己用工具、自己反思** —— 而你已经站在了最坚实的基础上。
-
+<details class="course-practice">
+<summary>综合案例 · 学完本阶段后再做</summary>
 
 <!-- course-capstones -->
 ## 综合案例：把本章知识连起来
 
-先完成上面的用法与对应原理，再用下面的完整案例串起输入、执行过程和失败边界。各节原理保留在知识点旁；这里集中走查整段程序，便于连续推演。
+
 
 ### 深入精讲：Transformer：注意力怎样组合上下文
 
@@ -2475,5 +1997,10 @@ C（tenant=b，80%）相似度 0.95，能否先取 top1 再过滤 tenant？
 <!-- lesson-end -->
 
 <!-- /course-capstones -->
+
+</details>
+
+> 原作者：Karovia · [上游原文](https://github.com/Karovia/fullstack-ai-agent-roadmap/blob/8b32f5dea4c2d65f3ecceb331f7ce3780bfc5752/%E5%85%A8%E6%A0%88%E5%AD%A6%E4%B9%A0%E8%B7%AF%E7%BA%BF/07-AI%E5%9F%BA%E7%A1%80-Prompt%E4%B8%8ELLM/W06-%E4%BB%8E%E9%9B%B6%E5%AE%9E%E7%8E%B0GPT.md) · [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
+> 本站重新选材并改写了讲解与练习。
 
 </details>

@@ -2,13 +2,19 @@
 
 import ast
 import json
-from pathlib import Path
 import re
+import runpy
+from pathlib import Path
 
 import pytest
 
 from scripts.course_content import (
-    REFERENCE, SUPPLEMENT, expand_theory_references, heading_sections, preserve_supplements, read_lesson,
+    REFERENCE,
+    SUPPLEMENT,
+    expand_theory_references,
+    heading_sections,
+    preserve_supplements,
+    read_lesson,
 )
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -22,13 +28,14 @@ def test_short_lessons_match_the_catalog_and_keep_exercises_available():
         for entry in stage["steps"] + stage["extensions"]:
             path = course / entry["path"]
             page = path.read_text(encoding="utf-8")
+            assert page.startswith("---\ncourseOwned: true\n"), path
             reference = REFERENCE.search(page)
             assert reference and page.count('class="course-reference"') == 1, path
             main = page[:reference.start()]
             assert entry["question"] in catalog and f'### {entry["question"]}\n' in main, path
             assert main.index("**试一试**") < main.index('class="course-answer"'), path
             assert "**机制推导**" not in reference[1], path
-            for code in re.findall(r"^```python\n(.*?)^```", main, re.M | re.S):
+            for code in re.findall(r"^```python\n(.*?)^```", main, re.MULTILINE | re.DOTALL):
                 ast.parse(code, filename=str(path))
 
 
@@ -118,3 +125,23 @@ def test_textbook_verification_expands_the_moved_code_without_copying_it():
     assert "# theory-example: P04C" not in text
     assert "# theory-example: P04C" in expanded
     assert len(re.findall(r"### 3\.", expanded)) == len(re.findall(r"### 3\.", text))
+
+
+def test_import_skips_rewritten_lessons_at_original_paths(tmp_path, monkeypatch):
+    scripts = ROOT / "scripts"
+    monkeypatch.syspath_prepend(str(scripts))
+    importer = runpy.run_path(str(scripts / "import_karovia_roadmap.py"))
+    source = tmp_path / importer["VAULT"]
+    target = tmp_path / "site"
+    lesson = Path("01-Python-从零到源码/W01-语法基础.md")
+    for folder in (source, target):
+        (folder / lesson.parent).mkdir(parents=True)
+    (source / "README.md").write_text("# Index\n", encoding="utf8")
+    (source / lesson).write_text("# Old weekly plan\n", encoding="utf8")
+    authored = (ROOT / "docs/karovia-roadmap" / lesson).read_text(encoding="utf8")
+    (target / lesson).write_text(authored, encoding="utf8")
+    refresh = importer["import_roadmap"]
+    monkeypatch.setitem(refresh.__globals__, "DESTINATION", target)
+    refresh(tmp_path, "a" * 40)
+    assert (target / lesson).read_text(encoding="utf8") == authored
+    assert (target / "README.md").read_text(encoding="utf8").startswith("# Index")

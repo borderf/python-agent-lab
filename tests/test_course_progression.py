@@ -34,16 +34,67 @@ def test_lesson_order_and_practice():
             previous = entry["result"]
             lesson = (BOOK / entry["path"]).read_text(encoding="utf8")
             main = lesson.split("<!-- /course-reading -->")[0]
-            assert re.search(r"\*\*(独立练习|阶段验收|独立交付)\*\*", main), entry
+            assert re.search(r"<summary>独立练习</summary>|\*\*(阶段验收|独立交付)\*\*", main), entry
+            assert main.count("<details") == main.count("</details>"), entry
     assert re.findall(r"^\| \[.*?\]\(([^)]+\.md)\) \|", catalog, re.MULTILINE) == paths
+
+
+def test_numbers_and_strings(capsys):
+    arithmetic, conversion = examples("实作-数字与文字")
+    run_example(arithmetic, {})
+    assert capsys.readouterr().out.splitlines() == ["6", "33"]
+    run_example(conversion, {"input": lambda _: "3"})
+    assert capsys.readouterr().out.strip() == "4"
+    with pytest.raises(ValueError):
+        run_example(conversion, {"input": lambda _: "abc"})
+    for snippet in examples("实作-字符串与切片"):
+        run_example(snippet, {})
+    assert capsys.readouterr().out.splitlines() == [
+        "n", "txt", "notes", "['notes.backup', 'html']", "html"
+    ]
+
+
+def test_loops_and_collections():
+    ns = {}
+    run_example(examples("实作-循环与累计")[1], ns)
+    run_example(examples("实作-列表与记录")[0], ns)
+    assert ns["squares"] == [1, 4, 9]
+    assert ns["total"] == sum(ns["squares"])
+    run_example(examples("W02-数据结构")[0], ns)
+    assert ns["counts"] == {"b": 1, "a": 3, "n": 2}
+
+
+def test_read_numbers_lesson(tmp_path, monkeypatch, capsys):
+    monkeypatch.chdir(tmp_path)
+    raw, checked = examples("实作-文件与报错")
+    numbers = tmp_path / "numbers.txt"
+    numbers.write_text("10\nabc\n30\n", encoding="utf8")
+    with pytest.raises(ValueError):
+        run_example(raw, {})
+    assert capsys.readouterr().out == "10\n"
+    run_example(checked, {})
+    assert capsys.readouterr().out.splitlines() == ["10", "请检查第 2 行", "30"]
+    numbers.write_text("10\n20\n\n", encoding="utf8")
+    run_example(checked, {})
+    assert capsys.readouterr().out.splitlines() == ["10", "20", "请检查第 3 行"]
+
+
+def test_zero_and_missing_scores(tmp_path, monkeypatch, capsys):
+    monkeypatch.chdir(tmp_path)
+    run_example(examples("W01-SQL")[0], {})
+    assert capsys.readouterr().out.strip() == "[('A', 80), ('B', 0), ('C', None)]"
+    save, read = examples("进阶08-标准库")
+    run_example(save, {})
+    run_example(read, {})
+    assert capsys.readouterr().out.strip() == "(0,)"
 
 
 def test_classifier_and_model_lessons():
     ns = {}
     run_example(examples("实作-问题分类器")[1], ns)
     for _ in range(2):
-        assert [ns["route"](q) for q in ("运费多少", "退款进度", "运费退款", "")] == [
-            "物流", "售后", "转人工", "转人工"
+        assert [ns["route"](q) for q in ("听音乐", "看电影", "音乐电影", "")] == [
+            "音乐", "电影", "不确定", "不确定"
         ]
         ns["examples"].reverse()
     run_example(examples("基础-向量")[0], ns)
@@ -70,6 +121,6 @@ def test_first_web_app(tmp_path, monkeypatch):
     run_example(examples("实作-问题分流网页")[0], ns)
     with TestClient(ns["app"]) as client:
         assert client.get("/").text == html
-        for q, team in [("退款进度", "售后"), ("地址", "转人工")]:
+        for q, team in [("看电影", "电影"), ("你好", "不确定")]:
             assert client.get("/route", params={"q": q}).json() == {"team": team}
         assert client.get("/route", params={"q": "  "}).status_code == 422

@@ -2,13 +2,13 @@
 courseOwned: true
 ---
 
-# 第23章　项目实战一：DocPilot 从零到检索系统
+# 项目实战一：DocPilot 从零到检索系统
 
 <!-- course-reading -->
 
 ### DocPilot 怎样证明答案来自正确版本？
 
-从[练习题集](../../../practice/learning_projects/evaluation_cases.json)开始。在仓库根目录运行离线评测，使用一个新的输出文件保存逐题结果。
+只改一个日期，原来的答案就可能过期。用[练习题集](../../../practice/learning_projects/evaluation_cases.json)里的两道题检查这个边界。在仓库根目录运行下面的离线评测，输出文件名请选一个没用过的。
 
 ```sh
 uv run --frozen python -m practice.learning_projects.evaluate --implementation practice.learning_projects.docpilot_reference --output .learning-labs/docpilot-first.json
@@ -31,7 +31,7 @@ uv run --frozen python -m practice.learning_projects.evaluate --implementation p
 <!-- /course-reading -->
 
 <details class="course-reference">
-<summary>展开本章详解、原理与练习</summary>
+<summary>选读 · 完整讲解与更多例子</summary>
 
 [基础知识讲解](#2-基础知识讲解) · [原理讲解与推导](#3-原理讲解与推导) · [示例与逐步走查](#4-示例与逐步走查) · [动手练习](#5-动手练习) · [面试问答与迁移](#7-面试问答与迁移)
 

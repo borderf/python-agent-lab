@@ -1,11 +1,15 @@
-# W06 - DOM 与事件 🌳
+---
+courseOwned: true
+---
+
+# DOM 与事件
 
 <!-- course-reading -->
 <a id="原理主线先读这里"></a>
 
 ### 让搜索结果直接出现在页面上
 
-浏览器用一组对象表示页面上的标签，这些对象按包含关系组成一棵树，叫 DOM。我们沿着这棵树找到表单，告诉它提交时要执行哪个函数。
+刚才按回车时，浏览器会重新打开页面。现在只想在表单下方显示刚输入的词。关键是接住表单的提交事件，拦下默认跳转。
 
 在前面的 HTML 表单后放 `<p id="result"></p>`，再把下面的代码放进页面末尾的 `<script>`。
 
@@ -36,61 +40,15 @@ form.addEventListener("submit", event => {
 <!-- /course-reading -->
 
 <details class="course-reference">
-<summary>展开本章详解、原理与练习</summary>
-
-[改了页面为什么源文件没变](#原理深挖-1--改了页面为什么源文件没变) · [添加元素后查询结果会变吗](#原理深挖-2--添加元素后查询结果会变吗) · [点击图标时按钮怎样收到事件](#原理深挖-3--点击图标时按钮怎样收到事件) · [新加的列表项为什么也能响应点击](#原理深挖-4--新加的列表项为什么也能响应点击) · [停止输入再查，还是边输入边查](#原理深挖-5--停止输入再查还是边输入边查) · [为什么先读取尺寸再修改样式](#原理深挖-6--为什么先读取尺寸再修改样式)
+<summary>选读 · 原理与实验</summary>
 
 <!-- course-material -->
 
-> 原作者：Karovia · [上游原文](https://github.com/Karovia/fullstack-ai-agent-roadmap/blob/8b32f5dea4c2d65f3ecceb331f7ce3780bfc5752/%E5%85%A8%E6%A0%88%E5%AD%A6%E4%B9%A0%E8%B7%AF%E7%BA%BF/02-JavaScript-%E4%BB%8E%E9%9B%B6%E5%88%B0%E6%BA%90%E7%A0%81/W06-DOM%E4%B8%8E%E4%BA%8B%E4%BB%B6.md) · [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
-> 本站改编了页面格式和部分讲解，另写了开篇案例与自测。
-
-> 💡 **本周目标**：让 JavaScript 真正能"操控网页"——点按钮、改文字、加元素、监听用户行为。这是前端的"灵魂"。
-
----
-
-## 🌍 一、DOM 是什么？
-
-**DOM（Document Object Model）** = 把 HTML 这棵"树"翻译成 JS 能操作的对象。
-
-> 📖 **类比**：HTML 像一栋房子的设计图，DOM 就是这栋房子的"3D 模型"。你用 JS 在模型上敲敲打打，浏览器把变化"重新渲染"成你看到的页面。
-
-```html
-<html>
-  <body>
-    <h1>标题</h1>
-    <p class="msg">你好</p>
-  </body>
-</html>
-```
-
-对应的 DOM 树：
-
-```
-document
-└── html
-    └── body
-        ├── h1 ("标题")
-        └── p.msg ("你好")
-```
-
-### BOM = 浏览器对象模型
-
-| 对象 | 作用 | 例子 |
-|---|---|---|
-| `window` | 顶层对象（全局） | `window.alert()` |
-| `location` | 当前 URL | `location.href` |
-| `navigator` | 浏览器信息 | `navigator.userAgent` |
-| `history` | 历史记录 | `history.back()` |
-| `screen` | 屏幕信息 | `screen.width` |
-
----
-
-<!-- course-supplement: 🌍 一、DOM 是什么？ -->
 <a id="原理深挖-1--dom-树html-被解析成活的对象模型"></a>
 
-### 原理深挖 1 · 改了页面为什么源文件没变
+## 原理深挖 1 · 改了页面为什么源文件没变
 
+<!-- course-supplement: 原理深挖 1 · 改了页面为什么源文件没变 -->
 浏览器把 HTML 解析成一棵节点树，JavaScript 操作的是内存里的节点。给 `textContent` 赋值会更新当前页面。刷新时浏览器重新加载文档，未保存到其他地方的变化就消失了。
 
 用纯对象模拟节点与 `appendChild`，验证"引用共享"与"移动不复制"。这是机制模拟，浏览器 API 行为以 MDN 为准。
@@ -140,37 +98,13 @@ assert.strictEqual(p.parentNode, div);
 通过 `alias` 改文字 `p` 立刻看到，证明是同一对象；`p` 挂到 `div` 后 `body` 只剩 1 个孩子，证明移动先脱离旧父。
 
 DOM 是跨语言接口标准，`document` 是树入口而 `window` 是浏览器全局对象，分属不同层面。解析器容错：会补 `tbody`、修正错嵌套，树结构可能与源码字面不同，勿拿源码缩进推断父子关系。
-
-
 <!-- /course-supplement -->
 
-## 🔍 二、选择元素
-
-```javascript
-// 1. 单个：getElementById（最快）
-const el = document.getElementById('app');
-
-// 2. 单个 CSS 选择器
-const btn = document.querySelector('.btn-primary');
-
-// 3. 多个 CSS 选择器（返回 NodeList）
-const items = document.querySelectorAll('.item');
-items.forEach(it => console.log(it));
-
-// 4. 老 API（很少用了）
-document.getElementsByClassName('item');  // HTMLCollection（动态）
-document.getElementsByTagName('div');
-```
-
-> ⚠️ **HTMLCollection vs NodeList**：前者是"动态"（DOM 变它也变），后者是"静态快照"。优先用 `querySelectorAll`。
-
----
-
-<!-- course-supplement: 🔍 二、选择元素 -->
 <a id="原理深挖-2--查询结果动态集合与静态快照"></a>
 
-### 原理深挖 2 · 添加元素后查询结果会变吗
+## 原理深挖 2 · 添加元素后查询结果会变吗
 
+<!-- course-supplement: 原理深挖 2 · 添加元素后查询结果会变吗 -->
 `querySelectorAll` 返回查询当时匹配到的节点清单。后来添加的新节点不会进入这份清单。`getElementsByClassName` 返回的集合会随页面变化，遍历时删除成员可能使下一项向前移动，被循环跳过。
 
 用 getter 模拟"每次访问重新查询"，用 `filter` 新数组模拟快照，再复现删除 bug。这是机制模拟，浏览器 API 行为以 MDN 为准。
@@ -217,118 +151,13 @@ assert.equal(box.length, 1);
 新增后快照仍 2、动态集合变 3；删除循环结束还剩 1 个，正是索引跳过补位者的结果。
 
 动态性不按 API 新旧判断：`childNodes` 就是动态集合，以文档 live/static 标注为准。快照只是名单固定，节点仍可变。持续感知变化用第九节 MutationObserver，别轮询长度。
-
-
 <!-- /course-supplement -->
 
-## ✏️ 三、增删改查
-
-### 创建 + 插入
-
-```javascript
-const div = document.createElement('div');
-div.textContent = '我是新元素';
-div.className = 'box';
-
-document.body.appendChild(div);              // 追加到末尾
-document.body.insertBefore(div, firstChild); // 插入到指定位置前
-parent.replaceChild(newNode, oldNode);       // 替换
-parent.removeChild(oldNode);                 // 删除
-
-// 现代 API（更好用）
-parent.append(div, '文本节点');   // 可一次插入多个 + 字符串
-parent.prepend(div);             // 插到开头
-oldNode.replaceWith(newNode);    // 替换自己
-oldNode.remove();                // 删除自己
-```
-
-### 修改属性
-
-```javascript
-// classList（推荐）
-el.classList.add('active');
-el.classList.remove('hidden');
-el.classList.toggle('open');
-el.classList.contains('active');  // true/false
-
-// dataset（自定义 data-* 属性）
-// HTML: <div data-user-id="42" data-role="admin"></div>
-el.dataset.userId;   // "42"  注意 camelCase
-el.dataset.role;     // "admin"
-
-// style（行内样式）
-el.style.color = 'red';
-el.style.backgroundColor = '#fff';
-
-// 属性
-el.setAttribute('aria-hidden', 'true');
-el.getAttribute('href');
-el.removeAttribute('disabled');
-```
-
-### 文本 vs HTML
-
-| 属性 | 行为 | 安全性 |
-|---|---|---|
-| `textContent` | 纯文本（保留所有空白） | ✅ 安全 |
-| `innerText` | 纯文本（受 CSS 影响，会触发重排） | ✅ 安全 |
-| `innerHTML` | **解析 HTML** | ⚠️ XSS 风险 |
-
-```javascript
-el.textContent = '<b>你好</b>';   // 显示字面量 <b>你好</b>
-el.innerHTML = '<b>你好</b>';     // 显示加粗的 你好
-
-// 用户输入永远不要直接 innerHTML！
-el.innerHTML = userInput;  // ❌ XSS！
-el.textContent = userInput; // ✅
-```
-
----
-
-## 🎯 四、事件 = 用户与页面的对话
-
-### 基本绑定
-
-```javascript
-const btn = document.querySelector('#btn');
-
-function handleClick(e) {
-  console.log('点了！', e);
-}
-
-btn.addEventListener('click', handleClick);
-btn.removeEventListener('click', handleClick); // 注意：函数引用必须一致
-
-// 第三个参数
-btn.addEventListener('click', handler, {
-  once: true,      // 只触发一次自动移除
-  capture: true,   // 捕获阶段触发
-  passive: true,   // 承诺不调 preventDefault（滚动优化）
-});
-```
-
-### 事件对象 event
-
-```javascript
-btn.addEventListener('click', (e) => {
-  e.target;         // 真正被点击的元素
-  e.currentTarget;  // 绑定监听器的元素（= btn）
-  e.type;           // "click"
-  e.clientX, e.clientY;  // 鼠标坐标
-  e.preventDefault();    // 阻止默认行为（如表单提交、链接跳转）
-  e.stopPropagation();   // 阻止冒泡
-});
-```
-
-> 📖 **target vs currentTarget**：你点 `<button><span>OK</span></button>` 的 span，`target` 是 span，`currentTarget` 是 button（事件实际绑在 button 上）。
-
----
-
-<!-- course-supplement: 🎯 四、事件 = 用户与页面的对话 -->
 <a id="原理深挖-3--事件绑定监听器登记表与两个-target"></a>
 
-### 原理深挖 3 · 点击图标时按钮怎样收到事件
+## 原理深挖 3 · 点击图标时按钮怎样收到事件
 
+<!-- course-supplement: 原理深挖 3 · 点击图标时按钮怎样收到事件 -->
 监听器注册在按钮上，点击按钮里的图标时，`event.target` 可能是图标。事件到达按钮的监听器后，`event.currentTarget` 才是这个按钮。取消监听时还要提供原来的函数引用。
 
 用数组模拟登记表验证引用匹配，再模拟派发时两个 target 的赋值。这是机制模拟，浏览器 API 行为以 MDN 为准。
@@ -377,65 +206,13 @@ currentTarget=button target=span
 新箭头函数移除失败，登记表仍 1 条；派发时 target 固定 span、currentTarget 是 button；原引用移除后归零。
 
 要能移除就保存同一函数引用（具名函数或变量接住），内联箭头函数可改用 AbortController 的 signal 统一解绑。`passive` 只影响默认行为调度，不会让回调执行更快。target 可能是按钮里的子元素，别假设它就是绑定元素。
-
-
 <!-- /course-supplement -->
 
-## 🌊 五、事件流：捕获 → 目标 → 冒泡
-
-```
-        ┌──────────┐
-   ⬇ 捕获     window
-        │  document
-        │  body
-        │  div.outer
-        │  button     ← 目标阶段
-        │  div.outer
-        │  body
-        │  document
-   ⬆ 冒泡     window
-        └──────────┘
-```
-
-```javascript
-outer.addEventListener('click', () => console.log('外层捕获'), true);  // 捕获
-outer.addEventListener('click', () => console.log('外层冒泡'));        // 冒泡
-inner.addEventListener('click', () => console.log('内层'));
-
-// 点 inner 输出顺序：外层捕获 → 内层 → 外层冒泡
-```
-
-### 事件委托（必学）
-
-> 💡 **核心思想**：把监听器绑在父元素上，通过 `e.target` 判断真正被点的子元素。
-
-```javascript
-// ❌ 笨办法：每个 li 都绑监听器（100 个就 100 个）
-document.querySelectorAll('li').forEach(li => {
-  li.addEventListener('click', () => { /* ... */ });
-});
-
-// ✅ 委托：父元素一个监听器搞定，新增 li 自动生效
-ul.addEventListener('click', (e) => {
-  if (e.target.tagName === 'LI') {
-    console.log('点了', e.target.textContent);
-  }
-  // 更精准：matches
-  if (e.target.matches('li.deletable')) {
-    e.target.remove();
-  }
-});
-```
-
-**优点**：性能好、动态元素自动响应、内存占用低。
-
----
-
-<!-- course-supplement: 🌊 五、事件流：捕获 → 目标 → 冒泡 -->
 <a id="原理深挖-4--事件流传播路径在派发时确定与委托"></a>
 
-### 原理深挖 4 · 新加的列表项为什么也能响应点击
+## 原理深挖 4 · 新加的列表项为什么也能响应点击
 
+<!-- course-supplement: 原理深挖 4 · 新加的列表项为什么也能响应点击 -->
 点击一般会从目标沿祖先向上冒泡。把监听器放在列表上，通过 `event.target.closest("li")` 找到对应行，并确认它属于当前列表。以后新增的行也走这条路径，无需逐行重新绑定。
 
 手写 dispatch 模拟三阶段顺序、stopPropagation 与委托的向上匹配。这是机制模拟，浏览器 API 行为以 MDN 为准。
@@ -522,83 +299,13 @@ inner
 首行验证三阶段顺序：目标节点先注册的冒泡监听器先执行；次行验证 stopPropagation 截断后续节点；后两行验证委托命中 span 背后的 li，新增 li 自动生效。
 
 focus/blur、mouseenter/mouseleave 不冒泡（focusin/focusout 冒泡）。目标阶段谁先执行看注册顺序，不是捕获优先。委托时 target 可能是 li 里的 span，判 `tagName === 'LI'` 会漏，用 `closest` 向上找。
-
-
 <!-- /course-supplement -->
 
-## 🖱️ 六、拖拽实战
-
-```javascript
-const box = document.querySelector('.draggable');
-let offsetX, offsetY, dragging = false;
-
-box.addEventListener('mousedown', (e) => {
-  dragging = true;
-  offsetX = e.clientX - box.offsetLeft;
-  offsetY = e.clientY - box.offsetTop;
-});
-
-document.addEventListener('mousemove', (e) => {
-  if (!dragging) return;
-  box.style.left = (e.clientX - offsetX) + 'px';
-  box.style.top = (e.clientY - offsetY) + 'px';
-});
-
-document.addEventListener('mouseup', () => dragging = false);
-```
-
-> ⚠️ `mousemove` 必须绑在 `document` 上（否则鼠标移出 box 就丢失）。
-
----
-
-## ⏱️ 七、防抖 vs 节流（手写）
-
-### 防抖（debounce）：只执行最后一次
-
-> 📖 **场景**：搜索框输入完毕再请求、窗口 resize 完成才计算。
-
-```javascript
-function debounce(fn, delay = 300) {
-  let timer;
-  return function (...args) {
-    clearTimeout(timer);
-    timer = setTimeout(() => fn.apply(this, args), delay);
-  };
-}
-
-const search = debounce((kw) => fetch(`/api?q=${kw}`), 500);
-input.addEventListener('input', (e) => search(e.target.value));
-```
-
-### 节流（throttle）：固定频率执行
-
-> 📖 **场景**：滚动加载更多、按钮防连点。
-
-```javascript
-function throttle(fn, delay = 300) {
-  let last = 0;
-  return function (...args) {
-    const now = Date.now();
-    if (now - last >= delay) {
-      last = now;
-      fn.apply(this, args);
-    }
-  };
-}
-```
-
-| 对比 | 防抖 | 节流 |
-|---|---|---|
-| 触发 | 停止后才执行 | 固定间隔执行 |
-| 场景 | 输入搜索、resize | 滚动、拖拽 |
-
----
-
-<!-- course-supplement: ⏱️ 七、防抖 vs 节流（手写） -->
 <a id="原理深挖-5--防抖与节流闭包持有的定时器与时间戳"></a>
 
-### 原理深挖 5 · 停止输入再查，还是边输入边查
+## 原理深挖 5 · 停止输入再查，还是边输入边查
 
+<!-- course-supplement: 原理深挖 5 · 停止输入再查，还是边输入边查 -->
 防抖在每次输入时重设计时器，直到用户停下一段时间才查询。节流则限制一段时间内执行的频率，连续滚动也能定期更新。前者要记住上次的计时器，后者要记住允许下次执行的时刻。
 
 真实定时器慢且不稳定，用手拨时钟与定时器队列替代 `setTimeout`/`Date.now`，逐毫秒验证执行序列。这是机制模拟，浏览器 API 行为以 MDN 为准。
@@ -668,31 +375,13 @@ hel
 防抖三次调用只落地 `hel`；节流 200ms 窗口内只执行第 1、4 次，2、3 丢弃不补。
 
 防抖不是"延迟后必执行"，持续输入会让它永不触发，需 maxWait 兜底。节流也不排队，丢弃的调用不补回。两者都要用 `apply` 保留 this 与参数。timer/last 每实例各一份，两次 `debounce` 互不干扰。
-
-
 <!-- /course-supplement -->
 
-## 🎬 八、动画利器 requestAnimationFrame
-
-```javascript
-function animate() {
-  box.style.left = (parseFloat(box.style.left || 0) + 1) + 'px';
-  if (parseFloat(box.style.left) < 500) {
-    requestAnimationFrame(animate);
-  }
-}
-requestAnimationFrame(animate);
-```
-
-> 💡 **优势**：浏览器在下一帧绘制前执行（约 60fps），省电、流畅；标签页隐藏会自动暂停。
-
----
-
-<!-- course-supplement: 🎬 八、动画利器 requestAnimationFrame -->
 <a id="原理深挖-6--帧调度raf-与布局的代价"></a>
 
-### 原理深挖 6 · 为什么先读取尺寸再修改样式
+## 原理深挖 6 · 为什么先读取尺寸再修改样式
 
+<!-- course-supplement: 原理深挖 6 · 为什么先读取尺寸再修改样式 -->
 写入宽度后马上读取 `offsetWidth`，浏览器可能必须立刻算出新布局。循环里反复读写就会重复计算。先集中读取，再用 `requestAnimationFrame` 安排下一次绘制前的写入，可以减少来回切换。
 
 用计数器模拟"写只标脏、帧末统一布局"，对比批量写与写读交替的布局次数，再验证 rAF 逐帧注册。这是机制模拟，浏览器 API 行为以 MDN 为准。
@@ -754,124 +443,9 @@ assert.equal(steps, 3);
 场景 A 一帧三写只布局 1 次；场景 B 三次读各强制一次布局，共 4 次布局 2 次绘制；场景 C 三帧各一步，自注册不挤进同一帧。
 
 rAF 时间戳是帧开始时间而非 `Date.now()`，动画进度用相邻时间戳差。高刷屏帧间隔更短，速度按时间差不按帧数。transform/opacity 可走合成器跳过布局绘制，这是动画优先用它们的原因。
-
-
 <!-- /course-supplement -->
 
-## 👀 九、三大 Observer
-
-```javascript
-// 1. 元素是否进入视口（图片懒加载、无限滚动）
-const io = new IntersectionObserver((entries) => {
-  entries.forEach(e => {
-    if (e.isIntersecting) console.log('进入视口', e.target);
-  });
-});
-io.observe(document.querySelector('.lazy'));
-
-// 2. 元素尺寸变化
-new ResizeObserver(entries => { /* ... */ }).observe(el);
-
-// 3. DOM 变化（属性、子节点）
-new MutationObserver(records => { /* ... */ })
-  .observe(el, { childList: true, attributes: true, subtree: true });
-```
-
----
-
-## 🏋️ 十、综合实战：TodoList（事件委托版）
-
-```html
-<input id="input" placeholder="输入任务" />
-<button id="add">添加</button>
-<ul id="list"></ul>
-```
-
-```javascript
-const list = document.querySelector('#list');
-const input = document.querySelector('#input');
-
-document.querySelector('#add').addEventListener('click', () => {
-  if (!input.value.trim()) return;
-  const li = document.createElement('li');
-  li.innerHTML = `<span>${input.value}</span> <button class="del">删除</button>`;
-  list.append(li);
-  input.value = '';
-});
-
-// 一个监听器搞定所有 li 的删除（事件委托）
-list.addEventListener('click', (e) => {
-  if (e.target.matches('.del')) {
-    e.target.parentElement.remove();
-  }
-});
-```
-
----
-
-## 📝 本周练习
-
-1. 实现 `debounce` + `throttle`，并写出"前缘 + 后缘"两种触发模式。
-2. 实现可拖拽 div（边界限制：不能拖出窗口）。
-3. 用 `IntersectionObserver` 实现图片懒加载。
-4. 长列表虚拟滚动：1 万条数据，只渲染可视区域 + buffer。
-5. TodoList 升级：本地存储、编辑、过滤完成项。
-
-### 参考答案（节流前缘+后缘）
-
-```javascript
-function throttle(fn, delay, { leading = true, trailing = true } = {}) {
-  let last = 0, timer;
-  return function (...args) {
-    const now = Date.now();
-    if (!last && !leading) last = now;
-    const remain = delay - (now - last);
-    if (remain <= 0) {
-      clearTimeout(timer); timer = null;
-      last = now;
-      fn.apply(this, args);
-    } else if (!timer && trailing) {
-      timer = setTimeout(() => {
-        last = leading ? Date.now() : 0;
-        timer = null;
-        fn.apply(this, args);
-      }, remain);
-    }
-  };
-}
-```
-
----
-
-## ✅ 自测 Checklist
-
-- [ ] 能解释 `target` 与 `currentTarget` 的区别
-- [ ] 知道事件流三阶段
-- [ ] 会用事件委托优化大量子元素
-- [ ] 手写防抖、节流
-- [ ] 知道 `innerHTML` 的 XSS 风险
-- [ ] 用过 IntersectionObserver
-
----
-
-## 🐛 常见错误
-
-| 现象 | 原因 |
-|---|---|
-| `removeEventListener` 移不掉 | 传入的函数引用不一致（箭头函数每次都新建） |
-| 拖拽抖动 | 没在 document 上监听 mousemove |
-| innerHTML 注入脚本 | 未转义用户输入 |
-| 滚动卡顿 | 没用 passive: true 或没节流 |
-| forEach NodeList 不行 | 老浏览器；用 `Array.from(nodeList)` |
-
----
-
-## 📚 资源
-
-- MDN [DOM 文档](https://developer.mozilla.org/zh-CN/docs/Web/API/Document_Object_Model)
-- [JavaScript.info DOM 章节](https://zh.javascript.info/document)
-- 张鑫旭《现代 Web 布局》
-
-> 🎯 **下周预告**：W07 ES6+ 进阶——Symbol、Proxy、Generator、Map/Set、可选链……Vue 3 响应式的底层就在这里！
+> 原作者：Karovia · [上游原文](https://github.com/Karovia/fullstack-ai-agent-roadmap/blob/8b32f5dea4c2d65f3ecceb331f7ce3780bfc5752/%E5%85%A8%E6%A0%88%E5%AD%A6%E4%B9%A0%E8%B7%AF%E7%BA%BF/02-JavaScript-%E4%BB%8E%E9%9B%B6%E5%88%B0%E6%BA%90%E7%A0%81/W06-DOM%E4%B8%8E%E4%BA%8B%E4%BB%B6.md) · [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
+> 本站重新选材并改写了讲解与练习。
 
 </details>

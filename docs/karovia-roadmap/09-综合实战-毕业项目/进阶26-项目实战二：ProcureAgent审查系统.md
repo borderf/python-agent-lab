@@ -2,13 +2,13 @@
 courseOwned: true
 ---
 
-# 第26章　项目实战二：ProcureAgent 审查系统
+# 项目实战二：ProcureAgent 审查系统
 
 <!-- course-reading -->
 
 ### ProcureAgent 怎样检查一份采购申请？
 
-DocPilot 回答“规定是什么”。ProcureAgent 还要比较申请和规定，把发现交给人复核。先亲手算一遍，留下与程序独立的预期结果，之后再看工具调用和审批记录。
+这次由你先审一遍，再让程序审。保留自己的计算，等结果不同时，就能分清是取错了数据，还是比较规则出了错。
 
 打开[虚构项目数据](../../../practice/enterprise_ai/data/projects.json)，先在纸上审查 P200。业务日期取 2026 年 10 月 1 日。
 
@@ -33,7 +33,7 @@ DocPilot 回答“规定是什么”。ProcureAgent 还要比较申请和规定�
 <!-- /course-reading -->
 
 <details class="course-reference">
-<summary>展开本章详解、原理与练习</summary>
+<summary>选读 · 完整讲解与更多例子</summary>
 
 [基础知识讲解](#2-基础知识讲解) · [原理讲解与推导](#3-原理讲解与推导) · [示例与逐步走查](#4-示例与逐步走查) · [动手练习](#5-动手练习) · [面试问答与迁移](#7-面试问答与迁移)
 

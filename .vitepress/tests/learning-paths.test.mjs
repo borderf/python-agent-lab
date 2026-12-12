@@ -8,7 +8,7 @@ import curriculum from '../curriculum.json' with { type: 'json' }
 
 const steps = id => learningPaths.find(route => route.id === id).steps.map(step => step.link)
 test('Python delivers a program before returning to interpreter internals', () => {
-  assert.deepEqual(steps('python').filter(link => !link.includes('实作-问题分类器')).slice(0, 9), courseLessons.filter(item => item.group === 'python').slice(0, 9)
+  assert.deepEqual(steps('python').filter(link => !link.includes('/实作-')).slice(0, 9), courseLessons.filter(item => item.group === 'python').slice(0, 9)
     .map(item => '/' + item.source.replace(/\.md$/, '.html')))
   assert.match(steps('python').at(-2), /进阶12-/)
   assert.match(steps('python').at(-1), /W10-CPython/)
@@ -38,6 +38,13 @@ test('the authored course order satisfies cross-chapter prerequisites', () => {
     const b=route.findIndex(link => link.includes(second))
     assert.ok(a >= 0 && b > a, `${first} must precede ${second}`)
   }
+  before('实作-数字与文字', 'W01-语法基础')
+  before('实作-字符串与切片', 'W02-数据结构')
+  before('实作-数组对象与函数', 'W02-函数与this')
+  before('W01-语法基础', '实作-循环与累计')
+  before('实作-循环与累计', '实作-列表与记录')
+  before('实作-列表与记录', 'W02-数据结构')
+  before('实作-文件与报错', 'W05-装饰器')
   before('W03-函数', '实作-问题分类器')
   before('实作-问题分类器', 'W04-面向对象')
   before('W02-FastAPI', '实作-问题分流网页')
@@ -45,7 +52,8 @@ test('the authored course order satisfies cross-chapter prerequisites', () => {
   before('项目-阶段整合任务', 'W01-React')
   before('基础-向量', '基础-概率')
   before('基础-概率', '基础-从误差')
-  before('基础-从误差', 'W01-LLM')
+  before('基础-从误差', 'W06-从零实现GPT')
+  before('W06-从零实现GPT', 'W01-LLM')
   before('进阶22-', '进阶23-')
   before('进阶23-', '项目-最小全栈')
   before('项目-最小全栈', 'W03-Function')
@@ -80,7 +88,7 @@ test('all routes use distinct existing canonical course pages', () => {
       assert.ok(existsSync(fileURLToPath(new URL('../../' + item.link.slice(1).replace(/\.html$/, '.md'), import.meta.url))), item.link)
     }
   }
-  for (const [id,count] of Object.entries({python:12, 'ai-foundations':9, go:8, architecture:14, product:14})) {
+  for (const [id,count] of Object.entries({python:17, 'ai-foundations':9, go:8, architecture:14, product:14})) {
     assert.equal(steps(id).length,count,id)
   }
 })

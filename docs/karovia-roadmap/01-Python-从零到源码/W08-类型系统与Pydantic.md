@@ -1,95 +1,67 @@
-# W08 · 类型系统与 Pydantic 📐
+---
+courseOwned: true
+---
+
+# 类型标注与校验
 
 <!-- course-reading -->
 <a id="原理主线先读这里"></a>
 
-### 收到的金额是字符串，谁负责发现？
+### 明明写了整数，为什么仍能传进文字？
 
-`cents: int` 告诉读代码的人这里期望一个整数，`-> int` 表示预期返回整数。项目中还会见到 `list[Order]`，表示由订单组成的列表。`OrderStatus | None` 表示可以给一种订单状态，也可以用 `None` 表示未指定。
-
-给函数加上类型标注，再故意传入文本。
+下面这段程序会打印 12 吗？先别运行，看看传进去的 6 有没有引号。
 
 ```python
-def double(cents: int) -> int:
-    return cents * 2
+def double(n: int) -> int:
+    return n * 2
 
-print(double("60"))  # 故意传错类型
+print(double("6"))
 ```
 
-类型检查器可以提前指出实参与标注不符。直接运行却得到 `6060`，因为 Python 执行的是字符串重复操作。标注本身不会替你把输入转成整数。
+实际输出 `66`。`n: int` 表示希望收到整数，`-> int` 表示希望返回整数。标注能帮助编辑器发现问题，直接运行时，Python 仍按字符串的规则做了两次重复。
 
-### 在数据进入程序时检查
-
-下面用 Pydantic 2。使用配套仓库时，将代码存成 `payment.py`，从根目录运行 `uv run --frozen --group web python payment.py`。
+要让程序在收到错误数据时停下来，可以明确检查类型。
 
 ```python
-from pydantic import BaseModel, Field, ValidationError
-
-class Payment(BaseModel):
-    cents: int = Field(strict=True, ge=0)
-
-for value in (60, "60", True, -1, 0):
-    try:
-        print(Payment(cents=value).cents)
-    except ValidationError:
-        print("拒绝", repr(value))
+def double(n: int) -> int:
+    if type(n) is not int:
+        raise TypeError("请输入整数")
+    return n * 2
 ```
 
-本例从 Python 对象读取。`strict=True` 要求这个整数字段拒绝字符串和布尔值，`ge=0` 再限制范围。只有 60 和 0 通过。`try` 中出现指定异常时进入 `except`，循环还能继续检查下一项。
+现在 `double(6)` 得到 12，`double("6")` 会报错。需要同时检查很多字段时，可以把规则交给 Pydantic，页末的原理选读里有完整示例。
 
-**试一试**　金额格式正确，能说明这张订单已经付款吗？
+**试一试**　把返回标注改为 `str`，数字会自动变成文字吗？
 
 <details class="course-answer">
 <summary>核对思路</summary>
 
-只能说明金额符合字段规则。是否付款还要读订单状态，是否重复入账还要查已有记录。这些约束需要额外的数据。
+不会。需要转换时，明确写 `str(n * 2)`。
 
 </details>
 
-**独立练习**　用 60、"60"、True 和缺字段四种输入检查严格整数金额。只接受第一种。再给错误记录加上行号，确保能找到原始输入。
+<details class="course-practice">
+<summary>独立练习</summary>
+
+试传 0、`"0"` 和 `True`，确认只有第一个通过检查。
+
+</details>
+
+[原理选读 · 用 Pydantic 检查输入](../原理选读.md#validation)
 <!-- /course-reading -->
 
 <details class="course-reference">
-<summary>展开本章详解、原理与练习</summary>
-
-[写了类型注解还会传错值吗](#原理深挖-1--写了类型注解还会传错值吗) · [为什么不能随便放宽列表类型](#原理深挖-2--为什么不能随便放宽列表类型) · [一种变量有两种类型时怎么办](#原理深挖-3--一种变量有两种类型时怎么办) · [泛型怎样保留返回值的类型](#原理深挖-4--泛型怎样保留返回值的类型) · [不继承也能满足接口吗](#原理深挖-5--不继承也能满足接口吗) · [给字典的每个键指定类型](#原理深挖-6--给字典的每个键指定类型) · [用户编号和订单编号都是整数怎么办](#原理深挖-7--用户编号和订单编号都是整数怎么办) · [mypy 怎样发现错误](#原理深挖-8--mypy-怎样发现错误) · [格式检查和类型检查各看什么](#原理深挖-9--格式检查和类型检查各看什么) · [Pydantic 什么时候转换输入](#原理深挖-10--pydantic-什么时候转换输入) · [不填、填空和填零有什么区别](#原理深挖-11--不填填空和填零有什么区别)
+<summary>选读 · 原理与实验</summary>
 
 <!-- course-material -->
 
-> 原作者：Karovia · [上游原文](https://github.com/Karovia/fullstack-ai-agent-roadmap/blob/8b32f5dea4c2d65f3ecceb331f7ce3780bfc5752/%E5%85%A8%E6%A0%88%E5%AD%A6%E4%B9%A0%E8%B7%AF%E7%BA%BF/01-Python-%E4%BB%8E%E9%9B%B6%E5%88%B0%E6%BA%90%E7%A0%81/W08-%E7%B1%BB%E5%9E%8B%E7%B3%BB%E7%BB%9F%E4%B8%8EPydantic.md) · [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
-> 本站改编了页面格式和部分讲解，另写了开篇案例与自测。
-
-> 本周目标：让你的代码"自带说明书"。读 100 行别人的代码，从看 5 分钟变看 30 秒；从"运行时炸了"变"写代码时 IDE 就标红"；学会用 **Pydantic** 优雅地校验输入数据。
-
----
-
-## 1. 为什么需要类型注解？📜
-
-**类比**：写代码 = 签合同。
-- 没注解：合同上写"甲方给乙方东西"——给啥？什么时候？数量？全凭口头约定，扯皮起步。
-- 有注解：合同上写"甲方在 2026/06/19 前给乙方 100 个苹果"——一目了然。
-
-```python
-# 没注解（传错了运行时才炸）
-def add(a, b):
-    return a + b
-
-add("1", 2)        # 运行时 TypeError
-
-# 有注解（IDE / mypy 提前告诉你错了）
-def add(a: int, b: int) -> int:
-    return a + b
-```
-
-> 💡 **划重点**：Python 是**动态类型**语言，注解**不会在运行时检查**（除非你用 Pydantic / typeguard）。它是给**人和工具**看的。
-
----
-
-<!-- course-supplement: 1. 为什么需要类型注解？📜 -->
 <a id="原理深挖-1--注解是元数据求值一次检查零次"></a>
 
-### 原理深挖 1 · 写了类型注解还会传错值吗
+<a id="1-为什么需要类型注解"></a>
 
+## 原理深挖 1 · 写了类型注解还会传错值吗
+
+<!-- course-supplement: 原理深挖 1 · 写了类型注解还会传错值吗 -->
 给参数写 `n: int`，直接传入 `"3"`，Python 仍可进入函数。直到执行 `n + 1`，才因字符串和整数无法相加而报错。类型检查器可以提前发现这类调用，读取外部数据时仍要显式验证。
 
 注解表达式的求值时机与版本有关。下面使用 Python 3.12 的默认行为。Python 3.14 起默认延迟求值，查看注解时才可能执行表达式。
@@ -158,36 +130,15 @@ text dict wrong True
 
 这里的错误标注只用于观察边界，不是推荐写法。静态工具应直接报告普通调用中的错误，不需要先忽略再运行。
 <!-- theory-end -->
-
-
 <!-- /course-supplement -->
 
-## 2. 基础类型注解 🧱
-
-```python
-name: str = "Alice"
-age: int = 18
-height: float = 1.75
-is_student: bool = True
-
-scores: list[int] = [90, 80, 70]                 # Python 3.9+ 直接用内置类型
-profile: dict[str, str | int] = {"name": "A", "age": 18}
-point: tuple[float, float] = (1.0, 2.0)
-
-def greet(name: str, times: int = 1) -> None:
-    for _ in range(times):
-        print(f"hi {name}")
-```
-
-> ⚠️ Python 3.8 及之前要 `from typing import List, Dict, Tuple`，写 `List[int]`。3.9+ 推荐用小写内置 `list[int]`。**本教程默认 3.10+**。
-
----
-
-<!-- course-supplement: 2. 基础类型注解 🧱 -->
 <a id="原理深挖-2--容器注解与不变性能写的容器为什么不能放宽元素类型"></a>
 
-### 原理深挖 2 · 为什么不能随便放宽列表类型
+<a id="2-基础类型注解-"></a>
 
+## 原理深挖 2 · 为什么不能随便放宽列表类型
+
+<!-- course-supplement: 原理深挖 2 · 为什么不能随便放宽列表类型 -->
 假设函数接收 `list[Animal]`，就有权向里面追加一只猫。若允许把 `list[Dog]` 交给它，返回时狗的列表里就混进了猫。只需遍历时可以接收 `Sequence[Animal]`，接口不再提供追加操作。
 
 三个反直觉点各钉一个断言：坏元素延迟爆炸、bool 混进整数列表、None 取成员失败。
@@ -224,61 +175,15 @@ sum(flags) = 1
 `sum(flags) == 1` 最值得警惕：`bool` 是 `int` 子类，`True` 被当成 1 求和，"只收实际整数"的金额契约必须用 `type(v) is int` 排除 bool（2.3 小节）。
 
 不变性针对**可变**容器，`Sequence`、`Mapping` 等只读接口协变，不可变 `tuple` 也允许元素子类型替换。不要把"元素注解"当成"元素已验证"。三种"可选"对应 lesson"缺失、None 与零值是三种契约"：键缺失、值为 None、值为 0 分别处理，不能用一个 `or` 吞掉。
-
-
-
 <!-- /course-supplement -->
 
-## 3. typing 模块进阶 🛠️
-
-| 注解 | 含义 | 例子 |
-|------|------|------|
-| `Optional[X]` 或 `X \| None` | X 或 None | `name: str \| None = None` |
-| `Union[A, B]` 或 `A \| B` | A 或 B | `x: int \| str` |
-| `Literal["a", "b"]` | 只能是这几个具体值 | `mode: Literal["r", "w"]` |
-| `Any` | 任何类型（关掉检查） | `data: Any` |
-| `Callable[[int, str], bool]` | 一个吃 (int, str) 返回 bool 的函数 | 见下 |
-| `Final[int]` | 常量，不能再赋值 | `PI: Final = 3.14` |
-
-```python
-from typing import Literal, Callable
-
-def open_file(path: str, mode: Literal["r", "w", "a"] = "r") -> None:
-    print(path, mode)
-
-open_file("a.txt", "x")    # mypy 报错：Literal 只允许 r/w/a
-
-def apply(fn: Callable[[int], int], x: int) -> int:
-    return fn(x)
-
-print(apply(lambda n: n * 2, 5))      # 10
-```
-
-### 🎯 动手练习 8.1
-写一个 `parse_age(value: str | int) -> int`，传字符串和整数都能解析，非数字字符串抛 `ValueError`。
-
-<details>
-<summary>👀 参考答案</summary>
-
-```python
-def parse_age(value: str | int) -> int:
-    if isinstance(value, int):
-        return value
-    if value.isdigit():
-        return int(value)
-    raise ValueError(f"非法年龄：{value!r}")
-
-print(parse_age(18), parse_age("20"))     # 18 20
-```
-</details>
-
----
-
-<!-- course-supplement: 3. typing 模块进阶 🛠️ -->
 <a id="原理深挖-3--联合与字面量把可能的世界写进类型再靠收窄回到确定"></a>
 
-### 原理深挖 3 · 一种变量有两种类型时怎么办
+<a id="3-typing-模块进阶-"></a>
 
+## 原理深挖 3 · 一种变量有两种类型时怎么办
+
+<!-- course-supplement: 原理深挖 3 · 一种变量有两种类型时怎么办 -->
 `x: int | None` 表示 x 可能是整数，也可能没有值。先写 `if x is None: return`，后面的代码只剩整数这一种可能，检查器就允许 `x + 1`。若只允许几个固定字符串，可以用 `Literal` 直接列出它们。
 
 验证 Literal 不拦截坏值、允许值可取回。收窄后两分支各自合法。
@@ -322,37 +227,13 @@ a.txt:x ('r', 'w', 'a')
 <!-- theory-end -->
 <!-- /course-supplement -->
 
-## 4. 泛型 TypeVar：给容器一个"占位符" 📦
-
-如果你写了一个"装任何类型的栈"，你不希望写两次（一次给 int 一次给 str）：
-
-```python
-from typing import TypeVar, Generic
-
-T = TypeVar("T")                                 # T 是占位符
-
-class Stack(Generic[T]):
-    def __init__(self) -> None:
-        self._items: list[T] = []
-
-    def push(self, x: T) -> None:
-        self._items.append(x)
-
-    def pop(self) -> T:
-        return self._items.pop()
-
-s: Stack[int] = Stack()
-s.push(1)
-s.push("oops")     # mypy 报错：期望 int，得到 str
-```
-
----
-
-<!-- course-supplement: 4. 泛型 TypeVar：给容器一个"占位符" 📦 -->
 <a id="原理深挖-4--泛型类型参数是一次调用内的联立方程"></a>
 
-### 原理深挖 4 · 泛型怎样保留返回值的类型
+<a id="4-泛型-typevar给容器一个占位符-"></a>
 
+## 原理深挖 4 · 泛型怎样保留返回值的类型
+
+<!-- course-supplement: 原理深挖 4 · 泛型怎样保留返回值的类型 -->
 给 `first` 声明参数 `list[T]`、返回值 `T`。传入整数列表，检查器可以推断结果是整数。传入字符串列表，结果就跟着变成字符串。这个关系由同一个 T 表达，列表是否为空仍然要在运行时检查。
 
 验证"运行时擦除、泛型不拦截"，再验证空输入分支的诚实签名。
@@ -391,45 +272,15 @@ Stack 1 None
 `type(s) is Stack` 与 `__origin__ is Stack` 证明特化只在类型层面；`first([])` 返回 `None` 是 `T | None` 如实反映的控制流。
 
 擦除意味着不能 `isinstance(x, Stack[int])`（抛 `TypeError`）、不能运行时按 `T` 分派，需区分就显式存类型字段。没有真实复用点与输入输出对应关系别滥用泛型（lesson 2.2）。3.12 的 `class Stack[T]:` 与 `TypeVar` 语义等价，只是省去显式声明。
-
-
-
 <!-- /course-supplement -->
 
-## 5. Protocol：结构化类型 = 鸭子类型 + 检查 🦆
-
-**类比**：你不在乎它**叫什么名字**（class），只在乎它**会不会嘎嘎叫**（方法）。
-
-```python
-from typing import Protocol
-
-class Drawable(Protocol):
-    def draw(self) -> None: ...
-
-class Circle:
-    def draw(self) -> None:
-        print("画圆")
-
-class Square:
-    def draw(self) -> None:
-        print("画方")
-
-def render(items: list[Drawable]) -> None:
-    for it in items:
-        it.draw()
-
-render([Circle(), Square()])     # ✅ 它们都没继承 Drawable，但都"长得像"
-```
-
-> 💡 Protocol 是 Python 类型系统里最优雅的设计之一，比 Java 的 interface 灵活。
-
----
-
-<!-- course-supplement: 5. Protocol：结构化类型 = 鸭子类型 + 检查 🦆 -->
 <a id="原理深挖-5--protocol按形状匹配而不是按血缘匹配"></a>
 
-### 原理深挖 5 · 不继承也能满足接口吗
+<a id="5-protocol结构化类型--鸭子类型--检查-"></a>
 
+## 原理深挖 5 · 不继承也能满足接口吗
+
+<!-- course-supplement: 原理深挖 5 · 不继承也能满足接口吗 -->
 假设 `Protocol` 要求一个 `read() -> str` 方法。已有类只要提供兼容的方法，静态检查器就能把它用于需要该接口的地方。方法名字相同却返回字节，依旧不符合要求。
 
 故意写签名错误的实现，看 isinstance 放行、调用爆炸。验证无需继承即满足协议。
@@ -479,29 +330,13 @@ isinstance 通过，调用却炸了
 <!-- theory-end -->
 <!-- /course-supplement -->
 
-## 6. TypedDict：给字典加结构 📋
-
-```python
-from typing import TypedDict
-
-class User(TypedDict):
-    id: int
-    name: str
-    email: str
-
-u: User = {"id": 1, "name": "Alice", "email": "a@x.com"}    # ✅
-bad: User = {"id": "1"}                                       # mypy 报错
-```
-
-适合处理 JSON / API 响应。
-
----
-
-<!-- course-supplement: 6. TypedDict：给字典加结构 📋 -->
 <a id="原理深挖-6--typeddict键的静态形状运行时的普通字典"></a>
 
-### 原理深挖 6 · 给字典的每个键指定类型
+<a id="6-typeddict给字典加结构-"></a>
 
+## 原理深挖 6 · 给字典的每个键指定类型
+
+<!-- course-supplement: 原理深挖 6 · 给字典的每个键指定类型 -->
 订单的 `id` 是字符串，`amount` 是整数。只声明值为字符串或整数，检查器无法知道哪个键对应哪个类型。`TypedDict` 把二者逐项写清。运行时仍是普通字典，外部 JSON 不会因为标注而自动补齐字段。
 
 验证构造是普通 dict、错类型不拦截、缺键 KeyError、get 的歧义。
@@ -537,29 +372,15 @@ dict True
 `type(u) is dict` 钉住"构造不产生新类型"；两个 `get` 都返回 `None` 而 `in` 结果不同，钉住"存在性与值是两回事"。
 
 运行时没有键会被拒绝或补齐，多键、缺键、错类型都能构造成功，静态检查只覆盖看得见的赋值路径。`total=False` 全部键可选，与逐键 `NotRequired` 按需选择。可信记录用 Pydantic（第 10 节）或逐字段入口校验（2.3 `read_amount`）。通过校验的字典仍可能被改，入口通过不等于永久可信。
-
-
-
 <!-- /course-supplement -->
 
-## 7. 类型别名：给复杂类型起小名 🏷️
-
-```python
-type UserId = int                       # Python 3.12+ 新语法
-type Vector = list[float]
-type JSON = dict[str, "JSON"] | list["JSON"] | str | int | float | bool | None
-
-def add_one(uid: UserId) -> UserId:
-    return uid + 1
-```
-
----
-
-<!-- course-supplement: 7. 类型别名：给复杂类型起小名 🏷️ -->
 <a id="原理深挖-7--类型别名与-newtype复用表达式还是创造身份"></a>
 
-### 原理深挖 7 · 用户编号和订单编号都是整数怎么办
+<a id="7-类型别名给复杂类型起小名-"></a>
 
+## 原理深挖 7 · 用户编号和订单编号都是整数怎么办
+
+<!-- course-supplement: 原理深挖 7 · 用户编号和订单编号都是整数怎么办 -->
 类型别名方便给复杂类型起短名字，检查器仍把它当作原来的类型。用 `NewType` 分别声明用户编号和订单编号，检查器就能发现把其中一种传给另一种参数的错误。运行时不会自动核实编号是否存在。
 
 [新版注解读取](https://docs.python.org/3.15/library/annotationlib.html)
@@ -588,52 +409,15 @@ True int True
 `UserId is int` 证明别名不创造类型；`type(money) is int` 证明 NewType 的新身份只在静态层——mypy 拒绝把 `uid` 传给期望 `Cents` 的参数，运行时两者都是 5。
 
 别名和 NewType 都不校验值，`Cents(-1)` 合法，非负约束仍要 `Field(ge=0)` 或入口检查。元与分的单位错误也管不了，靠量纲设计与行为测试。别名管复用、校验管可信、版本适配管读取——三层职责分别确认，别指望起名获得业务安全。
-
-
-
 <!-- /course-supplement -->
 
-## 8. mypy：静态类型检查 🔍
-
-安装：
-
-```bash
-pip install mypy
-mypy your_file.py
-```
-
-例子：
-
-```python
-# bad.py
-def add(a: int, b: int) -> int:
-    return a + b
-
-print(add("1", 2))
-```
-
-```bash
-$ mypy bad.py
-bad.py:4: error: Argument 1 to "add" has incompatible type "str"; expected "int"
-Found 1 error in 1 file
-```
-
-常用配置 `pyproject.toml`：
-
-```toml
-[tool.mypy]
-python_version = "3.12"
-strict = true                  # 全部最严格
-disallow_untyped_defs = true   # 函数必须写注解
-```
-
----
-
-<!-- course-supplement: 8. mypy：静态类型检查 🔍 -->
 <a id="原理深挖-8--mypy不运行程序的类型推理以及它的盲区"></a>
 
-### 原理深挖 8 · mypy 怎样发现错误
+<a id="8-mypy静态类型检查-"></a>
 
+## 原理深挖 8 · mypy 怎样发现错误
+
+<!-- course-supplement: 原理深挖 8 · mypy 怎样发现错误 -->
 mypy 从标注和表达式推断每一步可能拿到的类型，再与函数要求比较。它不用实际运行加法，也能发现把字符串传给整数参数的问题。`cast(int, "3")` 只是要求检查器相信声明，实际转换要写 `int("3")`。
 
 验证"cast 不转换对象"，对照一个真正通过检查与运行的函数。
@@ -665,41 +449,15 @@ str True
 `amount is raw` 为真是最硬的证据：cast 没产生新对象，"转换"只发生在检查器的类型环境里。
 
 mypy 通过不证明业务正确——金额单位、权限、跨表一致性都在能力之外。stub 也是承诺，与库实际版本不符会"静态通过、运行时 AttributeError"。随意 `type: ignore` 遮蔽回归，应保留诊断修复根因。mypy、ruff（第 9 节）、Pydantic（第 10 节）分层使用，各管一段。
-
-
-
 <!-- /course-supplement -->
 
-## 9. ruff：超快的代码风格 + 类型检查工具 ⚡
-
-ruff 用 Rust 写，比 flake8 / black / isort 快 10-100 倍。**一个工具替代三个**。
-
-```bash
-pip install ruff
-ruff check .          # 静态检查
-ruff format .         # 自动格式化
-```
-
-`pyproject.toml`：
-
-```toml
-[tool.ruff]
-line-length = 100
-target-version = "py312"
-
-[tool.ruff.lint]
-select = ["E", "F", "I", "UP", "B", "SIM"]  # 错误/未用/import 排序/升级语法/bugbear/简化
-```
-
-> 💡 推荐 VSCode 装 "Ruff" 插件，保存自动格式化。
-
----
-
-<!-- course-supplement: 9. ruff：超快的代码风格 + 类型检查工具 ⚡ -->
 <a id="原理深挖-9--lint-与类型检查两种静态分析两类证据"></a>
 
-### 原理深挖 9 · 格式检查和类型检查各看什么
+<a id="9-ruff超快的代码风格--类型检查工具-"></a>
 
+## 原理深挖 9 · 格式检查和类型检查各看什么
+
+<!-- course-supplement: 原理深挖 9 · 格式检查和类型检查各看什么 -->
 导入模块后从未使用，代码检查工具可以从源码中发现。把可能为 `None` 的变量交给只接受整数的函数，则需要跟踪变量类型和分支。即使两项检查都通过，仍要用实际订单验证金额有没有算错。
 
 [Ruff 官方定位](https://docs.astral.sh/ruff/)
@@ -732,87 +490,17 @@ lint 看到的是结构事实：os 被导入却未使用
 前者没有 mypy 错误只能等运行时；后者十几行 `ast` 复现 pyflakes 核心思路——纯结构集合运算，不涉及类型。
 
 自动修复分安全等级："未使用"导入可能有副作用（导入即注册插件）或承担 `__init__.py` 公开导出，不能因可修复就假定行为不变。ruff 官方定位仍是 linter/formatter，泛型赋值兼容、联合收窄交给 mypy/pyright。四个绿灯缺一不可，各要能解释覆盖范围。
-
-
-
 <!-- /course-supplement -->
 
-## 10. Pydantic v2：数据校验之王 🛡️
-
-类比：dataclass 是"自动写 `__init__` 的傻瓜模式"，Pydantic 是"dataclass + 在运行时检查类型 + 自动转换 + 错误信息漂亮"。
-
-安装：
-
-```bash
-pip install pydantic
-```
-
-```python
-from pydantic import BaseModel, Field, EmailStr, field_validator
-
-class User(BaseModel):
-    id: int
-    name: str = Field(min_length=1, max_length=20)
-    age: int = Field(ge=0, le=150)        # ge=大于等于, le=小于等于
-    email: EmailStr                        # 自动校验邮箱格式
-    tags: list[str] = []
-
-    @field_validator("name")
-    @classmethod
-    def name_no_space(cls, v: str) -> str:
-        if " " in v:
-            raise ValueError("name 不能含空格")
-        return v.strip()
-
-# 字符串自动转 int
-u = User(id="1", name="Alice", age=18, email="a@x.com")
-print(u)
-
-# 校验失败
-try:
-    User(id="x", name="A B", age=-1, email="not-an-email")
-except Exception as e:
-    print(e)
-```
-
-**运行结果**：
-```
-id=1 name='Alice' age=18 email='a@x.com' tags=[]
-4 validation errors for User
-id
-  Input should be a valid integer ...
-name
-  Value error, name 不能含空格 ...
-age
-  Input should be greater than or equal to 0 ...
-email
-  value is not a valid email address ...
-```
-
-### 序列化：model_dump / model_dump_json
-
-```python
-print(u.model_dump())              # 转 dict
-print(u.model_dump_json(indent=2)) # 转 JSON
-```
-
-### 反序列化
-
-```python
-data = '{"id": 2, "name": "Bob", "age": 30, "email": "b@x.com"}'
-u2 = User.model_validate_json(data)
-print(u2)
-```
-
----
-
-<!-- course-supplement: 10. Pydantic v2：数据校验之王 🛡️ -->
 <a id="原理深挖-10--pydantic解析即校验宽松与严格是一条光谱"></a>
 
 <a id="原理深挖-10--pydantic运行时验证与输入转换"></a>
 
-### 原理深挖 10 · Pydantic 什么时候转换输入
+<a id="10-pydantic-v2数据校验之王-"></a>
 
+## 原理深挖 10 · Pydantic 什么时候转换输入
+
+<!-- course-supplement: 原理深挖 10 · Pydantic 什么时候转换输入 -->
 普通整数字段可以接受某些表示整数的字符串，例如 `"12"`。若程序要求调用者直接提交整数，给字段开启严格检查。
 
 先确定允许哪些输入，再分别测试 Python 对象和 JSON。两个入口能表达的类型不同，严格模式下某些类型的接受范围也会不同。
@@ -872,101 +560,13 @@ strict 不等于业务正确：非负要 `Field(ge=0)`，跨字段要 `model_val
 <!-- theory-end -->
 <!-- /course-supplement -->
 
-## 11. 实战：用 Pydantic 重构 W3 的 cli-todo 🎯
-
-W3 的 todo 是一个 list of dict，没校验，乱传值会出各种问题。我们用 Pydantic 重写：
-
-```python
-# todo.py
-from pydantic import BaseModel, Field
-from datetime import datetime
-from pathlib import Path
-from typing import Literal
-import json
-
-class Task(BaseModel):
-    id: int
-    title: str = Field(min_length=1, max_length=80)
-    status: Literal["todo", "doing", "done"] = "todo"
-    created_at: datetime = Field(default_factory=datetime.now)
-
-class TaskList(BaseModel):
-    tasks: list[Task] = []
-
-    def add(self, title: str) -> Task:
-        new_id = max((t.id for t in self.tasks), default=0) + 1
-        t = Task(id=new_id, title=title)
-        self.tasks.append(t)
-        return t
-
-    def done(self, tid: int) -> None:
-        for t in self.tasks:
-            if t.id == tid:
-                t.status = "done"
-                return
-        raise ValueError(f"任务不存在 id={tid}")
-
-    def save(self, path: Path) -> None:
-        path.write_text(self.model_dump_json(indent=2), encoding="utf-8")
-
-    @classmethod
-    def load(cls, path: Path) -> "TaskList":
-        if not path.exists():
-            return cls()
-        return cls.model_validate_json(path.read_text(encoding="utf-8"))
-
-# 主程序
-if __name__ == "__main__":
-    db = Path("tasks.json")
-    tl = TaskList.load(db)
-    tl.add("写 W08 教程")
-    tl.add("学 Pydantic")
-    tl.done(1)
-    tl.save(db)
-    print(tl.model_dump_json(indent=2))
-```
-
-**运行结果**（`tasks.json`）：
-```json
-{
-  "tasks": [
-    {"id": 1, "title": "写 W08 教程", "status": "done", "created_at": "..."},
-    {"id": 2, "title": "学 Pydantic", "status": "todo", "created_at": "..."}
-  ]
-}
-```
-
-### 🎯 动手练习 8.2
-给 `Task` 增加字段 `priority: Literal["low", "mid", "high"] = "mid"` 和 `due: datetime | None = None`，并加一个校验器：截止时间不能早于创建时间。
-
-<details>
-<summary>👀 参考答案</summary>
-
-```python
-from pydantic import model_validator
-
-class Task(BaseModel):
-    id: int
-    title: str
-    priority: Literal["low", "mid", "high"] = "mid"
-    due: datetime | None = None
-    created_at: datetime = Field(default_factory=datetime.now)
-
-    @model_validator(mode="after")
-    def check_due(self):
-        if self.due and self.due < self.created_at:
-            raise ValueError("due 不能早于 created_at")
-        return self
-```
-</details>
-
----
-
-<!-- course-supplement: 11. 实战：用 Pydantic 重构 W3 的 cli-todo 🎯 -->
 <a id="原理深挖-11--边界模型缺失none零是三种契约新建更新记录是三种形状"></a>
 
-### 原理深挖 11 · 不填、填空和填零有什么区别
+<a id="11-实战用-pydantic-重构-w3-的-cli-todo-"></a>
 
+## 原理深挖 11 · 不填、填空和填零有什么区别
+
+<!-- course-supplement: 原理深挖 11 · 不填、填空和填零有什么区别 -->
 更新订单时，缺少金额字段可以表示保持原值，显式传 `None` 可以表示清空，传 0 则表示把金额改成零。用 `if amount` 会混淆这些情况。Pydantic 可以用 `model_fields_set` 查看调用者实际提供了哪些字段。
 
 "清空 due"补丁：正确实现与 naive 实现结果相反。
@@ -1030,43 +630,13 @@ assert isinstance(True, int) and type(True) is not int
 <!-- theory-end -->
 <!-- /course-supplement -->
 
-## ✅ 本周检查清单
-
-- [ ] 能给函数参数和返回值加正确的类型注解
-- [ ] 知道 `Optional[X]` = `X | None`
-- [ ] 用过 `Literal` 限定字符串取值
-- [ ] 写过一个用 `TypeVar` 的泛型类
-- [ ] 写过一个 `Protocol` 接口
-- [ ] 在项目里跑过 mypy 和 ruff
-- [ ] 用 Pydantic 写过一个 `BaseModel` 并触发过校验错误
-- [ ] 把 W03 的 cli-todo 用 Pydantic 重构了
-
-## 🐛 常见错误集合
-
-| 错误 | 原因 | 解决 |
-|------|------|------|
-| `name 'list' is not subscriptable` | Python < 3.9 | 用 `from __future__ import annotations` 或 `from typing import List` |
-| `Optional[int]` 还能传 None | 注解只是给工具看 | 用 mypy 检查 / Pydantic 运行时校验 |
-| Pydantic v1 用法在 v2 报错 | API 大改 | 看官方迁移指南：v1 `dict()` → v2 `model_dump()` |
-| `EmailStr` ImportError | 没装 | `pip install "pydantic[email]"` |
-| mypy 太严格、报老代码错 | 一开始就 strict | 渐进开严：先 `disallow_untyped_defs`，再加其他 |
-
-## 📚 延伸阅读
-
-- 官方 typing：https://docs.python.org/zh-cn/3/library/typing.html
-- mypy 官方文档：https://mypy.readthedocs.io/
-- Pydantic v2 文档：https://docs.pydantic.dev/
-- ruff 文档：https://docs.astral.sh/ruff/
-- PEP 484（类型注解）：https://peps.python.org/pep-0484/
-- PEP 544（Protocol）：https://peps.python.org/pep-0544/
-
-> 🎉 学完本章，你的代码已经"自带说明书"。下周我们把它**打包发布到 PyPI**，让全世界 `pip install` 你的工具。
-
+<details class="course-practice">
+<summary>综合案例 · 学完本阶段后再做</summary>
 
 <!-- course-capstones -->
 ## 综合案例：把本章知识连起来
 
-先完成上面的用法与对应原理，再用下面的完整案例串起输入、执行过程和失败边界。各节原理保留在知识点旁；这里集中走查整段程序，便于连续推演。
+
 
 ### 深入精讲：类型系统、校验模型与接口契约
 
@@ -1468,5 +1038,10 @@ print(summarize(store), store.get("missing"))
 <!-- lesson-end -->
 
 <!-- /course-capstones -->
+
+</details>
+
+> 原作者：Karovia · [上游原文](https://github.com/Karovia/fullstack-ai-agent-roadmap/blob/8b32f5dea4c2d65f3ecceb331f7ce3780bfc5752/%E5%85%A8%E6%A0%88%E5%AD%A6%E4%B9%A0%E8%B7%AF%E7%BA%BF/01-Python-%E4%BB%8E%E9%9B%B6%E5%88%B0%E6%BA%90%E7%A0%81/W08-%E7%B1%BB%E5%9E%8B%E7%B3%BB%E7%BB%9F%E4%B8%8EPydantic.md) · [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
+> 本站重新选材并改写了讲解与练习。
 
 </details>

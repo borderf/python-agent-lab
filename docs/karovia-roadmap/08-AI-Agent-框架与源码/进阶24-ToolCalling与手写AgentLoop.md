@@ -2,11 +2,13 @@
 courseOwned: true
 ---
 
-# 第24章　Tool Calling 与手写 Agent Loop
+# Tool Calling 与手写 Agent Loop
 
 <!-- course-reading -->
 
 ### 两次工具调用返回顺序颠倒，怎么对上？
+
+先问报价，再问预算。预算先回来，直接用第一个数减第二个数，差额的正负就反了。给每个问题一个编号，再让结果按编号归位。
 
 ```python
 calls = {"c1": "项目报价", "c2": "项目预算"}
@@ -30,11 +32,16 @@ print(results["c1"] - results["c2"])
 
 </details>
 
-**独立练习**　依次模拟乱序、重复编号和缺失编号。乱序仍能正确配对，后两种应明确报错，不能把缺失预算当作零。
+<details class="course-practice">
+<summary>独立练习</summary>
+
+依次模拟乱序、重复编号和缺失编号。乱序仍能正确配对，后两种应明确报错，不能把缺失预算当作零。
+
+</details>
 <!-- /course-reading -->
 
 <details class="course-reference">
-<summary>展开本章详解、原理与练习</summary>
+<summary>选读 · 完整讲解与更多例子</summary>
 
 [基础知识讲解](#2-基础知识讲解) · [原理讲解与推导](#3-原理讲解与推导) · [示例与逐步走查](#4-示例与逐步走查) · [动手练习](#5-动手练习) · [面试问答与迁移](#7-面试问答与迁移)
 

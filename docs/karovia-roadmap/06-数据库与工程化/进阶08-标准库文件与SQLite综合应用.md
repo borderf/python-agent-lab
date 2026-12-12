@@ -2,42 +2,60 @@
 courseOwned: true
 ---
 
-# 标准库、文件与 SQLite：从内存记录到持久化
+# SQLite 读写
 
 <!-- course-reading -->
 
-### 用 Python 把付款记录存入 SQLite
+### 关掉 Python 以后，怎样再读到上次的成绩？
+
+上节关掉连接，临时数据也跟着消失了。要让程序重新打开后还能查到成绩，把数据库保存在文件里试试。
+
+在空目录新建 `save.py`，运行一次。
 
 ```python
 import sqlite3
-from contextlib import closing
 
-with closing(sqlite3.connect(":memory:")) as db:
-    db.execute("CREATE TABLE paid(id TEXT PRIMARY KEY NOT NULL, cents INTEGER NOT NULL)")
-    with db:
-        db.executemany("INSERT INTO paid VALUES (?, ?)", [("A", 6000), ("B", 0)])
-    row = db.execute("SELECT cents FROM paid WHERE id = ?", ("B",)).fetchone()
-    print(row)
+db = sqlite3.connect("scores.db")
+with db:
+    db.execute("CREATE TABLE scores(name TEXT PRIMARY KEY, points INTEGER)")
+    db.execute("INSERT INTO scores VALUES (?, ?)", ("B", 0))
+db.close()
 ```
 
-输出 `(0,)`，这是含一列的一行。把 B 换成 C，结果为 `None`，说明没有这行。问号是参数位置，驱动负责绑定实际值。`("B",)` 中的逗号让它成为单元素元组。
+`CREATE TABLE` 建表，`INSERT` 写入一行。问号给参数留位置。`with db` 正常结束时提交修改，`close` 再关闭连接。
 
-默认连接设置下，内层 `with db` 在写入成功后提交事务，异常退出时回滚未提交的写入。外层 `closing` 负责关闭连接。`:memory:` 只在当前连接里保存练习数据。换成文件名后要考虑再次运行时表和行已经存在。
+在同一目录新建 `read.py`，只运行下面的代码。
 
-**试一试**　在同一次批量写入里再加一行 A，会留下前两行吗？
+```python
+import sqlite3
+
+db = sqlite3.connect("scores.db")
+row = db.execute("SELECT points FROM scores WHERE name = ?", ("B",)).fetchone()
+print(row)
+db.close()
+```
+
+结果是 `(0,)`，表示查到一行，里面有一个值。可以多次运行读取脚本。建表脚本只需运行一次。
+
+**试一试**　把查询参数换成 C，输出也是 `(0,)` 吗？
 
 <details class="course-answer">
 <summary>核对思路</summary>
 
-主键冲突会抛出异常。让异常离开内层 `with`，整批未提交的写入会回滚。把异常吞在块内，结果可能不同。
+这次输出 `None`，因为表里根本没有 C 这一行。
 
 </details>
 
-**独立练习**　把内存数据库换成一个新的练习文件。写入后关闭连接，再用另一个连接读回。不要重新插入，确认读到的金额和第一次一致。
+<details class="course-practice">
+<summary>独立练习</summary>
+
+单独写个脚本增加一名学生。退出后修改读取脚本，核对新成绩。
+
+</details>
 <!-- /course-reading -->
 
 <details class="course-reference">
-<summary>展开本章详解、原理与练习</summary>
+<summary>选读 · 完整讲解与更多例子</summary>
 
 <!-- course-material -->
 

@@ -1,11 +1,15 @@
-# W04 · RAG 完整实现
+---
+courseOwned: true
+---
+
+# 检索增强生成（RAG）
 
 <!-- course-reading -->
 <a id="原理主线先读这里"></a>
 
 ### 做一次不调用模型的 RAG 查询
 
-RAG 是“先找资料，再根据资料回答”。先把第二步简化成直接引用原文。如果连这一步都找错资料，就能确定问题出在生成之前。
+回答错了，究竟是没找到资料，还是读错了资料？检索增强生成（RAG）先找资料，再参考它生成回答。这次先关掉生成，直接看找到的原句。
 
 在仓库根目录运行下面的脚本。它读取[现成的三份虚构制度](../../../practice/learning_projects/evaluation_cases.json)。
 
@@ -46,39 +50,26 @@ for team, day in [("a", "2026-06-30"), ("a", "2026-07-01"), ("b", "2026-07-01")]
 
 </details>
 
-**独立练习**　固定团队，只把查询日从 6 月 30 日换成 7 月 1 日。列出两个来源编号和原句。若比例没变，先检查进入候选集的版本。
+<details class="course-practice">
+<summary>独立练习</summary>
+
+固定团队，只把查询日从 6 月 30 日换成 7 月 1 日。列出两个来源编号和原句。若比例没变，先检查进入候选集的版本。
+
+</details>
 <!-- /course-reading -->
 
 <details class="course-reference">
-<summary>展开本章详解、原理与练习</summary>
-
-[新制度怎样进入回答](#原理深挖-0--新制度怎样进入回答) · [什么时候改检索，什么时候改训练](#原理深挖-1--什么时候改检索什么时候改训练) · [答案错了，先查哪一步](#原理深挖-2--答案错了先查哪一步) · [怎样从回答追到原文](#原理深挖-3--怎样从回答追到原文) · [文件内容相同就能合并吗](#原理深挖-4--文件内容相同就能合并吗) · [从 PDF 取出文字会丢掉什么](#原理深挖-5--从-pdf-取出文字会丢掉什么) · [文档切多长才合适](#原理深挖-6--文档切多长才合适) · [为什么要先过滤再取前几名](#原理深挖-7--为什么要先过滤再取前几名) · [余弦相似度在比较什么](#原理深挖-8--余弦相似度在比较什么) · [近似搜索为什么可能漏掉正确结果](#原理深挖-9--近似搜索为什么可能漏掉正确结果) · [前三条都有内容就够了吗](#原理深挖-10--前三条都有内容就够了吗) · [关键词和向量排名怎样合并](#原理深挖-11--关键词和向量排名怎样合并) · [重排为什么只处理少量候选](#原理深挖-12--重排为什么只处理少量候选) · [怎样核对一句带引用的回答](#原理深挖-13--怎样核对一句带引用的回答) · [该先尝试哪一种检索改进](#原理深挖-14--该先尝试哪一种检索改进) · [用户接着问上个月呢](#原理深挖-15--用户接着问上个月呢) · [相同的问题能直接复用旧答案吗](#原理深挖-16--相同的问题能直接复用旧答案吗) · [怎么判断问题出在检索还是生成](#原理深挖-17--怎么判断问题出在检索还是生成) · [怎样验证整套检索流程](#原理深挖-18--怎样验证整套检索流程)
+<summary>选读 · 原理与实验</summary>
 
 <!-- course-material -->
 
-> 原作者：Karovia · [上游原文](https://github.com/Karovia/fullstack-ai-agent-roadmap/blob/8b32f5dea4c2d65f3ecceb331f7ce3780bfc5752/%E5%85%A8%E6%A0%88%E5%AD%A6%E4%B9%A0%E8%B7%AF%E7%BA%BF/07-AI%E5%9F%BA%E7%A1%80-Prompt%E4%B8%8ELLM/W04-RAG%E5%AE%8C%E6%95%B4%E5%AE%9E%E7%8E%B0.md) · [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
-> 本站改编了页面格式和部分讲解，另写了开篇案例与自测。
-
-> RAG = **R**etrieval-**A**ugmented **G**eneration（检索增强生成）。一句话：**先查再答**。
-
----
-
-## 0. 为什么要 RAG
-
-LLM 三大痛：
-1. 知识截止，不知公司私域
-2. 容易幻觉，胡编人名/数字
-3. 上下文虽长，但**全塞进去贵且糊涂**
-
-RAG 让模型在回答前**先去你的资料库查相关片段**，再"开卷答题"。事实正确率立刻起飞。
-
----
-
-<!-- course-supplement: 0. 为什么要 RAG -->
 <a id="原理深挖-0--把知识放进上下文而不是权重"></a>
 
-### 原理深挖 0 · 新制度怎样进入回答
+<a id="0-为什么要-rag"></a>
 
+## 原理深挖 0 · 新制度怎样进入回答
+
+<!-- course-supplement: 原理深挖 0 · 新制度怎样进入回答 -->
 更新知识库后，应用查出新条款，把它和问题一起交给模型。模型根据本次看到的资料回答，参数可以保持不变。若检索仍命中旧版，就要查索引更新和日期过滤。
 
 确定性替身对比“只靠参数记忆”与“带证据生成”。这是机制模拟：真实 LLM 是概率模型，这里把从证据读数固定成规则。
@@ -112,31 +103,15 @@ assert answer_with_rag(None) == "资料中未提及"
 参数记忆停在 30%；检索后变 20% 且带出处；无证据拒答而非编造。更新只改了 `new_doc`，没碰“权重”。
 
 RAG 不是幻觉根治术：库里没有答案、版本失效、解析丢条件仍可能流畅地错。得分高只说明相关性强，不代表条款支持结论。长上下文替代不了检索：全塞贵，长文定位条款能力下降（见本章深入精讲 AI07 · 3.3）。
-
-
-
 <!-- /course-supplement -->
 
-## 1. RAG vs Fine-tune
-
-| 维度 | RAG | Fine-tune |
-|---|---|---|
-| 改了什么 | 上下文 | 模型权重 |
-| 上线速度 | 分钟 | 几小时-几天 |
-| 知识更新 | 改文档即可 | 重训 |
-| 适合 | 事实/私域知识 | 风格、特定指令格式 |
-| 成本 | 低 | 中-高 |
-| 可解释 | 高（有引用） | 低 |
-
-经验：**先做 RAG，撞墙再 fine-tune，几乎所有问题都不用 fine-tune**。
-
----
-
-<!-- course-supplement: 1. RAG vs Fine-tune -->
 <a id="原理深挖-1--干预位置决定更新引用与删除能力"></a>
 
-### 原理深挖 1 · 什么时候改检索，什么时候改训练
+<a id="1-rag-vs-fine-tune"></a>
 
+## 原理深挖 1 · 什么时候改检索，什么时候改训练
+
+<!-- course-supplement: 原理深挖 1 · 什么时候改检索，什么时候改训练 -->
 制度数字每月变化，且需要打开原文核对，适合更新可查询的文档。若大量任务都反复出现同一类输出格式错误，可以先调整示例和约束，再评估是否值得微调。两种做法改变的位置不同。
 
 模拟“知识撤销”：资料下架，RAG 应拒答，微调的参数记忆仍在。这是机制模拟：真实微调不一定保留每条事实，这里把权重记住训练值固定成规则。
@@ -168,23 +143,15 @@ RAG 撤销后: 资料中未提及
 删一条记录，RAG 立即“忘记”且能解释；参数记忆仍输出已下架内容、无出处——合规与租户隔离的本质差距。
 
 微调适合风格、格式等行为分布，别指望按版本精确引用、随撤销同步遗忘。RAG 也有切块、召回、预算代价。“几乎所有问题都不用 fine-tune”是经验优先级，不是定理。
-
-
 <!-- /course-supplement -->
 
-## 2. 类比：开卷考试
-
-LLM = 学霸（脑子好但不能现查）
-RAG = 给学霸一摞书 + 一个图书管理员
-管理员根据问题翻到最相关的几页递给学霸，学霸照着答。
-
----
-
-<!-- course-supplement: 2. 类比：开卷考试 -->
 <a id="原理深挖-2--证据可用与证据使用是两次独立考验"></a>
 
-### 原理深挖 2 · 答案错了，先查哪一步
+<a id="2-类比开卷考试"></a>
 
+## 原理深挖 2 · 答案错了，先查哪一步
+
+<!-- course-supplement: 原理深挖 2 · 答案错了，先查哪一步 -->
 先看交给模型的片段里有没有正确条款。没有就查解析、过滤和检索。有原文却答错，再检查模型是否弄反了上限和下限。把正确条款直接交给模型重试一次，能帮助分清两类问题。
 
 用“从证据读数”的确定性替身做两行对照。这是机制模拟：真实生成是概率性的，单题对照只定位机制，估计收益需跨题重复。
@@ -213,43 +180,15 @@ assert student("合同需双方签署。") == "资料中未提及"
 只换证据，答案从 30% 变 20%，失真在检索/过滤；第三条断言显示无证据时正确拒答。换证据后仍答 30%，问题在生成层。
 
 单题对照不能证明生成稳定，每次只改一处否则无法归因。子串/正则误判否定、条件和数值推导。评测别省略无答案题，否则系统学成“永远猜一个”。
-
-
-
 <!-- /course-supplement -->
 
-## 3. RAG 完整流水线（10 步）
-
-```
-PDF/Word/网页
-   │ 1. 接入
-   ▼
-Raw Text + 元数据
-   │ 2. 解析
-   ▼
-长文本块
-   │ 3. 切片
-   ▼
-Chunks（含元数据）
-   │ 4. 元数据
-   ▼
-Embedding 向量
-   │ 5. 向量化
-   ▼
-向量库
-   │ 6. 存储
-   ▼
-─────── 查询时 ───────
-用户问题 → 7. 向量检索 → 8. 混合 BM25 → 9. 重排 → 10. 拼 prompt 生成
-```
-
----
-
-<!-- course-supplement: 3. RAG 完整流水线（10 步） -->
 <a id="原理深挖-3--每一步留下可反向定位的标识"></a>
 
-### 原理深挖 3 · 怎样从回答追到原文
+<a id="3-rag-完整流水线10-步"></a>
 
+## 原理深挖 3 · 怎样从回答追到原文
+
+<!-- course-supplement: 原理深挖 3 · 怎样从回答追到原文 -->
 回答保留引用编号，引用指向片段，片段记录文档编号、版本和页码。出现错误时沿这条记录倒查，就能分清是打开了旧文件、切片丢了条件，还是回答误读了原句。
 
 跑迷你离线流水线，每步携带定位信息，断言引用反向切回原文。这是机制模拟：向量一步用手造数字代替，真实 embedding 维度与分布不同。
@@ -277,30 +216,15 @@ chunk: 预付款上限为20%。
 引用不是字符串装饰，而是一组坐标（来源、版本、起始偏移），能从原文切出同一段文字，验证证据没被偷换。真实系统还要记页码、模型版本与候选快照。
 
 偏移对原文变化敏感，引用必须绑定版本，不能让永久 ID 悄悄指向新文字。中间记录有存储与隐私成本（日志可能含敏感原文），需访问控制。步骤可合并或并行，“可反向定位”不能省。
-
-
-
 <!-- /course-supplement -->
 
-## 4. 第 1 步：数据接入
-
-来源清单：
-- **PDF**：合同、论文、说明书
-- **Word/PPT**：内部文档
-- **Markdown**：技术 wiki
-- **HTML**：网页
-- **Confluence / Notion**：用官方 API 拉
-- **Google Drive / SharePoint**：connector
-
-经验：先**统一转 Markdown**，所有下游环节只处理 markdown。
-
----
-
-<!-- course-supplement: 4. 第 1 步：数据接入 -->
 <a id="原理深挖-4--业务身份内容指纹与处理状态"></a>
 
-### 原理深挖 4 · 文件内容相同就能合并吗
+<a id="4-第-1-步数据接入"></a>
 
+## 原理深挖 4 · 文件内容相同就能合并吗
+
+<!-- course-supplement: 原理深挖 4 · 文件内容相同就能合并吗 -->
 两个团队各有一份内容相同的制度，文件摘要可能完全一样。若只按摘要合并记录，就可能丢掉归属和有效期。可以复用解析结果，同时分别保存各自的文档身份、权限和处理状态。
 
 用 `hashlib` 计算指纹，模拟重复提交、同键冲突与新版本三种情形。
@@ -340,39 +264,15 @@ assert len(store) == 2
 第二次相同提交被复用；第三次同键变化被拒绝，旧版文字未被污染；第四次以新版本号入库。指纹只回答“文字是否一样”，业务身份由来源键决定，两者不能互替。
 
 指纹相等是工程判断不是数学证明，指纹不同也可能只差一个空格。跨来源相同内容别盲目去重，权限可能不同。状态机要有超时与重试边界，否则“解析中”变僵尸状态。
-
-
-
 <!-- /course-supplement -->
 
-## 5. 第 2 步：解析
-
-| 工具 | 适合 | 优点 | 坑 |
-|---|---|---|---|
-| **Docling** (IBM 2024) | 通用 | 表格/公式好 | 慢 |
-| **Unstructured.io** | 通用 | 输出结构化元素 | 闭源高级版 |
-| **PyMuPDF (fitz)** | PDF 文字 | 极快 | 不识表 |
-| **pdfplumber** | 表格 PDF | 表抽得稳 | 慢 |
-| **MarkItDown** (微软) | 多格式→md | 简单 | 表格糙 |
-
-```python
-# 简单版：PyMuPDF
-import fitz
-def parse_pdf(path):
-    doc = fitz.open(path)
-    pages = []
-    for i, page in enumerate(doc):
-        pages.append({"page": i+1, "text": page.get_text()})
-    return pages
-```
-
----
-
-<!-- course-supplement: 5. 第 2 步：解析 -->
 <a id="原理深挖-5--证据链的第一道有损转换"></a>
 
-### 原理深挖 5 · 从 PDF 取出文字会丢掉什么
+<a id="5-第-2-步解析"></a>
 
+## 原理深挖 5 · 从 PDF 取出文字会丢掉什么
+
+<!-- course-supplement: 原理深挖 5 · 从 PDF 取出文字会丢掉什么 -->
 表格里的数字靠行名和列名才能解释。把页面按字符顺序连成一段，数字可能还在，和表头的关系却丢了。抽查原页与解析结果时，要连同页码、行列和脚注一起看。
 
 模拟两行表格错位拼接，区分两种“空页”。这是机制模拟：真实 PDF 版面重建复杂得多，这里用字符串拼接演示“顺序错”的危害。
@@ -403,72 +303,15 @@ assert need_ocr == [2]
 错位拼接里每个词都来自原文，但主语和数值换了对象——检索和生成都查不出，只能对照原版面发现。状态字段区分“没有文本层”与“真空白”，只有前者需要 OCR。
 
 解析验收要用含正文、表格、脚注、扫描页的小材料人工对照关键字段，不能只看“提取成功”。OCR 自身有错误率（20% 识别成 30%），关键数值需复核。工具选型是速度与结构保真度的权衡，只有“哪个适合这批文档”。
-
-
-
 <!-- /course-supplement -->
 
-## 6. 第 3 步：切片（chunking）
-
-四种策略：
-
-### 6.1 固定窗口
-
-```python
-def fixed_chunks(text, size=500, overlap=50):
-    out = []
-    for i in range(0, len(text), size - overlap):
-        out.append(text[i:i+size])
-    return out
-```
-
-简单但会切断句子。
-
-### 6.2 递归字符（最常用）
-
-```python
-from langchain_text_splitters import RecursiveCharacterTextSplitter
-splitter = RecursiveCharacterTextSplitter(
-    chunk_size=500, chunk_overlap=50,
-    separators=["\n\n", "\n", "。", "！", "？", " ", ""],
-)
-chunks = splitter.split_text(text)
-```
-
-按段→句→字逐级切，**首选**。
-
-### 6.3 语义切片
-
-用 embedding 比较相邻句子相似度，相似度骤降处切。
-
-```python
-# 伪代码
-sims = [cos(emb(s[i]), emb(s[i+1])) for i in range(len(s)-1)]
-breakpoints = [i for i, x in enumerate(sims) if x < threshold]
-```
-
-慢但块更"内聚"。
-
-### 6.4 标题切（Markdown）
-
-```python
-from langchain_text_splitters import MarkdownHeaderTextSplitter
-splitter = MarkdownHeaderTextSplitter(headers_to_split_on=[
-    ("#", "h1"), ("##", "h2"), ("###", "h3"),
-])
-```
-
-文档天然有结构时最准。
-
-**经验值**：chunk 500-800 字符，overlap 50-100。
-
----
-
-<!-- course-supplement: 6. 第 3 步：切片（chunking） -->
 <a id="原理深挖-6--语义完整性检索分辨率与预算的三角取舍"></a>
 
-### 原理深挖 6 · 文档切多长才合适
+<a id="6-第-3-步切片chunking"></a>
 
+## 原理深挖 6 · 文档切多长才合适
+
+<!-- course-supplement: 原理深挖 6 · 文档切多长才合适 -->
 切得过短，可能把“仅限正式员工”与报销金额分开。切得过长，又会把许多无关内容一起送进模型。先按条款和标题切，检查能否独立理解，再用同一批问题比较命中率和输入长度。
 
 用字符串偏移观察边界切断与重叠救援。
@@ -501,36 +344,15 @@ assert text[start:start + len(chunk)] == chunk
 无重叠时“海外合同”与“20%”分落两块，单块都不是完整证据；重叠 8 字符后第二块兼含两者。最后断言验证块偏移能从原文切出同一段文字——引用定位的基础。
 
 重叠不保证跨远距离的条件完整，重叠越大重复候选越多，融合前要去重。语义切片依赖 embedding 质量、慢且阈值要校准，标题切在无结构文档上失效。别指望一套参数适配所有文档，别只按字符数评价。
-
-
-
 <!-- /course-supplement -->
 
-## 7. 第 4 步：元数据
-
-每个 chunk 必须带：
-
-```python
-{
-    "id": "doc_123_p5_c2",
-    "text": "……",
-    "source": "员工手册.pdf",
-    "page": 5,
-    "section": "请假流程",
-    "created_at": "2026-03-01",
-    "doc_type": "policy",
-}
-```
-
-后续过滤、引用、时效性都靠它。
-
----
-
-<!-- course-supplement: 7. 第 4 步：元数据 -->
 <a id="原理深挖-7--先定可见集合再谈相关性"></a>
 
-### 原理深挖 7 · 为什么要先过滤再取前几名
+<a id="7-第-4-步元数据"></a>
 
+## 原理深挖 7 · 为什么要先过滤再取前几名
+
+<!-- course-supplement: 原理深挖 7 · 为什么要先过滤再取前几名 -->
 假设最相似的三条都属于其他团队，第四条才是当前用户需要的制度。先取三条再过滤会得到空结果。先限定团队、访问权限和有效日期，再在合格范围里排序，就能找回第四条。
 
 用集合运算演示过滤前后的候选差异。这是机制模拟：分数为手造数字，真实相似度由 embedding 计算。
@@ -564,38 +386,15 @@ assert pre_filter == ["B"]
 C 分数最高但跨租户，A 在查询日恰好失效（半开区间排除边界日）；先取 top1 再过滤得空，先过滤再排名得 B。同一批数据只改顺序，“无证据”变“正确证据”。
 
 区间端点约定显式且全系统一致。元数据缺失（如漏写租户）默认不可见（fail-closed），不是默认放行。可见集合为空先怀疑过滤逻辑，再怀疑资料缺失。
-
-
-
 <!-- /course-supplement -->
 
-## 8. 第 5 步：向量化
-
-主流 embedding 模型（2026）：
-
-| 模型 | 维度 | 适合 |
-|---|---|---|
-| **voyage-3** (Anthropic 推荐) | 1024 | 通用强 |
-| **text-embedding-3-large** (OpenAI) | 3072 | 通用 |
-| **bge-m3** (BAAI) | 1024 | 多语言 + 开源 |
-| **Qwen3-Embedding** | 1024 | 中文最强 |
-
-```python
-import voyageai
-vo = voyageai.Client()
-vecs = vo.embed(texts, model="voyage-3", input_type="document").embeddings
-# 查询时 input_type="query"
-```
-
-注意：document 与 query 用**不同 input_type**，准确率明显提升。
-
----
-
-<!-- course-supplement: 8. 第 5 步：向量化 -->
 <a id="原理深挖-8--余弦相似度与向量空间的一致性"></a>
 
-### 原理深挖 8 · 余弦相似度在比较什么
+<a id="8-第-5-步向量化"></a>
 
+## 原理深挖 8 · 余弦相似度在比较什么
+
+<!-- course-supplement: 原理深挖 8 · 余弦相似度在比较什么 -->
 把两个向量的点积除以各自长度的乘积，就得到夹角的余弦。一个向量放大两倍，分子和分母一起放大，结果不变。比较前要确保向量非零，而且查询与资料使用兼容的编码方式。
 
 手工构造二维小向量演示度量差异与长度不变性。这是机制模拟，真实 embedding 维度与分布不同。
@@ -634,46 +433,15 @@ assert abs(cosine([1, 2], [20, 10]) - 0.8) < 1e-12
 点积让更长的乙胜出，余弦只看方向让甲胜出——选度量就是选择是否让长度参与排序。`[2,1]` 放大十倍余弦仍是 0.8，长度不变性；零向量显式报错而非悄悄返回 0。
 
 `zip` 不检查长度，短向量被静默截断得到错误点积，生产应校验维度。余弦高不代表有权、有效、支持结论，否定句、旧版本、模板都可能高分。input_type 混用降准确率：部分模型对查询与文档施加不同前缀。
-
-
 <!-- /course-supplement -->
 
-## 9. 第 6 步：向量库
-
-| 库 | 适合 |
-|---|---|
-| **pgvector** | 已用 Postgres，最省心 |
-| **Qdrant** | 独立部署，过滤强 |
-| **LanceDB** | 嵌入式，零运维 |
-| **Milvus** | 超大规模 |
-
-pgvector 示例：
-
-```sql
-CREATE EXTENSION vector;
-CREATE TABLE chunks (
-    id text primary key,
-    text text,
-    embedding vector(1024),
-    source text, page int, meta jsonb
-);
-CREATE INDEX ON chunks USING hnsw (embedding vector_cosine_ops);
-```
-
-```python
-import psycopg2
-cur.executemany("INSERT INTO chunks VALUES (%s,%s,%s,%s,%s,%s)",
-    [(c["id"], c["text"], c["vec"], c["source"], c["page"], json.dumps(c["meta"]))
-     for c in chunks])
-```
-
----
-
-<!-- course-supplement: 9. 第 6 步：向量库 -->
 <a id="原理深挖-9--近似最近邻用召回换速度"></a>
 
-### 原理深挖 9 · 近似搜索为什么可能漏掉正确结果
+<a id="9-第-6-步向量库"></a>
 
+## 原理深挖 9 · 近似搜索为什么可能漏掉正确结果
+
+<!-- course-supplement: 原理深挖 9 · 近似搜索为什么可能漏掉正确结果 -->
 逐条计算距离再排序能找到精确近邻，资料越多，计算量越大。近似索引只访问一部分有希望的候选，搜索更快，也可能跳过真正的近邻。用同一批查询对照精确结果，就能量出漏掉多少。
 
 用确定性“受限访问”模拟图搜索只探索部分候选。这是机制模拟：真实 HNSW 的图结构与导航复杂得多，这里把“只访问一半”固定成规则。
@@ -710,31 +478,15 @@ assert ann(1.0)[:2] == top2_exact
 d3 是真正的第二名，受限访问没走到它，Recall@2 只有 0.5；放开全部访问即恢复精确。真实系统的访问范围由图结构与搜索参数决定，不是简单截断，机制相同。
 
 召回损失是静默的——不报错、只是少结果，必须用标注查询集主动评测，更新、删除、过滤改变图行为，重建要复测。小语料精确搜索往往更快，别为几万条建 ANN 再疑惑召回下降。[HNSW 机制来源](https://arxiv.org/abs/1603.09320)
-
-
-
 <!-- /course-supplement -->
 
-## 10. 第 7 步：向量检索
-
-```sql
-SELECT id, text, source, page,
-       1 - (embedding <=> %s::vector) AS score
-FROM chunks
-WHERE doc_type = 'policy'
-ORDER BY embedding <=> %s::vector
-LIMIT 20;
-```
-
-`<=>` 是 cosine 距离。先取 top 20，留给后面重排。
-
----
-
-<!-- course-supplement: 10. 第 7 步：向量检索 -->
 <a id="原理深挖-10--top-k-是截断不是证据充分性"></a>
 
-### 原理深挖 10 · 前三条都有内容就够了吗
+<a id="10-第-7-步向量检索"></a>
 
+## 原理深挖 10 · 前三条都有内容就够了吗
+
+<!-- course-supplement: 原理深挖 10 · 前三条都有内容就够了吗 -->
 即使所有资料都与问题无关，按分数取前三名仍可能返回三条。先核对是否包含回答必需的事实和条件。若缺少关键依据，返回待核实，比强行从第一条猜一个答案可靠。
 
 在同一排序上观察 k 与过滤顺序的影响。
@@ -769,38 +521,15 @@ k=3 先滤后排: ['B', 'D']
 同一批数据：k=1 且顺序错得空，顺序对得 B；还需 D 的互补条件时 k=1 依然漏，k=3 才覆盖。“第一名最相似”不等于“证据充分”。
 
 k 不是越大越好，噪声挤占预算，长上下文还有“中间迷失”效应（见本章深入精讲 AI07 参考的 Lost in the Middle）。阈值不是通用常数。空结果策略写进任务契约，不让生成器临场发挥。
-
-
-
 <!-- /course-supplement -->
 
-## 11. 第 8 步：混合检索 (BM25 + 向量 + RRF)
-
-向量擅长**语义**，BM25 擅长**关键词**（产品 ID、错误码）。混合最稳。
-
-```python
-def rrf(lists, k=60):
-    """Reciprocal Rank Fusion"""
-    scores = {}
-    for lst in lists:
-        for rank, doc_id in enumerate(lst):
-            scores[doc_id] = scores.get(doc_id, 0) + 1 / (k + rank)
-    return sorted(scores, key=scores.get, reverse=True)
-
-vec_top = vector_search(q)
-bm25_top = bm25_search(q)
-fused = rrf([vec_top, bm25_top])[:20]
-```
-
-Postgres 也支持 `ts_rank` 做 BM25 的近似。
-
----
-
-<!-- course-supplement: 11. 第 8 步：混合检索 (BM25 + 向量 + RRF) -->
 <a id="原理深挖-11--bm25-的饱和机制与-rrf-的名次融合"></a>
 
-### 原理深挖 11 · 关键词和向量排名怎样合并
+<a id="11-第-8-步混合检索-bm25--向量--rrf"></a>
 
+## 原理深挖 11 · 关键词和向量排名怎样合并
+
+<!-- course-supplement: 原理深挖 11 · 关键词和向量排名怎样合并 -->
 BM25 会考虑词在文档中出现的次数、在整个资料库里是否常见以及文档长度。同一个词越重复，新增一次的贡献通常越小。
 
 合并两份名单时，可以按每份名单里的名次 r 给文档加 `1/(k+r)` 分。这样无需假定两种检索分值能直接相加。
@@ -837,32 +566,15 @@ tf=1: 1.0 tf=3: 1.571 tf=1000: 2.197
 词频翻三倍因子只涨约 57%，逼近 2.2 上限——BM25 不是词数计数器。M 两路都排第 2，胜过一路排第 1 的 X：RRF 用名次奖励多路一致，绕开不可比的原始分数。
 
 RRF 凭空找不回没进任一路候选的正确来源，高度重复的两路会过度强化相同信号。融合前统一候选身份、去重粒度与取回深度，名次起点（0 或 1）各实现不同，对照要统一口径。BM25 同样不懂同义与否定，“混合”不是万能药。[RRF 原始方法](https://cormack.uwaterloo.ca/cormacksigir09-rrf.pdf)
-
-
-
 <!-- /course-supplement -->
 
-## 12. 第 9 步：重排 (Rerank)
-
-混合检索后剩 20 条，用一个**交叉编码器**对每条 (query, chunk) 打分：
-
-```python
-import cohere
-co = cohere.Client()
-out = co.rerank(model="rerank-3.5", query=q,
-                documents=[c["text"] for c in fused], top_n=5)
-top = [fused[r.index] for r in out.results]
-```
-
-或开源 `bge-reranker-v2-m3`。**重排是 RAG 提升幅度最大的一步**，能 +10-20% 命中率。
-
----
-
-<!-- course-supplement: 12. 第 9 步：重排 (Rerank) -->
 <a id="原理深挖-12--交叉编码为什么更准以及它修不了什么"></a>
 
-### 原理深挖 12 · 重排为什么只处理少量候选
+<a id="12-第-9-步重排-rerank"></a>
 
+## 原理深挖 12 · 重排为什么只处理少量候选
+
+<!-- course-supplement: 原理深挖 12 · 重排为什么只处理少量候选 -->
 初筛时先分别算好文档向量。重排时把问题与每个候选一起交给模型，让模型直接比较条件、否定词和数字。这种逐对读取比较费时，因此只处理少量候选。没进名单的文档也无法靠重排找回来。
 
 双编码替身只看独立词频，交叉编码替身联合读查询与文档、能分辨方向词。这是机制模拟：真实交叉编码器是神经网络，这里固定成字符串规则。
@@ -901,37 +613,15 @@ assert reranked == ["d2"]  # 重排不能凭空找回
 独立编码只看词频，把否定句 d2 排第一；联合阅读分辨“不得超过”与“不得低于”，正确条款回首位。最后断言是硬边界：召回里只有 d2，重排变不出 d1。
 
 候选全不相关时重排只是给噪声排序，延迟随候选数增长，top_n 与第一阶段 k 要联动调。“+10–20% 命中率”是经验区间，必须在自己的题集复现并观察个别题倒退。
-
-
-
 <!-- /course-supplement -->
 
-## 13. 第 10 步：生成 + 引用
-
-```python
-SYSTEM = """你是文档助手。只能根据 <context> 内的资料回答。
-每个事实后面用 [n] 标注引用编号；找不到就回答"资料中未提及"。"""
-
-ctx = "\n\n".join(f"[{i+1}] (来源:{c['source']} p.{c['page']})\n{c['text']}"
-                  for i, c in enumerate(top))
-
-resp = client.messages.create(
-    model="claude-sonnet-4-5", max_tokens=1024,
-    system=SYSTEM,
-    messages=[{"role":"user","content":
-        f"<context>\n{ctx}\n</context>\n\n问题：{q}"}],
-)
-```
-
-引用 `[n]` 与上面的列表一一对应，前端可点击跳转到 PDF 第 n 页。
-
----
-
-<!-- course-supplement: 13. 第 10 步：生成 + 引用 -->
 <a id="原理深挖-13--引用验证的四层检查"></a>
 
-### 原理深挖 13 · 怎样核对一句带引用的回答
+<a id="13-第-10-步生成--引用"></a>
 
+## 原理深挖 13 · 怎样核对一句带引用的回答
+
+<!-- course-supplement: 原理深挖 13 · 怎样核对一句带引用的回答 -->
 先确认引用编号存在，再检查当前用户能否查看这一版。打开原文，核对引号里的字是否真的出现。最后读上下文，确认它支持回答的意思。“最低 20%”无法支持“最高 20%”。
 
 用字符串偏移做位置检查、子串做教学级支持检查。这是机制模拟：真实语义支持需要规则、人工标注或校准评分，子串会误判否定与条件。
@@ -965,58 +655,15 @@ assert results[1]["身份"] and results[1]["定位"] and not results[1]["支持"
 第二条断言身份与定位通过——引用真实、位置可切——但支持失败：原文有“特殊项目须另批”，结论却称“无需任何审批”。这就是“有引用 ≠ 可信”的最小可复现案例。
 
 子串检查误判否定、条件与数值推导（“不超过 20%”与“不低于 20%”都含“20%”），不能替代语义评测，价值是让“证据对但输出错”可重复观察。版本适用性另查日期（见原理深挖 7）。引用 ID 存在不代表有权打开原文，详情页需重复授权。
-
-
-
 <!-- /course-supplement -->
 
-## 14. 进阶技巧
-
-### 14.1 HyDE（Hypothetical Document Embeddings）
-
-让模型先**假装回答**，用假答案去检索：
-
-```python
-fake_answer = llm("假设你知道答案，回答这个问题：" + q)
-top = vector_search(emb(fake_answer))
-```
-
-短问题 → 长假答案，向量更稳。
-
-### 14.2 父子文档
-
-切两套：小切片（精准查）+ 大切片（完整给）。查命中小，回填用大。
-
-### 14.3 Contextual Retrieval（Anthropic 2024）
-
-每个 chunk 入库前，让 LLM 加一段**它在原文中的上下文摘要**再 embed：
-
-```
-chunk_with_context = "本节属于《员工手册》第 3 章请假流程，描述年假天数计算规则。\n\n" + chunk_text
-```
-
-Anthropic 实测：召回错误率降 49%。配合 prompt cache 成本可控。
-
-### 14.4 GraphRAG (Microsoft)
-
-把文档抽成知识图谱，问"X 与 Y 的关系"这类多跳问题特别准。重型方案。
-
-### 14.5 多查询扩展
-
-让 LLM 把用户问题改写成 3-5 个不同表述并行检索：
-
-```
-请把以下问题改写成 4 个不同表述，输出 JSON 数组：
-{q}
-```
-
----
-
-<!-- course-supplement: 14. 进阶技巧 -->
 <a id="原理深挖-14--每项技巧干预一个阶段也引入一个失效点"></a>
 
-### 原理深挖 14 · 该先尝试哪一种检索改进
+<a id="14-进阶技巧"></a>
 
+## 原理深挖 14 · 该先尝试哪一种检索改进
+
+<!-- course-supplement: 原理深挖 14 · 该先尝试哪一种检索改进 -->
 用词不同导致漏查，可以尝试改写问题。找到了数字却缺少适用条件，可以用短片段定位后再取完整段落。每次只改一个步骤，记录新找回了哪些题，又引入了哪些无关资料。
 
 演示改写丢日期怎样换掉结果、父子回填怎样补全条件。这是机制模拟：改写这里是确定性规则，真实改写是 LLM 生成。
@@ -1057,28 +704,15 @@ assert parent[start:start + len(child)] == child
 改写丢日期后落到默认日期，检索回已失效的 A——失效点恰在干预位置；父子回填用偏移把小块切掉的条件补回来，引用仍可定位父块。
 
 HyDE 适合短而模糊的问题、不适合精确编号查询，多查询成本翻倍要去重融合，GraphRAG 建图维护重、只适合多跳问题。Contextual 摘要可能写错需抽检。收益都要扣掉新增延迟与费用再比较。
-
-
-
 <!-- /course-supplement -->
 
-## 15. 多轮对话 + RAG
-
-每轮先做**问题改写**：把当前问题 + 前几轮历史融合成自包含问题，再去检索。
-
-```python
-def rewrite(history, q):
-    sys = "把当前问题改写为不依赖上下文的独立问题。"
-    return llm(sys, history + [{"role":"user","content":q}])
-```
-
----
-
-<!-- course-supplement: 15. 多轮对话 + RAG -->
 <a id="原理深挖-15--把省略问句恢复为自包含查询"></a>
 
-### 原理深挖 15 · 用户接着问上个月呢
+<a id="15-多轮对话--rag"></a>
 
+## 原理深挖 15 · 用户接着问上个月呢
+
+<!-- course-supplement: 原理深挖 15 · 用户接着问上个月呢 -->
 上一轮是“甲团队七月的预付款上限”，追问省略了团队和事项。检索前可以恢复成“甲团队六月的预付款上限”，并补全年份。若上轮同时提到两个团队，就先澄清指的是哪个。
 
 用确定性规则模拟改写。这是机制模拟：真实改写由 LLM 完成，可能丢主题、算错年份，需要保留原问对照。
@@ -1113,24 +747,15 @@ assert q3["tenant"] == "b" and q3["year"] == 2025
 “那去年呢”被恢复成带主题与年份的完整查询；会话换成 tenant=b 后，主题与年份继承不变，身份立即跟随当前会话——查询语义可继承，授权不可继承。
 
 历史可能含注入内容（见本章深入精讲 AI07 · 2.4），改写提示要把历史当数据而非指令。“去年”相对提问时间还是会话时间要约定，跨年边界易差一年。改写失败回退原问或澄清——丢日期会直接换掉检索结果（见原理深挖 14 的实验）。
-
-
-
 <!-- /course-supplement -->
 
-## 16. 缓存
-
-- **embedding 缓存**：text → vec 用 sqlite/redis 缓存，重复文档不重算
-- **检索缓存**：query → top-k 缓存 5 分钟，热门问题秒答
-- **LLM 缓存**：完全相同的 prompt 直接返回上次结果
-
----
-
-<!-- course-supplement: 16. 缓存 -->
 <a id="原理深挖-16--缓存键覆盖全部结果条件"></a>
 
-### 原理深挖 16 · 相同的问题能直接复用旧答案吗
+<a id="16-缓存"></a>
 
+## 原理深挖 16 · 相同的问题能直接复用旧答案吗
+
+<!-- course-supplement: 原理深挖 16 · 相同的问题能直接复用旧答案吗 -->
 同一句“上限是多少”，换了团队、查询日期或资料版本，正确答案都可能变化。缓存键要覆盖这些条件。若权限已经改变，取出缓存和打开来源时仍需按当前权限检查。
 
 对比两种缓存键在同一问句、不同租户下的行为。
@@ -1173,27 +798,15 @@ assert isolated == "b 的答案(v1)"
 仅按文本的键让租户 b 直接命中租户 a 的答案——泄露发生在缓存层，检索过滤拦不住；完整键按租户与版本隔离。真实系统还要把日期、权限快照、索引版本纳入键或主动失效。
 
 键太细降低命中率，要在粒度与收益间权衡，命中后仍要核对当前授权（键生成之后权限可能已变）。不要把“系统错误”缓存成“没有答案”，把故障固化成业务否定。
-
-
-
 <!-- /course-supplement -->
 
-## 17. 评测（详见 W05）
-
-- **召回率 Recall@k**：金标 chunk 是否在 top-k 里
-- **MRR**：金标排第几
-- **答案相关度**：用 LLM-as-Judge 打分
-- **忠实度 (Faithfulness)**：答案里的事实是否都能在 context 找到
-
-工具：**Ragas** 是 RAG 专用评测库。
-
----
-
-<!-- course-supplement: 17. 评测（详见 W05） -->
 <a id="原理深挖-17--分层指标对应分层失效"></a>
 
-### 原理深挖 17 · 怎么判断问题出在检索还是生成
+<a id="17-评测详见-w05"></a>
 
+## 原理深挖 17 · 怎么判断问题出在检索还是生成
+
+<!-- course-supplement: 原理深挖 17 · 怎么判断问题出在检索还是生成 -->
 用召回率看该找的资料找到了多少，用首个相关结果的名次看它排得靠不靠前，再逐句检查回答是否得到资料支持。前两项都很好，回答仍可能把比例写反，因此要保留分步结果。
 
 在玩具排序上计算分层指标，复现“召回高、答案错”。这是机制模拟：忠实度用子串做教学检查，真实评测需语义级判定。
@@ -1227,98 +840,15 @@ B在第3: {'recall@3': 1.0, 'rr': 0.3333333333333333}
 B 降到第 3：Recall@3 仍是 1，RR 从 1 掉到 1/3——覆盖与排序是两件事；单题 RR 不是 MRR，MRR 是跨题平均。忠实度检查暴露“答 30% 但证据是 20%”：召回指标全绿也拦不住。
 
 LLM-as-Judge 有偏差与方差，需人工校准，不能当唯一裁判。指标平均掩盖关键题倒退，权限与拒答题应单列。金标标注必须独立于系统自身输出，只统计成功题会系统性高估效果。
-
-
-
 <!-- /course-supplement -->
 
-## 18. 实战：完整 RAG 系统
-
-### 18.1 后端 FastAPI
-
-```python
-# app.py
-from fastapi import FastAPI, UploadFile
-from fastapi.responses import StreamingResponse
-import voyageai, anthropic
-from pipeline import parse, chunk, embed, store, retrieve, rerank
-
-app = FastAPI()
-ant = anthropic.Anthropic()
-
-@app.post("/upload")
-async def upload(file: UploadFile):
-    text = parse(await file.read(), file.filename)
-    chunks = chunk(text, file.filename)
-    embed(chunks)
-    store(chunks)
-    return {"ok": True, "chunks": len(chunks)}
-
-@app.post("/ask")
-async def ask(q: str):
-    top = rerank(q, retrieve(q, k=20), k=5)
-    ctx = "\n\n".join(f"[{i+1}] (来源:{c['source']} p.{c['page']})\n{c['text']}"
-                      for i, c in enumerate(top))
-    def gen():
-        with ant.messages.stream(
-            model="claude-sonnet-4-5", max_tokens=1024,
-            system="只根据 context 回答，事实标 [n]，找不到说不知道。",
-            messages=[{"role":"user","content":
-                f"<context>\n{ctx}\n</context>\n问题：{q}"}],
-        ) as s:
-            for t in s.text_stream:
-                yield t
-        yield "\n\n__CITATIONS__:" + json.dumps(top)
-    return StreamingResponse(gen(), media_type="text/plain")
-```
-
-### 18.2 前端 Next.js（关键片段）
-
-```tsx
-// app/page.tsx
-"use client";
-import { useState } from "react";
-export default function Home() {
-  const [q, setQ] = useState("");
-  const [ans, setAns] = useState("");
-  const [cites, setCites] = useState<any[]>([]);
-
-  async function ask() {
-    setAns(""); setCites([]);
-    const r = await fetch("/api/ask", {method:"POST", body: JSON.stringify({q})});
-    const reader = r.body!.getReader(); const dec = new TextDecoder();
-    let buf = "";
-    while (true) {
-      const { done, value } = await reader.read(); if (done) break;
-      buf += dec.decode(value);
-      if (buf.includes("__CITATIONS__:")) {
-        const [text, json] = buf.split("__CITATIONS__:");
-        setAns(text); setCites(JSON.parse(json));
-      } else setAns(buf);
-    }
-  }
-  return (
-    <main className="p-8 max-w-3xl mx-auto">
-      <input className="border p-2 w-full" value={q} onChange={e=>setQ(e.target.value)}/>
-      <button onClick={ask} className="bg-black text-white px-4 py-2 mt-2">问</button>
-      <article className="prose mt-6 whitespace-pre-wrap">{ans}</article>
-      <ol className="mt-6 text-sm">
-        {cites.map((c,i)=><li key={i}>[{i+1}] {c.source} p.{c.page}</li>)}
-      </ol>
-    </main>
-  );
-}
-```
-
-把 `[n]` 渲染为可点击 anchor，跳到底部引用并高亮 PDF 页（用 react-pdf）即可。
-
----
-
-<!-- course-supplement: 18. 实战：完整 RAG 系统 -->
 <a id="原理深挖-18--用替身逐层接通再换真实模型"></a>
 
-### 原理深挖 18 · 怎样验证整套检索流程
+<a id="18-实战完整-rag-系统"></a>
 
+## 原理深挖 18 · 怎样验证整套检索流程
+
+<!-- course-supplement: 原理深挖 18 · 怎样验证整套检索流程 -->
 先让回答函数直接返回第一条命中的原文。用两版不同日期的资料检查哪一版被返回，再检查引用能否打开。确认检索无误后换成真实模型，就能单独观察改写和总结增加了哪些错误。
 
 用确定性替身跑迷你端到端，注入“过滤忘查日期”缺陷并定位第一处错误。这是机制模拟：检索与生成被规则替身代替。
@@ -1356,41 +886,15 @@ assert bad["visible"] != good["visible"]  # 首个失真在过滤层
 同一问题与资料，只改过滤逻辑，答案从 20% 变 30%；对比可见集合，首个失真定位在日期过滤——真实模型还没接，逻辑回归已暴露。
 
 替身验证的是逻辑不是语义，跑通不代表真实 embedding 召回达标。流式输出里引用 JSON 要等完整再解析，标记可能跨数据块。接真实模型后还要单独评测延迟、成本与忠实度。
-
-
 <!-- /course-supplement -->
 
-## 19. 练习
-
-1. 上传 3 份不同 PDF（合同、论文、说明书），各问 5 个问题，记录命中率
-2. 关掉重排，看准确率掉多少
-3. 用 Contextual Retrieval 改造 chunk，对比效果
-4. 给 RAG 加多轮对话，验证问题改写的必要性
-5. 用 Ragas 跑出忠实度 / 答案相关度指标
-
----
-
-## 20. Checklist
-
-- [ ] RAG 10 步流水线能口述
-- [ ] 至少 3 种切片策略实现并比较过
-- [ ] 元数据 schema 设计完整
-- [ ] embedding 模型选过、文档/查询 input_type 区分
-- [ ] pgvector 或 Qdrant 跑通
-- [ ] 实现混合检索（BM25 + 向量 + RRF）
-- [ ] 重排接通
-- [ ] 答案带可跳转引用
-- [ ] HyDE / Contextual Retrieval 至少试一种
-- [ ] FastAPI + Next.js 端到端 demo 跑通
-- [ ] Ragas 出过一次评测报告
-
-下一周：解决"我怎么知道改好了"的问题 — 评测与 LLM-as-Judge。
-
+<details class="course-practice">
+<summary>综合案例 · 学完本阶段后再做</summary>
 
 <!-- course-capstones -->
 ## 综合案例：把本章知识连起来
 
-先完成上面的用法与对应原理，再用下面的完整案例串起输入、执行过程和失败边界。各节原理保留在知识点旁；这里集中走查整段程序，便于连续推演。
+
 
 ### 深入精讲：Embedding：把语义变成向量
 
@@ -1872,5 +1376,10 @@ assert [r["supported"] for r in results] == [True, False]
 <!-- lesson-end -->
 
 <!-- /course-capstones -->
+
+</details>
+
+> 原作者：Karovia · [上游原文](https://github.com/Karovia/fullstack-ai-agent-roadmap/blob/8b32f5dea4c2d65f3ecceb331f7ce3780bfc5752/%E5%85%A8%E6%A0%88%E5%AD%A6%E4%B9%A0%E8%B7%AF%E7%BA%BF/07-AI%E5%9F%BA%E7%A1%80-Prompt%E4%B8%8ELLM/W04-RAG%E5%AE%8C%E6%95%B4%E5%AE%9E%E7%8E%B0.md) · [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
+> 本站重新选材并改写了讲解与练习。
 
 </details>

@@ -9,9 +9,9 @@ const base = 'docs/karovia-roadmap'
 export const curriculumGroups = readdirSync(path.join(root, base), { withFileTypes: true })
   .filter(entry => entry.isDirectory() && /^\d\d-/.test(entry.name)).map(entry => entry.name).sort()
 
-function step(source) {
+function step(source, label) {
   const text = readFileSync(path.join(root, source), 'utf8')
-  return { title: text.match(/^# (.+)$/m)[1], link: '/' + source.replace(/\.md$/, '.html') }
+  return { title: label ?? text.match(/^# (.+)$/m)[1], link: '/' + source.replace(/\.md$/, '.html') }
 }
 const unique = steps => [...new Map(steps.map(item => [item.link, item])).values()]
 const relocated = old => step(locations.find(item => item.old === old).source)
@@ -24,13 +24,13 @@ export function groupFiles(group) {
 }
 export const curriculumStages = curriculum
 const stageSteps = ids => curriculum.filter(stage => ids.includes(stage.id))
-  .flatMap(stage => stage.steps.map(entry => step(`${base}/${entry.path}`)))
+  .flatMap(stage => stage.steps.map(entry => step(`${base}/${entry.path}`, entry.label)))
 const groupName = number => curriculumGroups.find(name => name.startsWith(number + '-'))
 const weekly = number => groupFiles(groupName(number)).filter(name => /^W\d\d-/.test(name))
   .map(name => step(`${base}/${groupName(number)}/${name}`))
 const python = stageSteps(['python'])
 const ai = weekly('07')
-const foundations = [...stageSteps(['ai']).filter(item => item.link.includes('/基础-')), ...ai]
+const foundations = [...stageSteps(['ai']).filter(item => item.link.includes('/基础-') || item.link.includes('W06-从零实现GPT')), ...ai]
 const service = range('python-book', 12, 17)
 const docpilot = [ai[0], ai[1], ...range('python-book', 18, 19), ai[3],
   ...range('python-book', 20, 21), ai[4], ...range('python-book', 22, 23)]

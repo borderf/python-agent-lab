@@ -101,10 +101,10 @@ test('classification form distinguishes manual review, invalid input and a faile
     }
   })
   for (const [input, response, expected] of [
-    ['退款进度', {ok: true, json: async () => ({team: '售后'})}, '售后'],
-    ['地址', {ok: true, json: async () => ({team: '转人工'})}, '转人工'],
+    ['看电影', {ok: true, json: async () => ({team: '电影'})}, '电影'],
+    ['你好', {ok: true, json: async () => ({team: '不确定'})}, '不确定'],
     ['   ', {ok: false, status: 422}, '请填写问题'],
-    ['退款&发票', null, '请求失败，请重试']
+    ['电影&图书', null, '请求失败，请重试']
   ]) {
     query = input
     reply = response
@@ -117,4 +117,13 @@ test('classification form distinguishes manual review, invalid input and a faile
     assert.equal(output.textContent, expected)
     assert.equal(button.disabled, false)
   }
+})
+
+test('the two JavaScript examples run in the same console', () => {
+  const file = 'docs/karovia-roadmap/02-JavaScript-从零到源码/实作-数组对象与函数.md'
+  const lesson = readFileSync(path.join(root, file), 'utf8').split('<!-- /course-reading -->')[0]
+  const scripts = [...lesson.matchAll(/^```js\n(.*?)^```/gms)].map(match => match[1])
+  const output = []
+  runInNewContext(scripts.join('\n'), { console: { log: value => output.push(value) } })
+  assert.deepEqual(output, ['音乐', '音乐', '电影'])
 })

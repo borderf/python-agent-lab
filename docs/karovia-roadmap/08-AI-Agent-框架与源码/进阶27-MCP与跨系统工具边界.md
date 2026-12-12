@@ -2,13 +2,13 @@
 courseOwned: true
 ---
 
-# 第27章　MCP 与跨系统工具边界
+# MCP 与跨系统工具边界
 
 <!-- course-reading -->
 
 ### 把本地函数接到另一个系统
 
-假设本地函数 `lookup(day)` 返回整数 20。跨系统后，把结果改成带含义的记录，调用方才能分清比例、来源和有效日期。
+本地函数返回 20，你知道这是百分比。另一个程序收到 20，怎么排除它是天数或数量？把单位写进字段名，把日期和来源一起交过去。
 
 ```json
 {"limit_pct":20,"source_id":"a-current","as_of":"2026-07-01"}
@@ -31,11 +31,16 @@ uv run --frozen --group mcp python -m practice.integration_labs.mcp_client
 
 </details>
 
-**独立练习**　把返回中的来源编号删去，接收方应报告信息不完整。再测合法的 0%，不能把它当成缺失。
+<details class="course-practice">
+<summary>独立练习</summary>
+
+把返回中的来源编号删去，接收方应报告信息不完整。再测合法的 0%，不能把它当成缺失。
+
+</details>
 <!-- /course-reading -->
 
 <details class="course-reference">
-<summary>展开本章详解、原理与练习</summary>
+<summary>选读 · 完整讲解与更多例子</summary>
 
 [基础知识讲解](#2-基础知识讲解) · [原理讲解与推导](#3-原理讲解与推导) · [示例与逐步走查](#4-示例与逐步走查) · [动手练习](#5-动手练习) · [面试问答与迁移](#7-面试问答与迁移)
 

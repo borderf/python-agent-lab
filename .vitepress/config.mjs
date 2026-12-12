@@ -23,15 +23,16 @@ function courseSidebar() {
   return [courseRoute, learningRoute, ...curriculumStages.map(stage => ({
     text: stage.title, collapsed: true,
     items: [
-      ...stage.steps.map(entry => item(entry.path)),
+      ...stage.steps.map(entry => entry.label ? { ...item(entry.path), text: entry.label } : item(entry.path)),
       ...(stage.extensions.length ? [{ text: '深入延伸（主线后阅读）', collapsed: true,
         items: stage.extensions.map(entry => item(entry.path)) }] : []),
-      ...(stage.references.length ? [{ text: '总纲与参考资料', collapsed: true,
+      ...(stage.references.length ? [{ text: '复习与参考资料', collapsed: true,
         items: stage.references.map(item) }] : [])
     ]
   })), { text: '按需查阅', collapsed: true, items: [topicIndex,
+    { text: '原理选读', link: `/${directory}/原理选读` },
     { text: '阅读与版本说明', link: `/${directory}/学习与版本说明` },
-    { text: '开源资源库', link: `/${directory}/_资源库/资源总览` },
+    { text: '带着问题读代码', link: `/${directory}/_资源库/资源总览` },
     { text: '面试与简历', link: `/${directory}/_附录-面试与简历/求职准备` },
     { text: '配套练习', link: '/practice/python_ai_course/练习说明' },
     { text: '网站使用说明', link: '/docs/文档网站使用说明' }] }]
