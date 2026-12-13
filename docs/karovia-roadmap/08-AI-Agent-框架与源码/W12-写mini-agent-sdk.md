@@ -30,6 +30,17 @@ print(r.call("double", n=7))
 
 结果是 14。模型适配器只产生工具名和参数，注册表负责定位函数。步数限制、权限、参数检查和记录由外层执行器统一完成。这样更换模型时，业务函数仍能原样复用。
 
+### 复用现有的调用入口
+
+```python
+r.add("length", lambda text: len(text))
+calls = [("double", {"n": 4}), ("length", {"text": "查询"})]
+for name, args in calls:
+    print(r.call(name, **args))
+```
+
+接在原来的程序后面，新增输出 8 和 2。两个函数的参数名不同，`**args` 把字典展开为关键字参数。把第二个字典的 `text` 改成 `n`，观察参数不匹配和工具名不存在时的异常有什么区别。
+
 **试一试**　为什么不让后注册的同名函数直接覆盖旧函数？
 
 <details class="course-answer">

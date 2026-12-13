@@ -21,6 +21,39 @@ data: 找到两份资料
 
 浏览器用 `new EventSource("/progress")` 订阅，通过 `onmessage` 逐条读取。一次网络读取可能只拿到半条，也可能拿到几条，必须按协议边界解析。若客户端还要频繁发送实时操作，例如多人协同编辑，可以考虑双向的 WebSocket。
 
+### 把两条消息真正送到网页
+
+在独立目录新建 `main.py`，沿用前面启动 FastAPI 的命令。先写一个异步生成器，再把它交给流式响应。
+
+```python
+import asyncio
+from fastapi import FastAPI
+from fastapi.responses import StreamingResponse
+
+app = FastAPI()
+
+async def events():
+    yield "id: 1\ndata: 正在检索\n\n"
+    await asyncio.sleep(1)
+    yield "id: 2\ndata: 找到两份资料\n\n"
+
+@app.get("/progress")
+def progress():
+    return StreamingResponse(events(), media_type="text/event-stream")
+```
+
+打开这台服务的 `/docs` 页面，在浏览器控制台运行下面的代码，确保请求发往同一个地址。
+
+```js
+const stream = new EventSource("/progress")
+stream.onmessage = event => {
+  console.log(event.lastEventId, event.data)
+  if (event.lastEventId === "2") stream.close()
+}
+```
+
+正常情况下先看到“正在检索”，约一秒后看到第二条。生成器每次 `yield` 交出一段文字，浏览器读到连续两个换行才把事件交给回调。收到最后一条时主动关闭，否则连接结束后浏览器可能尝试重连。
+
 **试一试**　连接中断后只知道最后收到编号 1，怎样避免漏掉编号 2？
 
 <details class="course-answer">

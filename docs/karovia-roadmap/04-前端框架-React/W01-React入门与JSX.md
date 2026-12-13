@@ -29,6 +29,19 @@ export default function App() {
 
 列表发生排序时，React 用同一组兄弟元素里的 `key` 和元素类型判断谁可以复用。若用位置当键，第一行换了一份制度，原来第一行的编辑状态却可能跟着位置留下。
 
+### 把 JSX 拆回熟悉的函数和数组
+
+先给 `rows` 再加一项 `{ id: "v3", title: "学习计划" }`。把最后一行替换成两行，方便单独看中间结果。
+
+```jsx
+const items = rows.map(row => <Hit key={row.id} title={row.title} />)
+return <ul>{items}</ul>
+```
+
+`map` 仍像上一章那样做转换，这次每次返回一份组件描述。`<Hit title="学习计划" />` 把属性组织成一个对象。定义中的 `function Hit({ title })` 在参数位置直接读出这个对象的 `title`，和先接收 `props` 再读 `props.title` 是同一个意思。
+
+若每行还想显示编号，单独传一个 `id={row.id}`，并在 `Hit` 参数里接收它。`key` 由 React 用于匹配列表项，不会作为普通属性交给组件。
+
 **试一试**　标题相同的两个版本应该用标题当键吗？
 
 <details class="course-answer">

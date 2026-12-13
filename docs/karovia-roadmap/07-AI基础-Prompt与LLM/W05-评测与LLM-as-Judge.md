@@ -20,6 +20,21 @@ courseOwned: true
 
 让模型担任评审时，给它原文和分开的判据，例如“数字正确”“方向正确”“引用支持结论”。抽样请人独立复核，交换候选顺序再评，检查是否偏向第一个或更长的回答。
 
+### 写一个小函数比较名次
+
+```python
+def evaluate(ranks, k):
+    hits = [r for r in ranks if r is not None and 1 <= r <= k]
+    return len(hits) / len(ranks), sum(1 / r for r in hits) / len(ranks)
+
+print(evaluate([1, 3], 3))
+print(evaluate([1, 3], 2))
+```
+
+这里假定题集非空，每题有且只有一个正确来源。`ranks` 是每题正确来源的名次，`None` 表示没有找到。第一组得到命中比例 1、平均倒数排名约 0.667。第二组只看前两条，第三名不再算命中，两项都变成 0.5。
+
+如果只对命中的题求平均，第二组就会得到 1，漏掉的问题反而消失了。遇到看起来特别漂亮的指标，先核对分母和失败样例。
+
 **试一试**　问题根本没有对应制度，如何计分？
 
 <details class="course-answer">

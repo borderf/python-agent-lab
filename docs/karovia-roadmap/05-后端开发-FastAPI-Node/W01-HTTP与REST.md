@@ -9,7 +9,7 @@ courseOwned: true
 
 ### 浏览器提交关键词后，服务器收到了什么？
 
-表单提交后，文字去了哪里？在仓库根目录启动下面的示例，打开终端给出的网址，搜索“采购”。先让服务保持运行，试完两次查询再按 Ctrl+C。
+表单提交后，文字去了哪里？在仓库根目录启动下面的示例，打开终端给出的网址，搜索“采购”。保留这个终端，下一课还要用这个服务。结束练习后，在终端按 Ctrl+C 停止。
 
 ```sh
 uv run --frozen python -X utf8 practice/product_labs/search_slice/server.py
@@ -18,6 +18,23 @@ uv run --frozen python -X utf8 practice/product_labs/search_slice/server.py
 在浏览器网络面板里找到 `GET /api/search?q=...`。方法 `GET` 表达读取意图，路径指出资源，查询参数给出筛选条件。响应里，状态码说明请求处理结果，`Content-Type` 提示怎样读取正文。
 
 搜索“火星报销”。集合查询成功但没有匹配项，可以返回 200 和空列表。若按唯一编号获取一份不存在的文件，常用 404。创建一份新记录通常用 POST，把输入放进请求体。
+
+### 不经过表单，再发三个请求
+
+在示例页面打开浏览器控制台，执行下面的函数。它把网络面板里最值得看的三项一起打印出来。
+
+```js
+async function inspectSearch(q) {
+  const params = new URLSearchParams({ q })
+  const response = await fetch("/api/search?" + params)
+  console.log(response.status, response.headers.get("content-type"),
+              await response.json())
+}
+```
+
+分别运行 `inspectSearch("采购")`、`inspectSearch("火星报销")` 和 `inspectSearch("   ")`。头两次是 200，响应里的 `items` 分别有一项和零项。最后一次是 400，正文里有 `error`。表单可能已经拦下空白输入，这里直接发请求，就能看见服务端自己的检查。
+
+`fetch` 收到 400 仍然能交回一个响应对象。断开服务再请求，才会发现连响应对象都拿不到。页面若只写了 `catch`，就会漏掉前一种失败。
 
 **试一试**　同一条 GET 发两次，第二次结果不同，是否违反幂等性？
 
@@ -31,7 +48,7 @@ uv run --frozen python -X utf8 practice/product_labs/search_slice/server.py
 <details class="course-practice">
 <summary>独立练习</summary>
 
-打开网络面板，分别搜“采购”和“火星报销”。找到两次响应中的 items，前者有结果，后者是空列表。再停服务，对照第三次请求。
+打开网络面板，分别搜“采购”和“火星报销”。找到两次响应中的 items，前者有结果，后者是空列表。再停服务，对照第三次请求。完成后用开头的命令重新启动，供下一课使用。
 
 </details>
 <!-- /course-reading -->

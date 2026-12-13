@@ -21,6 +21,25 @@ print(route({"budget": 0}), route({}))
 
 输出 `compare review`。在 LangGraph 里把读取、复核和比较写成节点，把 `route` 用作条件边。读取节点返回需要更新的字段，路由函数读取合并后的状态。最终两条路径都要有结束位置。
 
+### 从一段判断扩展成可执行的图
+
+先保留上面的 `route`。接着让返回的名字在一张表里找到要执行的函数。这里用普通 Python 观察条件边的作用。
+
+```python
+def review(state):
+    return "缺少预算"
+
+def compare(state):
+    return "超出" if state["cost"] > state["budget"] else "未超出"
+
+nodes = {"review": review, "compare": compare}
+for state in [{"cost": 3}, {"cost": 3, "budget": 0}]:
+    name = route(state)
+    print(name, nodes[name](state))
+```
+
+第一条去复核，第二条去比较。预算为零也是已知数据。若复核节点允许补充信息，只有新增了有效数据才值得回到比较步骤，否则就暂停并保存原因。
+
 **试一试**　允许复核后重新读取，怎样防止一直回到起点？
 
 <details class="course-answer">

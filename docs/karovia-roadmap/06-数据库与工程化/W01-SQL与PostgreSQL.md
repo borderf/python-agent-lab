@@ -31,6 +31,29 @@ db.close()
 
 `WITH` 给两张临时表起名，`FROM` 选名册，`ON` 说明按姓名配对，`SELECT` 选出姓名和分数。结果是 `[('A', 80), ('B', 0), ('C', None)]`。B 的 0 是真实分数，C 的 `None` 表示没有匹配的值。
 
+### 为什么有三名学生，平均分却是 40
+
+保留上面 `WITH` 后定义的两张表，把从 `SELECT` 到 `ORDER BY` 的查询替换为下面三行，重新运行脚本。
+
+```sql
+SELECT COUNT(*), COUNT(scores.points), AVG(scores.points)
+FROM students
+LEFT JOIN scores ON students.name = scores.name
+```
+
+结果是 `[(3, 2, 40.0)]`。第一项统计连接后的行数，第二项只统计有分数的行。平均值用 80 加上 0，再除以 2。C 的缺失值在 SQL 里叫 `NULL`，读到 Python 里才显示为 `None`。
+
+### 只找还没有成绩的人
+
+```sql
+SELECT students.name
+FROM students
+LEFT JOIN scores ON students.name = scores.name
+WHERE scores.name IS NULL
+```
+
+`WHERE` 从连接结果中筛选行。这里用右表的姓名判断有没有匹配项，只有 C 被选中。为什么不检查 `points = 0`？那样选出来的是 B。假如将来允许“已经登记但分数待填”，右表有姓名、分数仍为空，这时“没登记”和“没分数”又成了两个问题。
+
 **试一试**　把 `LEFT JOIN` 改为 `INNER JOIN`，哪一行会消失？
 
 <details class="course-answer">

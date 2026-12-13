@@ -14,6 +14,27 @@ courseOwned: true
 
 再做一次隔离实验。把三份制度的文字都改成完全相同，查询仍应按团队和日期只留下合格记录。这样能把权限过滤和相似度排序分开检查。
 
+### 向量库里记录的是什么
+
+把索引缩小成一个字典。假设模型升级后两根坐标轴交换了位置。文档内容完全没变。
+
+```python
+old_index = {"音乐": (1, 0), "电影": (0, 1)}
+new_index = {"音乐": (0, 1), "电影": (1, 0)}
+
+def nearest(query, index):
+    def score(name):
+        return sum(a * b for a, b in zip(query, index[name], strict=True))
+    return max(index, key=score)
+
+print(nearest((0, 1), old_index))
+print(nearest((0, 1), new_index))
+```
+
+如果查询来自新模型，它表达的是音乐。第一次拿它查旧索引，却找到了电影，分数甚至是满分。检查维数只能发现形状不一样，查不出这里的含义变化。
+
+实际迁移时，给每份索引记下模型和版本。先让新查询走新索引，与旧查询走旧索引的结果逐题比较。需要回退时也让两者一起回退。
+
 **试一试**　相同问题、不同团队，能否共用最终搜索结果的缓存？
 
 <details class="course-answer">

@@ -41,8 +41,9 @@ test('the project route goes from retrieval to evaluation and DocPilot', () => {
   assert.ok(steps[index + 2].link.includes('/进阶23-'))
   const agent = learningPaths.find(item => item.id === 'agent').steps
   const docpilot = agent.findIndex(step => step.link.includes('/进阶23-'))
-  assert.ok(agent[docpilot + 1].link.includes('W03-Function'))
-  assert.ok(agent[docpilot + 2].link.includes('/进阶24-'))
+  assert.ok(docpilot >= 0)
+  const nextTopics = ['项目-最小全栈', 'W03-Function', 'W01-Agent', 'W02-手写Agent', '专题-工具循环实战', '/进阶24-']
+  nextTopics.forEach((topic, offset) => assert.ok(agent[docpilot + offset + 1].link.includes(topic), topic))
   for (const id of ['architecture', 'product']) {
     const route = learningPaths.find(item => item.id === id)
     assert.equal(route.steps.length, 14)

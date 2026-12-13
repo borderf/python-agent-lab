@@ -1,6 +1,6 @@
 # python-agent-lab
 
-零基础从[第一课](docs/karovia-roadmap/00-学习方法论/00-如何高效学习编程.md)开始。学会判断、循环和函数后，动手做一个[离线短句分类器](docs/karovia-roadmap/01-Python-从零到源码/实作-问题分类器.md)。再给分类器加上网页，学习数据库和模型原理。最后完成可以引用制度原文的 DocPilot 和能暂停审批、重启恢复的 ProcureAgent。
+零基础从[第一课](docs/karovia-roadmap/00-学习方法论/00-如何高效学习编程.md)开始。学会判断、循环和函数后，动手做一个[离线短句分类器](docs/karovia-roadmap/01-Python-从零到源码/实作-问题分类器.md)。再给分类器加上网页，用 SQL 查询数据。到 [AI 基础](docs/karovia-roadmap/index.md#stage-ai)时，回到同一个问题，让程序从例句中学出分类规则，分析新句子为什么会分错。最后完成可以引用制度原文的 DocPilot 和能暂停审批、重启恢复的 ProcureAgent。
 
 [学习路线](docs/学习导航.md)按作品说明每个阶段学到哪里可以继续。[完整目录](docs/karovia-roadmap/index.md)与网站的“下一课”顺序一致。已经会编程的读者可以先做阶段验收，再回到第一个没能独立完成的步骤。
 

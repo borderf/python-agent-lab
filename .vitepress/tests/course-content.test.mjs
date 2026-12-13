@@ -119,11 +119,55 @@ test('classification form distinguishes manual review, invalid input and a faile
   }
 })
 
-test('the two JavaScript examples run in the same console', () => {
+test('the JavaScript examples run in the same console', () => {
   const file = 'docs/karovia-roadmap/02-JavaScript-从零到源码/实作-数组对象与函数.md'
   const lesson = readFileSync(path.join(root, file), 'utf8').split('<!-- /course-reading -->')[0]
   const scripts = [...lesson.matchAll(/^```js\n(.*?)^```/gms)].map(match => match[1])
   const output = []
   runInNewContext(scripts.join('\n'), { console: { log: value => output.push(value) } })
-  assert.deepEqual(output, ['音乐', '音乐', '电影'])
+  assert.deepEqual(output, ['音乐', '音乐', '电影', '音乐、电影'])
+})
+
+test('fetch lesson handles a match, an empty result, a bad query and network failure', async () => {
+  const file = 'docs/karovia-roadmap/05-后端开发-FastAPI-Node/专题-浏览器请求实战.md'
+  const lesson = readFileSync(path.join(root, file), 'utf8').split('<!-- /course-reading -->')[0]
+  const [first, second] = [...lesson.matchAll(/^```js\n(.*?)^```/gms)].map(match => match[1])
+  let submit, input, button, output, requested
+  const form = {
+    append(...children) { [input, button, output] = children },
+    addEventListener(event, handler) {
+      assert.equal(event, 'submit')
+      submit = handler
+    }
+  }
+  const context = {
+    URLSearchParams,
+    console: { log() {} },
+    document: {
+      createElement: tag => tag === 'form' ? form : {},
+      body: { append: node => assert.equal(node, form) }
+    },
+    async fetch(url) {
+      const parsed = new URL(url, 'http://localhost')
+      assert.equal(parsed.pathname, '/api/search')
+      requested = parsed.searchParams.get('q')
+      if (requested === '离线') throw Error('offline')
+      if (!requested) return {ok: false, status: 400}
+      const items = requested === '采购' ? [{ title: '虚构采购资料清单' }] : []
+      return {ok: true, json: async () => ({items})}
+    }
+  }
+  await runInNewContext(first, context)
+  runInNewContext(second, context)
+  for (const [query, expected] of [
+    [' 采购 ', '虚构采购资料清单'], ['火星&月球', '没找到'], ['  ', '查询失败 400'], ['离线', 'offline']
+  ]) {
+    input.value = query
+    const task = submit({preventDefault() {}})
+    assert.equal(button.disabled, true)
+    await task
+    assert.equal(requested, query.trim())
+    assert.equal(output.textContent, expected)
+    assert.equal(button.disabled, false)
+  }
 })

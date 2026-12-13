@@ -19,6 +19,19 @@ print(sorted(findings.items()))
 
 这里同一来源只给一个结论，所以按来源合并，重复返回一次也只保留一项。在图中，负责把旧值和新值合成结果的函数称为 reducer。保存检查点后，重启时能取回已完成的状态。
 
+### 合并前先检查结果是否一致
+
+试把同一来源的记录放进集合，重复和冲突就能分开。
+
+```python
+reports = {}
+for source, code in [("budget", "over"), ("budget", "over"), ("budget", "ok")]:
+    reports.setdefault(source, set()).add(code)
+print(sorted(reports["budget"]))
+```
+
+结果是 `['ok', 'over']`。相同结论只出现一次，两种相反的结论却都留了下来。如果报告还附带版本，先核对它们是否针对同一个版本。同一份输入得到两种结果，要保留两份证据再复核。
+
 **试一试**　同一来源返回两个互相冲突的结论，还能直接覆盖吗？
 
 <details class="course-answer">

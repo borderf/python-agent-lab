@@ -14,6 +14,25 @@ courseOwned: true
 
 比较两种 SDK 时，用同一个任务分别跑一次正常查询、未知工具和提前取消。先核对真实调用次数，再看最终文字。
 
+### 在接入之前先写两个适配函数
+
+下面虚构两种消息格式，试着把同一个工具请求还原成相同的元组。
+
+```python
+def from_a(msg):
+    return msg["id"], msg["name"], msg["args"]
+
+def from_b(msg):
+    task = msg["call"]
+    return msg["request"], task["tool"], task["input"]
+
+a = {"id": "c1", "name": "find", "args": {"key": "A"}}
+b = {"request": "c1", "call": {"tool": "find", "input": {"key": "A"}}}
+assert from_a(a) == from_b(b)
+```
+
+把第二份消息里的查询键改成 B，测试就会失败。把这类检查放在适配层，可以在不访问真实服务的情况下发现字段丢失。接入具体 SDK 时，仍要分别处理多条调用、取消和异常结束。
+
 **试一试**　SDK 自动帮忙重复调用，程序里的重试还要保留吗？
 
 <details class="course-answer">

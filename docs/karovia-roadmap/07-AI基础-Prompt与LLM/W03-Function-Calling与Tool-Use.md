@@ -27,6 +27,28 @@ print({"call_id": request["id"], "limit_pct": lookup(day)})
 
 `call_id` 把结果与模型刚才提出的调用对应起来。模型同时要求查两个日期时，两次结果即使乱序返回也能认清。
 
+### 看看哪一步拦住了错误
+
+把调用处理写成函数，单独测试三种日期。这里沿用前面的 `lookup`。
+
+```python
+def dispatch(args):
+    if set(args) != {"day"}:
+        return "字段不匹配"
+    try:
+        day = date.fromisoformat(args["day"])
+    except (TypeError, ValueError):
+        return "日期无效"
+    if day.year != 2026:
+        return "超出练习范围"
+    return lookup(day.isoformat())
+
+for value in ["2026-07-01", "2026-02-30", "2027-01-01"]:
+    print(dispatch({"day": value}))
+```
+
+输出依次是 20、日期无效、超出练习范围。第二项在日历规则上不成立，第三项能表示真实日期，练习数据却不覆盖它。两项都不应执行查询。若把结果交回模型，还要同时带上最初的调用编号。
+
 **试一试**　调用参数中多出 `team` 字段，能直接传给查询函数吗？
 
 <details class="course-answer">

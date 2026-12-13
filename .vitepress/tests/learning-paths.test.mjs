@@ -1,17 +1,18 @@
 import assert from 'node:assert/strict'
-import { existsSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import test from 'node:test'
 import { fileURLToPath } from 'node:url'
-import { learningPaths } from '../learning-paths.mjs'
-import { courseAliases, courseLessons } from '../course-catalog.mjs'
+import { learningPaths, lessonUnits } from '../learning-paths.mjs'
+import { courseAliases } from '../course-catalog.mjs'
 import curriculum from '../curriculum.json' with { type: 'json' }
 
 const steps = id => learningPaths.find(route => route.id === id).steps.map(step => step.link)
-test('Python delivers a program before returning to interpreter internals', () => {
-  assert.deepEqual(steps('python').filter(link => !link.includes('/实作-')).slice(0, 9), courseLessons.filter(item => item.group === 'python').slice(0, 9)
-    .map(item => '/' + item.source.replace(/\.md$/, '.html')))
-  assert.match(steps('python').at(-2), /进阶12-/)
-  assert.match(steps('python').at(-1), /W10-CPython/)
+test('Python starts with expressions and finishes with a file project', () => {
+  const route = steps('python')
+  assert.match(route[0], /实作-数字与文字/)
+  assert.match(route[1], /专题-表达式与运算符/)
+  assert.match(route.at(-1), /进阶12-/)
+  assert.ok(curriculum.find(stage => stage.id === 'python').extensions.some(entry => entry.path.includes('W10-CPython')))
 })
 test('application and Agent paths teach mechanisms before dependent project work', () => {
   const application = steps('application')
@@ -38,6 +39,18 @@ test('the authored course order satisfies cross-chapter prerequisites', () => {
     const b=route.findIndex(link => link.includes(second))
     assert.ok(a >= 0 && b > a, `${first} must precede ${second}`)
   }
+  before('专题-第一个程序', '04-VSCode')
+  before('专题-分支循环实战', '专题-函数应用实战')
+  before('专题-函数应用实战', '专题-CSV与统计')
+  before('专题-网页的结构', 'W01-HTML5')
+  before('专题-浏览器请求实战', 'W02-FastAPI')
+  before('专题-SQL单表查询', 'W01-SQL')
+  before('专题-样本与评估', '专题-训练分类器')
+  before('专题-向量与矩阵', '基础-从误差')
+  before('基础-从误差', '专题-训练分类器')
+  before('专题-词元与嵌入', 'W06-从零实现GPT')
+  before('专题-问答接口实战', '进阶23-')
+  before('专题-工具循环实战', '进阶24-')
   before('实作-数字与文字', 'W01-语法基础')
   before('实作-字符串与切片', 'W02-数据结构')
   before('实作-数组对象与函数', 'W02-函数与this')
@@ -75,6 +88,12 @@ test('the sidebar catalog and default next-lesson path share one sequence', () =
   const expected = curriculum.filter(stage => !stage.optional).flatMap(stage => stage.steps)
     .map(entry => '/docs/karovia-roadmap/' + entry.path.replace(/\.md$/, '.html'))
   assert.deepEqual(steps('comprehensive'), expected)
+  const catalog = readFileSync(new URL('../../docs/karovia-roadmap/index.md', import.meta.url), 'utf8')
+  const byUnit = curriculum.flatMap(stage => lessonUnits(stage))
+  assert.deepEqual([...catalog.matchAll(/^### (.+)$/gm)].map(match => match[1]), byUnit.map(unit => unit.title))
+  assert.deepEqual(byUnit.flatMap(unit => unit.lessons), curriculum.flatMap(stage => stage.steps))
+  const main = learningPaths.find(route => route.id === 'comprehensive').steps
+  assert.deepEqual([...catalog.matchAll(/^\| \[(第 \d+ 课 · .+?)\]\(/gm)].map(match => match[1]), main.map(step => step.title))
   const all = curriculum.flatMap(stage => [...stage.steps.map(e=>e.path), ...stage.extensions.map(e=>e.path), ...stage.references])
   assert.equal(new Set(all).size, all.length, 'every chapter has one role')
 })
@@ -88,7 +107,7 @@ test('all routes use distinct existing canonical course pages', () => {
       assert.ok(existsSync(fileURLToPath(new URL('../../' + item.link.slice(1).replace(/\.html$/, '.md'), import.meta.url))), item.link)
     }
   }
-  for (const [id,count] of Object.entries({python:17, 'ai-foundations':9, go:8, architecture:14, product:14})) {
+  for (const [id,count] of Object.entries({python:25, 'ai-foundations':11, go:8, architecture:14, product:14})) {
     assert.equal(steps(id).length,count,id)
   }
 })

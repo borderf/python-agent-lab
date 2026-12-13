@@ -24,6 +24,23 @@ export default app
 
 这一层常叫 BFF。它适合合并请求、转换字段、统一错误展示。哪些文档允许访问仍由掌握业务事实的服务判断，否则前后两份规则可能越走越远。
 
+### 直接给应用发一个请求
+
+在装好 Hono 的练习目录中，把下面的代码放到前面模块的末尾。`app.request` 可以在进程内构造一次请求，先确认返回内容，再接浏览器。
+
+```ts
+async function check() {
+  const response = await app.request("/titles")
+  const body = await response.json()
+  console.log(response.status, body)
+}
+check()
+```
+
+输出的状态码是 200，数组里只有“差旅”。给 `rows` 新增 `{ title: "休假", internalId: 10 }`，再次运行，结果应有两项。接着把 `c.json` 的参数临时改成 `rows`，对比两次响应。哪怕页面从来不显示编号，第二种写法也已经把编号传给了浏览器。
+
+客户端需要标题和版本时，显式构造 `{ title: row.title, version: row.version }`，并先确认源记录确实提供这两个字段。
+
 **试一试**　Python 接口超时，BFF 可以返回空数组吗？
 
 <details class="course-answer">

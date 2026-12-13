@@ -23,6 +23,20 @@ print(results["c1"] - results["c2"])
 
 输出 2000000 分，说明报价超出预算。按到达先后直接相减会得到负数。调用编号把每个结果送回提出问题的位置。正式循环还需检查参数和权限，所有必要结果齐备后才计算。
 
+### 两条结果只回来了一条呢
+
+在原程序最后一次相减之前，先看哪些调用还没有结果。
+
+```python
+pending = calls.keys() - results.keys()
+if pending:
+    print("等待", sorted(pending))
+else:
+    print("差额", results["c1"] - results["c2"])
+```
+
+替换掉原来直接相减的那行，把 `received` 缩短成只含 c2 的列表。应当看到等待 c1。若把缺失的报价默认当成 0，程序会得出“低于预算”的错误结论。等齐结果、等到超时和收到失败，各自需要明确的状态。
+
 **试一试**　缺少 c2 时用 0 补上，有什么后果？
 
 <details class="course-answer">

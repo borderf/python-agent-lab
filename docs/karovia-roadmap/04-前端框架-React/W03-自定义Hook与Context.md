@@ -33,6 +33,26 @@ function useSearch(q) {
 
 在组件顶层调用 `useSearch(q)`。每次 Effect 都有独立的 `active`。关键词变化后，React 先清理旧 Effect，再启动新的。先前回调仍可能执行，但没有资格写入。返回时再核对关键词，避免加载期间短暂显示旧数据。
 
+### 不用网络也能复现旧结果晚到
+
+先在浏览器控制台运行一个小实验，模拟两次搜索。数字是毫秒。
+
+```js
+let latest = 0
+function search(word, delay) {
+  const id = ++latest
+  setTimeout(() => {
+    console.log(word, id === latest ? "显示" : "忽略")
+  }, delay)
+}
+search("差", 800)
+search("差旅", 100)
+```
+
+第二次调用后，`latest` 是 2。先返回的是编号 2，允许显示。编号 1 晚到，比较时发现自己已过期。把两次关键词写成一样，编号仍能区分它们。
+
+上面 Hook 里的清理函数解决的是相同问题。每次 Effect 都有自己的标记。清理会阻止旧回调写入状态，但请求可能仍在传输。如果希望节省网络资源，还需要把取消信号传给请求。
+
 **试一试**　两个组件调用同一个 `useSearch` 会共享请求结果吗？
 
 <details class="course-answer">

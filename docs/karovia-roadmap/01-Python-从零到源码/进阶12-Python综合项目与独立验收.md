@@ -41,6 +41,29 @@ with open("orders.jsonl", encoding="utf-8") as f:
 
 把脚本做成命令行工具时，在入口逐行解析、清理 ID、校验字段并保留行号。算完再写同目录临时文件，成功后替换旧报告。下方完整项目给出参数、安装和失败处理。
 
+### 把三种情况写成自动检查
+
+把下面的代码放到 `build_report` 定义之后，在同一个文件中运行。这里直接传列表，就能单独检查计算部分。
+
+```python
+item = {"id": "A", "user": "li", "amount_cents": 6000, "status": "paid"}
+assert build_report([])["order_count"] == 0
+assert build_report([item, item])["paid_amount_cents"] == 6000
+
+changed = item.copy()
+changed["amount_cents"] = 6100
+try:
+    build_report([item, changed])
+except ValueError as error:
+    print("内容冲突", error)
+else:
+    raise AssertionError("漏掉了冲突")
+```
+
+前两条检查通过时不打印内容。第三次应看到“内容冲突 A”。这里的 `else` 属于 `try`，只有没有抛出异常时才执行。若删掉冲突判断，测试就会主动报错。
+
+为什么要先 `copy`？若写成 `changed = item`，两个名字指向同一个字典，改了第二份也会改掉第一份。程序收到两行一模一样的记录，这样就测不到冲突了。
+
 **试一试**　第二行金额改成 6100，旧报告应该显示什么？
 
 <details class="course-answer">

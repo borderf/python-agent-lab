@@ -3,7 +3,7 @@ layout: home
 hero:
   name: Python 与 AI 开发
   text: 从写出程序，到交付 AI 产品
-  tagline: 每课解决一个小问题。先写几个 Python 函数，再做能在网页上运行的分类器，逐步学会检索、问答和工具调用。
+  tagline: 从第一个 Python 程序起步。用函数给短句分类，给它做个网页，再用样本训练模型。最后做出能查原文、会调用工具的 AI 应用。
   actions:
     - theme: brand
       text: 开始连续学习

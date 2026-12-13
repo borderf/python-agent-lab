@@ -16,6 +16,22 @@ courseOwned: true
 
 ORM 把对象操作转换为 SQL，迁移脚本负责让已有库从旧结构变到新结构。修改模型类不会替你判断历史成绩属于哪一科。
 
+### 在实际数据上排一次顺序
+
+在临时练习库中逐条执行，观察哪一步以后才适合收紧约束。
+
+```sql
+CREATE TABLE scores(name TEXT PRIMARY KEY, points INTEGER);
+INSERT INTO scores VALUES ('A', 80);
+ALTER TABLE scores ADD COLUMN subject TEXT;
+INSERT INTO scores VALUES ('B', 90, '数学');
+SELECT name FROM scores WHERE subject IS NULL;
+```
+
+查询只返回 A。假设找到原始试卷，确认 A 也是数学，再执行 `UPDATE scores SET subject = '数学' WHERE name = 'A' AND subject IS NULL`。重复执行不会覆盖已经确定的科目。
+
+还有一个容易忽略的地方。保存成绩时用过的写法 `INSERT INTO scores VALUES (?, ?)` 假定表只有两列，新增第三列就会失败。迁移前先把旧程序改成显式列出 `scores(name, points)`。这样在过渡期，省略科目也能继续写入。最后再考虑学生能否同时有多门成绩，若可以，仅用姓名做主键已不合适。
+
 **试一试**　补值一次后数量为零，第二天又出现空值，先查哪里？
 
 <details class="course-answer">

@@ -41,6 +41,40 @@ for team, day in [("a", "2026-06-30"), ("a", "2026-07-01"), ("b", "2026-07-01")]
 
 把关键词换成“可以先付多少款”，三个列表都空了。程序要求连续文字完全一致。下一节用向量改善同义表达的匹配，同时保留精确编号的查找能力。
 
+### 看一份资料是怎样被筛掉的
+
+在原脚本末尾加上这一段，每一列只回答一个问题。
+
+```python
+target = "2026-07-01"
+for doc in docs:
+    same = doc["tenant_id"] == "a"
+    end = doc["valid_to"]
+    active = doc["valid_from"] <= target and (end is None or target < end)
+    matches = "预付款" in doc["text"]
+    print(doc["source_id"], same, active, matches)
+```
+
+`a-old` 属于甲团队，但已经过期。`b-current` 在日期范围内，却属于另一个团队。只有 `a-current` 同时满足三个条件。把查询词改成同义问法，看看哪一列从真变成了假。
+
+再写一个最小回答器，先不连接任何模型。
+
+```python
+def answer(team, day, word):
+    hits = search(team, day, word)
+    if not hits:
+        return "未找到依据"
+    if len(hits) > 1:
+        return "找到多条，请缩小范围"
+    ref, sentence = hits[0]
+    return f"{sentence}（来源 {ref}）"
+
+print(answer("a", target, "预付款"))
+print(answer("a", target, "年假"))
+```
+
+一次回答附上原句和来源，另一次明确说缺少依据。这给以后接入生成模型留下了一个能直接比较的版本。若生成后的文字更通顺，来源却变错了，就能把问题定位在检索之后。
+
 **试一试**　只把最相似的一份资料先选出来，再检查团队，可能漏掉什么？
 
 <details class="course-answer">

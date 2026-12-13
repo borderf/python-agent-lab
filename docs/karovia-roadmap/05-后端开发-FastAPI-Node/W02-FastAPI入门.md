@@ -53,6 +53,23 @@ def search(q: str = Query(min_length=1)):
 
 把关键词换成“火星”，会收到 200 和空列表。删掉整个 `?q=采购`，参数缺失会得到 422。访问 `/docs` 可以在页面里反复试请求。完成后按 Ctrl+C 停止。
 
+### 先用函数排错，再看请求
+
+在同一个目录里另建 `check_search.py`，这样不用反复启动服务也能验证匹配规则。
+
+```python
+from main import find_titles
+
+assert find_titles("制度") == ["采购制度"]
+assert find_titles("报销") == ["差旅报销"]
+assert find_titles("火星") == []
+print("三次查询都符合预期")
+```
+
+在仓库根目录运行 `uv run --frozen --group web python check_search.py`。这里仍需要 web 依赖，因为导入 `main` 时也会执行创建应用的代码。
+
+若函数检查通过，浏览器却收到 422，先看请求里参数的名字。把 `?q=采购` 改成 `?word=采购`，浏览器送出了文字，接口却找不到名为 `q` 的参数。此时函数甚至没有机会执行。把断点放在 `find_titles` 第一行，比较这两次访问。
+
 **试一试**　输入一个空格能通过 `min_length=1` 吗？
 
 <details class="course-answer">

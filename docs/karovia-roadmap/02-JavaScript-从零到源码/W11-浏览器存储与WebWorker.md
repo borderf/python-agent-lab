@@ -22,6 +22,27 @@ localStorage.removeItem("demo:filters") // 试刷新时先略过这一行
 
 若慢在给数万行算分，把计算移入 Web Worker。主线程通过 `worker.postMessage(rows)` 发出任务，Worker 计算后用 `postMessage(scores)` 回传。Worker 不能直接更新页面，主线程收到结果再改 DOM。消息复制也耗时，先测数据传输再决定是否拆分。
 
+### 存下来的内容已经过期怎么办
+
+早期版本可能把页码存成了字符串，甚至只写了一半。读取偏好时，可以给缺失、格式损坏和内容不合法的情况一个共同的起点。
+
+```js
+function readPage(raw) {
+  try {
+    const saved = JSON.parse(raw ?? "{}")
+    const page = saved?.page
+    return Number.isInteger(page) && page > 0 ? page : 1
+  } catch {
+    return 1
+  }
+}
+for (const s of [null, "{", '{"page":0}', '{"page":3}']) {
+  console.log(readPage(s))
+}
+```
+
+输出为 1、1、1、3。`??` 在左边缺失时提供默认值，`?.` 在对象为空时停止继续取属性。捕获解析错误只能处理坏格式，页码是否合理还需要另一层判断。这里让函数接收字符串，因此清理规则可以脱离浏览器存储单独验证。
+
 **试一试**　用户发起第二次查询时，第一次还在计算，如何避免旧结果覆盖页面？
 
 <details class="course-answer">

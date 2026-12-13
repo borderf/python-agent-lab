@@ -23,6 +23,16 @@ document.body.append(mount(tree))
 
 `tree` 只是普通数据。`mount` 先创建按钮，再递归处理孩子。字符串结束递归，成为文本节点，最后才把按钮插入页面。把孩子替换成另一个带 `tag` 和 `children` 的对象，就能创建多层结构。
 
+### 手算一次递归的返回顺序
+
+```js
+const label = { tag: "strong", children: ["查询"] }
+const button = mount({ tag: "button", children: [label, "资料"] })
+console.log(button.outerHTML)
+```
+
+先创建外层按钮，再进入粗体标签。文字节点“查询”最早返回，粗体标签随后挂到按钮上，最后再追加“资料”。控制台会显示 `<button><strong>查询</strong>资料</button>`。此时按钮还没有挂到页面上，调用 `document.body.append(button)` 才会出现。
+
 **试一试**　连续执行两次最后一行，会更新同一个按钮吗？
 
 <details class="course-answer">

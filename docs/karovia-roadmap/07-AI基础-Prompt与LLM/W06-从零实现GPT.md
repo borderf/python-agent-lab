@@ -30,6 +30,28 @@ print(sum(w * v for w, v in zip(weights, [2, 6])))
 
 模型用混合后的信息预测下一个词。训练时拿预测和正确答案比较，用损失调整参数。生成时把选中的词接在末尾，继续往下猜。
 
+### 从查询和键算出分数
+
+前面直接给了分数。现在取一个二维查询，给两个位置各放一把键。注意力常用键向量维数的平方根缩放点积。
+
+```python
+from math import exp, sqrt
+
+query = [1, 0]
+keys = [[0, 1], [1, 0]]
+values = [2, 6]
+scores = [sum(x*y for x, y in zip(query, k)) / sqrt(2) for k in keys]
+weights = [exp(s) / sum(exp(t) for t in scores) for s in scores]
+print([round(w, 3) for w in weights])
+print(round(sum(w*v for w, v in zip(weights, values)), 3))
+```
+
+两个点积是 0 和 1，缩放后是 0 和约 0.707。权重约为 0.330 和 0.670，最后得到约 4.679。把查询换成 `[0, 1]`，两项权重便会对调。值没有变，读到的结果却变了。
+
+在这个实验里，Q 决定这次要找什么，K 参与匹配，V 提供实际要混合的内容。真实模型会把当前位置的表示分别乘以不同的权重矩阵，生成这些向量。训练时调整矩阵，换一段文字时重新计算向量。
+
+生成模型在第一个位置还不能看到第二个位置。做法是在归一化前排除未来的位置，让剩下的权重重新加起来等于 1。若先算完再把第二项改为零，第一项仍只有约 0.330，结果就错了。
+
 **试一试**　两个分数一样时，结果是多少？
 
 <details class="course-answer">

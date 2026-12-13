@@ -31,6 +31,24 @@ def titles() -> list[str]:
 
 先用列表模拟可重复使用的资源。`yield` 前完成准备，退出时执行清理。换成真正的连接池，启动时建池，处理请求时借还连接，关闭时释放池。接口返回模型还可以限制哪些字段离开服务。
 
+### 不启动网络服务，观察启动与关闭
+
+把前面的应用保存成 `pool_demo.py`。在同目录新建 `check_pool.py`，按下面的顺序观察资源。
+
+```python
+from fastapi.testclient import TestClient
+from pool_demo import app
+
+with TestClient(app) as client:
+    print(client.get("/titles").json())
+    print(client.get("/titles").json())
+print(app.state.titles)
+```
+
+在项目环境中运行 `uv run --frozen --group web python check_pool.py`。进入 `with` 时开始执行 `lifespan`，运行到 `yield` 暂停。两次查询都能读到相同的标题。离开 `with` 执行清理，最后打印空列表。
+
+连接池和某一次查询借到的连接，使用期限不同。连接池可以和应用一起启动，单次查询借来的连接用完就该归还。一直借着不还，即使服务没有退出，后来的请求也可能等不到空闲连接。
+
 **试一试**　启动四个独立工作进程，每个池最多十条连接，总数最多多少？
 
 <details class="course-answer">

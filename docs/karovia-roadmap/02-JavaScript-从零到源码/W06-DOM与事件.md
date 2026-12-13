@@ -27,6 +27,27 @@ form.addEventListener("submit", event => {
 
 点击按钮和在输入框按回车都可能触发表单提交，所以把逻辑放在表单的 `submit` 事件上，两条路径就共用一份代码。
 
+### 从一次提交到多条结果
+
+准备一份只有三个标题的数组，把原来的监听器替换成下面的版本。留下前两行获取 `form` 和 `result` 的代码。
+
+```js
+const titles = ["音乐入门", "电影入门", "音乐欣赏"]
+form.addEventListener("submit", event => {
+  event.preventDefault()
+  const word = new FormData(form).get("q").trim()
+  const matches = []
+  for (const title of titles) {
+    if (title.includes(word)) matches.push(title)
+  }
+  result.textContent = matches.length ? matches.join("、") : "没找到"
+})
+```
+
+输入“入门”会显示两个标题。`includes` 检查字符串里是否包含指定文字。最后一行的 `条件 ? 值一 : 值二` 叫条件表达式，匹配数为零时采用右边的提示。
+
+输入三个空格又会怎样？清理后变成空串，所有标题都包含空串。在创建 `matches` 之前加上 `if (!word) { result.textContent = "请填写关键词"; return }`。再提交空格，确认这次没有显示全部结果。
+
 **试一试**　按钮里还有一个图标，点图标时怎样找到绑定监听器的元素？
 
 <details class="course-answer">

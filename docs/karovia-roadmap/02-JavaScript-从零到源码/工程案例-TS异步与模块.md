@@ -40,6 +40,25 @@ node main.js
 
 `allSettled` 等所有调用结束，逐个保留成败状态。`Promise.all` 在其中一个拒绝时就会拒绝，其他操作仍可能继续。模块负责提供能力，页面负责判断残缺的结果是否还有用。
 
+### 换一种等待方式
+
+保留 `sources.ts`，在 `main.ts` 里把原来的 `main` 函数替换成下面的版本。重新编译、运行。
+
+```ts
+async function main() {
+  try {
+    const [a, b] = await Promise.all([policy(), archive()])
+    console.log(a, b)
+  } catch (err) {
+    console.log(err instanceof Error ? err.message : "读取失败")
+  }
+}
+```
+
+这次只能看见“档案库离线”。`policy()` 可以成功，但两份资料没有一起成功，程序跳到 `catch`。如果要把两个来源的数字相减，只有一个数就不能计算，整组失败很合理。如果页面上是两个互相独立的栏目，可以用原来的 `allSettled`，让读者先看已经拿到的资料。
+
+把 `archive` 暂时改为 `return "档案目录"`。两种版本都应该展示两个来源。这样可以分清错误处理和正常显示是否各自正确。
+
 **试一试**　如果档案库离线，把它显示成“共 0 条”有什么问题？
 
 <details class="course-answer">

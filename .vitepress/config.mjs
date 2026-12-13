@@ -2,7 +2,7 @@ import { readFileSync, readdirSync, statSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { defineConfig } from 'vitepress'
-import { learningPaths, curriculumStages } from './learning-paths.mjs'
+import { learningPaths, curriculumStages, lessonTitle, lessonUnits } from './learning-paths.mjs'
 import { tokenizeSearch } from './search-tokenizer.mjs'
 
 const root = fileURLToPath(new URL('../', import.meta.url))
@@ -23,7 +23,10 @@ function courseSidebar() {
   return [courseRoute, learningRoute, ...curriculumStages.map(stage => ({
     text: stage.title, collapsed: true,
     items: [
-      ...stage.steps.map(entry => entry.label ? { ...item(entry.path), text: entry.label } : item(entry.path)),
+      ...lessonUnits(stage).map(unit => ({
+        text: unit.title, collapsed: true,
+        items: unit.lessons.map(entry => ({ text: lessonTitle(entry), link: '/' + directory + '/' + entry.path.slice(0, -3) }))
+      })),
       ...(stage.extensions.length ? [{ text: '深入延伸（主线后阅读）', collapsed: true,
         items: stage.extensions.map(entry => item(entry.path)) }] : []),
       ...(stage.references.length ? [{ text: '复习与参考资料', collapsed: true,

@@ -12,6 +12,20 @@ courseOwned: true
 
 分开处理可以让每个任务只读所需上下文，也增加了调用次数。若读取合同前根本不知道适用哪个团队，就先确定团队，再查询制度。并行之前要弄清先后依赖。
 
+### 把两个同事的结论拼到一起
+
+```python
+contract = {"team": "甲", "day": "07-01", "rate": 25}
+policy = {"team": "甲", "day": "07-01", "limit": 20}
+same = all(contract[k] == policy[k] for k in ("team", "day"))
+if same:
+    print(contract["rate"] - policy["limit"], "个百分点")
+else:
+    print("资料范围不一致")
+```
+
+先把第二个团队改成乙。比例依然能相减，但新的输出应该拒绝比较。再把两边都换成同一个完整日期。实际报告还应从各自引用里找出这两个数。让两个 Agent 分别整理资料后，把确定的比较交给一段普通代码，检查过程就可以重放。
+
 **试一试**　两边都说“通过”，能让汇总者直接照抄吗？
 
 <details class="course-answer">

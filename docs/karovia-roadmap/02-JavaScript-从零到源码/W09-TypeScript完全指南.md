@@ -37,6 +37,20 @@ console.log(describe({ kind: "ok", data: [] }))
 
 `T` 是类型参数。`Result<Hit[]>` 把成功数据指定为数组，`Result<number>` 则可以复用同一套状态表示总数。类型参数把输入和后续操作联系起来，保留了对元素类型的检查。
 
+### 亲手制造一个类型错误
+
+在 `search.ts` 的最后再加上下面两行。先运行类型检查，再把注释去掉检查一次。
+
+```ts
+const waiting: Result<Hit[]> = { kind: "loading" }
+console.log(describe(waiting))
+// console.log(describe({ kind: "ok" }))
+```
+
+第一种写法允许没有数据，因为请求还没结束。第二种写法声称已经成功，却没有提供 `data`。编译器会指出缺少的字段。把它改成 `{ kind: "ok", data: [] }` 就能通过。空数组表示请求已经结束，结果恰好为空。
+
+如果还没装编译器，可以在单独的练习目录里运行 `npm init -y` 和 `npm install --save-dev typescript`，把文件放进去。运行 `npx tsc --strict --target es2020 search.ts` 会生成 `search.js`，再用 `node search.js` 查看输出。打开生成的文件，找找哪些类型声明已经消失了。
+
 **试一试**　新增 `{ kind: "denied" }` 后，为什么上面的 `describe` 要跟着改？
 
 <details class="course-answer">

@@ -37,6 +37,29 @@ db.close()
 
 结果是 `(0,)`，表示查到一行，里面有一个值。可以多次运行读取脚本。建表脚本只需运行一次。
 
+### 两次修改能不能一起撤销
+
+假设正在录入一批分数。第一步成功，第二步却违反了主键约束。如果规定整批必须一起保存，就把两步放进同一个事务。下面的实验使用内存数据库，不会改变刚才的文件。
+
+```python
+import sqlite3
+
+db = sqlite3.connect(":memory:")
+db.execute("CREATE TABLE scores(name TEXT PRIMARY KEY, points INTEGER)")
+try:
+    with db:
+        db.execute("INSERT INTO scores VALUES ('A', 80)")
+        db.execute("INSERT INTO scores VALUES ('A', 90)")
+except sqlite3.IntegrityError:
+    print("同一个学号出现了两次")
+print(db.execute("SELECT * FROM scores").fetchall())
+db.close()
+```
+
+最后看到 `[]`。第二条写入出错，异常离开 `with db` 时，第一次插入也被撤销了。把第二个 A 改成 B，再运行就能查到两行。
+
+注意 `except` 的位置。如果在 `with` 内部捕获第二次插入的错误，又什么也不做就离开，数据库上下文看到的是正常结束，第一条记录可能被提交。决定在哪一层处理错误，也是在决定哪些工作要一起撤销。
+
 **试一试**　把查询参数换成 C，输出也是 `(0,)` 吗？
 
 <details class="course-answer">

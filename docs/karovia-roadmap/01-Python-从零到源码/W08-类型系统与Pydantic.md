@@ -31,6 +31,28 @@ def double(n: int) -> int:
 
 现在 `double(6)` 得到 12，`double("6")` 会报错。需要同时检查很多字段时，可以把规则交给 Pydantic，页末的原理选读里有完整示例。
 
+### 什么时候允许转换
+
+同一个数字可能来自两种地方。终端输入的 `"6"` 本来就是文字，需要主动转换。程序内部已经约定传入整数时，突然收到字符串就值得追查。把两步分开写。
+
+```python
+def parse_count(text: str) -> int:
+    value = int(text)
+    if value < 0:
+        raise ValueError("数量不能是负数")
+    return value
+
+for raw in ["6", "-2", "六"]:
+    try:
+        print(raw, double(parse_count(raw)))
+    except ValueError as error:
+        print(raw, error)
+```
+
+这段接在带检查的 `double` 后面。第一项得到 12。第二项可以转成整数，却违反了非负要求。第三项在 `int` 那一步就失败了。`as error` 让我们可以读到这次异常的具体消息。
+
+给函数加上 `-> int` 只能说明返回类型，不能告诉调用者“必须非负”。条件仍然要写进检查里。还有一个容易漏掉的输入是 `True`。`isinstance(True, int)` 为真，而 `type(True) is int` 为假。如果只接受普通整数，后者能把布尔值排除。
+
 **试一试**　把返回标注改为 `str`，数字会自动变成文字吗？
 
 <details class="course-answer">

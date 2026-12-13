@@ -27,6 +27,22 @@ console.log(query.label.call({ word: "采购" }))
 
 箭头函数沿用定义位置外层的 `this`。在方法内部写 `() => this.word` 可以保留本次调用的对象。
 
+### 函数交给别人以后怎么调用
+
+在上一个例子后面写一个负责打印标题的函数。它只知道要调用传进来的函数，不知道原来的对象。
+
+```js
+function printLabel(getLabel) {
+  console.log(getLabel())
+}
+printLabel(query.label.bind(query))
+printLabel(() => query.label())
+```
+
+两次都能打印“差旅”。第一次先生成一个已经绑定 `query` 的函数。第二次交给它一个箭头函数，等真正调用时才执行 `query.label()`，点号左边仍然有对象。
+
+再试着直接传 `query.label`。函数内部执行的将是 `getLabel()`。普通脚本和严格模式下 `this` 的取值可能不同，但这次调用都没有指定 `query`。遇到这类问题，先找到带圆括号的那一行。
+
 **试一试**　先创建 `show`，再把 `query.word` 改成“休假”，调用 `show()` 得到什么？
 
 <details class="course-answer">
