@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>周末去哪儿 · 离线自学课</title>
+<style>
+:root { --ink:#20332f;--green:#16644c;--paper:#fffefa;--line:#dce4dc;--soft:#f1f5ee;--rust:#954318; font:16px/1.9 system-ui,"Microsoft YaHei",sans-serif; color:var(--ink);background:var(--paper) }
+* { box-sizing:border-box }
+body {margin:0}
+a {color:var(--green);text-decoration-thickness:1px;text-underline-offset:4px}
+button,input{font:inherit}
+button{cursor:pointer;color:inherit;background:transparent;border:1px solid var(--line);border-radius:6px;padding:2px 12px}
+button:hover{background:var(--soft)}
+:focus-visible{outline:3px solid var(--rust);outline-offset:2px}
+aside{position:fixed;inset:0 auto 0 0;width:19rem;background:var(--soft);border-right:1px solid var(--line);padding:1.4rem 1.1rem;overflow:auto}
+aside strong{font: bold 1.45rem/1.7 Georgia,"Songti SC",serif;letter-spacing:.03em}
+aside small{display:block;color:var(--green);margin:.25rem .5rem .8rem}
+aside strong{padding-left:.45rem}
+#search{width:100%;padding:.35rem .7rem;border:1px solid #b5c3b6;border-radius:7px;background:var(--paper);font-size:.94rem}
+nav h3{font-size:.85rem;margin:1.4rem .45rem .4rem;color:var(--rust)}
+nav a{display:block;text-decoration:none;line-height:1.6;font-size:.93rem;padding:.48rem .5rem;border-radius:.4rem;color:var(--ink)}
+nav a:hover{background:#e2eae0}
+nav [aria-current]{background:var(--green);color:white}
+main{margin-left:19rem}
+article{width:min(100% - 3rem,47rem);margin:auto;padding:4rem 0 5rem;font-size:1.06rem}
+h1,h2{font-family:Georgia,"Songti SC","SimSun",serif;line-height:1.45;text-wrap:balance}
+h1{font-size:clamp(1.85rem,3.3vw,2.4rem);margin:.5rem 0 2rem;letter-spacing:.02em}
+h2{font-size:1.48rem;margin:2.6rem 0 .9rem;border-top:1px solid var(--line);padding-top:1.4rem}
+.intro{font-size:.88rem;letter-spacing:.05em;color:var(--rust);font-weight:600}
+blockquote{margin:1.3rem 0;padding:.25rem 1.2rem;border-left:3px solid var(--green);background:var(--soft)}
+ul,ol{padding-left:1.55rem}
+li+li{margin-top:.55rem}
+code{font: .92em/1.7 "Cascadia Mono",Consolas,monospace;overflow-wrap:anywhere}
+:not(pre)>code{padding:.11rem .3rem;color:#814121;background:#f7eee3;border-radius:4px}
+.sample{background:#17342e;border-radius:.65rem;margin:1.4rem 0;color:#f3f7ee}
+.bar{display:flex;align-items:center;justify-content:space-between;color:#ccdfcf;font-size:.8rem;padding:.6rem 1rem 0}
+.bar button{border-color:#547a68}
+.bar button:hover{background:#32554b}
+pre{margin:0;overflow:auto;padding:.6rem 1rem 1.2rem;line-height:1.5;tab-size:4}
+table{display:block;max-width:100%;overflow:auto;border-collapse:collapse;font-size:.95rem}
+th,td{border:1px solid var(--line);padding:.4rem .7rem;min-width:5rem;text-align:left}
+th{background:var(--soft)}
+details{border-top:1px solid var(--line);padding:1rem 0}
+summary{color:var(--green);font-weight:600;cursor:pointer}
+.done{cursor:pointer;display:block;margin:1rem 0 2rem;color:var(--green);font-weight:600}
+.done input{width:1.1rem;height:1.1rem;vertical-align:middle;accent-color:var(--green)}
+footer{border-top:1px solid var(--line);padding-top:1.4rem;display:flex;justify-content:space-between;gap:1rem;font-size:.94rem}
+footer a:last-child{text-align:right}
+#toggle{display:none}
+[hidden]{display:none!important}
+@media(max-width:860px){
+  aside{display:none;top:3.5rem;width:min(90%,22rem);z-index:2;box-shadow:10px 12px 22px #17342e1f}
+  body.open aside{display:block}
+  main{margin:0}
+  #toggle{display:block;position:sticky;top:0;background:var(--paper);height:3.5rem;width:100%;text-align:left;padding:0 1.1rem;border:0;border-bottom:1px solid var(--line);border-radius:0;z-index:3}
+  article{padding:1.7rem 0 3rem;font-size:1rem;width:calc(100% - 2.4rem)}
+}
+@media print{
+  aside,#toggle,footer,.copy,.done{display:none!important}
+  main{margin:0}article{width:100%;padding:0}
+  pre{white-space:pre-wrap;color:black}
+}
+</style>
+</head>
+<body>
+<button type="button" id="toggle" aria-controls="contents" aria-expanded="false">☰　课程目录</button>
+<aside id="contents">
+  <strong>周末去哪儿</strong>
+  <small id="status">40 课 · 从零做出第一个产品</small>
+  <input type="search" id="search" aria-label="搜索课文" placeholder="搜索课程内容">
+  <p id="empty" hidden>没有匹配的课程</p>
+  <nav>%NAV%</nav>
+</aside>
+<main><article tabindex="-1">%PAGES%</article></main>
+<script>
+const pages = Array.from(document.querySelectorAll("article section"))
+const links = Array.from(document.querySelectorAll("nav a"))
+const boxes = Array.from(document.querySelectorAll(".done input"))
+const search = document.querySelector("#search")
+const toggle = document.querySelector("#toggle")
+const key = "weekend-reader-1"
+let done = []
+try { done = JSON.parse(localStorage.getItem(key) || "[]") } catch {}
+for (const box of boxes) {
+  box.checked = Array.isArray(done) && done.includes(box.value)
+  box.onchange = save
+}
+function save() {
+  const selected = boxes.filter(box => box.checked).map(box => box.value)
+  let message = "已完成 " + selected.length + " / " + boxes.length + " 课"
+  try { localStorage.setItem(key, JSON.stringify(selected)) }
+  catch { message += " · 仅本次有效" }
+  document.querySelector("#status").textContent = message
+}
+function menu(open) {
+  document.body.classList.toggle("open",open)
+  toggle.setAttribute("aria-expanded", String(open))
+}
+toggle.onclick = () => menu(!document.body.classList.contains("open"))
+document.addEventListener("keydown", e => {if(e.key === "Escape") menu(false)})
+function show() {
+  const id = location.hash.slice(1)
+  const pos = Math.max(0,pages.findIndex(page => page.id === id))
+  pages.forEach((page, i) => {page.hidden = i !== pos})
+  links.forEach((a,i) => {
+    if (i === pos) a.setAttribute("aria-current","page")
+    else a.removeAttribute("aria-current")
+  })
+  menu(false)
+  document.title = pages[pos].querySelector("h1").textContent + " · 周末去哪儿"
+  links[pos].scrollIntoView({block:"nearest"})
+  window.scrollTo(0,0)
+}
+search.oninput = () => {
+  const text = search.value.trim().toLowerCase()
+  links.forEach((a,i) => {
+    a.hidden = !pages[i].textContent.toLowerCase().includes(text)
+  })
+  for(const group of document.querySelectorAll("nav h3")){
+    let item = group.nextElementSibling
+    group.hidden = true
+    while(item && item.tagName === "A"){
+      if(!item.hidden) group.hidden = false
+      item = item.nextElementSibling
+    }
+  }
+  document.querySelector("#empty").hidden = links.some(a => !a.hidden)
+}
+document.querySelector("nav").onclick = e => {
+  if(e.target.tagName === "A") menu(false)
+}
+for(const button of document.querySelectorAll(".copy")){
+  button.onclick = async () => {
+    const code = button.closest(".sample").querySelector("code")
+    try { await navigator.clipboard.writeText(code.textContent); button.textContent = "已复制" }
+    catch {
+      const range = document.createRange()
+      range.selectNodeContents(code)
+      const selection = window.getSelection()
+      selection.removeAllRanges()
+      selection.addRange(range)
+      button.textContent = "已选中，请复制"
+    }
+    setTimeout(() => {button.textContent = "复制"},2000)
+  }
+}
+window.addEventListener("hashchange", show)
+save()
+show()
+</script>
+</body>
+</html>

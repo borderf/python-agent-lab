@@ -1,50 +1,42 @@
-name: Publish learning docs
+name: Check lessons and publish the reading site
 
 on:
   push:
     branches: [main]
-    paths:
-      - 'docs/**'
-      - 'practice/**/*.md'
-      - 'typescript-examples/src/**'
-      - 'README.md'
-      - '.vitepress/**'
-      - 'package.json'
-      - 'package-lock.json'
-      - '.github/workflows/docs.yml'
-      - 'scripts/verify_docs_site.py'
-      - 'scripts/course_index.mjs'
+  pull_request:
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: github-pages
+  group: lessons-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
-  build:
+  check:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
         with:
-          fetch-depth: 0
+          python-version: '3.12'
+      - run: python -m pip install -r requirements.txt
+      - run: python -m unittest discover -s tests -v
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
           cache: npm
-      - uses: actions/configure-pages@v5
       - run: npm ci
       - run: npm run docs:test
       - run: npm run docs:build
-      - run: python scripts/verify_docs_site.py
       - uses: actions/upload-pages-artifact@v3
+        if: github.ref == 'refs/heads/main'
         with:
           path: .vitepress/dist
 
   deploy:
-    needs: build
+    needs: check
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
@@ -54,6 +46,7 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - name: Deploy documentation
+      - uses: actions/configure-pages@v5
+      - name: Publish
         id: deployment
         uses: actions/deploy-pages@v4
