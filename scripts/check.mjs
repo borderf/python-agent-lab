@@ -1,13 +1,20 @@
 import assert from "node:assert/strict"
 import {readFileSync} from "node:fs"
+import {spawnSync} from "node:child_process"
 import {Script, runInNewContext} from "node:vm"
 import {chapters} from "./contents.mjs"
 
 const read = name => readFileSync(name, "utf8").replaceAll("\r", "")
 const lessons = chapters.flatMap(g => g.items)
-assert.equal(chapters.length, 8)
-assert.equal(lessons.length, 40)
+assert.equal(chapters.length, 10)
+assert.equal(lessons.length, 100)
 const intro = read("docs/index.md"), readme = read("README.md")
+assert.ok(chapters.every(ch => ch.items.length === 10))
+const report = read("参考仓库逐章分析.md")
+const sources = [...report.matchAll(/^\| \[.+?\]\((https:\/\/github\.com\/jackfrued\/Python-100-Days\/blob\/[a-f0-9]{40}\/[^)]+)\)/gm)]
+assert.equal(sources.length, 125)
+assert.equal(new Set(sources.map(m => m[1])).size, 125)
+assert.equal(sources.filter(m => m[1].includes("/Day")).length, 102)
 let count = 0, han = 0
 for (const [i, entry] of lessons.entries()) {
   const n = String(i + 1).padStart(2, "0")
@@ -16,13 +23,31 @@ for (const [i, entry] of lessons.entries()) {
   assert.ok(entry.text.startsWith(n + "　") && entry.link.includes("/" + n + "-"), file)
   assert.ok(readme.includes("](" + file + ")") && intro.includes("](." + entry.link + ".md)"), file)
   assert.ok(body.trimEnd().endsWith("</details>") && body.includes("## 练习"), file)
+  assert.equal(body.match(/<summary>参考解答<\/summary>/g)?.length, 1, file)
   const fences = body.split(/^```/m)
   assert.equal(fences.length % 2, 1, file)
   han += (body.match(/\p{Script=Han}/gu) || []).length
   for (let j = 1; j < fences.length; j += 2) {
     const [language, ...lines] = fences[j].split("\n")
-    if (language === "js") new Script("(async () => {\n" + lines.join("\n") + "\n})", {filename: file})
+    if (language === "js" && /^(import|export) /m.test(lines.join("\n"))) {
+      const result = spawnSync(process.execPath, ["--check", "--input-type=module"], {
+        input: lines.join("\n"), encoding: "utf8"
+      })
+      assert.equal(result.status, 0, file + "\n" + result.stderr)
+    } else if (language === "js") new Script("(async () => {\n" + lines.join("\n") + "\n})", {filename: file})
     if (language === "json") JSON.parse(lines.join("\n"))
+    if (language === "html") {
+      for (const [, attr, source] of lines.join("\n").matchAll(/<script([^>]*)>([\s\S]*?)<\/script>/g)) {
+        if (attr.includes("module")) {
+          const status = spawnSync(process.execPath, ["--check", "--input-type=module"], {
+            input: source, encoding: "utf8"
+          })
+          assert.equal(status.status, 0, file + "\n" + status.stderr)
+        } else {
+          new Script(source, {filename: file})
+        }
+      }
+    }
     count++
   }
 }
@@ -118,3 +143,52 @@ offline = false
 await $("#refresh").fire("click")
 assert.equal(list.children.length, 1)
 console.log("两个页面脚本的筛选、报名、问答和重试检查通过")
+
+// Run the bundled reader against its actual pages, navigation order and progress controls.
+const offlineBook = read("从这里开始.html")
+const sections = Array.from(offlineBook.matchAll(/<section id="([^"]+)">([\s\S]*?)<\/section>/g),
+  ([, id, content]) => ({
+    id, textContent: content.replace(/<[^>]+>/g, ""),
+    querySelector: () => ({textContent: content.match(/<h1>(.*?)<\/h1>/)[1]})
+  }))
+const navigation = offlineBook.match(/<nav>([\s\S]*?)<\/nav>/)[1]
+const links = Array.from(navigation.matchAll(/<a href="#([^"]+)"/g), ([, id]) => ({
+  id, setAttribute() {}, removeAttribute() {}, scrollIntoView() {}
+}))
+assert.deepEqual(links.map(a => a.id), sections.map(s => s.id))
+assert.equal(links.length, 102)
+const progress = Array.from(offlineBook.matchAll(/type="checkbox" value="(\d+)"/g),
+  ([, value]) => ({value}))
+assert.equal(progress.length, 100)
+const reader = offlineBook.match(/<script>([\s\S]*?)<\/script>/)[1]
+const fields = { "#status": {}, "#toggle": new Field(), "#empty": {}, "#search": {}, nav: {} }
+const controls = { "article section": sections, "nav a": links, ".done input": progress }
+const memory = new Map()
+let activeAnchor
+const context = {
+  document: {
+    querySelectorAll: key => controls[key] ?? [], querySelector: key => fields[key],
+    getElementById: id => offlineBook.includes('id="' + id + '"')
+      ? {scrollIntoView() { activeAnchor = id }} : null,
+    body: {classList: {toggle() {}, contains() {return false}}}, addEventListener() {}
+  },
+  window: {addEventListener() {}, scrollTo() {}}, location: {hash: "#part-3"},
+  localStorage: {getItem: k => memory.get(k), setItem: (k, v) => memory.set(k, v)}
+}
+runInNewContext(reader, context)
+assert.equal(activeAnchor, "part-3")
+assert.deepEqual(sections.filter(p => !p.hidden).map(p => p.id), ["reference"])
+context.location.hash = "#lesson-100"
+context.show()
+assert.deepEqual(sections.filter(p => !p.hidden).map(p => p.id), ["lesson-100"])
+fields["#search"].value = "辗转相除"
+fields["#search"].oninput()
+assert.equal(links[6].hidden, false)
+assert.equal(links[100].hidden, true)
+progress[99].checked = true
+progress[99].onchange()
+assert.match(fields["#status"].textContent, /1 \/ 100/)
+progress[99].checked = false
+runInNewContext(reader, {...context})
+assert.equal(progress[99].checked, true)
+console.log("离线目录、附录定位、搜索和学习进度检查通过")

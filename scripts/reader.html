@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>周末去哪儿 · 离线自学课</title>
+<title>全栈、AI 与产品设计 · 离线自学课</title>
 <style>
 :root { --ink:#20332f;--green:#16644c;--paper:#fffefa;--line:#dce4dc;--soft:#f1f5ee;--rust:#954318; font:16px/1.9 system-ui,"Microsoft YaHei",sans-serif; color:var(--ink);background:var(--paper) }
 * { box-sizing:border-box }
@@ -41,6 +41,10 @@ pre{margin:0;overflow:auto;padding:.6rem 1rem 1.2rem;line-height:1.5;tab-size:4}
 table{display:block;max-width:100%;overflow:auto;border-collapse:collapse;font-size:.95rem}
 th,td{border:1px solid var(--line);padding:.4rem .7rem;min-width:5rem;text-align:left}
 th{background:var(--soft)}
+#reference td{min-width:7rem;vertical-align:top}
+#reference td:nth-child(2){min-width:4rem;text-align:right}
+#reference td:nth-child(3),#reference td:nth-child(4){min-width:10rem}
+#reference h2{scroll-margin-top:4rem}
 details{border-top:1px solid var(--line);padding:1rem 0}
 summary{color:var(--green);font-weight:600;cursor:pointer}
 .done{cursor:pointer;display:block;margin:1rem 0 2rem;color:var(--green);font-weight:600}
@@ -66,8 +70,8 @@ footer a:last-child{text-align:right}
 <body>
 <button type="button" id="toggle" aria-controls="contents" aria-expanded="false">☰　课程目录</button>
 <aside id="contents">
-  <strong>周末去哪儿</strong>
-  <small id="status">40 课 · 从零做出第一个产品</small>
+  <strong>全栈、AI 与产品设计</strong>
+  <small id="status">100 课 · 从第一行代码开始</small>
   <input type="search" id="search" aria-label="搜索课文" placeholder="搜索课程内容">
   <p id="empty" hidden>没有匹配的课程</p>
   <nav>%NAV%</nav>
@@ -79,7 +83,7 @@ const links = Array.from(document.querySelectorAll("nav a"))
 const boxes = Array.from(document.querySelectorAll(".done input"))
 const search = document.querySelector("#search")
 const toggle = document.querySelector("#toggle")
-const key = "weekend-reader-1"
+const key = "fullstack-100-v1"
 let done = []
 try { done = JSON.parse(localStorage.getItem(key) || "[]") } catch {}
 for (const box of boxes) {
@@ -101,16 +105,18 @@ toggle.onclick = () => menu(!document.body.classList.contains("open"))
 document.addEventListener("keydown", e => {if(e.key === "Escape") menu(false)})
 function show() {
   const id = location.hash.slice(1)
-  const pos = Math.max(0,pages.findIndex(page => page.id === id))
+  const target = /^part-\d+$/.test(id) ? document.getElementById(id) : null
+  const pos = Math.max(0,pages.findIndex(page => page.id === (target ? "reference" : id)))
   pages.forEach((page, i) => {page.hidden = i !== pos})
   links.forEach((a,i) => {
     if (i === pos) a.setAttribute("aria-current","page")
     else a.removeAttribute("aria-current")
   })
   menu(false)
-  document.title = pages[pos].querySelector("h1").textContent + " · 周末去哪儿"
+  document.title = pages[pos].querySelector("h1").textContent + " · 全栈、AI 与产品设计"
   links[pos].scrollIntoView({block:"nearest"})
-  window.scrollTo(0,0)
+  if (target) target.scrollIntoView()
+  else window.scrollTo(0,0)
 }
 search.oninput = () => {
   const text = search.value.trim().toLowerCase()

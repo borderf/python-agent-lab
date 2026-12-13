@@ -2,7 +2,7 @@ import { defineConfig } from "vitepress"
 import { chapters } from "../scripts/contents.mjs"
 
 export default defineConfig({
-  title: "周末去哪儿",
+  title: "全栈、AI 与产品设计",
   description: "从零学习全栈开发、AI 应用与产品设计",
   lang: "zh-CN",
   base: "/python-agent-lab/",
@@ -10,8 +10,8 @@ export default defineConfig({
   themeConfig: {
     nav: [
       { text: "全课目录", link: "/" },
-      { text: "开始学习", link: "/01-start/01-first" },
-      { text: "运行项目", link: "/04-server/19-integration" },
+      { text: "开始学习", link: "/Day01-10/01-introduction" },
+      { text: "运行项目", link: "/Day41-50/49-integration" },
       { text: "配套代码", link: "https://github.com/borderf/python-agent-lab" }
     ],
     sidebar: chapters,
