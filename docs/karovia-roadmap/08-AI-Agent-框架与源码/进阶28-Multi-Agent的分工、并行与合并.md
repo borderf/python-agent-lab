@@ -2,7 +2,7 @@
 courseOwned: true
 ---
 
-# Multi-Agent 的分工、并行与合并
+# Day90.2 · 并行任务与合并
 
 <!-- course-reading -->
 
@@ -27,6 +27,27 @@ print(sorted(missing))
 
 试着运行 `done["budget"] = "ok"`，再打印 `expected - done.keys()`。结果仍是 `{'certificate'}`。只有补齐 `done["certificate"]` 后才可以分别检查三项结论。齐全也可能有不合格项。
 
+### 给合并函数写三个小测试
+
+```python
+def summarize(expected, done):
+    if set(done) - expected:
+        raise ValueError("未知检查项")
+    if expected - done.keys():
+        return "等待"
+    if any(value != "ok" for value in done.values()):
+        return "复核"
+    return "全部通过"
+
+assert summarize(expected, done) == "等待"
+assert summarize(expected, {**done, "certificate": "expired"}) == "复核"
+assert summarize(expected, {**done, "certificate": "ok"}) == "全部通过"
+```
+
+在第一条中，对已经返回的两项使用 `all` 只能说明这两项都通过，无法证明清单完整。第二条则有全部结果，但业务检查没通过。若还需要尽快提示已知风险，可以另外输出已发现的问题，让“仍在等待”和“已有风险”同时成立。
+
+### 课后练习
+
 **试一试**　一项返回两遍，收到的报告总数正好是三份，能结束吗？
 
 <details class="course-answer">
@@ -36,16 +57,14 @@ print(sorted(missing))
 
 </details>
 
-<details class="course-practice">
-<summary>独立练习</summary>
+**独立练习**
 
 模拟资质检查晚到、失败和重复到达。三种记录都要能解释当前是否可出结论，不能把缺项写成通过。
 
-</details>
 <!-- /course-reading -->
 
 <details class="course-reference">
-<summary>选读 · 完整讲解与更多例子</summary>
+<summary>项目详解 · 并行任务与合并</summary>
 
 [基础知识讲解](#2-基础知识讲解) · [原理讲解与推导](#3-原理讲解与推导) · [示例与逐步走查](#4-示例与逐步走查) · [动手练习](#5-动手练习) · [面试问答与迁移](#7-面试问答与迁移)
 

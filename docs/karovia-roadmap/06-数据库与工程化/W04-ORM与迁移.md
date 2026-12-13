@@ -2,7 +2,7 @@
 courseOwned: true
 ---
 
-# 数据库迁移
+# Day55 · 数据库迁移
 
 <!-- course-reading -->
 
@@ -32,6 +32,21 @@ SELECT name FROM scores WHERE subject IS NULL;
 
 还有一个容易忽略的地方。保存成绩时用过的写法 `INSERT INTO scores VALUES (?, ?)` 假定表只有两列，新增第三列就会失败。迁移前先把旧程序改成显式列出 `scores(name, points)`。这样在过渡期，省略科目也能继续写入。最后再考虑学生能否同时有多门成绩，若可以，仅用姓名做主键已不合适。
 
+### 把回填做成能重复检查的步骤
+
+第一次运行后又收到一条旧格式记录怎么办？在确认全部历史记录确实属于同一门课的练习库里，先用 `SELECT name FROM scores WHERE subject IS NULL` 列出还需要处理的人，再执行以下操作。
+
+```sql
+UPDATE scores SET subject = '数学' WHERE subject IS NULL;
+SELECT changes();
+UPDATE scores SET subject = '数学' WHERE subject IS NULL;
+SELECT changes();
+```
+
+在 SQLite 中，第二次更新影响的行数应该是 0。若此前已补全，第一次也会是 0。再检查原先已有科目的行，确认它们没有被覆盖。这个条件让回填可以重做，前面的加列操作仍要由迁移版本记录保证只执行一次。
+
+### 课后练习
+
 **试一试**　补值一次后数量为零，第二天又出现空值，先查哪里？
 
 <details class="course-answer">
@@ -41,16 +56,14 @@ SELECT name FROM scores WHERE subject IS NULL;
 
 </details>
 
-<details class="course-practice">
-<summary>独立练习</summary>
+**独立练习**
 
 画出新增列、补齐旧数据、停止旧写入、收紧约束四步。在每一步标明旧程序能否写入，找出最早可以回滚的方式。
 
-</details>
 <!-- /course-reading -->
 
 <details class="course-reference">
-<summary>选读 · 综合案例</summary>
+<summary>项目详解 · 数据库迁移</summary>
 
 <!-- course-material -->
 

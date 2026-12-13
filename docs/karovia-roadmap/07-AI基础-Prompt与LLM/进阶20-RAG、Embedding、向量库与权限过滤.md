@@ -2,7 +2,7 @@
 courseOwned: true
 ---
 
-# RAG、Embedding、向量库与权限过滤
+# Day76.2 · 向量库与模型版本
 
 <!-- course-reading -->
 
@@ -35,6 +35,20 @@ print(nearest((0, 1), new_index))
 
 实际迁移时，给每份索引记下模型和版本。先让新查询走新索引，与旧查询走旧索引的结果逐题比较。需要回退时也让两者一起回退。
 
+### 先排前两名，还是先找可见记录
+
+```python
+rows = [("乙", "B1", 0.99), ("乙", "B2", 0.92), ("甲", "A1", 0.86)]
+ranked = sorted(rows, key=lambda row: row[2], reverse=True)
+print([code for team, code, score in ranked[:2] if team == "甲"])
+allowed = [row for row in rows if row[0] == "甲"]
+print([row[1] for row in sorted(allowed, key=lambda row: row[2], reverse=True)[:2]])
+```
+
+第一种得到空数组，第二种找到 A1。即使最后都没有把乙的文档展示给甲，前一种算法也让无关记录占满了名额。真实索引应把身份、业务日期和有效版本的限制传进候选检索，并在引用前复核。这里排序的是假设的分数，目的是把过滤顺序单独拿出来验证。
+
+### 课后练习
+
 **试一试**　相同问题、不同团队，能否共用最终搜索结果的缓存？
 
 <details class="course-answer">
@@ -44,16 +58,14 @@ print(nearest((0, 1), new_index))
 
 </details>
 
-<details class="course-practice">
-<summary>独立练习</summary>
+**独立练习**
 
 故意把查询模型版本和索引版本设成不同值。程序应拒绝混用或明确选择兼容索引。切回旧索引后重跑一条已知问题。
 
-</details>
 <!-- /course-reading -->
 
 <details class="course-reference">
-<summary>选读 · 完整讲解与更多例子</summary>
+<summary>项目详解 · 向量库与模型版本</summary>
 
 [基础知识讲解](#2-基础知识讲解) · [原理讲解与推导](#3-原理讲解与推导) · [示例与逐步走查](#4-示例与逐步走查) · [动手练习](#5-动手练习) · [面试问答与迁移](#7-面试问答与迁移)
 

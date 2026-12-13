@@ -1,15 +1,15 @@
-import { readFileSync, readdirSync, statSync } from 'node:fs'
+import { readFileSync, statSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { defineConfig } from 'vitepress'
-import { learningPaths, curriculumStages, lessonTitle, lessonUnits } from './learning-paths.mjs'
+import { learningPaths, curriculumStages, lessonTitle, stageTitle } from './learning-paths.mjs'
 import { tokenizeSearch } from './search-tokenizer.mjs'
 
 const root = fileURLToPath(new URL('../', import.meta.url))
 const directory = 'docs/karovia-roadmap'
 const repository = 'https://github.com/borderf/python-agent-lab'
-const courseRoute = { text: '完整课程', link: `/${directory}/` }
-const learningRoute = { text: '学习路线', link: '/docs/学习导航' }
+const courseRoute = { text: '100 天目录', link: `/${directory}/` }
+const learningRoute = { text: '阶段自测', link: '/docs/学习导航' }
 const projectRoute = { text: '项目实战', link: `/${directory}/09-综合实战-毕业项目/项目-index` }
 const topicIndex = { text: '知识索引', link: '/docs/核心知识依赖图' }
 
@@ -20,19 +20,16 @@ function page(group, name) {
 }
 function courseSidebar() {
   const item = source => page(path.posix.dirname(source), path.posix.basename(source))
-  return [courseRoute, learningRoute, ...curriculumStages.map(stage => ({
-    text: stage.title, collapsed: true,
+  return [courseRoute, ...curriculumStages.map(stage => ({
+    text: stageTitle(stage), collapsed: true,
     items: [
-      ...lessonUnits(stage).map(unit => ({
-        text: unit.title, collapsed: true,
-        items: unit.lessons.map(entry => ({ text: lessonTitle(entry), link: '/' + directory + '/' + entry.path.slice(0, -3) }))
-      })),
+      ...stage.steps.map(entry => ({ text: lessonTitle(entry), link: '/' + directory + '/' + entry.path.slice(0, -3) })),
       ...(stage.extensions.length ? [{ text: '深入延伸（主线后阅读）', collapsed: true,
         items: stage.extensions.map(entry => item(entry.path)) }] : []),
       ...(stage.references.length ? [{ text: '复习与参考资料', collapsed: true,
         items: stage.references.map(item) }] : [])
     ]
-  })), { text: '按需查阅', collapsed: true, items: [topicIndex,
+  })), { text: '按需查阅', collapsed: true, items: [learningRoute, topicIndex,
     { text: '原理选读', link: `/${directory}/原理选读` },
     { text: '阅读与版本说明', link: `/${directory}/学习与版本说明` },
     { text: '带着问题读代码', link: `/${directory}/_资源库/资源总览` },
@@ -52,7 +49,7 @@ export default defineConfig({
   themeConfig: {
     learningPaths,
     siteTitle: 'Python 与 AI 开发',
-    nav: [courseRoute, learningRoute, projectRoute, topicIndex],
+    nav: [courseRoute, projectRoute, topicIndex],
     sidebar: { '/': courseSidebar() },
     outline: { level: [2, 3], label: '本页内容' },
     sidebarMenuLabel: '章节目录',

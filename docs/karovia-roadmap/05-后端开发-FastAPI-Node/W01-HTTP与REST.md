@@ -2,7 +2,7 @@
 courseOwned: true
 ---
 
-# HTTP 请求与响应
+# Day46.1 · HTTP 请求与响应
 
 <!-- course-reading -->
 <a id="原理主线先读这里"></a>
@@ -36,6 +36,27 @@ async function inspectSearch(q) {
 
 `fetch` 收到 400 仍然能交回一个响应对象。断开服务再请求，才会发现连响应对象都拿不到。页面若只写了 `catch`，就会漏掉前一种失败。
 
+### 从原始报文看参数和响应
+
+把关键词暂时换成英文 `book`，请求就容易读了。下面是简化的 HTTP/1.1 示例，只保留本次关心的行，主机名用于说明格式。
+
+```http
+GET /api/search?q=book HTTP/1.1
+Host: example.org
+Accept: application/json
+```
+
+```http
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+{"items":[]}
+```
+
+请求第一行依次是方法、目标和协议版本。问号后面的参数属于请求目标。响应开头的 200 说明这一次 HTTP 请求成功，空行后面的正文才告诉你查到了几条。`Accept` 表示客户端希望收到什么，`Content-Type` 说明实际返回的格式。下一节读取 JSON 时，如果碰到 HTML 错误页，先检查这两行和请求地址。
+
+### 课后练习
+
 **试一试**　同一条 GET 发两次，第二次结果不同，是否违反幂等性？
 
 <details class="course-answer">
@@ -45,16 +66,14 @@ async function inspectSearch(q) {
 
 </details>
 
-<details class="course-practice">
-<summary>独立练习</summary>
+**独立练习**
 
 打开网络面板，分别搜“采购”和“火星报销”。找到两次响应中的 items，前者有结果，后者是空列表。再停服务，对照第三次请求。完成后用开头的命令重新启动，供下一课使用。
 
-</details>
 <!-- /course-reading -->
 
 <details class="course-reference">
-<summary>选读 · 原理与实验</summary>
+<summary>深入阅读 · 一次读取就是一条请求吗、重复发送为什么不一定得到相同响应等</summary>
 
 <!-- course-material -->
 

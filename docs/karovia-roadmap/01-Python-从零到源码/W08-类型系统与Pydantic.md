@@ -2,7 +2,7 @@
 courseOwned: true
 ---
 
-# 类型标注与校验
+# Day30 · 类型标注与数据校验
 
 <!-- course-reading -->
 <a id="原理主线先读这里"></a>
@@ -29,7 +29,7 @@ def double(n: int) -> int:
     return n * 2
 ```
 
-现在 `double(6)` 得到 12，`double("6")` 会报错。需要同时检查很多字段时，可以把规则交给 Pydantic，页末的原理选读里有完整示例。
+现在 `double(6)` 得到 12，`double("6")` 会报错。需要同时检查很多字段时，可以把规则交给 Pydantic。
 
 ### 什么时候允许转换
 
@@ -53,6 +53,28 @@ for raw in ["6", "-2", "六"]:
 
 给函数加上 `-> int` 只能说明返回类型，不能告诉调用者“必须非负”。条件仍然要写进检查里。还有一个容易漏掉的输入是 `True`。`isinstance(True, int)` 为真，而 `type(True) is int` 为假。如果只接受普通整数，后者能把布尔值排除。
 
+### 把检查放在程序入口
+
+在仓库运行 `uv sync --frozen --group web --inexact` 后可以试下面的例子。为接口定义一条规则，数量必须是非负整数，不能把字符串或布尔值悄悄转成整数。
+
+```python
+from pydantic import BaseModel, Field, ValidationError
+
+class Request(BaseModel):
+    count: int = Field(strict=True, ge=0)
+
+for raw in [0, "0", True, -1]:
+    try:
+        result = Request.model_validate({"count": raw})
+        print("通过", result.count)
+    except ValidationError as error:
+        print(repr(raw), error.errors()[0]["loc"])
+```
+
+只有第一项通过。后面三项都指向 `('count',)`。`strict=True` 拒绝自动转换，`ge=0` 约束取值下界。删除后者，负数就能通过。表单只会给文字时，先按表单格式解析，再把解析结果交给这里检查。
+
+### 课后练习
+
 **试一试**　把返回标注改为 `str`，数字会自动变成文字吗？
 
 <details class="course-answer">
@@ -62,18 +84,16 @@ for raw in ["6", "-2", "六"]:
 
 </details>
 
-<details class="course-practice">
-<summary>独立练习</summary>
+**独立练习**
 
 试传 0、`"0"` 和 `True`，确认只有第一个通过检查。
 
-</details>
-
 [原理选读 · 用 Pydantic 检查输入](../原理选读.md#validation)
+
 <!-- /course-reading -->
 
 <details class="course-reference">
-<summary>选读 · 原理与实验</summary>
+<summary>深入阅读 · 写了类型注解还会传错值吗、为什么不能随便放宽列表类型等</summary>
 
 <!-- course-material -->
 

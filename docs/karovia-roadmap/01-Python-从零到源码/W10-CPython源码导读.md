@@ -49,6 +49,8 @@ dis.dis(constant)
 
 在本课程使用的 CPython 3.12 中，这里能直接看到常量 5。编译器已经预先算出了两个常量的和。拿这段代码研究运行时如何执行加法，就可能连要看的加法指令都找不到。把其中一个数改成由参数传入，再比较两份输出。
 
+### 课后练习
+
 **试一试**　把第二次调用换成 `add(2, "3")`，错误发生在定义函数还是调用函数时？
 
 <details class="course-answer">
@@ -58,16 +60,14 @@ dis.dis(constant)
 
 </details>
 
-<details class="course-practice">
-<summary>独立练习</summary>
+**独立练习**
 
 对一个给参数加一的函数运行 `dis.dis`，再把加号换成减号。指出哪个操作发生变化，解释为什么常量表达式可能看不到那条指令。
 
-</details>
 <!-- /course-reading -->
 
 <details class="course-reference">
-<summary>选读 · 原理与实验</summary>
+<summary>深入阅读 · 哪些行为可以依赖、同一个函数调用两次，变量为什么不会混在一起等</summary>
 
 <!-- course-material -->
 

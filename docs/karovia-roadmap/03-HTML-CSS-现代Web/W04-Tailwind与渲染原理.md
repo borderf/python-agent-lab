@@ -25,6 +25,8 @@ courseOwned: true
 
 如果外框宽度没有改变，检查是不是父容器把按钮拉伸了，或者还有固定宽度。再看内容区有没有改变。把观察到的计算值记下来，比只看类名更容易发现项目的自定义配置。
 
+### 课后练习
+
 **试一试**　颜色正确但按钮尺寸没变，如何缩小问题范围？
 
 <details class="course-answer">
@@ -33,10 +35,11 @@ courseOwned: true
 先看内边距规则有没有生成，再看是否被覆盖，最后检查固定宽高和盒模型。每一步都能在开发者工具里找到证据。
 
 </details>
+
 <!-- /course-reading -->
 
 <details class="course-reference">
-<summary>选读 · 原理与实验</summary>
+<summary>深入阅读 · 工具类为什么不随页面数翻倍、宽屏规则会把窄屏规则全部替换吗等</summary>
 
 <!-- course-material -->
 

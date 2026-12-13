@@ -2,7 +2,7 @@
 courseOwned: true
 ---
 
-# SQL 连接查询
+# Day53.1 · 多表连接
 
 <!-- course-reading -->
 <a id="原理主线先读这里"></a>
@@ -54,6 +54,8 @@ WHERE scores.name IS NULL
 
 `WHERE` 从连接结果中筛选行。这里用右表的姓名判断有没有匹配项，只有 C 被选中。为什么不检查 `points = 0`？那样选出来的是 B。假如将来允许“已经登记但分数待填”，右表有姓名、分数仍为空，这时“没登记”和“没分数”又成了两个问题。
 
+### 课后练习
+
 **试一试**　把 `LEFT JOIN` 改为 `INNER JOIN`，哪一行会消失？
 
 <details class="course-answer">
@@ -63,16 +65,14 @@ WHERE scores.name IS NULL
 
 </details>
 
-<details class="course-practice">
-<summary>独立练习</summary>
+**独立练习**
 
 再添加一条 A 的成绩，看看为什么结果有四行。真实名册应使用不会重名的学号。
 
-</details>
 <!-- /course-reading -->
 
 <details class="course-reference">
-<summary>选读 · 原理与实验</summary>
+<summary>深入阅读 · 列写着整数就只能放整数吗、WHERE 里为什么用不了刚起的别名等</summary>
 
 <!-- course-material -->
 

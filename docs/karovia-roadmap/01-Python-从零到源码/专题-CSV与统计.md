@@ -2,7 +2,7 @@
 courseOwned: true
 ---
 
-# CSV 文件与数据统计
+# Day24 · CSV 与数据统计
 
 <!-- course-reading -->
 
@@ -59,6 +59,12 @@ else:
 
 表头占第一条，所以从 2 开始编号。第 4 条被跳过，只有两条有效记录参与平均，得到 4.0。这里统计的是记录序号，带换行的引号字段可能让一条记录占好几行。
 
+### 怎样写回 CSV
+
+用 `open("summary.csv", "w", encoding="utf-8", newline="")` 打开新的输出文件，再用 `csv.writer(out)` 得到写入器。每次调用 `writerow` 传入一整行的列表，字段里的引号和逗号会根据 CSV 规则处理。
+
+### 课后练习
+
 **试一试**　为什么不用 `len(days) == 7` 作为唯一条件？
 
 <details class="course-answer">
@@ -68,19 +74,8 @@ else:
 
 </details>
 
-<details class="course-practice">
-<summary>独立练习</summary>
+**独立练习**
 
-把前一课的 `longest_run` 函数用到 CSV 上，为每个有效读者同时输出总天数和最长连续天数。小林应是 5 和 3，小周应是 3 和 1。
+把函数应用实战中的 `longest_run` 函数用到 CSV 上，为每个有效读者同时输出总天数和最长连续天数。小林应是 5 和 3，小周应是 3 和 1。
 
-</details>
 <!-- /course-reading -->
-
-<details class="course-reference">
-<summary>选读 · 怎样写回 CSV</summary>
-
-<!-- course-material -->
-
-用 `open("summary.csv", "w", encoding="utf-8", newline="")` 打开新的输出文件，再用 `csv.writer(out)` 得到写入器。每次调用 `writerow` 传入一整行的列表，字段里的引号和逗号会根据 CSV 规则处理。
-
-</details>

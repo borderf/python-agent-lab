@@ -2,7 +2,7 @@
 courseOwned: true
 ---
 
-# Tool Calling 与手写 Agent Loop
+# Day85.2 · 同时调用多个工具
 
 <!-- course-reading -->
 
@@ -37,6 +37,32 @@ else:
 
 替换掉原来直接相减的那行，把 `received` 缩短成只含 c2 的列表。应当看到等待 c1。若把缺失的报价默认当成 0，程序会得出“低于预算”的错误结论。等齐结果、等到超时和收到失败，各自需要明确的状态。
 
+### 一条消息只能结算一次
+
+若第一次工具超时，程序可能又收到了迟到的旧响应。先恢复最初的两条回执，把“收到过什么”和“还差什么”分开记录，用相同输入检查返回顺序。
+
+```python
+def settle(expected, replies):
+    values = {}
+    for key, value in replies:
+        if key not in expected:
+            raise ValueError("未知编号")
+        if key in values and values[key] != value:
+            raise ValueError("结果冲突")
+        values[key] = value
+    return values, sorted(expected.keys() - values.keys())
+
+print(settle(calls, received[:1]))
+assert settle(calls, received) == settle(calls, reversed(received))
+assert settle(calls, received + received) == settle(calls, received)
+```
+
+第一行只收到预算，缺的是 c1。相同回执重复到达可以合并，一旦两个金额不同则要停止计算并保留两份回执。这里去重的是已返回的消息，无法防止外部工具多执行一次写入。需要由接收方按相同业务动作编号检查。
+
+接着做[十二步工具循环](#42-从零-12-步写出可验收的工具循环)。从只记录提议开始，逐步加入真正的执行、回填和停止检查。
+
+### 课后练习
+
 **试一试**　缺少 c2 时用 0 补上，有什么后果？
 
 <details class="course-answer">
@@ -46,16 +72,14 @@ else:
 
 </details>
 
-<details class="course-practice">
-<summary>独立练习</summary>
+**独立练习**
 
 依次模拟乱序、重复编号和缺失编号。乱序仍能正确配对，后两种应明确报错，不能把缺失预算当作零。
 
-</details>
 <!-- /course-reading -->
 
 <details class="course-reference">
-<summary>选读 · 完整讲解与更多例子</summary>
+<summary>项目详解 · 同时调用多个工具</summary>
 
 [基础知识讲解](#2-基础知识讲解) · [原理讲解与推导](#3-原理讲解与推导) · [示例与逐步走查](#4-示例与逐步走查) · [动手练习](#5-动手练习) · [面试问答与迁移](#7-面试问答与迁移)
 

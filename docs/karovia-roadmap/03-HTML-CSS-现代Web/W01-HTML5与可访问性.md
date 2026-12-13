@@ -2,7 +2,7 @@
 courseOwned: true
 ---
 
-# HTML 表单与可访问性
+# Day33.2 · 表单与可访问性
 
 <!-- course-reading -->
 <a id="原理主线先读这里"></a>
@@ -43,6 +43,24 @@ courseOwned: true
 
 再试着只删掉搜索框的 `name`。鼠标点标签依然能让输入框获得焦点，因为 `for` 找的是 `id`。提交时却少了关键词，因为浏览器需要 `name` 来给值命名。把 `name="q"` 恢复，下一课先用原来的单输入框表单。
 
+### 一张表单提交两个条件
+
+在按钮前面加上这段标记。浏览器会自动把同一张表单里的控件组合成一次查询。
+
+```html
+<label for="scope">搜索范围</label>
+<select id="scope" name="scope">
+  <option value="all">全部</option>
+  <option value="title">只查标题</option>
+</select>
+```
+
+输入 `abc`，选“只查标题”，按回车。地址末尾应包含 `?q=abc&scope=title`。显示给人的文字和服务器收到的值可以不同。保持 `id` 不变，删掉 `name="scope"` 再提交。标签仍然可用，地址却少了一个字段。
+
+最后把下拉框改为 `disabled`。即便有名字，被禁用的控件也不随表单提交。因此服务器对缺省范围要有明确约定。下一课起做布局时，先恢复原来的三个控件。
+
+### 课后练习
+
 **试一试**　删掉 `name`，保留 `id`，会发生什么？
 
 <details class="course-answer">
@@ -52,16 +70,14 @@ courseOwned: true
 
 </details>
 
-<details class="course-practice">
-<summary>独立练习</summary>
+**独立练习**
 
 关掉示例再建一个只有标签、输入框和按钮的页面。单击标签能聚焦，按回车后地址含 q。删去 name 再试，观察哪项消失。
 
-</details>
 <!-- /course-reading -->
 
 <details class="course-reference">
-<summary>选读 · 原理与实验</summary>
+<summary>深入阅读 · 浏览器怎样认出一个按钮、点文字为什么能选中输入框等</summary>
 
 <!-- course-material -->
 

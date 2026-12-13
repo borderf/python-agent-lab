@@ -1,4 +1,4 @@
-"""Check that the short lessons work together as printed."""
+"""Check that the daily lessons work together as printed."""
 import json
 import re
 import sys
@@ -34,9 +34,10 @@ def test_lesson_order_and_practice():
             previous = entry["result"]
             lesson = (BOOK / entry["path"]).read_text(encoding="utf8")
             main = lesson.split("<!-- /course-reading -->")[0]
-            assert re.search(r"<summary>独立练习</summary>|\*\*(阶段验收|独立交付)\*\*", main), entry
+            assert re.search(r"\*\*(独立练习|阶段验收|独立交付)\*\*", main), entry
             assert main.count("<details") == main.count("</details>"), entry
-    assert re.findall(r"^\| \[.*?\]\(([^)]+\.md)\) \|", catalog, re.MULTILINE) == paths
+    links = re.findall(r"\]\(([^)]+\.md)\)", catalog.split("<!-- syllabus -->")[1].split("<!-- /syllabus -->")[0])
+    assert [link for link in links if link in paths] == paths
 
 
 def test_numbers_and_strings(capsys):
@@ -54,7 +55,8 @@ def test_numbers_and_strings(capsys):
     for snippet in examples("实作-字符串与切片"):
         run_example(snippet, {})
     assert capsys.readouterr().out.splitlines() == [
-        "n", "txt", "notes", "['notes.backup', 'html']", "html", "notes.txt", "说明.txt"
+        "n", "txt", "notes", "['notes.backup', 'html']", "html", "notes.txt", "说明.txt",
+        "Notes.TXT True", "False", "TXT.setoN",
     ]
 
 
@@ -70,7 +72,10 @@ def test_loops_and_collections():
 
 def test_read_numbers_lesson(tmp_path, monkeypatch, capsys):
     monkeypatch.chdir(tmp_path)
-    raw, checked, totals = examples("实作-文件与报错")
+    raw, checked, totals, paths = examples("实作-文件与报错")
+    run_example(paths, {})
+    assert (tmp_path / "reading-demo.txt").read_text(encoding="utf8").splitlines() == ["第一天 10", "第二天 20"]
+    capsys.readouterr()
     numbers = tmp_path / "numbers.txt"
     numbers.write_text("10\nabc\n30\n", encoding="utf8")
     with pytest.raises(ValueError):
@@ -110,7 +115,10 @@ def test_classifier_and_model_lessons():
     assert ns["cosine"]([1, 0], [0, 0]) is None
     run_example(examples("基础-概率")[0], ns)
     assert ns["probabilities"]([2, 1]) == pytest.approx(ns["probabilities"]([12, 11]))
-    run_example("\n".join(examples("基础-从误差")), ns)
+    # The optional autograd comparison needs PyTorch. The derivation runs offline.
+    for snippet in examples("基础-从误差"):
+        if "import torch" not in snippet:
+            run_example(snippet, ns)
     assert ns["loss"](ns["w"]) < ns["loss"](0)
     assert ns["prob"](ns["w"], 0) == 0.5
 
@@ -140,6 +148,81 @@ def run_topic(name):
     ns = {"input": lambda prompt: "小林"}
     run_example("\n".join(snippets), ns)
     return ns
+
+
+def test_nested_lists_copy_rows_and_keep_the_original_scores(capsys):
+    ns = run_topic("嵌套列表与复制")
+    assert ns["bad"][0] is ns["bad"][1]
+    assert ns["table"][0] is not ns["table"][1]
+    assert ns["shallow"][1] is ns["scores"][1]
+    assert ns["backup"][1] == [72, 94]
+    assert capsys.readouterr().out.splitlines()[-2:] == [
+        "[80, 75, 91] 82.0", "[86, 94, 84] 88.0"
+    ]
+
+
+def test_text_cleanup_preserves_ids_and_rejects_partial_matches():
+    ns = run_topic("正则表达式与文本清洗")
+    parse = ns["parse_loan"]
+    assert ns["loans"] == [("BK-007", 14), ("BK-021", 30)]
+    assert ns["errors"] == [(2, "期限"), (3, "格式")]
+    assert ns["note"][slice(*ns["found"].span())] == "BK-007 14天"
+    assert parse(" BK-001  1天 ") == ("BK-001", 1)
+    for line in ["作废 BK-007 14天", "BK-007 14天 已还", "BK-007 31天"]:
+        with pytest.raises(ValueError):
+            parse(line)
+
+
+def test_calendar_examples_use_local_day_before_grouping(capsys):
+    ns = run_topic("日期、时间与时区")
+    assert ns["counts"] == {"2026-07-01": 1, "2026-07-02": 2}
+    assert ns["utc_time"] == ns["local"]
+    assert ns["utc_time"].date() != ns["local"].date()
+    assert "2024-02-28 2024-02-29 1" in capsys.readouterr().out
+
+
+def test_first_module_reuses_the_saved_file(tmp_path, monkeypatch, capsys):
+    snippets = examples("W03-函数与模块")
+    (tmp_path / "words.py").write_text(
+        snippets[0].split("print(")[0] + snippets[4], encoding="utf8"
+    )
+    monkeypatch.syspath_prepend(str(tmp_path))
+    monkeypatch.delitem(sys.modules, "words", raising=False)
+    try:
+        run_example(snippets[3], {})
+        assert capsys.readouterr().out == "2\n"
+    finally:
+        sys.modules.pop("words", None)
+    run_example(snippets[5], {})
+    assert capsys.readouterr().out.splitlines() == ["2", "None 2", "3"]
+
+
+def test_graph_matches_the_plain_functions():
+    pytest.importorskip("langgraph.graph")
+    ns = {}
+    run_example("\n".join(examples("W03-LangGraph入门")), ns)
+    for request, expected in [
+        ({"cost": 3}, "缺少预算"),
+        ({"cost": 3, "budget": 0}, "超出"),
+        ({"cost": 3, "budget": 3}, "未超出"),
+    ]:
+        assert ns["graph"].invoke(request)["answer"] == expected
+        assert ns["nodes"][ns["route"](request)](request) == expected
+
+
+def test_docpilot_and_agent_worked_examples():
+    for name in ["进阶23-项目实战一", "进阶24-ToolCalling", "W09-Agent评测", "进阶26-项目实战二"]:
+        ns = {}
+        run_example("\n".join(examples(name)), ns)
+        if "candidates" in ns:
+            assert ns["candidates"](ns["records"], "乙", ns["cut"]) == ["b-current"]
+        elif "settle" in ns:
+            with pytest.raises(ValueError, match="冲突"):
+                ns["settle"](ns["calls"], [("c1", 1), ("c1", 2)])
+        elif "grade" in ns:
+            assert ns["grade"](["项目", "供应商"], True) == {"过程": False, "结论": True}
+        else:
+            assert ns["review"](1, 1, 20, 20, None, ns["today"]) == ["缺少证书证据"]
 
 
 @pytest.mark.parametrize(("name", "expected"), [

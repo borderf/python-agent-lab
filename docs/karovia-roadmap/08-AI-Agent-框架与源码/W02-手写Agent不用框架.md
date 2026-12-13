@@ -2,7 +2,7 @@
 courseOwned: true
 ---
 
-# 手写工具调用循环
+# Day84.2 · 手写工具循环
 
 <!-- course-reading -->
 <a id="原理主线先读这里"></a>
@@ -35,6 +35,36 @@ for action, value in [("lookup", "P200"), ("finish", None)]:
 
 这三次变化分别对应查无资料、无法执行、尚未完成。真实程序要给三种结果分别安排下一步。用固定动作列表练习到这里就够了，下一课会让每次查到的内容决定后续动作。
 
+### 给每一种结束方式一个名字
+
+把前面的两个动作作为参数传进来，复用已有的 `tools`。将结束原因和历史一起返回，调用者就能知道为什么停下。
+
+```python
+def replay(actions, limit=2):
+    trace = []
+    for name, arg in actions:
+        if name == "finish":
+            return "完成", trace
+        if name not in tools:
+            return "未知工具", trace
+        if len(trace) >= limit:
+            return "次数用完", trace
+        result = tools[name](arg)
+        trace.append((name, arg, result))
+        if result is None:
+            return "缺少资料", trace
+    return "尚未完成", trace
+
+ask = ("lookup", "P200")
+print(replay([ask, ("finish", None)]))
+print(replay([ask]))
+print(replay([ask, ask, ask]))
+```
+
+前两次都查到 25，只有第一次收到了结束动作。第三次在调用第三个工具之前就停了。这段练习衡量的是执行过程是否按计划结束。哪怕模型第一步就说完成，也还要另外检查有没有必要的依据。
+
+### 课后练习
+
 **试一试**　如果模型一直返回 `lookup` 会怎样？
 
 <details class="course-answer">
@@ -44,16 +74,14 @@ for action, value in [("lookup", "P200"), ("finish", None)]:
 
 </details>
 
-<details class="course-practice">
-<summary>独立练习</summary>
+**独立练习**
 
 把动作列表换成连续三次查询，规定最多执行两次。核对第三次没有进入工具，且最终记录明确说明次数用尽。
 
-</details>
 <!-- /course-reading -->
 
 <details class="course-reference">
-<summary>选读 · 原理与实验</summary>
+<summary>深入阅读 · 手写循环先处理哪几种结果、同时提了两个请求，怎样把结果交回去等</summary>
 
 <!-- course-material -->
 

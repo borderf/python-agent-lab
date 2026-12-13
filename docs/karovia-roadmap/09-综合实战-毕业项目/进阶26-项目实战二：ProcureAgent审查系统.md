@@ -2,7 +2,7 @@
 courseOwned: true
 ---
 
-# 项目实战二：ProcureAgent 审查系统
+# Day93 · 实战六　ProcureAgent
 
 <!-- course-reading -->
 
@@ -26,6 +26,37 @@ courseOwned: true
 
 最后把供应商资料留空。不能据此判成“未过期”，也无法沿用旧报告里的过期结论。应单独说明缺少证书证据。保留原始输入和三份变体，后面修改工具或模型时都能拿它们检查有没有引入新错误。
 
+### 把复核表写成可以反复运行的程序
+
+先只写规则。日期和当日上限由调用者提供，找资料的代码稍后再接进来。
+
+```python
+from datetime import date
+
+def review(cost, budget, advance, limit, expiry, day):
+    findings = []
+    if cost > budget:
+        findings.append("超预算")
+    if advance > limit:
+        findings.append("预付过高")
+    if expiry is None:
+        findings.append("缺少证书证据")
+    elif day > expiry:
+        findings.append("证书过期")
+    return findings
+
+today = date(2026, 10, 1)
+expiry = date(2026, 9, 1)
+print(review(12000000, 10000000, 25, 20, expiry, today))
+print(review(10000000, 10000000, 20, 20, None, today))
+```
+
+第一行应列出三条，第二行只有“缺少证书证据”。这里暂按证书到期日当天仍有效处理。若实际数据记录的是失效日，就要更改比较符，并增加当天的测试。
+
+现在接回项目读取、制度检索和供应商查询。先用这些真实返回的值复算第一行，然后在等待批准时停止程序。重启后分别测试原版本、修改金额和重复恢复，检查批准针对哪一版、接收方记录了几次。[学习者测试](../../../tests/learner/练习说明.md)里有对应的接收方、持久化和恢复检查。
+
+### 课后练习
+
 **试一试**　把业务日期改成 2026 年 6 月 1 日，哪项风险还在？
 
 <details class="course-answer">
@@ -36,10 +67,11 @@ courseOwned: true
 </details>
 
 **阶段验收**　对 P200 只改一项，让预付比例恰好等于上限。应少一项预付风险，超预算和证书过期仍须保留。
+
 <!-- /course-reading -->
 
 <details class="course-reference">
-<summary>选读 · 完整讲解与更多例子</summary>
+<summary>项目详解 · 实战六　ProcureAgent</summary>
 
 [基础知识讲解](#2-基础知识讲解) · [原理讲解与推导](#3-原理讲解与推导) · [示例与逐步走查](#4-示例与逐步走查) · [动手练习](#5-动手练习) · [面试问答与迁移](#7-面试问答与迁移)
 

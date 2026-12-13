@@ -2,7 +2,7 @@
 courseOwned: true
 ---
 
-# 项目实战一：DocPilot 从零到检索系统
+# Day81 · 实战五　DocPilot
 
 <!-- course-reading -->
 
@@ -24,6 +24,32 @@ uv run --frozen python -m practice.learning_projects.evaluate --implementation p
 
 再给自己的实现加一个很容易被忽略的检查，第一题跑完立刻跑第二题，然后交换顺序。如果只有第二个问题出错，就要考虑上次查询留下的状态。只单独运行每道题，往往看不出这类问题。
 
+### 从两个版本写出第一条检索规则
+
+先离开评测框架，用四份极小的资料确认规则。这里假定记录已经按日期解析，`stop` 是失效的第一天。
+
+```python
+from datetime import date
+
+def candidates(records, team, day):
+    return [code for owner, code, start, stop in records
+            if owner == team and start <= day and (stop is None or day < stop)]
+
+cut = date(2026, 7, 1)
+start = date(2026, 1, 1)
+records = [("甲", "a-old", start, cut), ("甲", "a-current", cut, None),
+           ("乙", "b-current", cut, None), ("甲", "draft", date(2027, 1, 1), None)]
+assert candidates(records, "甲", date(2026, 6, 30)) == ["a-old"]
+assert candidates(records, "甲", cut) == ["a-current"]
+assert candidates(records, "丙", cut) == []
+```
+
+把 `day < stop` 改成 `day <= stop`，第二条就会失败。此时错误发生在构造候选集合的阶段，换模型无法消除多出的一条旧记录。把比较符改回来，再把返回的编号接到真实资料的文本、切块和引用位置上。
+
+独立实现时从[准备资料](#42-步骤16让资料成为可靠输入)开始，接着做[检索与排序](#43-步骤712先限制范围再排序)，最后检查[回答和证据](#44-步骤1320让模型成为受检验的候选来源)。每次只替换一层，用[学习者测试](../../../tests/learner/练习说明.md)核对自己的实现。
+
+### 课后练习
+
 **试一试**　候选名单正确，能证明模型概括得好吗？
 
 <details class="course-answer">
@@ -34,10 +60,11 @@ uv run --frozen python -m practice.learning_projects.evaluate --implementation p
 </details>
 
 **阶段验收**　用自己的检索函数重跑 historical、current 和 no_evidence。逐题记录候选、选中版本和引用，标出与参考实现首次不同的位置。
+
 <!-- /course-reading -->
 
 <details class="course-reference">
-<summary>选读 · 完整讲解与更多例子</summary>
+<summary>项目详解 · 实战五　DocPilot</summary>
 
 [基础知识讲解](#2-基础知识讲解) · [原理讲解与推导](#3-原理讲解与推导) · [示例与逐步走查](#4-示例与逐步走查) · [动手练习](#5-动手练习) · [面试问答与迁移](#7-面试问答与迁移)
 

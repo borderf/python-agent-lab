@@ -4,9 +4,17 @@ import test from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { learningPaths, lessonUnits } from '../learning-paths.mjs'
 import { courseAliases } from '../course-catalog.mjs'
+import { progressLabel } from '../theme/reading-store.mjs'
 import curriculum from '../curriculum.json' with { type: 'json' }
 
 const steps = id => learningPaths.find(route => route.id === id).steps.map(step => step.link)
+test('a two-part day counts only after both lessons, independently of advanced reading', () => {
+  const full = learningPaths.find(route => route.id === 'comprehensive')
+  const [first, second] = full.steps.filter(step => step.day === 2)
+  const advanced = full.steps.find(step => !step.day)
+  assert.equal(progressLabel(full, [second.link]), '主线已读 0 / 100 天 · 进阶篇 0 / 28 节')
+  assert.equal(progressLabel(full, [second.link, advanced.link, first.link]), '主线已读 1 / 100 天 · 进阶篇 1 / 28 节')
+})
 test('Python starts with expressions and finishes with a file project', () => {
   const route = steps('python')
   assert.match(route[0], /实作-数字与文字/)
@@ -90,10 +98,21 @@ test('the sidebar catalog and default next-lesson path share one sequence', () =
   assert.deepEqual(steps('comprehensive'), expected)
   const catalog = readFileSync(new URL('../../docs/karovia-roadmap/index.md', import.meta.url), 'utf8')
   const byUnit = curriculum.flatMap(stage => lessonUnits(stage))
-  assert.deepEqual([...catalog.matchAll(/^### (.+)$/gm)].map(match => match[1]), byUnit.map(unit => unit.title))
   assert.deepEqual(byUnit.flatMap(unit => unit.lessons), curriculum.flatMap(stage => stage.steps))
+  const days = [...catalog.matchAll(/^### Day(\d+) · (.+)$/gm)]
+  assert.deepEqual(days.map(m => Number(m[1])), Array.from({ length: 100 }, (_, i) => i + 1))
+  const daily = curriculum.flatMap(stage => stage.steps).filter(entry => entry.day)
+  assert.deepEqual(days.flatMap(m => [...m[2].matchAll(/\]\(([^)]+)\)/g)].map(link => link[1])),
+    daily.map(entry => entry.path))
   const main = learningPaths.find(route => route.id === 'comprehensive').steps
-  assert.deepEqual([...catalog.matchAll(/^\| \[(第 \d+ 课 · .+?)\]\(/gm)].map(match => match[1]), main.map(step => step.title))
+  for (const [i, entry] of daily.entries()) {
+    const markdown = readFileSync(new URL('../../docs/karovia-roadmap/' + entry.path, import.meta.url), 'utf8')
+    assert.equal(markdown.match(/^# (.+)$/m)[1], main[i].title)
+    assert.ok(days[entry.day - 1][2].includes(entry.path))
+  }
+  for (const group of Map.groupBy(daily, entry => entry.day).values()) {
+    assert.deepEqual(group.map(entry => entry.part), group.length === 1 ? [undefined] : [1, 2])
+  }
   const all = curriculum.flatMap(stage => [...stage.steps.map(e=>e.path), ...stage.extensions.map(e=>e.path), ...stage.references])
   assert.equal(new Set(all).size, all.length, 'every chapter has one role')
 })
@@ -107,7 +126,7 @@ test('all routes use distinct existing canonical course pages', () => {
       assert.ok(existsSync(fileURLToPath(new URL('../../' + item.link.slice(1).replace(/\.html$/, '.md'), import.meta.url))), item.link)
     }
   }
-  for (const [id,count] of Object.entries({python:25, 'ai-foundations':11, go:8, architecture:14, product:14})) {
+  for (const [id,count] of Object.entries({python:28, 'ai-foundations':11, go:8, architecture:14, product:14})) {
     assert.equal(steps(id).length,count,id)
   }
 })

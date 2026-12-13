@@ -128,6 +128,24 @@ test('the JavaScript examples run in the same console', () => {
   assert.deepEqual(output, ['音乐', '音乐', '电影', '音乐、电影'])
 })
 
+test('event loop lesson drains nested microtasks before the timer', async () => {
+  const file = 'docs/karovia-roadmap/02-JavaScript-从零到源码/W05-异步与事件循环.md'
+  const lesson = readFileSync(path.join(root, file), 'utf8').split('<!-- /course-reading -->')[0]
+  const snippet = lesson.split('### 画出队列里还剩下的工作')[1].match(/^```js\n(.*?)^```/ms)[1]
+  const output = []
+  const timers = []
+  runInNewContext(snippet, {
+    console: { log: value => output.push(value) },
+    setTimeout: callback => timers.push(callback)
+  })
+  assert.deepEqual(output, ['A', 'F'])
+  await new Promise(resolve => setImmediate(resolve))
+  assert.deepEqual(output, ['A', 'F', 'C', 'E', 'D'])
+  assert.equal(timers.length, 1)
+  timers[0]()
+  assert.equal(output.at(-1), 'B')
+})
+
 test('fetch lesson handles a match, an empty result, a bad query and network failure', async () => {
   const file = 'docs/karovia-roadmap/05-后端开发-FastAPI-Node/专题-浏览器请求实战.md'
   const lesson = readFileSync(path.join(root, file), 'utf8').split('<!-- /course-reading -->')[0]

@@ -21,6 +21,8 @@ courseOwned: true
 
 把三个请求的路径、方法、正文并排记下来。用错误方法测试坏 JSON 时，程序在读正文前就返回了。若断言只写“请求失败”，这种测错分支的情况也会通过。
 
+### 案例预习
+
 **试一试**　同一笔金额差异，经 CLI 和 HTTP 得到的分类不同，先查哪里？
 
 <details class="course-answer">
@@ -30,18 +32,11 @@ courseOwned: true
 
 </details>
 
-<details class="course-practice">
-<summary>独立练习</summary>
+**独立练习**
 
 对同一接口测试正常、缺参和未命中。核对状态码和响应内容，再与 Python 版逐项比较。
 
-</details>
 <!-- /course-reading -->
-
-<details class="course-reference">
-<summary>选读 · 完整讲解与更多例子</summary>
-
-[中间件怎样包住处理器](#原理深挖-1--中间件怎样包住处理器) · [不启动服务器也能测试 HTTP 吗](#原理深挖-2--不启动服务器也能测试-http-吗) · [请求超时为什么还有查询在运行](#原理深挖-3--请求超时为什么还有查询在运行)
 
 <!-- course-material -->
 
@@ -269,5 +264,3 @@ TimeoutHandler: 503 budget exceeded
 <!-- /course-supplement -->
 
 **迁移判断**　若扩成多租户服务，先决定由哪层得到可信身份、怎样给账单范围授权、日志可保留什么。当前单机样本演示输入到报告的行为。带真实账单上线时，这些决定会直接改变存储键、权限校验和验收样本。
-
-</details>

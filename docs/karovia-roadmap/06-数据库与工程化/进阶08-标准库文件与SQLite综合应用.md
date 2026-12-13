@@ -2,7 +2,7 @@
 courseOwned: true
 ---
 
-# SQLite 读写
+# Day53.2 · SQLite 持久化
 
 <!-- course-reading -->
 
@@ -60,6 +60,8 @@ db.close()
 
 注意 `except` 的位置。如果在 `with` 内部捕获第二次插入的错误，又什么也不做就离开，数据库上下文看到的是正常结束，第一条记录可能被提交。决定在哪一层处理错误，也是在决定哪些工作要一起撤销。
 
+### 课后练习
+
 **试一试**　把查询参数换成 C，输出也是 `(0,)` 吗？
 
 <details class="course-answer">
@@ -69,16 +71,14 @@ db.close()
 
 </details>
 
-<details class="course-practice">
-<summary>独立练习</summary>
+**独立练习**
 
 单独写个脚本增加一名学生。退出后修改读取脚本，核对新成绩。
 
-</details>
 <!-- /course-reading -->
 
 <details class="course-reference">
-<summary>选读 · 完整讲解与更多例子</summary>
+<summary>项目详解 · SQLite 持久化</summary>
 
 <!-- course-material -->
 

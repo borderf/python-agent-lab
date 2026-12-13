@@ -2,7 +2,7 @@
 courseOwned: true
 ---
 
-# 流式响应与实时消息
+# Day63 · 流式响应与实时消息
 
 <!-- course-reading -->
 
@@ -54,6 +54,24 @@ stream.onmessage = event => {
 
 正常情况下先看到“正在检索”，约一秒后看到第二条。生成器每次 `yield` 交出一段文字，浏览器读到连续两个换行才把事件交给回调。收到最后一条时主动关闭，否则连接结束后浏览器可能尝试重连。
 
+### 网络读取的边界可能落在空行中间
+
+假设输入已经解码为文字，并且统一使用换行符 `\n`。把同一段内容分三次交给程序，看看什么时候才能得到完整的事件。
+
+```python
+pending = ""
+for part in ["data: 正在检索\n", "\ndata: 找", "到两份资料\n\n"]:
+    pending += part
+    while "\n\n" in pending:
+        event, pending = pending.split("\n\n", 1)
+        print("事件", event)
+    print("剩余", repr(pending))
+```
+
+第一轮还差一个换行。第二轮发出第一条事件，留下 `data: 找`。第三轮才能拼出第二条。真实字节流还可能在一个汉字中间断开，协议也允许多行数据和多种换行方式。浏览器里可优先让 `EventSource` 处理这些细节。若连接断开后重连，客户端可用事件编号核对是否重放。
+
+### 课后练习
+
 **试一试**　连接中断后只知道最后收到编号 1，怎样避免漏掉编号 2？
 
 <details class="course-answer">
@@ -63,16 +81,14 @@ stream.onmessage = event => {
 
 </details>
 
-<details class="course-practice">
-<summary>独立练习</summary>
+**独立练习**
 
 把第二条事件拆成两段交给解析器。空行到达前不显示完整事件。模拟断开连接，不能凭连接关闭就提示任务成功。
 
-</details>
 <!-- /course-reading -->
 
 <details class="course-reference">
-<summary>选读 · 综合案例</summary>
+<summary>项目详解 · 流式响应与实时消息</summary>
 
 <!-- course-material -->
 

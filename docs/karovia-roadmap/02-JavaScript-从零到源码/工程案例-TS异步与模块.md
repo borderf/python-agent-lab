@@ -2,7 +2,7 @@
 courseOwned: true
 ---
 
-# TypeScript 工程案例：异步请求与模块边界
+# Day44 · 异步请求的错误处理
 
 <!-- course-reading -->
 
@@ -59,6 +59,30 @@ async function main() {
 
 把 `archive` 暂时改为 `return "档案目录"`。两种版本都应该展示两个来源。这样可以分清错误处理和正常显示是否各自正确。
 
+### 等全部结束，保留每一份结果
+
+```ts
+async function collect() {
+  const names = ["目录", "正文"]
+  const results = await Promise.allSettled([
+    Promise.resolve(["借阅"]),
+    Promise.reject(new Error("超时"))
+  ])
+  results.forEach((result, index) => {
+    if (result.status === "fulfilled") {
+      console.log(names[index], result.value)
+    } else {
+      console.log(names[index], "不可用")
+    }
+  })
+}
+collect()
+```
+
+第一项可显示“借阅”，第二项要显示“不可用”。返回的数组按输入顺序排列。若两项缺一不可，用 `Promise.all` 可以更早知道整体失败，但其他任务不会因此自动停下。对耗时很长的请求还需要由调用方发出取消信号，并防止迟到的结果写回页面。
+
+### 课后练习
+
 **试一试**　如果档案库离线，把它显示成“共 0 条”有什么问题？
 
 <details class="course-answer">
@@ -68,16 +92,14 @@ async function main() {
 
 </details>
 
-<details class="course-practice">
-<summary>独立练习</summary>
+**独立练习**
 
 让一份资料正常返回、另一份失败。先保留能用的结果并标清缺失来源，再交换两者的完成顺序，结果归属不能改变。
 
-</details>
 <!-- /course-reading -->
 
 <details class="course-reference">
-<summary>选读 · 完整讲解与更多例子</summary>
+<summary>项目详解 · 异步请求的错误处理</summary>
 
 <!-- course-material -->
 

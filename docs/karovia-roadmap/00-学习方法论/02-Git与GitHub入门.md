@@ -2,7 +2,7 @@
 courseOwned: true
 ---
 
-# Git 暂存与提交
+# Day04 · 用 Git 保存代码
 
 <!-- course-reading -->
 
@@ -42,6 +42,38 @@ git diff --cached
 
 用 `git diff --cached` 看准备提交的内容时，行首的 `+` 表示新增。在 `git diff` 里，旧行前面是 `-`，新行前面是 `+`。这些符号只出现在差异里，打开文件看不到它们。
 
+### 安装 Git 和检查第一次提交
+
+找不到 `git` 命令时，按系统选择 [Git 安装包](https://git-scm.com/downloads)，装好后重新打开终端。完成本课的比较实验只需要本地仓库。
+
+先运行 `git status`，核对上面的第一版仍在暂存区。
+
+如果提交时提示缺少作者信息，可以只为这个练习目录设置名字和邮箱。请先把示例替换为你愿意随提交记录分享的信息。
+
+```sh
+git config user.name "Learner"
+git config user.email "learner@example.com"
+```
+
+执行 `git commit -m "记录阅读计划"`。提交后运行 `git show HEAD:notes.txt` 查看这次保存的版本，再对照编辑器里的内容。
+
+### 看一次真正的版本变化
+
+第一次提交以后，编辑器中仍是“明天读书”。在练习目录里运行下列命令。
+
+```sh
+git show HEAD:notes.txt
+git add notes.txt
+git diff --cached
+git commit -m "将阅读改到明天"
+git log --oneline -2
+git show HEAD~1:notes.txt
+```
+
+`HEAD` 在这里指向当前提交，`HEAD~1` 沿第一个父提交回退一步查看。所以第一条和最后一条显示的都是“今天读书”。现在用 `git status` 看一眼，工作区和暂存区都与最新提交一致。查看历史文件只把它打印出来，编辑器里的版本保持不变。
+
+### 课后练习
+
 **试一试**　想提交第二版，同时保留同目录里其他文件的修改，怎么做？
 
 <details class="course-answer">
@@ -51,33 +83,11 @@ git diff --cached
 
 </details>
 
-<details class="course-practice">
-<summary>独立练习</summary>
+**独立练习**
 
 只把第一版放入暂存区。分别运行 `git diff` 和 `git diff --cached`，指出“明天”出现在哪一份差异中。别在有其他改动的项目里练习提交。
 
-</details>
 <!-- /course-reading -->
-
-<details class="course-reference">
-<summary>选读 · 安装 Git 和检查第一次提交</summary>
-
-<!-- course-material -->
-
-找不到 `git` 命令时，按系统选择 [Git 安装包](https://git-scm.com/downloads)，装好后重新打开终端。完成本课的比较实验只需要本地仓库。
-
-想试第一次提交，先运行 `git status`。同一个文件可以同时列在待提交和未暂存两处，因为你暂存之后又修改了它。
-
-如果提交时提示缺少作者信息，可以只为这个练习目录设置名字和邮箱。请先把示例替换为你愿意随提交记录分享的信息。
-
-```sh
-git config user.name "Learner"
-git config user.email "learner@example.com"
-```
-
-提交后运行 `git show HEAD:notes.txt` 查看这次保存的版本，再对照编辑器里的内容。
 
 > 原作者：Karovia · [上游原文](https://github.com/Karovia/fullstack-ai-agent-roadmap/blob/8b32f5dea4c2d65f3ecceb331f7ce3780bfc5752/%E5%85%A8%E6%A0%88%E5%AD%A6%E4%B9%A0%E8%B7%AF%E7%BA%BF/00-%E5%AD%A6%E4%B9%A0%E6%96%B9%E6%B3%95%E8%AE%BA/02-Git%E4%B8%8EGitHub%E5%85%A5%E9%97%A8.md) · [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
 > 本站重新选材并改写了讲解与练习。
-
-</details>

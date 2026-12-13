@@ -2,7 +2,7 @@
 courseOwned: true
 ---
 
-# 浏览器存储与 Web Worker
+# Day45 · 浏览器存储与 Worker
 
 <!-- course-reading -->
 <a id="原理主线先读这里"></a>
@@ -43,6 +43,32 @@ for (const s of [null, "{", '{"page":0}', '{"page":3}']) {
 
 输出为 1、1、1、3。`??` 在左边缺失时提供默认值，`?.` 在对象为空时停止继续取属性。捕获解析错误只能处理坏格式，页码是否合理还需要另一层判断。这里让函数接收字符串，因此清理规则可以脱离浏览器存储单独验证。
 
+### 把一次计算发给 Worker
+
+在通过本地 HTTP 服务打开的页面旁边放一个 `stats.js`，文件内容如下。
+
+```js
+self.onmessage = event => {
+  const { id, scores } = event.data
+  self.postMessage({ id, total: scores.reduce((a, b) => a + b, 0) })
+}
+```
+
+在页面的脚本里运行下面的代码。不要直接双击本地文件来测试它，两份文件需要在同一个站点上提供。
+
+```js
+const worker = new Worker("./stats.js")
+worker.onmessage = event => {
+  console.log(event.data)
+  worker.terminate()
+}
+worker.postMessage({ id: 7, scores: [80, 90] })
+```
+
+主页面发出消息后可以继续处理点击，稍后收到编号 7、总分 170。Worker 没有这个页面的 DOM，最终显示由页面负责。只有两个数时，启动线程和传递数据的开销通常超过求和本身。用大输入重复测量前，先把一次性关闭改成完成整批任务后再关闭。
+
+### 课后练习
+
 **试一试**　用户发起第二次查询时，第一次还在计算，如何避免旧结果覆盖页面？
 
 <details class="course-answer">
@@ -53,10 +79,11 @@ for (const s of [null, "{", '{"page":0}', '{"page":3}']) {
 </details>
 
 **阶段验收**　保存关键词后刷新，再删除对应存储项重新加载。前者恢复输入，后者回到空表单。遇到损坏的数据也应能重新搜索。
+
 <!-- /course-reading -->
 
 <details class="course-reference">
-<summary>选读 · 完整讲解与更多例子</summary>
+<summary>项目详解 · 浏览器存储与 Worker</summary>
 
 [读写存储为什么会卡住输入](#原理深挖-1--读写存储为什么会卡住输入) · [复制数据时日期会变成什么](#原理深挖-2--复制数据时日期会变成什么) · [浏览器保存过的数据会一直在吗](#原理深挖-3--浏览器保存过的数据会一直在吗) · [后返回的结果一定更新吗](#原理深挖-4--后返回的结果一定更新吗) · [浏览器里的数据存在哪里](#原理深挖-5--浏览器里的数据存在哪里)
 

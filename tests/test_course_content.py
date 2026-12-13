@@ -20,7 +20,7 @@ from scripts.course_content import (
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def test_short_lessons_match_the_catalog_and_keep_exercises_available():
+def test_lessons_match_the_catalog_and_keep_exercises_visible():
     course = ROOT / "docs/karovia-roadmap"
     catalog = (course / "index.md").read_text(encoding="utf-8")
     stages = json.loads((ROOT / ".vitepress/curriculum.json").read_text(encoding="utf-8"))
@@ -30,11 +30,16 @@ def test_short_lessons_match_the_catalog_and_keep_exercises_available():
             page = path.read_text(encoding="utf-8")
             assert page.startswith("---\ncourseOwned: true\n"), path
             reference = REFERENCE.search(page)
-            assert reference and page.count('class="course-reference"') == 1, path
-            main = page[:reference.start()]
-            assert entry["question"] in catalog and f'### {entry["question"]}\n' in main, path
+            assert page.count('class="course-reference"') == int(reference is not None), path
+            main, boundary, rest = page.partition("<!-- /course-reading -->")
+            assert boundary and 'class="course-practice"' not in main, path
+            assert entry["path"] in catalog and f'### {entry["question"]}\n' in main, path
+            if "day" in entry:
+                assert entry["topics"] in catalog, path
+            if stage.get("series"):
+                assert not reference and "<!-- course-material -->" in rest, path
             assert main.index("**试一试**") < main.index('class="course-answer"'), path
-            assert "**机制推导**" not in reference[1], path
+            assert "**机制推导**" not in rest, path
             for code in re.findall(r"^```python\n(.*?)^```", main, re.MULTILINE | re.DOTALL):
                 ast.parse(code, filename=str(path))
 

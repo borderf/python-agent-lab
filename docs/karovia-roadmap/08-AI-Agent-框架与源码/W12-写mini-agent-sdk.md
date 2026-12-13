@@ -41,6 +41,14 @@ for name, args in calls:
 
 接在原来的程序后面，新增输出 8 和 2。两个函数的参数名不同，`**args` 把字典展开为关键字参数。把第二个字典的 `text` 改成 `n`，观察参数不匹配和工具名不存在时的异常有什么区别。
 
+### 注册时检查什么
+
+假设两个模块都想注册 `search`。若后一个悄悄覆盖前一个，换个导入顺序就会改变行为。先分别注册两个名字，再故意重复注册一个，确认注册失败后原来的工具仍在。
+
+注册表只回答“能找到哪个函数”。执行前仍需检查调用者权限和参数，执行后只返回当前任务需要的结果。
+
+### 课后练习
+
 **试一试**　为什么不让后注册的同名函数直接覆盖旧函数？
 
 <details class="course-answer">
@@ -49,20 +57,8 @@ for name, args in calls:
 已有调用者可能在毫不知情的情况下改用另一套实现。明确拒绝重名，或提供单独的替换接口并记录版本。
 
 </details>
+
 <!-- /course-reading -->
-
-<details class="course-reference">
-<summary>选读 · 注册时检查什么</summary>
-
-<!-- course-material -->
-
-## 注册时检查什么
-
-假设两个模块都想注册 `search`。若后一个悄悄覆盖前一个，换个导入顺序就会改变行为。先分别注册两个名字，再故意重复注册一个，确认注册失败后原来的工具仍在。
-
-注册表只回答“能找到哪个函数”。执行前仍需检查调用者权限和参数，执行后只返回当前任务需要的结果。
 
 > 原作者：Karovia · [上游原文](https://github.com/Karovia/fullstack-ai-agent-roadmap/blob/8b32f5dea4c2d65f3ecceb331f7ce3780bfc5752/%E5%85%A8%E6%A0%88%E5%AD%A6%E4%B9%A0%E8%B7%AF%E7%BA%BF/08-AI-Agent-%E6%A1%86%E6%9E%B6%E4%B8%8E%E6%BA%90%E7%A0%81/W12-%E5%86%99mini-agent-sdk.md) · [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
 > 本站重新选材并改写了讲解与练习。
-
-</details>

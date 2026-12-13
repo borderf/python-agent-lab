@@ -2,7 +2,7 @@
 courseOwned: true
 ---
 
-# 检索增强生成（RAG）
+# Day75 · 检索增强生成（RAG）
 
 <!-- course-reading -->
 <a id="原理主线先读这里"></a>
@@ -75,6 +75,8 @@ print(answer("a", target, "年假"))
 
 一次回答附上原句和来源，另一次明确说缺少依据。这给以后接入生成模型留下了一个能直接比较的版本。若生成后的文字更通顺，来源却变错了，就能把问题定位在检索之后。
 
+### 课后练习
+
 **试一试**　只把最相似的一份资料先选出来，再检查团队，可能漏掉什么？
 
 <details class="course-answer">
@@ -84,16 +86,14 @@ print(answer("a", target, "年假"))
 
 </details>
 
-<details class="course-practice">
-<summary>独立练习</summary>
+**独立练习**
 
 固定团队，只把查询日从 6 月 30 日换成 7 月 1 日。列出两个来源编号和原句。若比例没变，先检查进入候选集的版本。
 
-</details>
 <!-- /course-reading -->
 
 <details class="course-reference">
-<summary>选读 · 原理与实验</summary>
+<summary>深入阅读 · 新制度怎样进入回答、什么时候改检索，什么时候改训练等</summary>
 
 <!-- course-material -->
 

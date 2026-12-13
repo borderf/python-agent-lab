@@ -2,7 +2,7 @@
 courseOwned: true
 ---
 
-# 浏览器自动化与结果验证
+# Day91 · 浏览器自动化与结果验证
 
 <!-- course-reading -->
 
@@ -18,6 +18,28 @@ courseOwned: true
 
 若第二次测试失败，先看网络面板有没有发出带新关键词的请求。没有请求就查按钮和事件。有请求且返回了新数据，才去查显示逻辑。把这三步写成自动化测试时，等待目标文本或状态出现，避免假定页面一定能在一秒内完成。
 
+### 将一次操作写成可以重复的检查
+
+先用普通 Python 构造三次搜索后应当看见的列表。后面接浏览器时只需把 `read_titles` 的实现换成从结果区读取当前标题。
+
+```python
+def check_search(search, read_titles):
+    for word, expected in [
+        ("更新", ["虚构制度更新说明"]),
+        ("采购", ["虚构采购资料清单"]),
+        ("火星报销", []),
+    ]:
+        search(word)
+        actual = read_titles()
+        assert actual == expected, (word, expected, actual)
+```
+
+约定 `search` 要等到本次查询明确成功后才返回。否则页面加载时的空白也会误过最后一条测试。手工模拟时，先把第二次的返回值固定成第一次的标题，检查失败信息里能否同时看到关键词、期望和实际标题。
+
+把这套检查接到页面之前，先用[本地查询示例](../../../practice/product_labs/search_slice/server.py)确认数据。正式页面可能有多个结果，届时要补上排序、分页和错误提示的要求。
+
+### 课后练习
+
 **试一试**　如果提交后页面没有变化，可以再点一次吗？
 
 <details class="course-answer">
@@ -27,16 +49,14 @@ courseOwned: true
 
 </details>
 
-<details class="course-practice">
-<summary>独立练习</summary>
+**独立练习**
 
 先查到一条制度，再断开练习服务重新提交。记录点击、请求、结果三处证据，检查旧标题没有被算成本次成功。
 
-</details>
 <!-- /course-reading -->
 
 <details class="course-reference">
-<summary>选读 · 综合案例</summary>
+<summary>项目详解 · 浏览器自动化与结果验证</summary>
 
 <!-- course-material -->
 

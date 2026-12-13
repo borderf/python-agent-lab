@@ -2,7 +2,7 @@
 courseOwned: true
 ---
 
-# 用 JSON 保存和交换数据
+# Day23 · JSON 数据交换
 
 <!-- course-reading -->
 
@@ -58,6 +58,24 @@ print(rows[0]["name"])
 
 如果要逐行处理很多记录，可以约定每一行是一个完整的 JSON 对象，称为 JSON Lines。此时读取一行就调用一次 `loads`，不能把多行独立对象当成一个完整的 JSON 文档来读。后面的文件报告会用到它。
 
+### 能解析的记录一定能统计吗
+
+```python
+for raw in ['{"days":"0000000"}', '{"days":7}', '{}', '{"days":"1101200"}']:
+    row = json.loads(raw)
+    days = row.get("days")
+    if isinstance(days, str) and len(days) == 7 and set(days) <= {"0", "1"}:
+        print("读了", days.count("1"), "天")
+    else:
+        print("记录无效")
+```
+
+这里约定顶层是一个对象。第一条是有效的零天，其他三条分别是类型不对、字段缺失和含有非法字符。集合的 `<=` 在这里表示左边的元素都在右边。先检查类型，后面才能安全地测长度。若连顶层也不确定，先用 `isinstance(row, dict)` 确认再读取字段。
+
+`json.loads('{"days": 7}')` 能成功，却没有给出逐日记录。正确的 JSON 格式只说明程序可以读懂它的结构。若要求七位的签到记录，仍要检查类型、长度以及是否只含 0 和 1。
+
+### 课后练习
+
 **试一试**　下面两种情况一样吗？一种是没有 `note` 字段，另一种是字段的值为 `null`。
 
 <details class="course-answer">
@@ -67,19 +85,8 @@ print(rows[0]["name"])
 
 </details>
 
-<details class="course-practice">
-<summary>独立练习</summary>
+**独立练习**
 
 把两个人的记录放进列表写入新文件。重新运行一个只读脚本，逐人打印姓名和完成天数。再把列表改成空列表，检查程序是否仍能正常结束。
 
-</details>
 <!-- /course-reading -->
-
-<details class="course-reference">
-<summary>选读 · 为什么还要校验数据</summary>
-
-<!-- course-material -->
-
-`json.loads('{"days": 7}')` 能成功，却没有给出逐日记录。正确的 JSON 格式只说明程序可以读懂它的结构。若要求七位的签到记录，仍要检查类型、长度以及是否只含 0 和 1。
-
-</details>

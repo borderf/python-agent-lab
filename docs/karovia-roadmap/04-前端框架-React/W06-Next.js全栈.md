@@ -29,6 +29,14 @@ export default async function Page() {
 
 试着把整个记录传给按钮，检查发给浏览器的数据。即使按钮没有显示备注，传过去的字段仍可能随页面到达客户端。先决定交互需要哪些字段，再构造要传递的数据。
 
+### 页面内容和交互分别放在哪里
+
+把“标题”和“收藏”拆成两个组件。服务端读取标题，传给客户端的是一段文字或一个编号。收藏按钮在浏览器里响应点击，保存是否选中的状态。
+
+试着断开脚本加载，只检查已经返回的 HTML。标题在里面，说明首屏文字已经返回。按钮看得见却点不动，说明还要检查交互代码是否加载和执行。
+
+### 课后练习
+
 **试一试**　用户看不到某个字段，能把完整记录传给按钮，再让按钮只画标题吗？
 
 <details class="course-answer">
@@ -37,20 +45,8 @@ export default async function Page() {
 不应这样传。进入客户端的数据可能被读取。服务端先限定可访问记录，再挑出页面所需字段。
 
 </details>
+
 <!-- /course-reading -->
-
-<details class="course-reference">
-<summary>选读 · 页面内容和交互分别放在哪里</summary>
-
-<!-- course-material -->
-
-## 页面内容和交互分别放在哪里
-
-把“标题”和“收藏”拆成两个组件。服务端读取标题，传给客户端的是一段文字或一个编号。收藏按钮在浏览器里响应点击，保存是否选中的状态。
-
-试着断开脚本加载，只检查已经返回的 HTML。标题在里面，说明首屏文字已经返回。按钮看得见却点不动，说明还要检查交互代码是否加载和执行。
 
 > 原作者：Karovia · [上游原文](https://github.com/Karovia/fullstack-ai-agent-roadmap/blob/8b32f5dea4c2d65f3ecceb331f7ce3780bfc5752/%E5%85%A8%E6%A0%88%E5%AD%A6%E4%B9%A0%E8%B7%AF%E7%BA%BF/04-%E5%89%8D%E7%AB%AF%E6%A1%86%E6%9E%B6-React/W06-Next.js%E5%85%A8%E6%A0%88.md) · [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
 > 本站重新选材并改写了讲解与练习。
-
-</details>

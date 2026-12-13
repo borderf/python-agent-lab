@@ -2,7 +2,7 @@
 courseOwned: true
 ---
 
-# CSS 盒模型与弹性布局
+# Day35.1 · 盒模型与弹性布局
 
 <!-- course-reading -->
 <a id="原理主线先读这里"></a>
@@ -41,6 +41,30 @@ input {
 
 撤销临时规则，再读 `flex: 1 1 0`。三项按顺序是有剩余时的增长比例、放不下时的收缩因子和分配前的基础尺寸。这里唯一需要吃掉剩余空间的是输入框。把按钮也改成同样的 `flex`，观察多出来的宽度会分给谁。
 
+### 从一行控件扩展到多行结果
+
+表单里的元素沿一条轴排列，用 Flex 很方便。若想让几行结果的第二列也对齐，可以为整个列表定义共同的网格。
+
+```html
+<div class="results">
+  <span>采购制度</span><time>07-01</time>
+  <span>异地出差费用报销细则</span><time>06-30</time>
+</div>
+```
+
+```css
+.results {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 6px 12px;
+  overflow-wrap: anywhere;
+}
+```
+
+把 CSS 放进样式表，标记放在表单之后。第二列按日期需要的宽度分配，第一列得到剩下的空间。`minmax(0, 1fr)` 允许第一列缩小，`overflow-wrap` 让没有空格的长串也能断行。缩窄窗口，检查第二个标题换行后日期是否依旧对齐。
+
+### 课后练习
+
 **试一试**　给每一行单独设置 Flex，为什么中间的列仍可能错开？
 
 <details class="course-answer">
@@ -50,16 +74,14 @@ input {
 
 </details>
 
-<details class="course-practice">
-<summary>独立练习</summary>
+**独立练习**
 
 将两个间隔都加宽 4 像素。总宽不变时，输入框应少 8 像素。用浏览器布局面板核对外宽。
 
-</details>
 <!-- /course-reading -->
 
 <details class="course-reference">
-<summary>选读 · 原理与实验</summary>
+<summary>深入阅读 · 两条样式谁生效、宽度写了 100 为什么占了 124 像素等</summary>
 
 <!-- course-material -->
 

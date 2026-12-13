@@ -2,7 +2,7 @@
 courseOwned: true
 ---
 
-# Agent SDK 与接口适配
+# Day89 · Agent SDK 与接口适配
 
 <!-- course-reading -->
 
@@ -33,6 +33,29 @@ assert from_a(a) == from_b(b)
 
 把第二份消息里的查询键改成 B，测试就会失败。把这类检查放在适配层，可以在不访问真实服务的情况下发现字段丢失。接入具体 SDK 时，仍要分别处理多条调用、取消和异常结束。
 
+### 把适配器接到同一个执行器
+
+```python
+def handle(call, lookup):
+    identifier, name, args = call
+    if name != "lookup":
+        return identifier, "未知工具"
+    return identifier, lookup(**args)
+
+seen = []
+def fake_lookup(day):
+    seen.append(day)
+    return 20
+
+print(handle(("c1", "lookup", {"day": "2026-07-01"}), fake_lookup))
+print(handle(("c2", "missing", {}), fake_lookup))
+print(seen)
+```
+
+两次调用都有编号，只有第一条真正执行过查询。把两种消息样例改成同一组名称与日期，分别通过两个适配器再传给 `handle`。每轮先清空 `seen`，比较返回值和实际执行记录。即便最终答复一样，多调用一次也会在记录中显现。
+
+### 课后练习
+
 **试一试**　SDK 自动帮忙重复调用，程序里的重试还要保留吗？
 
 <details class="course-answer">
@@ -42,16 +65,14 @@ assert from_a(a) == from_b(b)
 
 </details>
 
-<details class="course-practice">
-<summary>独立练习</summary>
+**独立练习**
 
 把同一个查询分别写成两种 SDK 的输入示意。转换回业务函数参数后，日期、团队和调用编号应逐项对应。
 
-</details>
 <!-- /course-reading -->
 
 <details class="course-reference">
-<summary>选读 · 综合案例</summary>
+<summary>项目详解 · Agent SDK 与接口适配</summary>
 
 <!-- course-material -->
 

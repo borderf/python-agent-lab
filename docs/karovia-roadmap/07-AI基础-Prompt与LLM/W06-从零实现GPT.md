@@ -2,7 +2,7 @@
 courseOwned: true
 ---
 
-# 注意力与下一个词的预测
+# Day71 · 注意力与下一个词的预测
 
 <!-- course-reading -->
 <a id="原理主线先读这里"></a>
@@ -52,6 +52,28 @@ print(round(sum(w*v for w, v in zip(weights, values)), 3))
 
 生成模型在第一个位置还不能看到第二个位置。做法是在归一化前排除未来的位置，让剩下的权重重新加起来等于 1。若先算完再把第二项改为零，第一项仍只有约 0.330，结果就错了。
 
+### 为什么训练时要把答案错开一个位置
+
+用“我爱读书”做一条非常小的训练记录。先假设一个字对应一个词元。
+
+```python
+tokens = list("我爱读书")
+inputs, targets = tokens[:-1], tokens[1:]
+for pos, target in enumerate(targets):
+    context = "".join(inputs[:pos + 1])
+    print(context, "→", target)
+```
+
+```text
+我 → 爱
+我爱 → 读
+我爱读 → 书
+```
+
+第一行的“爱”出现在第二行的输入里。若让第一行直接读取第二个位置，模型可能学会照抄。训练时用遮挡阻止它看到未来，可以一次计算多个位置的损失。生成时还没有正确的后半句，每生成一个词元，就要把它加入上下文，再计算下一步。尝试把目标改成 `tokens[:-1]`，看看模型只要复制哪个位置就能得高分。
+
+### 课后练习
+
 **试一试**　两个分数一样时，结果是多少？
 
 <details class="course-answer">
@@ -61,18 +83,16 @@ print(round(sum(w*v for w, v in zip(weights, values)), 3))
 
 </details>
 
-<details class="course-practice">
-<summary>独立练习</summary>
+**独立练习**
 
 只允许看到第一个位置，结果应为 2。解释训练时为什么要挡住未来的词。
 
-</details>
-
 [原理选读 · 分数缩放与 KV 缓存](../原理选读.md#vectors)
+
 <!-- /course-reading -->
 
 <details class="course-reference">
-<summary>选读 · 原理与实验</summary>
+<summary>深入阅读 · 为什么先让模型记住一小批样本、预测错了，怎样调整分数等</summary>
 
 <!-- course-material -->
 

@@ -2,7 +2,7 @@
 courseOwned: true
 ---
 
-# 用 TypeScript 表示页面状态
+# Day43 · TypeScript 与页面状态
 
 <!-- course-reading -->
 <a id="原理主线先读这里"></a>
@@ -51,6 +51,27 @@ console.log(describe(waiting))
 
 如果还没装编译器，可以在单独的练习目录里运行 `npm init -y` 和 `npm install --save-dev typescript`，把文件放进去。运行 `npx tsc --strict --target es2020 search.ts` 会生成 `search.js`，再用 `node search.js` 查看输出。打开生成的文件，找找哪些类型声明已经消失了。
 
+### 给外部数据补上运行时检查
+
+接口可能返回数字编号，而前面的 `Hit` 约定编号是字符串。给数据加上 `as Hit` 只能改变编译器如何看它。下面把未知数据收窄到真正检查过的范围，接在 `Hit` 定义之后。
+
+```ts
+function isHit(value: unknown): value is Hit {
+  return typeof value === "object" && value !== null
+    && "id" in value && typeof value.id === "string"
+    && "title" in value && typeof value.title === "string"
+}
+
+const raw: unknown[] = [
+  {id: "A", title: "差旅"}, {id: 2, title: "采购"}, null
+]
+console.log(raw.filter(isHit).map(hit => hit.title))
+```
+
+只剩“差旅”。先排除非对象和空值，再检查字段存在及类型。`value is Hit` 让编译器在返回真时按 `Hit` 处理。这个承诺需要实现和测试共同保证，故意删掉编号类型检查，第二条就会漏进来。用于正式接口时要决定是拒绝整批、提示部分失败，还是允许丢弃。
+
+### 课后练习
+
 **试一试**　新增 `{ kind: "denied" }` 后，为什么上面的 `describe` 要跟着改？
 
 <details class="course-answer">
@@ -60,18 +81,16 @@ console.log(describe(waiting))
 
 </details>
 
-<details class="course-practice">
-<summary>独立练习</summary>
+**独立练习**
 
 给结果类型加入 cancelled 分支，先让编译器指出遗漏的处理，再补上“已取消”。检查成功但列表为空时依然属于成功。
 
-</details>
-
 [原理选读 · 在运行时验证返回值](../原理选读.md#network)
+
 <!-- /course-reading -->
 
 <details class="course-reference">
-<summary>选读 · 原理与实验</summary>
+<summary>深入阅读 · 浏览器到底执行了哪部分代码、tsconfig 里哪些设置容易混淆等</summary>
 
 <!-- course-material -->
 

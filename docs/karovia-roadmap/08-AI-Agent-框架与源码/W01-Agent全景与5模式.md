@@ -2,7 +2,7 @@
 courseOwned: true
 ---
 
-# 什么时候需要 Agent
+# Day84.1 · 什么时候需要 Agent
 
 <!-- course-reading -->
 <a id="原理主线先读这里"></a>
@@ -25,6 +25,29 @@ courseOwned: true
 
 现在把任务换成“读一份来信，判断还需要向谁索取什么材料”。来信可能只提了一个缩写，也可能混着几件事。可以让模型提出缺失信息和下一步建议，再由程序检查建议能否执行。对照这两个版本，画出每个分支何时结束、何时需要用户回答。
 
+### 先画一条不调用模型的路线
+
+用同一个采购问题比较两种任务。第一份申请有固定字段，第二份只有一句话。先把确定的部分交给函数。
+
+```python
+def decide(record):
+    if not record.get("project"):
+        return "请补项目编号"
+    if record.get("cost") is None or record.get("budget") is None:
+        return "查项目资料"
+    if record["cost"] > record["budget"]:
+        return "转人工复核"
+    return "预算项通过"
+
+print(decide({"project": "P200", "cost": 120, "budget": 100}))
+print(decide({"project": "P200", "cost": 0}))
+print(decide({"text": "上次那批货还能再订一份吗"}))
+```
+
+三次分别得到转人工复核、查项目资料、请补项目编号。若用户希望系统查明“上次那批货”指什么，就需要根据查到的历史记录判断是继续问人、读取订单，还是已经找到唯一候选。这个选择过程可以交给受约束的 Agent。保留这个函数作为对照，检查加入模型后究竟减少了几次追问、又新增了哪些错误。
+
+### 课后练习
+
 **试一试**　金额是否超预算，要不要安排两个模型讨论？
 
 <details class="course-answer">
@@ -34,16 +57,14 @@ courseOwned: true
 
 </details>
 
-<details class="course-practice">
-<summary>独立练习</summary>
+**独立练习**
 
 分别给“查某日上限”和“发现缺资料时追问”画出最少步骤。标出哪一步能写死，哪一步依赖上次观察，再决定要不要用模型。
 
-</details>
 <!-- /course-reading -->
 
 <details class="course-reference">
-<summary>选读 · 原理与实验</summary>
+<summary>深入阅读 · Agent 怎样知道自己做到哪一步、哪一步需要模型来选等</summary>
 
 <!-- course-material -->
 

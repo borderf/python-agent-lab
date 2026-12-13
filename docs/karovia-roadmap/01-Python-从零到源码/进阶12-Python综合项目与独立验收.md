@@ -2,7 +2,7 @@
 courseOwned: true
 ---
 
-# 综合实作 · 文件报告
+# Day32 · 实战二　订单报告
 
 <!-- course-reading -->
 
@@ -64,6 +64,8 @@ else:
 
 为什么要先 `copy`？若写成 `changed = item`，两个名字指向同一个字典，改了第二份也会改掉第一份。程序收到两行一模一样的记录，这样就测不到冲突了。
 
+### 课后练习
+
 **试一试**　第二行金额改成 6100，旧报告应该显示什么？
 
 <details class="course-answer">
@@ -73,18 +75,16 @@ else:
 
 </details>
 
-<details class="course-practice">
-<summary>配套练习</summary>
+**配套练习**
 
 第一次做项目时，可以先只写 [week01_orders.py](../../../practice/python_ai_course/week01_orders.py) 中的 `total_amount_cents`。保持已有的函数签名。`status` 是 `None` 就加全部，否则只加匹配的状态。空列表返回 0。检查方法见[整数分练习](../../../practice/python_ai_course/练习说明.md#从旧订单迁移到整数分)。
 
-</details>
-
 **阶段验收**　保留一份成功报告，依次加入重复行、冲突行和半截 JSON。第一次结果不变，后两次应报错且旧文件逐字节不变。用自己的实现测试，不要只运行参考程序。
+
 <!-- /course-reading -->
 
 <details class="course-reference">
-<summary>选读 · 完整讲解与更多例子</summary>
+<summary>项目详解 · 实战二　订单报告</summary>
 
 [基础知识讲解](#2-基础知识讲解) · [原理讲解与推导](#3-原理讲解与推导) · [示例与逐步走查](#4-示例与逐步走查) · [动手练习](#5-动手练习) · [面试问答与迁移](#7-面试问答与迁移)
 

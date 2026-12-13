@@ -2,7 +2,7 @@
 courseOwned: true
 ---
 
-# SQL 入门与单表查询
+# Day52 · SQL 单表查询
 
 <!-- course-reading -->
 
@@ -46,6 +46,22 @@ print(db.execute(sql).fetchall())
 
 在 SQLite 里，第一个表达式不成立时得到 0，成立时得到 1。`GROUP BY` 用这个结果分成两组。`COUNT(*)` 统计每组行数，`AVG` 计算平均分。`ORDER BY 1` 按结果的第一列排序。结果为 `[(0, 1, 56.0), (1, 2, 86.0)]`。
 
+### 分组以后再筛选
+
+继续给 `grades.py` 加入下面几行。
+
+```python
+sql = """
+SELECT points >= 60 AS passed, COUNT(*), SUM(points)
+FROM grades
+GROUP BY points >= 60
+HAVING COUNT(*) >= 2
+"""
+print(db.execute(sql).fetchall())
+```
+
+结果是 `[(1, 2, 172)]`。先按是否及格分组，未及格组只有一人，于是被 `HAVING` 排除。`WHERE` 在分组前决定哪些原始记录参与计算，`HAVING` 在分组后筛选整组。假如把需求改成“只看 80 分以上同学的平均分”，应该把针对个人的条件写进 `WHERE`。
+
 ### 修改一行，再查一次
 
 ```python
@@ -56,6 +72,12 @@ db.close()
 
 输出 `(3,)`。更新前先用同样的 `WHERE` 做查询，确认选中的正是想改的行。省略条件会影响全表。下一课加入没有参加考试的学生，再看为什么需要把名册和成绩分开保存。
 
+### 为什么使用参数
+
+把值交给数据库驱动单独绑定，文字里的引号就不会被误解成 SQL 语句的一部分。参数适合传分数和姓名。列名、排序方式这样的结构应由程序从预先允许的选项中挑选。
+
+### 课后练习
+
 **试一试**　如果要找最高分的两名同学，应该先取两条记录再排序吗？
 
 <details class="course-answer">
@@ -65,19 +87,8 @@ db.close()
 
 </details>
 
-<details class="course-practice">
-<summary>独立练习</summary>
+**独立练习**
 
 在关闭连接前，新增一名得 90 分的同学，用分数降序、编号升序排出前两名。再把及格线改成 85，核对姓名、人数和平均分。
 
-</details>
 <!-- /course-reading -->
-
-<details class="course-reference">
-<summary>选读 · 为什么使用参数</summary>
-
-<!-- course-material -->
-
-把值交给数据库驱动单独绑定，文字里的引号就不会被误解成 SQL 语句的一部分。参数适合传分数和姓名。列名、排序方式这样的结构应由程序从预先允许的选项中挑选。
-
-</details>

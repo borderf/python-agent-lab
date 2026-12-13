@@ -2,7 +2,7 @@
 courseOwned: true
 ---
 
-# 用 Node 与 Hono 编写接口
+# Day62.2 · Node.js 与 Hono
 
 <!-- course-reading -->
 
@@ -41,6 +41,26 @@ check()
 
 客户端需要标题和版本时，显式构造 `{ title: row.title, version: row.version }`，并先确认源记录确实提供这两个字段。
 
+### 让响应格式成为一条测试
+
+在已有 `app` 的模块末尾调用下面的函数。这里检查一份固定的成功样例。
+
+```ts
+async function checkTitles() {
+  const response = await app.request("/titles")
+  if (response.status !== 200) throw Error("状态码错误")
+  const body: unknown = await response.json()
+  if (!Array.isArray(body) || body.length !== 1 || body[0] !== "差旅") {
+    throw Error("应当只返回标题")
+  }
+}
+await checkTitles()
+```
+
+把路由中的 `rows.map(row => row.title)` 暂时换成 `rows`。状态码仍是 200，第二个检查会失败，原因是数组第一项从字符串变成对象了。把这个错误保留在练习记录里，之后接入真实 Python 接口就知道要在哪一层检查字段。
+
+### 课后练习
+
 **试一试**　Python 接口超时，BFF 可以返回空数组吗？
 
 <details class="course-answer">
@@ -50,16 +70,14 @@ check()
 
 </details>
 
-<details class="course-practice">
-<summary>独立练习</summary>
+**独立练习**
 
 给上游响应加一个内部备注字段。检查浏览器拿到的 JSON 只含约定字段。再让上游失败，页面应能区分故障和零结果。
 
-</details>
 <!-- /course-reading -->
 
 <details class="course-reference">
-<summary>选读 · 综合案例</summary>
+<summary>项目详解 · Node.js 与 Hono</summary>
 
 <!-- course-material -->
 

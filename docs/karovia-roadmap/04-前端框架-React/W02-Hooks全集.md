@@ -2,7 +2,7 @@
 courseOwned: true
 ---
 
-# 状态更新与 Hooks
+# Day57.2 · 状态与 Hooks
 
 <!-- course-reading -->
 <a id="原理主线先读这里"></a>
@@ -42,6 +42,8 @@ export default function Pager() {
 
 在两行调用之后加上 `console.log(page)`。第一次点击打印的仍是 1。等组件再次运行时，你才会读到更新后的页码。
 
+### 课后练习
+
 **试一试**　想记住定时器编号，编号变化不需要重画页面，用什么？
 
 <details class="course-answer">
@@ -51,16 +53,14 @@ export default function Pager() {
 
 </details>
 
-<details class="course-practice">
-<summary>独立练习</summary>
+**独立练习**
 
 从第 1 页开始，连续点击两次“跳两页”。最终应到第 5 页。记录每次更新读到的是快照还是上一步的新值。
 
-</details>
 <!-- /course-reading -->
 
 <details class="course-reference">
-<summary>选读 · 原理与实验</summary>
+<summary>深入阅读 · 普通 Hook 为什么不能放在条件分支里、连续加一为什么只增加一次等</summary>
 
 <!-- course-material -->
 

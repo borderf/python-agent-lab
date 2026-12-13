@@ -2,7 +2,7 @@
 courseOwned: true
 ---
 
-# DOM 与事件
+# Day41 · DOM 与事件
 
 <!-- course-reading -->
 <a id="原理主线先读这里"></a>
@@ -48,6 +48,29 @@ form.addEventListener("submit", event => {
 
 输入三个空格又会怎样？清理后变成空串，所有标题都包含空串。在创建 `matches` 之前加上 `if (!word) { result.textContent = "请填写关键词"; return }`。再提交空格，确认这次没有显示全部结果。
 
+### 新加的按钮怎样响应点击
+
+给每一项单独绑定回调，重新生成列表后就要重新绑定。可以利用事件从子元素向父元素传播的过程，把监听器装在长期保留的列表上。
+
+```js
+const menu = document.createElement("div")
+document.body.append(menu)
+menu.addEventListener("click", event => {
+  const button = event.target.closest("button")
+  if (button && menu.contains(button)) console.log(button.dataset.id)
+})
+for (const id of ["A", "B"]) {
+  const button = document.createElement("button")
+  button.dataset.id = id
+  button.textContent = "查看 " + id
+  menu.append(button)
+}
+```
+
+监听器比两个按钮更早创建。点击第二个按钮，控制台仍打印 B。`target` 是实际点到的元素，`currentTarget` 则是安装监听器的容器。如果以后按钮里多了图标，`closest` 还可以从图标向上找到按钮。
+
+### 课后练习
+
 **试一试**　按钮里还有一个图标，点图标时怎样找到绑定监听器的元素？
 
 <details class="course-answer">
@@ -58,10 +81,11 @@ form.addEventListener("submit", event => {
 </details>
 
 **阶段验收**　沿用自己的搜索页。空格只显示填写提示，回车和点击都能显示相同的查询词。连续操作两次，页面不能刷新或重复追加提示。
+
 <!-- /course-reading -->
 
 <details class="course-reference">
-<summary>选读 · 原理与实验</summary>
+<summary>深入阅读 · 改了页面为什么源文件没变、添加元素后查询结果会变吗等</summary>
 
 <!-- course-material -->
 

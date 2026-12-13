@@ -2,7 +2,7 @@
 courseOwned: true
 ---
 
-# 函数调用与 this
+# Day38.1 · 函数调用与 this
 
 <!-- course-reading -->
 <a id="原理主线先读这里"></a>
@@ -43,6 +43,21 @@ printLabel(() => query.label())
 
 再试着直接传 `query.label`。函数内部执行的将是 `getLabel()`。普通脚本和严格模式下 `this` 的取值可能不同，但这次调用都没有指定 `query`。遇到这类问题，先找到带圆括号的那一行。
 
+### 同一段函数，两次借用
+
+```js
+function label() { return this.name }
+const firstBook = { name: "月亮", label }
+const secondBook = { name: "星空", label }
+const fixed = label.bind(firstBook)
+console.log(firstBook.label(), secondBook.label())
+console.log(fixed.call(secondBook), label.call(secondBook))
+```
+
+两行都显示“月亮 星空”。第一行看点号左边是谁。第二行的 `call` 只为这一次调用指定接收者，而 `fixed` 创建时已经绑定了第一本书。把普通函数直接交给按钮当回调时，书的对象不会随它一起传过去。可以先绑定，也可以传 `() => firstBook.label()`，让回调执行时再从对象上取方法。
+
+### 课后练习
+
 **试一试**　先创建 `show`，再把 `query.word` 改成“休假”，调用 `show()` 得到什么？
 
 <details class="course-answer">
@@ -52,16 +67,14 @@ printLabel(() => query.label())
 
 </details>
 
-<details class="course-practice">
-<summary>独立练习</summary>
+**独立练习**
 
 让同一个方法分别读出“采购”和“差旅”。把方法作为回调传出前绑定对象，确认两次输出仍分别属于原对象。
 
-</details>
 <!-- /course-reading -->
 
 <details class="course-reference">
-<summary>选读 · 原理与实验</summary>
+<summary>深入阅读 · 为什么有的函数能先调用再定义、箭头函数里的 this 从哪里来等</summary>
 
 <!-- course-material -->
 

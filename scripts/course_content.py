@@ -49,7 +49,7 @@ def read_lesson(path, root):
                       lambda m: m[1][2:] + " ", match[1])
         return "# " + location["title"] + "\n\n" + body.lstrip()
     source = re.sub(r"\A---\n.*?\n---\n", "", source, count=1, flags=re.DOTALL).lstrip()
-    if REFERENCE.search(source):
+    if "<!-- course-material -->" in source:
         source = re.sub(r"(?ms)^<!-- course-reading -->.*?^<!-- /course-reading -->\n", "", source)
         source = unwrap_reference(source)
     # The old book has numbered chapters, while the live course uses topic names.

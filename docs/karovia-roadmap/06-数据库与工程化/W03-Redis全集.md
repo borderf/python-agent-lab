@@ -2,7 +2,7 @@
 courseOwned: true
 ---
 
-# 用 Redis 缓存查询结果
+# Day94 · Redis 与缓存
 
 <!-- course-reading -->
 <a id="原理主线先读这里"></a>
@@ -27,6 +27,32 @@ TTL demo:policy:v2:title
 
 再算一遍，如果每次命中都会把过期时间重新设成 60 秒，而访问从未间断，旧标题最晚什么时候能消失？这时已经无法仅凭最初的 60 秒作出保证了。
 
+### 不启动 Redis 也能演算一次缓存
+
+下面用参数 `now` 代表读到的时间，避免真的等一分钟。在这个实验中，一次读取完成后才开始下一次。
+
+```python
+cache = {}
+def read(key, now, database):
+    if key in cache:
+        title, expires = cache[key]
+        if now < expires:
+            return "缓存", title
+    title = database[key]
+    cache[key] = (title, now + 60)
+    return "数据库", title
+
+db = {"title": "A"}
+print(read("title", 0, db))
+db["title"] = "B"
+for now in (35, 59, 60, 61):
+    print(now, read("title", now, db))
+```
+
+第 35 和 59 秒仍命中 A。第 60 秒读库并回填 B，因此第 61 秒也能命中。这次与前面时间线的区别是中间多了一次第 60 秒的访问。若内容涉及访问权限，必须按当前身份重新确认，不能让已经撤销的权限继续生效一分钟。
+
+### 课后练习
+
 **试一试**　同时一百个请求都发现缓存刚过期，会发生什么？
 
 <details class="course-answer">
@@ -36,16 +62,14 @@ TTL demo:policy:v2:title
 
 </details>
 
-<details class="course-practice">
-<summary>独立练习</summary>
+**独立练习**
 
 把练习键的有效期调成两秒，写后立即读一次，过期再读。缓存未命中时应重新查原始数据，不能断言制度不存在。
 
-</details>
 <!-- /course-reading -->
 
 <details class="course-reference">
-<summary>选读 · 原理与实验</summary>
+<summary>深入阅读 · Redis 为什么怕一条很慢的命令、排行榜为什么既能查分又能查排名等</summary>
 
 <!-- course-material -->
 

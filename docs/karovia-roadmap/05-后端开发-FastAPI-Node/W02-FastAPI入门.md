@@ -2,7 +2,7 @@
 courseOwned: true
 ---
 
-# 第一个 FastAPI 接口
+# Day47.2 · 第一个 FastAPI 接口
 
 <!-- course-reading -->
 <a id="原理主线先读这里"></a>
@@ -70,6 +70,8 @@ print("三次查询都符合预期")
 
 若函数检查通过，浏览器却收到 422，先看请求里参数的名字。把 `?q=采购` 改成 `?word=采购`，浏览器送出了文字，接口却找不到名为 `q` 的参数。此时函数甚至没有机会执行。把断点放在 `find_titles` 第一行，比较这两次访问。
 
+### 课后练习
+
 **试一试**　输入一个空格能通过 `min_length=1` 吗？
 
 <details class="course-answer">
@@ -79,16 +81,14 @@ print("三次查询都符合预期")
 
 </details>
 
-<details class="course-practice">
-<summary>独立练习</summary>
+**独立练习**
 
 关掉示例，新增书名搜索，书架上只放《Python 入门》。用 Python、Java、空白分别验证有匹配、成功但无结果、拒绝无效参数。别让空白匹配全部书名。
 
-</details>
 <!-- /course-reading -->
 
 <details class="course-reference">
-<summary>选读 · 原理与实验</summary>
+<summary>深入阅读 · FastAPI 怎样读函数参数、校验通过就说明原始类型正确吗等</summary>
 
 <!-- course-material -->
 

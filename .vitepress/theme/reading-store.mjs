@@ -1,6 +1,22 @@
 import { canonicalLessonPath, canonicalLessonFragment, canonicalReadPath } from '../course-catalog.mjs'
 
 export const storageKey = 'python-agent-lab:reading:v1'
+
+export function progressLabel(path, read) {
+  const done = new Set(read)
+  const marked = step => done.has(step.link)
+  if (path.id !== 'comprehensive') {
+    return `已读 ${path.steps.filter(marked).length} / ${path.steps.length} 节`
+  }
+  const days = new Map()
+  const advanced = []
+  for (const step of path.steps) {
+    if (step.day) days.set(step.day, days.get(step.day) !== false && marked(step))
+    else advanced.push(step)
+  }
+  const completed = [...days.values()].filter(Boolean).length
+  return `主线已读 ${completed} / ${days.size} 天 · 进阶篇 ${advanced.filter(marked).length} / ${advanced.length} 节`
+}
 const pathIds = ['comprehensive', 'python', 'application', 'agent', 'fullstack', 'architecture', 'product', 'typescript', 'ai-foundations', 'go']
 
 function isLessonPath(value) {

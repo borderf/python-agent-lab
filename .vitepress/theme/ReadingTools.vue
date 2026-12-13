@@ -1,7 +1,7 @@
 <script setup>
 import { computed, onMounted, onUnmounted, watch } from 'vue'
 import { useData, useRoute, withBase } from 'vitepress'
-import { readProgress, saveProgress } from './reading-store.mjs'
+import { readProgress, saveProgress, progressLabel } from './reading-store.mjs'
 import { readingState as state } from './reading-state.mjs'
 
 const { theme, page } = useData()
@@ -15,7 +15,7 @@ const nextUnread = computed(() => stepIndex.value < 0
   ? path.value.steps.find(step => !state.value.read.includes(step.link))
   : null)
 const isRead = computed(() => state.value.read.includes(currentPath.value))
-const readCount = computed(() => path.value.steps.filter(step => state.value.read.includes(step.link)).length)
+const progress = computed(() => progressLabel(path.value, state.value.read))
 
 function save() {
   if (storage) saveProgress(storage, state.value)
@@ -85,7 +85,7 @@ onUnmounted(() => {
       </label>
       <label class="read-check"><input type="checkbox" :checked="isRead" @change="toggleRead"> 标记已读</label>
     </div>
-    <p class="route-progress">{{ path.label }} · 已标记 {{ readCount }} / {{ path.steps.length }} 节。完成练习后再做阶段验收。</p>
+    <p class="route-progress">{{ progress }}</p>
     <a v-if="nextUnread" :href="withBase(nextUnread.link)" class="route-next">查看下一课未读 → {{ nextUnread.title }}</a>
   </nav>
 </template>

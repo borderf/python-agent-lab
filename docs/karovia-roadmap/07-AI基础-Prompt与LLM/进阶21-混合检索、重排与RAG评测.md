@@ -2,7 +2,7 @@
 courseOwned: true
 ---
 
-# 混合检索、重排与 RAG 评测
+# Day77 · 混合检索与重排
 
 <!-- course-reading -->
 
@@ -39,6 +39,23 @@ print(scores.most_common())
 
 融合后如果再用一个模型逐条比较问题和候选原文，这一步叫重排。它能改变现有候选的位置，没进候选集合的正确文档则没有机会被排到前面。
 
+### 把检索和重排分别计分
+
+```python
+def compare(expected, candidates, reranked):
+    if not set(reranked) <= set(candidates):
+        raise ValueError("出现候选之外的文档")
+    return expected in candidates, expected in reranked[:1]
+
+print(compare("A", ["B", "A"], ["A", "B"]))
+print(compare("A", ["B", "C"], ["C", "B"]))
+print(compare("A", ["A", "B"], ["B", "A"]))
+```
+
+第一行两项都为真，第二行两项都为假，第三行先真后假。第二行要回头检查召回范围、切块或查询表达。第三行的证据已经入围，拿出 A 和 B 的具体段落，检查排序模型更偏好哪一条。只看最终答案，后两次都表现为没选中 A。
+
+### 课后练习
+
 **试一试**　两路都没找到正确条款，重排有用吗？
 
 <details class="course-answer">
@@ -48,16 +65,14 @@ print(scores.most_common())
 
 </details>
 
-<details class="course-practice">
-<summary>独立练习</summary>
+**独立练习**
 
 把第二份排名中的 B 换成 E。手算 B 少掉的分数，再与程序排序核对。若名次相同，写下固定的排序规则。
 
-</details>
 <!-- /course-reading -->
 
 <details class="course-reference">
-<summary>选读 · 完整讲解与更多例子</summary>
+<summary>项目详解 · 混合检索与重排</summary>
 
 [基础知识讲解](#2-基础知识讲解) · [原理讲解与推导](#3-原理讲解与推导) · [示例与逐步走查](#4-示例与逐步走查) · [动手练习](#5-动手练习) · [面试问答与迁移](#7-面试问答与迁移)
 

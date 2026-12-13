@@ -2,7 +2,7 @@
 courseOwned: true
 ---
 
-# 工具调用与结果回填
+# Day83 · 工具调用与结果回填
 
 <!-- course-reading -->
 <a id="原理主线先读这里"></a>
@@ -49,6 +49,8 @@ for value in ["2026-07-01", "2026-02-30", "2027-01-01"]:
 
 输出依次是 20、日期无效、超出练习范围。第二项在日历规则上不成立，第三项能表示真实日期，练习数据却不覆盖它。两项都不应执行查询。若把结果交回模型，还要同时带上最初的调用编号。
 
+### 课后练习
+
 **试一试**　调用参数中多出 `team` 字段，能直接传给查询函数吗？
 
 <details class="course-answer">
@@ -58,23 +60,18 @@ for value in ["2026-07-01", "2026-02-30", "2027-01-01"]:
 
 </details>
 
-<details class="course-practice">
-<summary>看一次工具调用记录</summary>
+### 看一次工具调用记录
 
 在根目录运行 `uv run --frozen python -X utf8 -m practice.enterprise_ai.policy_agent`。这里用固定程序模拟模型发出请求，先读一行结果中的 `trace` 和 `answer`，对比工具实际查到的来源和最终引用。最后一行的 `passes` 表示有几次同时答对比例与来源。这个练习能验证工具接线，真实模型能否选对工具要另外测试。
 
-</details>
-
-<details class="course-practice">
-<summary>独立练习</summary>
+**独立练习**
 
 添加一个未登记的工具名，记录实际执行次数，应为零。再用合法查询查生效日前一天和当天，分别得到 30 和 20。
 
-</details>
 <!-- /course-reading -->
 
 <details class="course-reference">
-<summary>选读 · 原理与实验</summary>
+<summary>深入阅读 · 工具调用是谁在执行、能给建议就能提交订单吗等</summary>
 
 <!-- course-material -->
 

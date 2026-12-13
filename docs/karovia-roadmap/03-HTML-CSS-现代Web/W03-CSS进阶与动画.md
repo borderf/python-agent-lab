@@ -2,7 +2,7 @@
 courseOwned: true
 ---
 
-# 适应不同屏幕
+# Day35.2 · 响应式页面
 
 <!-- course-reading -->
 <a id="原理主线先读这里"></a>
@@ -35,6 +35,14 @@ button:active { transform: translateY(2px); }
 
 竖排时主轴也跟着转了方向。原来用于分宽度的 `flex` 现在影响高度。若想让输入框保持自然高度，可以把 `input { flex: none; }` 放进窄屏规则里，再检查横排是否仍然能填满。
 
+### 一个很容易漏掉的设置
+
+检查文档头部有没有 `<meta name="viewport" content="width=device-width, initial-scale=1">`。在移动设备上，这会影响浏览器用于布局的视口宽度。若页面整体像被缩成了缩略图，先检查这行，再调字号。
+
+把模拟视口宽度改到断点前后各一个像素，分别输入一长串连续字母、把浏览器文字放大、用键盘走过整个表单。长标题可以换行，按钮文字要完整，当前焦点仍要看得见。若只有某个宽度出现滚动条，逐个查看输入框、标签与间距的实际宽度。
+
+### 课后练习
+
 **试一试**　想知道断点应该定在哪，先测什么？
 
 <details class="course-answer">
@@ -45,10 +53,11 @@ button:active { transform: translateY(2px); }
 </details>
 
 **阶段验收**　把窗口缩到 320 像素，再放大文字。标签和按钮应完整可见，键盘仍能提交。保存这个页面，后面只给它加行为。
+
 <!-- /course-reading -->
 
 <details class="course-reference">
-<summary>选读 · 原理与实验</summary>
+<summary>深入阅读 · 同一个颜色变量为什么能显示不同颜色、同一张卡片放进侧栏就变窄怎么办等</summary>
 
 <!-- course-material -->
 

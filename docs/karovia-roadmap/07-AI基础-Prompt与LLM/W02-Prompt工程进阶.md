@@ -2,7 +2,7 @@
 courseOwned: true
 ---
 
-# 提示词与输出要求
+# Day73.2 · 提示词设计
 
 <!-- course-reading -->
 <a id="原理主线先读这里"></a>
@@ -33,6 +33,29 @@ courseOwned: true
 
 第一行还可以拆成两个得分项。若数字正确但引用来自另一条资料，数字记对，引用记错。只看总分容易把这种差异漏掉。实际运行时保存每次原始回答，上表是预期，不能直接当作模型的实测表现。
 
+### 写一个独立于模型的检查器
+
+如果某个版本总能输出合法 JSON，能说明它知道“不得超过”和“不得低于”的差别吗？把已经人工标好的题和模型输出分开，再给其中一条故意填错数字。
+
+```python
+def check_extract(source, expected, answer):
+    if expected is None:
+        return answer == {"status": "资料不足"}
+    quote = answer.get("quote")
+    return (answer.get("limit") == expected
+            and isinstance(quote, str) and bool(quote)
+            and quote in source and f"{expected}%" in quote)
+
+good = {"limit": 20, "quote": "上限为20%"}
+print(check_extract("上限为20%。", 20, good))
+print(check_extract("上限为20%。", 20, {**good, "limit": 5}))
+print(check_extract("不得低于20%。", None, good))
+```
+
+输出 `True False False`。再让原文同时包含“违约金上限为20%”和“预付款上限为20%”。仅凭数字和子串匹配，两句话都能通过。要检查引用是不是指向正确条款，还需要标明目标条款的位置或交给人复核。下一节就来保存这段位置。
+
+### 课后练习
+
 **试一试**　加一题“预付款不得超过合同金额的五分之一”，应该怎么评？
 
 <details class="course-answer">
@@ -42,16 +65,14 @@ courseOwned: true
 
 </details>
 
-<details class="course-practice">
-<summary>独立练习</summary>
+**独立练习**
 
 固定问题，只替换资料中的“不得超过”和“不得低于”。前者应提取上限，后者必须说明缺少上限依据。把这对题留作回归测试。
 
-</details>
 <!-- /course-reading -->
 
 <details class="course-reference">
-<summary>选读 · 原理与实验</summary>
+<summary>深入阅读 · 改提示为什么能改变答案、一句提取金额还缺什么等</summary>
 
 <!-- course-material -->
 

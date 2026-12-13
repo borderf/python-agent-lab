@@ -2,7 +2,7 @@
 courseOwned: true
 ---
 
-# 处理异步请求
+# Day58.1 · 异步请求与清理
 
 <!-- course-reading -->
 <a id="原理主线先读这里"></a>
@@ -53,6 +53,8 @@ search("差旅", 100)
 
 上面 Hook 里的清理函数解决的是相同问题。每次 Effect 都有自己的标记。清理会阻止旧回调写入状态，但请求可能仍在传输。如果希望节省网络资源，还需要把取消信号传给请求。
 
+### 课后练习
+
 **试一试**　两个组件调用同一个 `useSearch` 会共享请求结果吗？
 
 <details class="course-answer">
@@ -62,16 +64,14 @@ search("差旅", 100)
 
 </details>
 
-<details class="course-practice">
-<summary>独立练习</summary>
+**独立练习**
 
 人为让第一次请求最后到达。先搜“差”，再搜“差旅”，最终只能显示第二次的结果。把第一次改为失败也不能盖掉新页面。
 
-</details>
 <!-- /course-reading -->
 
 <details class="course-reference">
-<summary>选读 · 原理与实验</summary>
+<summary>深入阅读 · 两次调用同一个 Hook 会共享数据吗、搜索防抖为什么必须清理定时器等</summary>
 
 <!-- course-material -->
 

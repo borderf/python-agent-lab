@@ -2,7 +2,7 @@
 courseOwned: true
 ---
 
-# 检索评测与模型评审
+# Day78.1 · 检索评测与模型评审
 
 <!-- course-reading -->
 <a id="原理主线先读这里"></a>
@@ -35,6 +35,8 @@ print(evaluate([1, 3], 2))
 
 如果只对命中的题求平均，第二组就会得到 1，漏掉的问题反而消失了。遇到看起来特别漂亮的指标，先核对分母和失败样例。
 
+### 课后练习
+
 **试一试**　问题根本没有对应制度，如何计分？
 
 <details class="course-answer">
@@ -44,23 +46,18 @@ print(evaluate([1, 3], 2))
 
 </details>
 
-<details class="course-practice">
-<summary>用同一组问题比较两种方法</summary>
+### 用同一组问题比较两种方法
 
 在根目录运行 `uv run --frozen python -m practice.enterprise_ai.retrieval_baseline`，找到两次 `current_limit`。先按编号排，正确来源在第 4 位。改用相邻两个字的匹配程度排序，它升到第 1 位。两次都能进入前五，倒数排名却从 0.25 升到 1。`Recall@5` 汇总前五项对标准来源的覆盖情况，`MRR@5` 汇总第一个正确来源的倒数排名。这里只用了 11 道练习题，换成自己的资料还要重测。
 
-</details>
-
-<details class="course-practice">
-<summary>独立练习</summary>
+**独立练习**
 
 把正确来源的名次改成第 2 名和第 4 名。只看前三名，命中比例应为一半，平均倒数排名为 0.25。漏掉的一题仍要计入分母。
 
-</details>
 <!-- /course-reading -->
 
 <details class="course-reference">
-<summary>选读 · 原理与实验</summary>
+<summary>深入阅读 · 为何同一道题要测多次、所有答案都要人来评分吗等</summary>
 
 <!-- course-material -->
 

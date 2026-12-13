@@ -2,7 +2,7 @@
 courseOwned: true
 ---
 
-# Agent 评测
+# Day92.1 · Agent 评测
 
 <!-- course-reading -->
 
@@ -24,29 +24,7 @@ courseOwned: true
 
 例如，必须查项目、供应商和制度，且查供应商之前要拿到项目中的供应商编号。少查制度要扣分，只把两项独立读取的先后顺序交换则不应扣分。把这两种记录都放进测试，才能确定评分规则确实在判断任务要求。
 
-**试一试**　工具的先后顺序不同，一定算错吗？
-
-<details class="course-answer">
-<summary>核对思路</summary>
-
-只检查必要的依赖。供应商编号来自项目，就必须先查项目。两个互不依赖的查询谁先完成都可以。
-
-</details>
-
-<details class="course-practice">
-<summary>独立练习</summary>
-
-做两条故意有缺陷的记录，一条结论对但没查制度，另一条资料齐全却算错。评分应分别暴露过程和结果问题。
-
-</details>
-<!-- /course-reading -->
-
-<details class="course-reference">
-<summary>选读 · 把一次碰巧答对的结果留作测试</summary>
-
-<!-- course-material -->
-
-## 把一次碰巧答对的结果留作测试
+### 把一次碰巧答对的结果留作测试
 
 ```python
 required = {"项目", "供应商", "制度"}
@@ -56,7 +34,41 @@ print(sorted(required - actual))
 
 输出 `['供应商']`。集合差能发现漏查，不能判断先后顺序。若任务规定先确认团队再查资料，还要按记录里的调用顺序核对。
 
-> 原作者：Karovia · [上游原文](https://github.com/Karovia/fullstack-ai-agent-roadmap/blob/8b32f5dea4c2d65f3ecceb331f7ce3780bfc5752/%E5%85%A8%E6%A0%88%E5%AD%A6%E4%B9%A0%E8%B7%AF%E7%BA%BF/08-AI-Agent-%E6%A1%86%E6%9E%B6%E4%B8%8E%E6%BA%90%E7%A0%81/W09-Agent%E8%AF%84%E6%B5%8B.md) · [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
-> 本站重新选材并改写了讲解与练习。
+### 把依赖关系写进评分函数
+
+```python
+def grade(trace, result_ok):
+    missing = {"项目", "供应商", "制度"} - set(trace)
+    in_order = not missing and trace.index("项目") < trace.index("供应商")
+    return {"过程": in_order, "结论": result_ok}
+
+for trace in [
+    ["项目", "制度", "供应商"],
+    ["制度", "项目", "供应商"],
+    ["项目", "供应商"],
+    ["供应商", "项目", "制度"],
+]:
+    print(grade(trace, True))
+```
+
+四次的结论都标为正确，只有前两条过程通过。假如把第二个参数换成 `False`，前两条依旧满足调用依赖，接下来应检查取到的数字与计算过程。这里默认每种资料对应同一个项目、同一版本且调用成功。真实评分还要验证参数与返回内容，否则“尝试过”很容易被误记为“查到了”。
+
+### 课后练习
+
+**试一试**　工具的先后顺序不同，一定算错吗？
+
+<details class="course-answer">
+<summary>核对思路</summary>
+
+只检查必要的依赖。供应商编号来自项目，就必须先查项目。两个互不依赖的查询谁先完成都可以。
 
 </details>
+
+**独立练习**
+
+做两条故意有缺陷的记录，一条结论对但没查制度，另一条资料齐全却算错。评分应分别暴露过程和结果问题。
+
+<!-- /course-reading -->
+
+> 原作者：Karovia · [上游原文](https://github.com/Karovia/fullstack-ai-agent-roadmap/blob/8b32f5dea4c2d65f3ecceb331f7ce3780bfc5752/%E5%85%A8%E6%A0%88%E5%AD%A6%E4%B9%A0%E8%B7%AF%E7%BA%BF/08-AI-Agent-%E6%A1%86%E6%9E%B6%E4%B8%8E%E6%BA%90%E7%A0%81/W09-Agent%E8%AF%84%E6%B5%8B.md) · [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
+> 本站重新选材并改写了讲解与练习。

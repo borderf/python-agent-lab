@@ -2,7 +2,7 @@
 courseOwned: true
 ---
 
-# 用 Docker 部署服务
+# Day96.2 · 用 Docker 部署服务
 
 <!-- course-reading -->
 
@@ -29,6 +29,8 @@ CMD ["python", "-m", "uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8000
 
 再运行一份时，把 8081 换成 8082 就能区分两个实例。两份程序仍然使用相同镜像。修改源文件后，还要重新构建并用新镜像启动，已有容器里的副本才会被换掉。
 
+### 课后练习
+
 **试一试**　把数据库放在容器自身的可写层里，删掉容器后还能拿回来吗？
 
 <details class="course-answer">
@@ -38,16 +40,14 @@ CMD ["python", "-m", "uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8000
 
 </details>
 
-<details class="course-practice">
-<summary>独立练习</summary>
+**独立练习**
 
 从新容器访问一次搜索接口，记录端口映射和返回值。重建后再查一次，列出哪些内容来自镜像、哪些需要另外保存。
 
-</details>
 <!-- /course-reading -->
 
 <details class="course-reference">
-<summary>选读 · 综合案例</summary>
+<summary>项目详解 · 用 Docker 部署服务</summary>
 
 <!-- course-material -->
 

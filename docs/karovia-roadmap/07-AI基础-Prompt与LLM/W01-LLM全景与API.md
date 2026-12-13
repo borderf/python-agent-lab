@@ -2,7 +2,7 @@
 courseOwned: true
 ---
 
-# 语言模型怎样生成回答
+# Day72 · 语言模型怎样生成回答
 
 <!-- course-reading -->
 <a id="原理主线先读这里"></a>
@@ -42,6 +42,24 @@ for word, first, stop in [("20%", 0.7, 0.4), ("30%", 0.3, 0.95)]:
 
 这两个乘积只说明模型在假设条件下怎样续写。想判断规定究竟写了多少，仍然要回到当前生效的资料。接下来我们把回答和资料放在一起检查。
 
+### 两个选择怎样变成整句话的概率
+
+假设开头只有“今天”和“明天”两种候选。第一步更可能选“今天”，它后面的选项却比较分散。
+
+```python
+paths = {
+    "今天": (0.6, {"晴": 0.55, "雨": 0.45}),
+    "明天": (0.4, {"晴": 0.1, "雨": 0.9}),
+}
+for prefix, (p, choices) in paths.items():
+    for ending, q in choices.items():
+        print(prefix + ending, round(p * q, 2))
+```
+
+得到 0.33、0.27、0.04 和 0.36。每次挑当前最可能的词，会走到“今天晴”。四条完整路径中概率最大的却是“明天雨”。这份表描述的只是一组假想的文字分布。即使找到了概率最大的句子，要判断天气仍需要实际观测或预报资料。
+
+### 课后练习
+
 **试一试**　想让回答从旧规定的 30% 变成现行的 20%，先改温度还是先查输入？
 
 <details class="course-answer">
@@ -51,16 +69,14 @@ for word, first, stop in [("20%", 0.7, 0.4), ("30%", 0.3, 0.95)]:
 
 </details>
 
-<details class="course-practice">
-<summary>独立练习</summary>
+**独立练习**
 
 反转两个候选的分数，分别用两种温度运行。记下错误候选领先时的概率变化，再解释为什么应先检查输入的制度版本。
 
-</details>
 <!-- /course-reading -->
 
 <details class="course-reference">
-<summary>选读 · 原理与实验</summary>
+<summary>深入阅读 · 收到回答以后还要检查什么、模型怎样接着写下一个词等</summary>
 
 <!-- course-material -->
 

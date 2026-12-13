@@ -2,7 +2,7 @@
 courseOwned: true
 ---
 
-# React 组件与 JSX
+# Day57.1 · React 组件与 JSX
 
 <!-- course-reading -->
 <a id="原理主线先读这里"></a>
@@ -42,6 +42,28 @@ return <ul>{items}</ul>
 
 若每行还想显示编号，单独传一个 `id={row.id}`，并在 `Hit` 参数里接收它。`key` 由 React 用于匹配列表项，不会作为普通属性交给组件。
 
+### 列表顺序变化后，输入框属于谁
+
+在 React 练习中用下面的组件替换入口组件。给第一本书输入“已借”，再点击倒序。
+
+```jsx
+import { useState } from "react"
+
+export default function Books() {
+  const [books, setBooks] = useState(["月亮", "星空"])
+  return <section>
+    <button onClick={() => setBooks([...books].reverse())}>倒序</button>
+    {books.map((title, index) =>
+      <label key={index}>{title}<input /></label>
+    )}
+  </section>
+}
+```
+
+索引 0 仍然是第一个位置，输入的备注却跑到了“星空”旁。把 `key={index}` 换成 `key={title}`，刷新后重做，备注会跟着“月亮”。这里书名刚好唯一且固定，真实数据应使用稳定的记录编号。`useState` 保存当前顺序，下一节会专门说明它怎么更新。
+
+### 课后练习
+
 **试一试**　标题相同的两个版本应该用标题当键吗？
 
 <details class="course-answer">
@@ -51,16 +73,14 @@ return <ul>{items}</ul>
 
 </details>
 
-<details class="course-practice">
-<summary>独立练习</summary>
+**独立练习**
 
 把固定数组换成两条同名不同版本的制度，显示标题和版本。交换顺序后检查每个版本仍有独立且稳定的标识。
 
-</details>
 <!-- /course-reading -->
 
 <details class="course-reference">
-<summary>选读 · 原理与实验</summary>
+<summary>深入阅读 · JSX 变成了什么、组件函数运行多次，状态为什么还在等</summary>
 
 <!-- course-material -->
 

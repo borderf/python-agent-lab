@@ -28,19 +28,18 @@
 }
 
 .vp-doc .course-answer,
-.vp-doc .course-practice,
 .vp-doc .course-reference {
   margin: 18px 0;
   border-top: 1px solid var(--vp-c-divider);
 }
 
-.vp-doc :is(.course-answer, .course-practice, .course-reference) > summary {
+.vp-doc :is(.course-answer, .course-reference) > summary {
   padding: 14px 0;
   color: var(--vp-c-brand-1);
   font-weight: 600;
 }
 
-.vp-doc :is(.course-answer, .course-practice)[open] {
+.vp-doc .course-answer[open] {
   background: var(--vp-c-bg-soft);
   padding: 0 16px 4px;
 }
@@ -49,8 +48,12 @@
   scroll-margin-top: 96px;
 }
 
-/* The long index becomes useful once the reader opens the examples. */
-.VPDoc:has(.course-reference:not([open])) .VPDocAsideOutline {
+.vp-doc .course-reference > summary {
+  line-height: 1.6;
+}
+
+/* Keep the lesson outline usable while the optional chapters are closed. */
+.VPDoc:has(.course-reference:not([open])) .VPDocOutlineItem.root > li:has(> a[href="#课后练习"]) ~ li {
   display: none;
 }
 

@@ -2,7 +2,7 @@
 courseOwned: true
 ---
 
-# MCP 与跨系统工具边界
+# Day88.2 · 跨系统调用
 
 <!-- course-reading -->
 
@@ -28,6 +28,31 @@ uv run --frozen --group mcp python -m practice.integration_labs.mcp_client
 
 写测试时，先核对结构中比例是整数，日期能解析；再核对引用确实属于当天的资料。若直接断言整段显示文字完全相同，即使只调整标点也会失败，反倒难以定位是哪一项数据有问题。
 
+### 写一个只负责读结果的函数
+
+暂时去掉通信层，单独测试上面返回的业务对象。先写出消费方真正需要的条件。
+
+```python
+from datetime import date
+
+def read_limit(row, expected_day):
+    if date.fromisoformat(row["as_of"]) != expected_day:
+        raise ValueError("日期不符")
+    if not isinstance(row["source_id"], str) or not row["source_id"].strip():
+        raise ValueError("没有来源")
+    value = row["limit_pct"]
+    if type(value) is not int or not 0 <= value <= 100:
+        raise ValueError("比例无效")
+    return value, row["source_id"]
+
+reply = {"limit_pct": 20, "source_id": "a-current", "as_of": "2026-07-01"}
+print(read_limit(reply, date(2026, 7, 1)))
+```
+
+这一步只能得到 `(20, 'a-current')`，还不能证明文件真的支持 20%。拿来源编号回查当前团队有权读取的记录，核对有效日期和原文。把比例改为 21，它仍能通过格式检查，应该在核对原文时被发现。
+
+### 课后练习
+
 **试一试**　协议请求号能直接当作长期业务编号吗？
 
 <details class="course-answer">
@@ -37,16 +62,14 @@ uv run --frozen --group mcp python -m practice.integration_labs.mcp_client
 
 </details>
 
-<details class="course-practice">
-<summary>独立练习</summary>
+**独立练习**
 
 把返回中的来源编号删去，接收方应报告信息不完整。再测合法的 0%，不能把它当成缺失。
 
-</details>
 <!-- /course-reading -->
 
 <details class="course-reference">
-<summary>选读 · 完整讲解与更多例子</summary>
+<summary>项目详解 · 跨系统调用</summary>
 
 [基础知识讲解](#2-基础知识讲解) · [原理讲解与推导](#3-原理讲解与推导) · [示例与逐步走查](#4-示例与逐步走查) · [动手练习](#5-动手练习) · [面试问答与迁移](#7-面试问答与迁移)
 
