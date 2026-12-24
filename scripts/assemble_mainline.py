@@ -1,0 +1,302 @@
+"""编排可直接阅读的 Markdown 主线。源讲义仍可独立维护，代码围栏内的文本按原样处理。"""
+import argparse
+from collections import Counter
+from functools import cache
+from pathlib import Path
+import re
+
+from course_work import COMMANDS, EXERCISES, GUIDES, INTERVIEWS, SOLUTIONS
+from course_plan import COMPANIONS, DEEP, PRINCIPLES, STAGES, SUPPLEMENTS, TITLES
+from learning_overlays import DOCS, OVERLAY_START, strip_overlay
+
+OUT = DOCS / "mainline"
+ORIGINAL = DOCS / "karovia-roadmap"
+KEYS = [key for _, keys, _ in STAGES for key in keys.split()]
+SECTIONS = {key: title for title, keys, _ in STAGES for key in keys.split()}
+CHECKPOINTS = {keys.split()[-1]: goal for _, keys, goal in STAGES}
+LICENSE = "[CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)"
+FENCE = re.compile(r"^ {0,3}(`{3,}|~{3,})(.*)$")
+LOCAL_LINK = re.compile(r"\[([^\]\n]+)\]\((?![a-z]+:|//)[^)]+\.md(?:#[^)]*)?\)")
+OLD_NAV = re.compile(
+    r"^(?:[>*🎯🎉🚀✅\s]*(?:下周|下一[周章站篇]|上一篇|回到索引|进入下一|全部打勾|完成全部 5 项考核)"
+    r"|> 🎉 .*下(?:一)?周|🎉 你已经能独立搭|恭喜！你已具备|读完这一周，你已经|第 08 章到此结束)"
+)
+END_NAV = re.compile(r"(?:下一步(?:看|将|，)?|下一节 |继续 \[|再读 \[|接 \[|进入 \[|回到 \[|不会的部分回到 |扩展阅读 \[|接下来做 \[).*")
+UPSTREAM = re.compile(r"\[上游原文\]\((https://github\.com/[^)]+)\)")
+
+
+@cache
+def source(key):
+    if key in SUPPLEMENTS:
+        return source(SUPPLEMENTS[key])
+    if key == "job":
+        pattern = "karovia-roadmap/_附录*/求职准备.md"
+    elif "/" in key:
+        pattern = key + ("-*" if key[-1].isdigit() else "") + ".md"
+    else:
+        chapter, number = key.split(".")
+        prefix = "" if chapter in {"00", "09"} else "W"
+        pattern = f"karovia-roadmap/{chapter}-*/{prefix}{number}-*.md"
+    path, = DOCS.glob(pattern)
+    return path
+
+
+@cache
+def read(key):
+    return source(key).read_text(encoding="utf-8")
+
+
+def lines(text):
+    """标记围栏和代码块，避免把示例 README、Shell 注释等识别为章节。"""
+    fence = ""
+    for line in text.splitlines():
+        marker = FENCE.match(line)
+        if fence:
+            if marker and marker[1].startswith(fence) and not marker[2].strip():
+                fence = ""
+            yield line, True
+        elif marker:
+            fence = marker[1]
+            yield line, True
+        else:
+            yield line, False
+    if fence:
+        raise ValueError(f"代码围栏未闭合：{text[:80]}")
+
+
+def heading(title):
+    return re.sub(r"^\d+[.、\s]*", "", title).strip()
+
+
+def in_context(line):
+    """原讲义的篇号在合编后不再指向同一课。就地说清所指的概念。"""
+    line = re.sub(r"（(?:手算)?(?:见)?(?:原理 \d\d(?:/\d\d)?|第 \d\d 篇(?:详推|原理|公式|能力隔离)?)）", "", line)
+    line = re.sub(r"，(?:见)?原理 (?:18|09|08/ai-core 02)(?=）)", "", line)
+    for old, new in (
+        ("（详见 W05）", ""), ("详见 W03。", "工具调用课会展开这个例子。"),
+        ("第 11 篇的“原请求号查状态 / 幂等键重放”", "先用原请求号查询状态，再用同一幂等键重放"),
+        ("估算公式见第 16 篇 `L = λW`", "稳态下平均占用连接数约为每秒借用次数乘以平均持有秒数，即 `L = λW`"),
+        ("这与第 13 篇的", "这与工作流的"), ("第 17 篇讲清为什么提示词不是硬隔离", "应由服务端代码约束工具权限"),
+        ("第 11 篇的协议 400 错误在压缩时最常犯", "否则接口可能因消息配对错误返回 400"),
+        ("原理 07 给了直觉，这一篇", "理解了注意力之后，本节"),
+        ("配合第 08 篇 KV Cache 原理", "注意 KV Cache 会随上下文增长"),
+        ("第 11 篇 `safe_note_path`", "例如 `safe_note_path`"),
+        ("MHA/GQA 见第 02 篇", "按实际的 KV 头数计算"),
+        ("参考原理 13 与 ", "参考 "), ("，详见原理 18 的边界说明", ""),
+        ("（原理 04、`principles_web.mjs`）", "（`examples/principles_web.mjs`）"),
+    ):
+        line = line.replace(old, new)
+    return line
+
+
+def title(key):
+    return TITLES.get(key) or source(key).stem.split("-", 1)[-1]
+
+
+def number(key):
+    return f"{KEYS.index(key) + 1:02}"
+
+
+def filename(key):
+    return f"{number(key)}-{title(key).replace('/', '-').replace(' ', '')}.md"
+
+
+def link(key, label=""):
+    return f"[{label or number(key) + ' ' + title(key)}](./{filename(key)})"
+
+
+def intro_note(key, block):
+    if OVERLAY_START not in read(key):
+        return ""
+    overlay = read(key).split(OVERLAY_START, 1)[1].split("\n:::", 1)[0]
+    match = re.search(r"\*\*" + re.escape(block) + r"\*\*\n(.*?)(?:\n\n|\Z)", overlay, re.S)
+    if not match:
+        return ""
+    return "\n".join(LOCAL_LINK.sub(r"\1", line) for line in match[1].strip().splitlines()
+                     if not re.search(r"原文末尾|下一章|下一站|原文 2026|主流模型现状|详见原理 14", line))
+
+
+@cache
+def split(key):
+    """只切正文二级标题；原有配套导航、定位与本课下一站由主线统一提供。"""
+    raw = strip_overlay(read(key)).split("\n", 1)[1]
+    sections = [("", [])]
+    for line, code in lines(raw):
+        if not code:
+            if line.startswith(("> 原作者：", "> 网页适配：", "**本站配套**", "> 先修位置：")):
+                continue
+            if OLD_NAV.match(line) or line.startswith("## 下一步"):
+                if line.startswith("## 下一步"):
+                    break
+                continue
+            line = in_context(line)
+            if line.startswith("## "):
+                sections.append((line[3:], []))
+                continue
+            if line.startswith(("跟读 [", "接 [", "配套 [")):
+                line = line.partition("。")[2]
+            if line.startswith("**过关**"):
+                line = END_NAV.sub("", line) if ".md)" in line else line
+            line = line.replace("上周写完了 Next.js 全栈博客。这周给它", "本课用一个示例博客练习测试，给它")
+            line = LOCAL_LINK.sub(r"\1", line)
+        elif "提示注入，不是检索问题（第 17 篇）" in line:
+            line = line.replace("（第 17 篇）", "")
+        if code and re.match(r"^(?:<{7}|={7}|>{7})(?: |$)", line):
+            line = "    " + line  # Git 冲突演示，避免被识别为未解决的冲突。
+        sections[-1][1].append(line.rstrip())
+    return [(h, "\n".join(body).strip().removesuffix("\n---").strip()) for h, body in sections]
+
+
+def nested(text):
+    return "\n".join("#" + l if not code and l.startswith("###") else l for l, code in lines(text))
+
+
+def companion(spec):
+    key, _, indexes = spec.partition(":")
+    sections = split(key)
+    if key == "00.06":
+        return "## 用自己的话讲清判断依据\n\n" + sections[1][1]
+    if indexes:
+        return "\n\n".join("## 项目练习 · " + (sections[i][0] or "六个基础练习如何用于制度导入") + "\n\n" + sections[i][1]
+                            for i in map(int, indexes.split(",")))
+    label = {"ai": "工程实践", "practice": "配套实验", "interview": "面试演练"}.get(
+        key.partition("/")[0], "深入")
+    name = heading(read(key).splitlines()[0][2:])
+    chunks = [f"## {label} · {name}", nested(sections[0][1])]
+    for h, body in sections[1:]:
+        chunks += ["### " + heading(h), nested(body)]
+    return "\n\n".join(c for c in chunks if c)
+
+
+def render(key):
+    index = KEYS.index(key)
+    sections = split(key)
+    attach = {}
+    for anchor, topic, numbers in PRINCIPLES.get(key, []):
+        if anchor:
+            matches = [h for h, _ in sections if anchor.lower() in h.lower()]
+            if len(matches) != 1:
+                raise ValueError(f"{key} 插入点 {anchor} 匹配 {matches}")
+            target = matches[0]
+        else:
+            target = None
+        for i in numbers:
+            h, body = split(f"foundations/{topic:02}")[i]
+            h = heading(h)
+            label = "原理" if target else heading(read(f"foundations/{topic:02}").splitlines()[0][2:])
+            attach.setdefault(target, []).append(f"### {label} · {h}\n\n{nested(body)}")
+
+    kind = "深入" if key in DEEP else "主课"
+    focus, task = EXERCISES[key]
+    chunks = [f"# {number(key)} {title(key)}", f"> {SECTIONS[key]}　·　{kind}　·　{focus}"]
+    notes = intro_note(key, "勘误与版本边界")
+    if notes:
+        chunks.append("**阅读提示**\n\n" + notes)
+    if key in GUIDES:
+        chunks.append(GUIDES[key])
+    if key not in ("00.00", "job"):
+        chunks.append(sections[0][1])
+    for h, body in sections[1:]:
+        # 首课的环境、Git、进度要求由紧随其后的专课和本地验收替代。
+        if key == "00.00" and not h.startswith(("1.", "2.", "6.")):
+            continue
+        if h in {"📚 延伸阅读", "📚 推荐资源", "✅ 本周检查清单", "✅ 本周 Checklist"}:
+            name = "补充阅读" if "📚" in h else "原课加练清单"
+            chunks.append(f"<details>\n<summary>{name}（选做）</summary>\n\n{body}\n\n</details>")
+            continue
+        display = h.replace("本周大实战", "选做实战").replace("本周实战", "选做实战").replace("本周练习", "加练")
+        chunks += ["## " + (heading(h) if key == "00.00" else display), body]
+        chunks.extend(attach.get(h, []))
+
+    if None in attach:
+        chunks += ["## 原理复盘", *attach[None]]
+    if not attach and key != "00.00" and OVERLAY_START in read(key):
+        chunks += ["## 要点复盘", intro_note(key, "核心原理（先懂再写）")]
+    for spec in COMPANIONS.get(key, []):
+        chunks.append(companion(spec))
+
+    chunks += ["## 本课验收", task]
+    if key in SOLUTIONS:
+        chunks.append("<details>\n<summary>先自己做，再展开核对过程与结果</summary>\n\n"
+                      + SOLUTIONS[key] + "\n\n</details>")
+    if key in COMMANDS:
+        chunks.append("**仓库对照实验**　以下命令运行配套示例或检查环境。自己的实现还要用上面的输入单独验证。\n\n"
+                      + "```powershell\n" + COMMANDS[key] + "\n```")
+    if key in CHECKPOINTS:
+        chunks += ["### 阶段交付", CHECKPOINTS[key], INTERVIEWS[key]]
+
+    credits = []
+    for origin in [key, *COMPANIONS.get(key, [])]:
+        found = UPSTREAM.search(read(origin.partition(":")[0]))
+        if found:
+            credits.append(f"[{source(origin.partition(':')[0]).stem}]({found[1]})")
+    credit = "原作者 Karovia · " + "、".join(credits) + " · " if credits else ""
+    chunks += ["---", f"{credit}本站按主题合编，补充原理、勘误与实验。{LICENSE}"]
+    nav = [link(KEYS[index - 1], "← 上一课")] if index else []
+    nav.append("[主线目录](./index.md)")
+    if index + 1 < len(KEYS):
+        following = KEYS[index + 1]
+        nav.append(link(following, f"下一课 · {number(following)} {title(following)} →"))
+    chunks.append("　·　".join(nav))
+    return "\n\n".join(s for s in chunks if s).rstrip() + "\n"
+
+
+def contents():
+    chunks = ["# 学习主线 · 从 Python 到 AI 应用与 Agent 开发",
+              f"**{link(KEYS[0], '从第 01 课开始 →')}**　共 {len(KEYS)} 课。按文件名前的数字顺序读，课尾只有上一课、目录和下一课。",
+              "原课的语法、代码与练习保留在正文。遇到「原理」就顺着读，接着做同页实验。每课最后的「本课验收」是本轮要交出的结果。原课的周数、其他小项目和外部资源供加练，标有「深入」的课初学时可先做课末任务。",
+              "求职作品贯穿同一条业务线。先做制度导入器，再做只能查询公开资料的 IT 服务台，接着做引用、拒答、审批和恢复。每阶段保留一条失败输入、一份修复前后对比和复现命令。建议把实验记录分成『仓库已提供』『我独立实现』『尚未验证』三栏。"]
+    for name, keys, goal in STAGES:
+        rows = [f"## {name}", goal]
+        rows.append("\n".join(f"- {link(k)}{'　深入' if k in DEEP else ''}　{EXERCISES[k][0]}" for k in keys.split()))
+        chunks.extend(rows)
+    chunks.append("改编自 [Karovia 全栈学习路线](https://github.com/Karovia/fullstack-ai-agent-roadmap/tree/8b32f5dea4c2d65f3ecceb331f7ce3780bfc5752)，保留各课出处，补充原理、勘误、项目与求职练习。教材采用 " + LICENSE + "。")
+    return "\n\n".join(chunks) + "\n"
+
+
+def validate():
+    expected = {p for p in ORIGINAL.glob("*/W*.md")}
+    actual = [source(key) for key in KEYS]
+    assert expected == {p for p in actual if p.name.startswith("W")}, "原课周次缺失"
+    assert len(set(actual)) == len(actual) == len(EXERCISES) and set(KEYS) == set(EXERCISES)
+    for mapping in (COMMANDS, GUIDES, INTERVIEWS, SOLUTIONS, PRINCIPLES, COMPANIONS, TITLES, DEEP):
+        assert not set(mapping).difference(KEYS), set(mapping).difference(KEYS)
+    assert set(INTERVIEWS) == set(CHECKPOINTS)
+    parts = Counter((topic, i) for rules in PRINCIPLES.values() for _, topic, ids in rules for i in ids)
+    required = Counter((topic, i) for topic in range(1, 18) for i in range(1, len(split(f"foundations/{topic:02}"))))
+    assert parts == required, (required - parts, parts - required)
+    extras = [s for values in COMPANIONS.values() for s in values]
+    paths = {source(k.partition(":")[0]) for k in [*extras, *KEYS]}
+    for module in ("ai", "ai-core", "rag-advanced", "agent-runtime", "java-ai", "interview", "practice"):
+        targets = {p for p in (DOCS / module).glob("*.md") if p.name != "index.md" or module == "practice"}
+        assert {p for p in paths if p.parent.name == module} == targets, module
+    assert len(set(extras)) == len(extras)
+    for key in ("project/01", "project/02", "practice/web", "practice/python"):
+        assert key not in extras
+        ids = [int(i) for spec in extras if spec.startswith(key + ":") for i in spec.split(":")[1].split(",")]
+        first = 0 if key == "practice/python" else 1
+        assert sorted(ids) == list(range(first, len(split(key)))), key
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--check", action="store_true")
+    args = parser.parse_args()
+    validate()
+    files = {"index.md": contents(), **{filename(k): render(k) for k in KEYS}}
+    stale = {p.name for p in OUT.glob("*.md")} - set(files)
+    if stale:
+        raise ValueError(f"目录存在计划外文件，请先检查：{sorted(stale)}")
+    if not args.check:
+        OUT.mkdir(exist_ok=True)
+    for name, text in files.items():
+        path = OUT / name
+        if not path.exists() or path.read_text(encoding="utf-8") != text:
+            if args.check:
+                raise ValueError(f"{name} 有改动，请执行 npm run course")
+            path.write_text(text, encoding="utf-8", newline="\n")
+    print(f"主线 {len(KEYS)} 课，原课 66 周、18 个原理专题和全部配套模块已核对。")
+
+
+if __name__ == "__main__":
+    main()

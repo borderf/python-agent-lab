@@ -16,7 +16,7 @@
 - 引用必须可追溯：回答中的来源 id 对应检索结果 id，展示原文片段与文档版本；生成后再校验引用 id 是否在候选集合内，防止模型编造来源。
 
 **勘误与版本边界**
-- 第 18 节 `pipeline` 模块（parse/chunk/embed/store/retrieve/rerank）未在本页给出实现，直接复制无法运行；前端以 JSON body 发送 `{q}`，与后端 `ask(q: str)` 的查询参数形式不一致，且流式解码未用 `TextDecoder({stream:true})`、未按 SSE 空行分帧。可运行的端到端演进实现见本站《企业级 RAG 深度实战》与 `examples/rag_evolution_lab.py`；前端流式解析见原理 04 与 `examples/principles_web.mjs`。
+- 第 18 节演示前后端协议，`pipeline` 需要自己实现。示例使用同源 `POST /api/ask` 和单行 JSON 数据的 SSE 事件。仓库的 `POST /ask` 独立返回完整 JSON。离线检索对照运行 `python -m examples.rag_evolution_lab`，流式分帧测试运行 `node --test tests/test_web_principles.mjs`。
 
 **最小动手验收**
 - 运行 `python -m examples.retrieval_lab` 与 `python -m examples.helpdesk`，观察无模型与有模型两条路径如何做到带来源回答与拒答。
@@ -326,7 +326,7 @@ resp = client.messages.create(
 )
 ```
 
-引用 `[n]` 与上面的列表一一对应，前端可点击跳转到 PDF 第 n 页。
+引用 `[n]` 对应候选列表的第 n 项。点击时读取这一项的 `page` 和 `source`，避免把候选序号误当作 PDF 页码。
 
 ---
 
@@ -403,7 +403,9 @@ def rewrite(history, q):
 
 ---
 
-## 18. 实战：完整 RAG 系统
+## 18. 实战：对接 RAG 检索与流式界面
+
+这是接口骨架。需要自己提供 `pipeline`、配置模型客户端，并将同源 `/api/ask` 代理到 FastAPI。下文用单行 JSON 和 LF 换行发送 SSE 事件。仓库可直接运行的 `examples.helpdesk` 另有只读 `/ask` 接口，返回普通 JSON。
 
 ### 18.1 后端 FastAPI
 
@@ -411,22 +413,28 @@ def rewrite(history, q):
 # app.py
 from fastapi import FastAPI, UploadFile
 from fastapi.responses import StreamingResponse
-import voyageai, anthropic
+from pydantic import BaseModel, Field
+import anthropic
+import json
 from pipeline import parse, chunk, embed, store, retrieve, rerank
 
 app = FastAPI()
 ant = anthropic.Anthropic()
 
 @app.post("/upload")
-async def upload(file: UploadFile):
-    text = parse(await file.read(), file.filename)
+def upload(file: UploadFile):
+    text = parse(file.file.read(), file.filename)
     chunks = chunk(text, file.filename)
     embed(chunks)
     store(chunks)
     return {"ok": True, "chunks": len(chunks)}
 
-@app.post("/ask")
-async def ask(q: str):
+class Query(BaseModel):
+    q: str = Field(min_length=1, max_length=200)
+
+@app.post("/api/ask")
+def ask(body: Query):
+    q = body.q.strip()
     top = rerank(q, retrieve(q, k=20), k=5)
     ctx = "\n\n".join(f"[{i+1}] (来源:{c['source']} p.{c['page']})\n{c['text']}"
                       for i, c in enumerate(top))
@@ -438,9 +446,10 @@ async def ask(q: str):
                 f"<context>\n{ctx}\n</context>\n问题：{q}"}],
         ) as s:
             for t in s.text_stream:
-                yield t
-        yield "\n\n__CITATIONS__:" + json.dumps(top)
-    return StreamingResponse(gen(), media_type="text/plain")
+                yield "data: " + json.dumps({"delta": t}) + "\n\n"
+        sources = [{"source": c["source"], "page": c["page"]} for c in top]
+        yield "data: " + json.dumps({"citations": sources}) + "\n\n"
+    return StreamingResponse(gen(), media_type="text/event-stream")
 ```
 
 ### 18.2 前端 Next.js（关键片段）
@@ -456,17 +465,29 @@ export default function Home() {
 
   async function ask() {
     setAns(""); setCites([]);
-    const r = await fetch("/api/ask", {method:"POST", body: JSON.stringify({q})});
-    const reader = r.body!.getReader(); const dec = new TextDecoder();
+    const r = await fetch("/api/ask", {
+      method: "POST", headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({q})
+    });
+    if (!r.ok || !r.body) { setAns("请求失败"); return; }
+    const reader = r.body.pipeThrough(new TextDecoderStream()).getReader();
     let buf = "";
+    let complete = false;
     while (true) {
-      const { done, value } = await reader.read(); if (done) break;
-      buf += dec.decode(value);
-      if (buf.includes("__CITATIONS__:")) {
-        const [text, json] = buf.split("__CITATIONS__:");
-        setAns(text); setCites(JSON.parse(json));
-      } else setAns(buf);
+      const { done, value } = await reader.read();
+      if (done) break;
+      buf += value;
+      let end;
+      while ((end = buf.indexOf("\n\n")) >= 0) {
+        const frame = buf.slice(0, end);
+        buf = buf.slice(end + 2);
+        if (!frame.startsWith("data: ")) continue;
+        const msg = JSON.parse(frame.slice(6));
+        if (typeof msg.delta === "string") setAns(prev => prev + msg.delta);
+        if (Array.isArray(msg.citations)) { setCites(msg.citations); complete = true; }
+      }
     }
+    if (!complete) setAns("响应中断，请重试");
   }
   return (
     <main className="p-8 max-w-3xl mx-auto">

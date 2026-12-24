@@ -22,6 +22,7 @@ OVERLAY_END = ":::"
 # 本站原创的体系化模块（原理精讲与六个进阶模块）自带定位、原理、动手与自测结构，
 # 不需要再套一层面向原课/精讲页的「本站导学」叠加层。
 SELF_AUTHORED_PREFIXES = (
+    "mainline/",
     "foundations/",
     "ai-core/",
     "rag-advanced/",
@@ -101,7 +102,7 @@ def _resolve_karovia(spec: str) -> str:
 def resolve_token(token: str, current_rel: str) -> str:
     """把简写 token 解析为当前页面可用的相对 Markdown 链接。"""
     if token == "roadmap":
-        target, label = "roadmap.md", "系统学习主线"
+        target, label = "mainline/index.md", "学习主线目录"
     elif token.startswith("f:"):
         key = token[2:]
         if key not in FOUNDATIONS:

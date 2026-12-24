@@ -7,14 +7,14 @@
 
 ::: tip 本站导学：定位、原理与勘误
 
-**学习定位**：导航页 · 快读 · 建议 10 分钟 · 先修：[04　浏览器渲染、React 状态快照与流式交互](../../foundations/04-browser-react-state.md) · [系统学习主线](../../roadmap.md)
+**学习定位**：导航页 · 快读 · 建议 10 分钟 · 先修：[04　浏览器渲染、React 状态快照与流式交互](../../foundations/04-browser-react-state.md) · [学习主线目录](../../mainline/index.md)
 
 **核心原理（先懂再写）**
 - HTML 负责语义结构与可访问性（表单 label、按钮类型、标题层级、`aria-*`），CSS 负责布局与视觉；语义化不是为了 SEO 玄学，而是让键盘用户、读屏器与自动化测试都能正确操作界面。
 - 现代布局优先 Flex（一维）与 Grid（二维），动画优先 `transform`/`opacity`（合成层），渲染原理对应原理 04 的 DOM/CSSOM→Layout→Paint→Composite 管线。
 
 **最小动手验收**
-- 按系统主线阶段二，重点精读 W01/W02，快读 W03/W04；动手写一个可键盘提交、有可见焦点与错误提示的问答表单。
+- 主线第 33–34、39–40 课覆盖 HTML 与 CSS。动手写一个可键盘提交、有可见焦点与错误提示的问答表单。
 
 **主线下一步**：[04　浏览器渲染、React 状态快照与流式交互](../../foundations/04-browser-react-state.md) · [原课 03 W01](W01-HTML5%E4%B8%8E%E5%8F%AF%E8%AE%BF%E9%97%AE%E6%80%A7.md) —— 先读渲染与可访问性原理，再写页面
 :::

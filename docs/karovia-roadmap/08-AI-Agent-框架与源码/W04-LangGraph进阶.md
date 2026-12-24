@@ -109,7 +109,7 @@ g.add_edge("merge", END)
 
 ## 四、Checkpointer：持久化与时间旅行
 
-默认 Graph 跑完 state 就丢。加 Checkpointer 后**每一步都存盘**，能恢复、能回放。
+Checkpointer 在图执行过程中保存状态快照。内存版仅适合当前进程，SQLite 等持久化实现才能在关闭连接或进程退出后重新读取。外部业务写入仍需单独保证幂等。
 
 ### InMemory（开发用）
 

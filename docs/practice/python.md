@@ -28,7 +28,7 @@
 | `basics/basic_context_manager.py` 的 Timer | 循环中途报错还能执行清理吗 | 关闭文件并保留原异常 |
 | `basics/basic_decorator.py` 的 retry | 永久格式错误重试三次有什么收益 | 只对暂时错误重试，写入要幂等 |
 | `threads/basic_thread.py` 的 test_queue | 消费端变慢后谁在积压 | 给队列设上限，观察生产者等待 |
-| `threads/basic_async_io.py` 的 cook_one | 入口目前只跑 hello，换成 main 会怎样 | 用并发上限约束嵌入请求 |
+| `threads/basic_async_io.py` 的 run_with_concurrency | 把 `limit=2` 改成 1，峰值和耗时怎么变 | 用并发上限约束嵌入请求 |
 
 ## 观察惰性求值
 
@@ -51,8 +51,45 @@ print(next(stream))
 
 第一条已交给下游，第二条才抛异常。如果第一条已提交数据库，整批重跑会重复。可以把 `文档 ID + 修订号 + 片段号` 设为唯一键，批次完整后再将新版本标记为可见。文件对象要在 `with open(...)` 作用域内消费。若把生成器直接返回到作用域外，开始读取时文件已经关闭。
 
+## 让一条坏记录只影响自己
+
+JSONL 每行存一个 JSON 值。制度导入还要求它是含非空正文的对象。先猜下面四行里哪两行应该保留，再把整段保存成 `import_checked.py`，运行 `python import_checked.py`。
+
+```python
+import json
+
+def read_rows(lines):
+    for number, raw in enumerate(lines, 1):
+        try:
+            row = json.loads(raw)
+        except json.JSONDecodeError as exc:
+            yield number, None, f"JSON 格式错误，第 {exc.colno} 列"
+            continue
+        text = row.get("text") if isinstance(row, dict) else None
+        if not isinstance(text, str) or not text.strip():
+            yield number, None, "缺少有效正文"
+            continue
+        yield number, text.strip(), None
+
+lines = ['{"text":" VPN 申请 "}', '{"text":', '{"text":" "}', '{"text":"邮箱申请"}']
+good, bad = 0, 0
+for number, text, error in read_rows(lines):
+    if error is not None:
+        bad += 1
+        print("跳过", number, error)
+    else:
+        good += 1
+        print("写入", number, text)  # 先用打印代替真正写库
+print("总计", good + bad, "成功", good, "跳过", bad)
+assert (good, bad) == (2, 2)
+```
+
+第 2 行解析失败，第 3 行是合法 JSON 但正文为空。第 4 行仍会交给下游。把第 3 行改成 `null` 或 `{"text":0}`，验证它仍被标为无效，且错误里没有泄露原文。处理真实文件时，在 `with open(path, encoding="utf-8") as f:` 内遍历 `read_rows(f)`，无需将文件全部读进列表。
+
+**为什么只捕获一种异常**　格式错误由当前行决定，重试也不会自动修复。若文件读取或写库失败，需要在任务层报告失败。把这两类错误一起吞掉，会把丢失数据的批次记成成功。
+
 ## 并发练习
 
 给 12 条记录模拟每条 100 毫秒的网络等待。先顺序 `await`，再用 `asyncio.Semaphore(3)` 包住实际请求。理想情况下分四批完成。把其中一次等待替换成阻塞式调用，观察其他协程也被推迟。记录峰值并发，不能只报总时间。大文件不要一次创建几十万个任务，用有界队列和固定数量消费者。
 
-**过关**　构造空正文、损坏 JSON、重复导入、半途取消四种场景。上例只处理了空正文，自己给 JSON 解析异常附上行号并用 `raise ... from exc` 保留原因。再读 [版本切换](../ai/04-ingest.md)。
+**过关**　为导入器的损坏 JSON、空正文和末行正常写三条测试，分别检查行号、错误类型和保留的内容。再让消费端半途取消，记录已处理的编号。重新运行时哪些记录会被处理两次？为后续入库设计一个能区分版本的唯一键。

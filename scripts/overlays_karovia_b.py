@@ -399,7 +399,7 @@ ENTRIES = {
             "引用必须可追溯：回答中的来源 id 对应检索结果 id，展示原文片段与文档版本；生成后再校验引用 id 是否在候选集合内，防止模型编造来源。",
         ],
         "errata": [
-            "第 18 节 `pipeline` 模块（parse/chunk/embed/store/retrieve/rerank）未在本页给出实现，直接复制无法运行；前端以 JSON body 发送 `{q}`，与后端 `ask(q: str)` 的查询参数形式不一致，且流式解码未用 `TextDecoder({stream:true})`、未按 SSE 空行分帧。可运行的端到端演进实现见本站《企业级 RAG 深度实战》与 `examples/rag_evolution_lab.py`；前端流式解析见原理 04 与 `examples/principles_web.mjs`。",
+            "第 18 节演示前后端协议，`pipeline` 需要自己实现。示例使用同源 `POST /api/ask` 和单行 JSON 数据的 SSE 事件。仓库的 `POST /ask` 独立返回完整 JSON。离线检索对照运行 `python -m examples.rag_evolution_lab`，流式分帧测试运行 `node --test tests/test_web_principles.mjs`。",
         ],
         "task": [
             "运行 `python -m examples.retrieval_lab` 与 `python -m examples.helpdesk`，观察无模型与有模型两条路径如何做到带来源回答与拒答。",
@@ -685,7 +685,7 @@ ENTRIES = {
             "交付标准：能跑（Docker 一键启动）、能测（自动化测试 + 评测集）、能定位（trace 与错误分类）、能讲清（架构取舍 + 故障复盘 + 数据指标）。",
         ],
         "task": [
-            "对照系统主线阶段六交付物，列出你当前项目还缺哪些项，按优先级排 2 周计划。",
+            "对照主线第 74–81 课的交付物，列出项目还缺哪些项，按优先级排 2 周计划。",
         ],
         "next": ["roadmap", "k:09/01"],
         "next_note": "从选题与产品设计开始收敛范围",
@@ -783,7 +783,7 @@ ENTRIES = {
             "记录 3 个可借鉴的设计点（如引用展示、审批交互、评测面板），决定是否纳入 MVP。",
         ],
         "next": ["a:13", "roadmap"],
-        "next_note": "整理作品集与答辩，完成主线阶段六",
+        "next_note": "整理作品集与答辩，完成主线第 81 课验收",
     },
 
     # ---------------- 资源库 / 附录 / 根页面 ----------------
@@ -861,7 +861,7 @@ ENTRIES = {
             "项目描述用“问题—方案—证据—取舍”结构，量化结果来自评测与压测而不是形容词；准备一个真实失败案例（怎么定位、怎么修复、怎么防回归），比只讲成功更有说服力。",
         ],
         "task": [
-            "按系统主线阶段六与 AI 13 页准备 5 分钟项目讲解与 15 分钟深挖问答，并找人模拟面试一次。",
+            "按主线第 81 课准备 5 分钟项目讲解与 15 分钟深挖问答，并找人模拟面试一次。",
         ],
         "next": ["a:13", "roadmap"],
         "next_note": "结合 AI 岗位对照页完善作品集",

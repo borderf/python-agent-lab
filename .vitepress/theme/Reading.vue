@@ -4,20 +4,19 @@ import {useData, withBase} from "vitepress"
 
 const {page} = useData()
 const path = computed(() => page.value.relativePath)
-const home = computed(() => path.value === "index.md")
+const home = computed(() => ["index.md", "mainline/index.md"].includes(path.value))
+const course = computed(() => /^mainline\/\d{2}-/.test(path.value))
 const last = ref(null)
 const done = ref(false)
 const ready = ref(false)
 const prefix = "agent-lab:reading:1:"
 function load() {
   try {
-    const previous = JSON.parse(localStorage.getItem(prefix+"last") || "null")
-    if (previous && /^(?:(?:ai|practice|karovia-roadmap|foundations)\/[^:?#]+|roadmap)\.md$/.test(previous.path)) {
-      last.value = previous
-    }
+    const previous = JSON.parse(localStorage.getItem(prefix+"course") || "null")
+    last.value = /^mainline\/\d{2}-[^/\\:?#]+\.md$/.test(previous?.path) ? previous : null
     done.value = localStorage.getItem(prefix+path.value) === "1"
-    if (!home.value && !path.value.endsWith("/index.md")) {
-      localStorage.setItem(prefix+"last", JSON.stringify({path:path.value, title:page.value.title}))
+    if (course.value) {
+      localStorage.setItem(prefix+"course", JSON.stringify({path:path.value, title:page.value.title}))
     }
     ready.value = true
   } catch {
@@ -41,7 +40,7 @@ watch(path, load)
     <a :href="withBase('/' + last.path.replace(/\.md$/, '.html'))">继续阅读 · {{ last.title }} →</a>
   </div>
   <div v-else-if="ready && !home && !path.endsWith('/index.md')" class="reading">
-    <a :href="withBase('/ai/')">AI 逐周对照表</a>
+    <a :href="withBase('/mainline/')">学习主线 · 目录</a>
     <button :aria-pressed="done" @click="mark">{{ done ? "✓ 已学完" : "标记学完" }}</button>
   </div>
 </template>

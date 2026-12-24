@@ -2,7 +2,7 @@
 
 这一模块补的是“看得懂文字，但推不动公式、写不出最小实现”的断层。它不是算法研究岗的数学课，而是 AI 应用/Agent 工程师够用的那一层：看到 Attention 的 `1/√d`、交叉熵、KV Cache 公式、GQA/MLA、LoRA 参数量、投机解码加速比时，能自己推一遍、手算一遍、用几十行代码验证一遍。
 
-**先修**：[原理 07：Tokenizer、Transformer 与采样解码](../foundations/07-tokenizer-transformer-decoding.md)、[原理 08：自回归推理、KV Cache 与结构化输出](../foundations/08-context-kvcache-structured-output.md)、[原理 18：SFT 掩码、LoRA 与偏好对齐](../foundations/18-lora-sft-alignment.md)。建议在系统主线**阶段 3 结束后、阶段 4 开始前**集中学 5–7 天。
+**先修**：[原理 07：Tokenizer、Transformer 与采样解码](../foundations/07-tokenizer-transformer-decoding.md)、[原理 08：自回归推理、KV Cache 与结构化输出](../foundations/08-context-kvcache-structured-output.md)、[原理 18：SFT 掩码、LoRA 与偏好对齐](../foundations/18-lora-sft-alignment.md)。按[学习主线](../mainline/index.md)阅读时，第 58–60 课已经依次安排数学、Transformer、训练与推理。
 
 ## 一、三篇内容与要解决的问题
 

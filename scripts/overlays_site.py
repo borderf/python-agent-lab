@@ -48,7 +48,7 @@ ENTRIES = {
         ],
         "task": [
             "跑 `python -m examples.helpdesk`，再用 `HELPDESK_MODEL=...` 接入本地 Ollama（可选），观察无模型与有模型两种路径。",
-            "用 `tests/test_helpdesk.py` 的 mock 方式补一个“模型返回非 JSON 字符串”的用例，断言 `error_code == 'invalid_output'` 且 `retryable is False`。",
+            "先运行 `tests/test_helpdesk.py` 里已有的非 JSON 用例，再补一条“JSON 可解析但结果是数组”的用例，断言 `error_code == 'invalid_output'` 且 `retryable is False`。",
         ],
         "next": ["a:02", "f:08"],
         "next_note": "掌握结构化输出后进入上下文预算与缓存",
@@ -255,7 +255,7 @@ ENTRIES = {
             "把仓库里的测试与实验命令整理成一页可复现清单，确保面试官可本地运行验证。",
         ],
         "next": ["roadmap", "f:index"],
-        "next_note": "回到系统主线检查阶段验收总表，查漏补缺",
+        "next_note": "用主线第 81 课的作品清单检查交付材料",
     },
     "practice/index.md": {
         "level": "导航页 · 精读",

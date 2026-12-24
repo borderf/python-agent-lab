@@ -16,7 +16,7 @@
 
 **最小动手验收**
 - 跑 `python -m examples.helpdesk`，再用 `HELPDESK_MODEL=...` 接入本地 Ollama（可选），观察无模型与有模型两种路径。
-- 用 `tests/test_helpdesk.py` 的 mock 方式补一个“模型返回非 JSON 字符串”的用例，断言 `error_code == 'invalid_output'` 且 `retryable is False`。
+- 先运行 `tests/test_helpdesk.py` 里已有的非 JSON 用例，再补一条“JSON 可解析但结果是数组”的用例，断言 `error_code == 'invalid_output'` 且 `retryable is False`。
 
 **主线下一步**：[02　上下文工程、记忆与缓存](02-context.md) · [08　自回归推理、KV Cache 与结构化输出](../foundations/08-context-kvcache-structured-output.md) —— 掌握结构化输出后进入上下文预算与缓存
 :::

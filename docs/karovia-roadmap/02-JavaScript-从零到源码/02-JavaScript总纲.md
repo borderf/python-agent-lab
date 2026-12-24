@@ -7,7 +7,7 @@
 
 ::: tip 本站导学：定位、原理与勘误
 
-**学习定位**：导航页 · 快读 · 建议 10 分钟 · 先修：[03　JavaScript 运行时与 TypeScript 类型边界](../../foundations/03-js-ts-runtime-types.md) · [系统学习主线](../../roadmap.md)
+**学习定位**：导航页 · 快读 · 建议 10 分钟 · 先修：[03　JavaScript 运行时与 TypeScript 类型边界](../../foundations/03-js-ts-runtime-types.md) · [学习主线目录](../../mainline/index.md)
 
 **核心原理（先懂再写）**
 - JS 章 10 周的主线是“运行时模型 → 异步 → 模块与类型 → 引擎优化”：W03 闭包与 W05 事件循环是后面 React 与流式解析的全部基础，必须精读。

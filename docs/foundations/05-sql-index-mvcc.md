@@ -74,7 +74,7 @@ MVCC（多版本并发控制）核心：同一逻辑行的每次修改生成一�
 
 - 普通 `SELECT` 读可见快照版本，不等写锁；写 `UPDATE` 修改新版本，不等读锁。
 - 写与写冲突时，后到的 `UPDATE` 会阻塞等锁。如果事务里先 `UPDATE` 表 A 再锁表 B，另一个事务先锁 B 再锁 A，就形成**死锁**：数据库死锁检测器会发现环并中止其中一个事务（报 deadlock detected），业务侧捕获后应**重试整个事务**而不是只重试最后一条 SQL。
-- **行锁必须建在索引上（PG 行锁本身按元组锁，但全表扫描更新会锁住扫描到的每一行）**：`WHERE non_indexed_col = 1` 更新会锁大量无关行，放大锁竞争。
+- **区分扫描范围与加锁范围**。PostgreSQL 可以通过顺序扫描找到待更新行。普通 `UPDATE` 对实际更新的行加行级锁，不会仅因扫描了整张表就把每一行都加上行锁。缺索引可能增加查找时间并延长事务。用执行计划看扫描量，用两个会话分别更新同一行和不同行来观察等待。参见 [PostgreSQL 行级锁](https://www.postgresql.org/docs/16/explicit-locking.html#LOCKING-ROWS)。
 - **乐观锁（CAS）**：更新时带版本号 `UPDATE docs SET version = version + 1, body = :body WHERE id = :id AND version = :expected_version`，影响行数为 0 说明别人已改过，返回 409 让前端提示用户重新核对（`examples/principles_lab.py` 的 `OptimisticRecord` 演示了这个机制）。
 
 ## 5. WAL：为什么先写日志就能扛断电

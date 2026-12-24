@@ -16,7 +16,15 @@ const source = "karovia-roadmap"
 const dirs = readdirSync(resolve(root, source), {withFileTypes: true})
   .filter(item => item.isDirectory()).map(item => item.name).sort()
 const lessons = list("ai").sort()
-export const masterRoadmap = page("roadmap.md")
+export const masterRoadmap = page("mainline/index.md")
+export const reference = page("roadmap.md")
+// The Markdown index is also the order used by the site and the offline reader.
+export const course = readFileSync(resolve(root, "mainline/index.md"), "utf8")
+  .split(/^## /m).slice(1).map(section => {
+    const title = section.split(/\r?\n/)[0]
+    const files = [...section.matchAll(/^- \[.+?\]\(\.\/([^)]+\.md)\)/gm)].map(match => match[1])
+    return group(title, "mainline", files, true)
+  })
 export const foundationsIndex = page("foundations/index.md")
 export const ai = page("ai/index.md")
 export const roadmap = page(source + "/index.md")
@@ -72,7 +80,9 @@ export const chapters = [
   group("原书导览", source, list(source).sort(), true)
 ]
 export const sections = [
-  {text: "学习入口", items: [home, masterRoadmap, roadmap, foundationsIndex, ai, practice]},
+  {text: "学习入口", items: [home, masterRoadmap]},
+  ...course,
+  {text: "参考资料", items: [reference, roadmap, foundationsIndex, ai, practice]},
   {text: "进阶模块入口", items: [aiCore, ragAdvanced, agentRuntime, javaAi, project, interview]},
   ...chapters
 ]

@@ -7,7 +7,7 @@
 
 ::: tip 本站导学：定位、原理与勘误
 
-**学习定位**：导航页 · 快读 · 建议 10 分钟 · 先修：[12　Agent 循环、状态机、终止性与多智能体成本](../../foundations/12-agent-loop-state-machine.md) · [13　持久化执行、重放决定论与事务 Outbox](../../foundations/13-durable-execution-replay-outbox.md) · [系统学习主线](../../roadmap.md)
+**学习定位**：导航页 · 快读 · 建议 10 分钟 · 先修：[12　Agent 循环、状态机、终止性与多智能体成本](../../foundations/12-agent-loop-state-machine.md) · [13　持久化执行、重放决定论与事务 Outbox](../../foundations/13-durable-execution-replay-outbox.md) · [学习主线目录](../../mainline/index.md)
 
 **核心原理（先懂再写）**
 - Agent 章 12 周覆盖模式、手写循环、LangGraph、MCP、SDK、多 Agent、浏览器、评测、可观测性、源码与 mini SDK；主线必精读 W01–W05、W07–W09，W06/W10 快读，W11/W12 选读。

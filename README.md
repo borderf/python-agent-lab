@@ -1,18 +1,21 @@
 # AI Agent 工程实验室
 
-[系统学习主线](docs/roadmap.md) · [原理精讲（18 篇）](docs/foundations/index.md) · [00–09 全栈路线](docs/karovia-roadmap/index.md) · [AI 工程精讲](docs/ai/index.md) · [项目实验](docs/practice/index.md) · [岗位对照](docs/ai/13-portfolio.md) · [在线阅读](https://borderf.github.io/python-agent-lab/)
+**[从第 01 课开始 →](docs/mainline/01-学习方法与反馈.md)**　[完整目录](docs/mainline/index.md)　[离线书](从这里开始.html)　[在线阅读](https://borderf.github.io/python-agent-lab/)
 
-**进阶模块（21 篇）**：[AI 数学与大模型底层](docs/ai-core/index.md) · [企业级 RAG 深度实战](docs/rag-advanced/index.md) · [Agent Runtime 与高级工程](docs/agent-runtime/index.md) · [Java AI 与混合生产架构](docs/java-ai/index.md) · [企业项目演进 V0.1–V1.5](docs/project/index.md) · [面试与求职专项](docs/interview/index.md)
+只需要打开 **`docs/mainline/`**。81 课按两位数字排列，原课的讲解、代码和练习与对应原理、工程案例、课末验收合在同一份 Markdown 里。点“下一课”一路往下学，原课 W 编号留作出处。下载完整仓库后也可以双击根目录的 `从这里开始.html`。在线和离线进度分别保存在浏览器本地。
 
-按 **主线路线图** 系统学：每个阶段先用 18 篇原理精讲补齐机制与数学，再读原课对应周次（每页顶部都有「本站导学」：学习定位、内联原理、勘误与下一步），然后跑实验代码并过验收门槛；六个进阶模块按主线在阶段 4–6 插入。下载仓库后，双击 [从这里开始.html](从这里开始.html) 即可离线查找课程、复制代码、标记完成。网站首页会显示上次阅读的课程，章节顶部可以标记学完。线上与离线的进度分别保存在当前浏览器。
+## 学完后能展示什么
 
-## 建议起点
+| 课次 | 学习主题 | 作品产出 |
+| --- | --- | --- |
+| 01–15 | 环境、Python 与并发 | 能定位坏行的文档导入器 |
+| 16–27 | HTTP、SQL、FastAPI、缓存与部署 | 只读接口、错误分类、幂等回执 |
+| 28–52 | JS、TS、HTML/CSS、React 与 SSE | 可取消的问答界面与交互测试 |
+| 53–60 | 模型接入、RAG、评测与推理 | 带依据的问答、逐题对比与拒答分析 |
+| 61–73 | Agent、审批、MCP 与可观测性 | 可重放的工具调用和失败记录 |
+| 74–81 | 项目集成、上线与求职 | 运行说明、演示、复盘和答辩 |
 
-- **第一次来**：先读 [系统学习主线](docs/roadmap.md) 的“学前诊断”和阶段一，不要从原课 00 一路漫游。
-- **正在练 Python**：先读 [原理 02：Python 对象与异步](docs/foundations/02-python-object-async.md)，再做 [六个基础练习](docs/practice/python.md)。练习代码在 `src/python_agent_lab`，已修复并可被自动化测试覆盖。
-- **已经会写后端**：先读 [原理 05/06](docs/foundations/05-sql-index-mvcc.md)，再跑一次服务台问答，然后读 [混合检索](docs/ai/05-search.md) 和 [评测](docs/ai/06-evals.md)。Java / Spring 背景直接走主线里的「Java 后端转型加速路线」，配合 [Java AI 与混合生产架构](docs/java-ai/index.md)。
-- **基础学完想加深度**：读 [AI 数学与大模型底层](docs/ai-core/index.md)、[企业级 RAG 深度实战](docs/rag-advanced/index.md)、[Agent Runtime](docs/agent-runtime/index.md)，并跑对应实验。
-- **准备 Agent 研发面试**：重点看 [原理 11–14](docs/foundations/11-tool-calling-auth-idempotency.md)、[审批恢复](docs/ai/09-graph.md)、[MCP 兼容性](docs/ai/10-mcp.md)、[线上故障排查](docs/ai/12-ops.md) 和 [面试与求职专项](docs/interview/index.md)。
+目标是独立完成一个企业 IT 服务台。仓库提供可运行的分项实验。把它们接成完整应用、记录自己的评测结果和取舍，是学习过程中的作品任务。原课项目、源码深读和其他技术栈放在相应主题里供加练。
 
 ## 在本地复现实验
 
@@ -50,9 +53,11 @@ node --test tests/test_web_principles.mjs
 
 ## 维护阅读站
 
-使用 Node.js 22，运行 `npm ci`，然后 `npm run docs:dev`。修改教材后执行 `npm run book`（重新生成离线 `从这里开始.html`）、`npm run docs:test`（目录、双向链接与离线书一致性校验）、`npm run docs:build`。发布目录为 `.vitepress/dist`。
+使用 Node.js 22，运行 `npm ci`，然后 `npm run docs:dev`。修改教材后执行 `npm run book`（重新合编主线与离线书）、`npm run docs:test`（目录、双向链接与离线书一致性校验）、`npm run docs:build`。发布目录为 `.vitepress/dist`。
 
-原课来自 [Karovia/fullstack-ai-agent-roadmap](https://github.com/Karovia/fullstack-ai-agent-roadmap/tree/8b32f5dea4c2d65f3ecceb331f7ce3780bfc5752)，网页与离线适配保留作者和出处，按 [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) 提供。原文页的格式、双链转换、**每页导学层与原课勘误**由导入脚本自动维护；重新导入时先执行 `scripts/apply_karovia_errata.py` 与 `scripts/learning_overlays.py`，保证导学与修正不丢失。编辑本站讲义请改 `docs/ai`、`docs/practice`、`docs/foundations`、`docs/ai-core`、`docs/rag-advanced`、`docs/agent-runtime`、`docs/java-ai`、`docs/project`、`docs/interview` 或 `docs/roadmap.md`。原课重新导入只读指定 Git 提交，不收录本机未提交的笔记。
+主线的编排和插入位置在 `scripts/course_plan.py`，课内补充与验收在 `scripts/course_work.py`。原课、原理及配套材料按主题合编，`docs/mainline/` 是可直接阅读的生成文件，修改来源后可用 `npm run course` 单独刷新。`npm run docs:test` 检查原课周次、原理小节、项目版本、相邻导航和离线书一致性。[旧版资料对照表](docs/roadmap.md)保留分周计划和勘误索引。
+
+原课来自 [Karovia/fullstack-ai-agent-roadmap](https://github.com/Karovia/fullstack-ai-agent-roadmap/tree/8b32f5dea4c2d65f3ecceb331f7ce3780bfc5752)，网页与离线适配保留作者和出处，按 [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) 提供。原文页的格式、双链转换、**每页导学层与原课勘误**由导入脚本自动维护；导入脚本会自动调用 `scripts/apply_karovia_errata.py` 和 `scripts/learning_overlays.py` 保留勘误与导学。编辑本站讲义请改 `docs/ai`、`docs/practice`、`docs/foundations`、`docs/ai-core`、`docs/rag-advanced`、`docs/agent-runtime`、`docs/java-ai`、`docs/project`、`docs/interview` 或 `docs/roadmap.md`。原课重新导入只读指定 Git 提交，不收录本机未提交的笔记。
 
 ```powershell
 python -X utf8 scripts/import_karovia_roadmap.py ..\fullstack-ai-agent-roadmap 8b32f5dea4c2d65f3ecceb331f7ce3780bfc5752

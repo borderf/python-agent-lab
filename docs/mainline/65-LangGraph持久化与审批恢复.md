@@ -1,0 +1,490 @@
+# 65 LangGraph 持久化与审批恢复
+
+> Agent、工具与可靠执行　·　主课　·　从崩溃窗口推导幂等需求
+
+**恢复不是从某一行接着跑**　恢复时包含 `interrupt()` 的节点会从头开始。先确认决定，再写业务回执，且同一请求能重复提交。后文的本地实验会关闭 SQLite 连接再重建图，模拟恢复。参见 [LangGraph 恢复语义](https://docs.langchain.com/oss/python/langgraph/interrupts)。
+
+> 入门会画图，进阶才能上线。本周覆盖**子图、并行、Send、Checkpointer、人工审批、Streaming、Studio**，并落地一个完整的客服 Agent。
+
+## 一、子图（Subgraph）：把图当节点
+
+复杂 Agent 经常嵌套：主图里某一步本身就是另一张图。
+
+```python
+# 子图：研究小工
+class ResearchState(TypedDict):
+    question: str
+    answer: str
+
+rg = StateGraph(ResearchState)
+rg.add_node("search", search_node)
+rg.add_node("summarize", summarize_node)
+rg.add_edge(START, "search")
+rg.add_edge("search", "summarize")
+rg.add_edge("summarize", END)
+research_subgraph = rg.compile()
+
+# 主图直接把子图当节点用
+class MainState(TypedDict):
+    question: str
+    answer: str
+    final: str
+
+mg = StateGraph(MainState)
+mg.add_node("research", research_subgraph)   # 子图作节点
+mg.add_node("polish", polish_node)
+mg.add_edge(START, "research")
+mg.add_edge("research", "polish")
+mg.add_edge("polish", END)
+main_app = mg.compile()
+```
+
+**状态自动按字段名映射**——主图和子图共有的字段会传递。如果字段名不同，用 `add_node("research", research_subgraph, input_keys=..., output_keys=...)` 显式映射。
+
+## 二、并行节点（fan-out / fan-in）
+
+只要从一个节点连出**多条边到不同节点**，它们就并行执行。
+
+```python
+g.add_edge("split", "translate_en")
+g.add_edge("split", "translate_jp")
+g.add_edge("split", "translate_es")
+# 三条边后再汇合
+g.add_edge("translate_en", "merge")
+g.add_edge("translate_jp", "merge")
+g.add_edge("translate_es", "merge")
+```
+
+`merge` 节点只会**等三个都跑完**才执行（同步屏障）。
+
+## 三、Send API：动态 fan-out
+
+并行边数**写死**。如果运行时才知道要派多少个 worker，用 `Send`：
+
+```python
+from langgraph.types import Send
+
+def orchestrator(state):
+    # LLM 拆任务返回 N 个子任务，N 不定
+    subtasks = decompose(state["goal"])
+    # 关键：返回一个 list[Send]
+    return [Send("worker", {"task": t}) for t in subtasks]
+
+g.add_node("orchestrator", orchestrator)
+g.add_node("worker", worker_node)
+g.add_node("merge", merge_node)
+g.add_edge(START, "orchestrator")
+g.add_conditional_edges("orchestrator", lambda s: "merge")  # 也可省
+g.add_edge("worker", "merge")  # 所有 worker 都汇到 merge
+g.add_edge("merge", END)
+```
+
+`Send(node_name, partial_state)` 表示"派一个 worker 实例，初始 state 是这个"。**这是 Orchestrator-Workers 模式的官方实现**。
+
+## 四、Checkpointer：持久化与时间旅行
+
+Checkpointer 在图执行过程中保存状态快照。内存版仅适合当前进程，SQLite 等持久化实现才能在关闭连接或进程退出后重新读取。外部业务写入仍需单独保证幂等。
+
+### InMemory（开发用）
+
+```python
+from langgraph.checkpoint.memory import MemorySaver
+app = graph.compile(checkpointer=MemorySaver())
+
+config = {"configurable": {"thread_id": "user-42"}}
+app.invoke({"messages": [...]}, config=config)
+# 同一 thread_id 再 invoke，会接着上次跑
+```
+
+### SQLite（本地持久化）
+
+```python
+from langgraph.checkpoint.sqlite import SqliteSaver
+import sqlite3
+
+saver = SqliteSaver(sqlite3.connect("agent.db", check_same_thread=False))
+app = graph.compile(checkpointer=saver)
+```
+
+### Postgres（生产）
+
+```python
+from langgraph.checkpoint.postgres import PostgresSaver
+saver = PostgresSaver.from_conn_string("postgresql://user:pwd@host/db")
+saver.setup()  # 首次建表
+app = graph.compile(checkpointer=saver)
+```
+
+### 时间旅行
+
+```python
+# 列出所有 checkpoint
+for snap in app.get_state_history(config):
+    print(snap.config["configurable"]["checkpoint_id"], snap.values)
+
+# 回到任意一个
+target = list(app.get_state_history(config))[3]
+app.invoke(None, config=target.config)  # 从那一步重跑
+```
+
+**这是 Agent 调试神器**——bug 不用复现，直接回到出问题前一步重跑。
+
+### 原理 · 崩溃瞬间到底丢了什么、剩下了什么
+
+把执行过程中的东西分成两类：
+- **易失状态（进程内存）**：Python 调用栈帧、局部变量 `current_step = 3`、未刷盘的 list、HTTP 连接句柄。进程退出全部蒸发。
+- **持久状态（外部存储）**：已提交的数据库行、已刷盘的磁盘日志、已发送成功的邮件。它们不会因为你的进程死了而消失。
+
+跨进程恢复的本质是：**用持久存储里的状态重建内存状态**。至于怎么重建，有两种主流范式：**状态检查点（Checkpoint / State Snapshot）**与**事件溯源重放（Event Sourcing / Event Log Replay）**。
+
+### 原理 · Checkpoint 与 Event Sourcing：存“结果照片”还是存“录像带”
+
+- **Checkpoint（快照）**：每完成一个关键步骤，把当前状态 `state` 序列化存进数据库（如 LangGraph `SqliteSaver`/`PostgresSaver` 保存 channel values 与版本）。恢复时直接读最近一次快照塞进状态继续跑。优点是恢复时**不需要把历史步骤重跑一遍**；难点在粒度——**快照是在哪一刻写的？**（步骤中间崩了，快照只记到最后一个完整边界，当前这一步可能重做。）
+- **事件溯源（Event Log）**：只把“发生了什么已确定的事件”按顺序追加写入只增日志（append-only log）：`RunStarted`、`Step1Completed(output=...)`、`ApprovalDecided(approved=True)`、`Step2SideEffectCommitted(receipt_id=...)`。当前状态永远是把事件从头到尾 fold（归并）出来的结果。恢复时重放事件日志重建状态，**凡是有完成事件记录的步骤直接拿记录的结果用，不再重新调用外部函数**。
+
+现代持久化 Agent 框架（LangGraph、Temporal、DBOS 等）通常在底层把两种思想结合：持久化日志/任务队列 + 定期快照加速恢复，外加每次执行的确定性约束。
+
+## 五、Human-in-the-Loop：interrupt
+
+危险操作前暂停等人：
+
+```python
+from langgraph.types import interrupt, Command
+
+def refund_node(state):
+    # 暂停，把待确认信息抛给上层
+    decision = interrupt({"action": "refund",
+                           "amount": state["amount"]})
+    if decision == "approve":
+        return {"result": "已退款"}
+    return {"result": "已拒绝"}
+
+g.add_node("refund", refund_node)
+# ...
+app = g.compile(checkpointer=MemorySaver())
+
+# 跑到 interrupt 处暂停
+config = {"configurable": {"thread_id": "t1"}}
+result = app.invoke({"amount": 100}, config=config)
+print(result)  # 看到 __interrupt__ 字段
+
+# 拿到用户决定后恢复
+app.invoke(Command(resume="approve"), config=config)
+```
+
+**没有 Checkpointer 就没有 interrupt**——状态必须存得下才能暂停。
+
+### 原理 · 节点从头重放（Replay）原理：为什么 `interrupt()` 前的代码会再执行一遍
+
+这是 LangGraph 初学者最容易栽跟头的地方（本站 09-graph 专门强调了它）。当你写：
+
+```python
+def approve_node(state):
+    print("节点开始")                         # (A) interrupt 之前的副作用！
+    decision = interrupt({"prompt": "批准吗"}) # (B) 抛出挂起信号，流程退出，状态存入 checkpoint
+    write_email(decision)                     # (C) interrupt 之后
+    return {"status": "done"}
+```
+
+第一次执行：
+1. `(A)` 打印“节点开始”（如果这里写的是发邮件/扣款，副作用已经发生了！）；
+2. `(B)` `interrupt` 抛出一个内部控制流信号，LangGraph 捕获后保存当前图状态与中断点信息，本次执行到此挂起。
+
+用户 2 小时后提交 `Command(resume=True)`，框架重新调度这个节点时——**不是从上次暂停的那一行继续像函数生成器一样往下走（Python 普通函数没有跨进程调用栈序列化能力！），而是从头重新调用 `approve_node(state)`**：
+
+1. `(A)` **重新执行**！`print` 又打一遍；如果 `(A)` 是 `send_email()`，邮件就发了第二封！
+2. 执行到 `(B)` `interrupt` 时，框架发现本次调用带了 `resume` 值，于是**不抛出挂起，而是把 `decision = resume值` 直接作为 interrupt 的返回值**；
+3. 代码继续往下走到 `(C)` 执行一次。
+
+由此得出两条不容违反的工程铁律：
+- **铁律 1：`interrupt` 之前的代码在每次恢复时都会重跑，因此 interrupt 之前只能放纯计算/幂等只读操作，绝不能放不可重复的外部副作用。**
+- **铁律 2：`interrupt` 之后的写副作用必须在执行成功后再落业务幂等保护**。即便把写操作放在 `interrupt` 后，考虑另一种崩溃：`(C)` 数据库提交成功了，但进程在把“节点完成”写进 checkpoint 之前宕机——下次恢复时节点又会从头跑一遍，`(C)` 会再执行一次！
+
+这就是为什么光有 `interrupt` 不够，**副作用本身必须自带业务幂等键**（如 `(C)` 写回执表用主键 `request_id`，第二次插入冲突时读回原回执而不是插第二条；`approval_lab.py` 的 `business.db` 正是这样做的）。
+
+### 原理 · “Exactly Once” 是错觉，幂等才是现实
+
+在分布式系统论文和工程里反复被证明的真理：**端到端严格“恰好一次投递并执行外部副作用”在没有事务边界包住外部系统时做不到**。
+
+假设代码执行：`(1)` 调支付网关扣款成功，`(2)` 往本地数据库写“已扣款”标记。在 `(1)` 和 `(2)` 之间的任何微秒宕机，本地数据库里都没有“已扣款”标记，恢复逻辑只能认为“上次没扣成”并重试扣款——于是扣了两次。反过来如果先写本地“已扣款”标记再调支付网关，中间宕机会导致**根本没扣款但记录显示已扣**。
+
+破解办法只有两类：
+1. **让外部系统本身支持幂等键**：调支付网关时传 `Idempotency-Key: charge-order-123`，支付网关内部把幂等键和扣款结果原子存储。这样不管本地重试多少次，网关只扣一次，并把第一次的结果返回给你。随后本地写入“已处理”标记也带同样唯一键。
+2. **用数据库事务把本地能合并的状态合并成一次提交**：例如“插入工单表”和“更新任务状态为 done”放在同一个数据库事务里提交，利用 DB 原子性消灭两条 SQL 之间的崩溃窗口。
+
+### 原理 · 双写不一致与事务 Outbox 模式
+
+业务系统经常需要同时做两件不同介质的事：
+- `(A)` 在 Postgres 里把工单状态改为 `approved`；
+- `(B)` 往 Kafka/Redis Stream/消息队列发一条 `TicketApproved` 消息通知别的系统建单/发通知。
+
+灾难在两个方向都可能发生：
+- 先写 DB 后发 MQ：DB 提交成功后 MQ 挂了或进程崩了 → **数据库已改、下游永远没收到消息**。
+- 先发 MQ 后写 DB：MQ 发成功后 DB 事务回滚了 → **下游收到消息处理了一笔数据库里根本不存在的工单**。
+
+**Transactional Outbox（事务发件箱）**是行业标准解法：
+1. 在业务库里加一张 `outbox` 表：`id (uuid 主键), event_type, payload_json, created_at, published_at`。
+2. 在**同一个数据库事务**里同时执行：`UPDATE tickets SET status='approved' ...` 和 `INSERT INTO outbox (...) VALUES (...)`。DB 事务原子性保证这两件事**要么都发生，要么都不发生**，不可能出现单腿走路。
+3. 独立的 Relay（转发器）进程不断扫描 `WHERE published_at IS NULL` 的 outbox 行，把它们发布到 MQ，收到 MQ 确认后更新 `published_at`（或写 `outbox_published` 去重表）。如果 Relay 在“已发 MQ、还没标 published_at”之间崩溃，重启后会把这条消息再发一次——**下游消费者用 `event.id` 做去重表/幂等键**挡住重复。
+
+注意 Outbox 提供的是**至少一次可靠投递 + 消费端幂等**，不是魔法，它用“MQ 多发一次”换取了“永不丢消息”。Relay 发布失败要有退避重试与积压监控（outbox 积压数突然暴涨说明下游 MQ 或 Relay 挂了）。
+
+### 原理 · 确定性重放检查清单（Replay Determinism）
+
+如果你用事件溯源方式在恢复时重放历史代码路径，模型决策这类非确定性操作必须被当成“外部事件”处理：
+- 第一次调用 LLM 得到结果后，把 LLM 的原始响应（含 tool_calls）**作为事件写进日志**；恢复重放时直接读日志里记录的响应，**不要重新调一次 LLM**——否则两次调用的输出不同，后面的分支路径就会分叉到完全不同的代码路径，撞上已记录的旧工具事件导致状态错乱（这就是 Temporal/DBOS 强调的“历史重放必须与首次执行确定性一致”）。
+- 同理，代码里的 `datetime.now()`、随机数 `uuid4()`/`random.random()` 若在决定分支逻辑的节点中，必须生成后存入状态/事件记录，重放时从状态读取固定值，不要重新取当前时间或随机数。
+- 恢复时用的代码版本最好与挂起时兼容（如步骤名称/顺序 schema 版本化），否则旧 checkpoint 用新代码重放也可能走错分支。这就是为什么 LangGraph checkpoint 记录 graph 版本信息，生产上升级图拓扑时要做迁移或新旧版本并行路由。
+
+## 六、Streaming：4 种模式
+
+```python
+for chunk in app.stream(input, config=cfg, stream_mode="values"):
+    print(chunk)
+```
+
+| stream_mode | 输出 | 用途 |
+|---|---|---|
+| `values` | 每步后**完整 state** | 看整体演变 |
+| `updates` | 每步**只输出新增字段** | 节省带宽 |
+| `messages` | LLM **token 级**流式 + 工具调用 | 给前端打字效果 |
+| `debug` | 详细执行事件（节点开始/结束/错误） | 调试 |
+
+**多模式同时**：
+
+```python
+for kind, chunk in app.stream(input, config=cfg,
+                                stream_mode=["updates", "messages"]):
+    print(kind, chunk)
+```
+
+## 七、LangGraph Studio：可视化调试
+
+**Studio 是 LangGraph 团队做的桌面 / Web 应用**，把你的图渲染成可点击的流程图：
+
+- 看每一步的 state 变化
+- 改 state 后重跑
+- 时间旅行（点任意 checkpoint）
+- 直接编辑节点 prompt 试错
+
+启动方式（写一个 `langgraph.json` 后）：
+
+```bash
+pip install langgraph-cli
+langgraph dev   # 本地起 Studio
+```
+
+`langgraph.json` 例子：
+
+```json
+{
+  "dependencies": ["."],
+  "graphs": { "agent": "./my_agent.py:app" },
+  "env": ".env"
+}
+```
+
+## 八、LangGraph Cloud / Server（部署，简介）
+
+写完的 Graph 可以一键部署：
+
+- **LangGraph Server**：自托管的 FastAPI，含线程/checkpoint/调度
+- **LangGraph Cloud**：LangChain 官方托管版
+
+部署后自动暴露 REST：
+
+```
+POST /threads/{tid}/runs       # 跑一次
+POST /threads/{tid}/runs/stream # 流式跑
+GET  /threads/{tid}/state       # 看状态
+```
+
+**这一段了解即可**——本周不需要部署。
+
+## 九、选做实战：客服 Agent
+
+把上面所有特性串起来：
+
+### 需求
+
+- 用户来消息 → Agent 识别意图 → 走不同分支
+- 分支：FAQ / 工具调用 / 人工接管
+- 接 RAG 知识库（W06 学的，先 mock）
+- 工具：查订单 / 退款 / 升级 VIP
+- 退款 > 500 元需要**人工审批**
+- 对话历史**持久化**到 SQLite，下次接着聊
+
+### 状态设计
+
+```python
+from typing import Annotated, TypedDict
+from langgraph.graph.message import add_messages
+
+class State(TypedDict):
+    messages: Annotated[list, add_messages]
+    intent: str          # faq/tool/human
+    user_id: str
+    pending_refund: dict # {"order_id": ..., "amount": ...}
+```
+
+### 图结构
+
+```
+START → classify → conditional:
+                   ├─ "faq"   → rag_answer → END
+                   ├─ "tool"  → tool_loop  → END
+                   └─ "human" → handoff_human → END
+```
+
+`tool_loop` 是子图（ReAct 模式），里面挂三个工具：
+
+```python
+@tool
+def get_order(order_id: str) -> str:
+    return f"订单 {order_id}: 已发货"
+
+@tool
+def refund(order_id: str, amount: float) -> str:
+    if amount > 500:
+        decision = interrupt({"action": "refund_high",
+                                "order_id": order_id,
+                                "amount": amount})
+        if decision != "approve":
+            return "用户拒绝退款"
+    return f"已退款 {amount} 元"
+
+@tool
+def upgrade_vip(user_id: str) -> str:
+    return f"{user_id} 已升级 VIP"
+```
+
+### 编译
+
+```python
+saver = SqliteSaver(sqlite3.connect("cs.db", check_same_thread=False))
+app = graph.compile(checkpointer=saver)
+```
+
+### 调用
+
+```python
+config = {"configurable": {"thread_id": "user-42"}}
+
+# 第一轮
+for c in app.stream(
+    {"messages": [{"role": "user", "content": "我想退款 800 元"}],
+     "user_id": "u42"},
+    config=config, stream_mode="updates"
+):
+    print(c)
+
+# 触发 interrupt 后
+app.invoke(Command(resume="approve"), config=config)
+```
+
+### 用 Studio 调试
+
+`langgraph dev` 启动后，浏览器里点开图，能看到：
+- classify 节点为啥判成 "tool"
+- refund 节点 interrupt 时的 state
+- 时间旅行回到 classify 改 prompt 重跑
+
+## 十、checklist
+
+- [ ] 子图嵌套跑通
+- [ ] Send API 派动态 worker 数
+- [ ] Checkpointer + 时间旅行实操过一次
+- [ ] interrupt + Command(resume=...) 走通
+- [ ] 4 种 stream_mode 都见过输出
+- [ ] LangGraph Studio 在本地起来过
+- [ ] 客服 Agent 可以连续对话、能持久化、能审批
+
+## 十一、参考
+
+- LangGraph 文档 · *Subgraphs / Send / Persistence / Human-in-the-loop*
+- LangGraph 文档 · *Streaming*
+- LangGraph Studio 官方教程
+- LangGraph 开源仓库 · `examples/customer_support`
+
+## 原理复盘
+
+### 持久化执行、重放决定论与事务 Outbox · 动手实验
+
+`examples/principles_lab.py` 中的 `DurableWorkflow` 用纯 Python 文件/SQLite 无关的内存日志（可序列化）模拟了两件事：
+1. 一个三步审批工作流在第 2 步之后人为模拟“进程崩溃”（抛自定义 `SimulatedCrash` 中断执行）；
+2. 新建一个完全独立的 runner 实例从同一个 journal 恢复执行，验证：
+   - 已完成步骤的副作用函数**没有被重新调用**（副作用调用计数器不变）；
+   - 在“外部副作用已提交、但完成事件尚未写入日志”的窗口崩溃时，**底层业务幂等表（按步骤业务键去重）保证外部结果仍只生效一次**。
+
+运行命令：`python -m examples.principles_lab`，对应测试在 `tests/test_principles_lab.py`。
+
+### 持久化执行、重放决定论与事务 Outbox · 闭卷自测
+
+1. 在 LangGraph 节点里写 `x = interrupt(...)`，进程重启 resume 后，这行前面的 Python 语句会不会再执行？为什么不是“从断点行继续”？
+2. 即使把写库代码放在 `interrupt` 后面，为什么仍然需要 `request_id` 主键/唯一约束？
+3. 什么时候把 `llm = call_model(...)` 重新执行会导致持久化工作流状态损坏？正确做法是什么？
+4. 什么是“双写不一致”？事务 Outbox 消除了哪一种窗口，又引入或保留了哪一种需要下游配合的机制？
+5. 解释“At-Least-Once 投递 + 幂等消费 = 业务效果恰好一次”这句话，为什么说第一半单独不等于 Exactly-Once？
+
+### 持久化执行、重放决定论与事务 Outbox · 自测参考
+
+1. 会再执行。普通 Python 函数执行中断后没有跨进程可恢复的调用栈快照，LangGraph 是通过重新调用节点函数、让 `interrupt` 在已有 resume 值时直接返回该值的方式来恢复控制流的，所以之前语句全部重跑。
+2. 因为写库成功后到 checkpoint/日志落盘之间仍可能崩溃，恢复后该段代码还会再执行一次。业务唯一约束/幂等键让第二次执行读到已有回执或冲突跳过，保证最终只落一条业务记录。
+3. LLM 输出是非确定性的（即使 temp=0 也不严格保证跨 batch/硬件逐字一致）。重放时重新调模型可能得到不同的 tool_call 或分支选择，与日志里已记录的历史工具结果分叉，导致重放崩溃或执行额外副作用。正确做法是把首次模型响应作为事件记录，重放直接从日志取回。
+4. 业务写 DB 和发 MQ 两个独立存储之间无法共用一个 ACID 事务，任一步后崩溃都会只完成一半。Outbox 用同一本地事务同时写业务表和 outbox 表消除了“业务成功但消息丢失/业务回滚但消息已发”窗口；但 Relay 发 MQ 后标已发布之间仍可能重发，所以保留了至少一次投递，需要消费端按事件 ID 幂等。
+5. 网络/进程崩溃决定消息一定会重投（至少一次到），单靠传输层做不到只投一次；但消费者把去重记录和业务写入放同一事务，重复消息不重复生效副作用，最终业务状态等价于只处理一次。
+
+## 工程实践 · LangGraph 审批、恢复与幂等
+
+### 先观察两份数据库
+
+```powershell
+python -m pip install -r requirements-agent.txt
+python -m examples.approval_lab
+```
+
+打开 `examples/approval_lab.py`，从 `demo` 向上读。实验使用 LangGraph 1.2.20 和 SQLite 检查点包 3.1.3。第一次进入 review 返回待确认的 R1、vpn。关闭连接、重建图，并用同一个 `thread_id` 恢复。代码在同一进程内重建图，模拟重启时重新加载持久状态。换成仅驻内存的 saver 就不能靠重新构造实例找回旧检查点。
+
+| 存储 | 保存什么 | 不能证明什么 |
+| --- | --- | --- |
+| graph.db | 流程进度、中断位置和状态 | 不能证明外部工单只创建一次 |
+| business.db | R1 对应的工单类别与唯一回执 | 不能证明本次请求人有审批权限 |
+
+第一轮拒绝，不应出现业务表写入。第二轮通过，程序额外重放一次写操作，回执总数仍是 1。两轮各自使用临时目录。实验结束文件自动清理。
+
+### 为什么恢复时可能再次执行
+
+`interrupt` 暂停流程。以 `Command(resume=...)` 重入时，节点从头执行，运行到相应中断位置才拿到恢复值。把写工单放在 interrupt 前，首次就可能越过确认，还可能在恢复时重复。把写入单独放在通过分支，并让写入本身可重放。参考 [LangGraph 中断规则](https://docs.langchain.com/oss/python/langgraph/interrupts) 和 [持久化机制](https://docs.langchain.com/oss/python/langgraph/persistence)。
+
+设想业务表已经提交，进程恰好在图记录完成前退出。恢复后又进入 open_ticket。`INSERT ... ON CONFLICT DO NOTHING` 避免重复，接着核对已有类别，防止同号不同请求被静默当作成功。若调用第三方系统，应把相同的幂等键传过去，或者先查询外部结果。仅在本地写一条“已调用”标记仍有崩溃窗口。
+
+### 把审批做成业务操作
+
+本例只模拟 True 和 False。字符串 `"false"` 在 Python 条件判断里为真，示例用 `choice is True` 避免误批。真实服务必须核对审批人身份、组织、工单参数、草稿版本和有效期，拒绝过期或被修改的草稿。thread_id 是定位流程的键，不能作为访问凭证。
+
+**过关**　读 `tests/test_engineering.py` 的 `test_restart_and_replay`，找到不同类别冲突断言。下一步将申请和恢复拆成两个命令，固定数据库路径，退出一次进程再恢复。写出“中断前、业务提交后、确认被拒绝”三个时点各自允许的回执数。
+
+## 项目练习 · V1.0 LangGraph 审批、恢复、幂等
+
+- **目标**：Agent 写操作需要人工审批；等待/崩溃后可恢复；副作用恰好一次。
+- **不变量**：中断节点重放不重复执行已完成步骤；外部副作用有幂等键；重放使用日志中的 LLM 响应/随机数/时间。
+- **实现**：LangGraph checkpoint（SQLite/Postgres）或自写 `DurableWorkflow`（参考 `principles_lab.py`）；审批节点写 `WAITING_APPROVAL` 状态并释放 worker；审批回调带 `approval_id + payload_hash + approver`；写工具幂等表（业务键唯一）。
+- **验收**：审批前崩溃恢复后不重复写；拒绝审批不执行写；审批后重复回调只生效一次；trace 能看到中断与恢复。
+- **故障分析**：checkpoint 落盘前崩溃——靠外部业务幂等表兜底；恢复后权限已变更——重新校验；审批链接被重放——一次性 token + 绑定 payload hash。
+- **练习**：模拟“外部扣款成功但日志未写”窗口，验证重跑不二次扣款（参考 `DurableWorkflow` 测试）。
+
+## 本课验收
+
+模拟拒绝、通过和字符串 false。仅布尔真值允许写入。重放相同请求仍只有一条记录，同号改为其他类别必须失败。保留数据库断言。
+
+**仓库对照实验**　以下命令运行配套示例或检查环境。自己的实现还要用上面的输入单独验证。
+
+```powershell
+python -m unittest tests.test_engineering.EngineeringTest.test_restart_and_replay -v
+```
+
+---
+
+原作者 Karovia · [W04-LangGraph进阶](https://github.com/Karovia/fullstack-ai-agent-roadmap/blob/8b32f5dea4c2d65f3ecceb331f7ce3780bfc5752/%E5%85%A8%E6%A0%88%E5%AD%A6%E4%B9%A0%E8%B7%AF%E7%BA%BF/08-AI-Agent-%E6%A1%86%E6%9E%B6%E4%B8%8E%E6%BA%90%E7%A0%81/W04-LangGraph%E8%BF%9B%E9%98%B6.md) · 本站按主题合编，补充原理、勘误与实验。[CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
+
+[← 上一课](./64-LangGraph入门.md)　·　[主线目录](./index.md)　·　[下一课 · 66 MCP 协议、实现与迁移 →](./66-MCP协议、实现与迁移.md)

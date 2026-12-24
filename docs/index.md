@@ -1,26 +1,26 @@
-# 全栈 AI Agent 工程学习路线
+# 从 Python 到 AI Agent 开发
 
-沿着 Karovia 的 00–09 章学习，做一个能查制度、引用原文、经确认后创建工单的 **企业 IT 服务台**。原课保留章节和 W 编号。每篇顶部的「本站配套」通往对应实验。
+**[从第 01 课开始 →](./mainline/01-学习方法与反馈.md)**　[学习主线 · 全部 81 课](./mainline/index.md)
 
-**[按原章节继续学 →](./karovia-roadmap/index.md)**　　[按岗位选课](./ai/13-portfolio.md)　　[直接跑项目](./practice/index.md)
+第一天先回答一个问题。员工问“VPN 报销标准”，服务台找到了真实的申请流程。它能直接引用这份制度作答吗？
 
-## 你学到哪里了？
+带着这个问题学下去。你会先写能清洗制度的 Python 程序，接着做接口、页面和检索，最后让系统在证据不足时拒答，在用户确认后创建工单。
 
-| 现在的进度 | 下一步 | 今天做到什么程度 |
+## 八个阶段，一份求职作品
+
+| 课次 | 学习内容 | 留下的成果 |
 | --- | --- | --- |
-| 刚开始学 Python | [01 语言基础](./karovia-roadmap/01-Python-从零到源码/W01-语法基础.md) → [自己的六个练习](./practice/python.md) | 能查出哪一行数据不合格 |
-| 已经能写后端 | [工程摸底](./ai/00-bridge.md) → [接口与数据库](./practice/backend.md) | 解释跨租户请求为什么被拒绝 |
-| 正在学 07 | [模型接入](./ai/01-model.md) → [RAG 检索](./ai/05-search.md) → [评测](./ai/06-evals.md) | 复现一次引用正确、回答错误 |
-| 正在学 08 | [执行循环](./ai/08-loop.md) → [审批恢复](./ai/09-graph.md) → [MCP](./ai/10-mcp.md) | 服务重启后只创建一张工单 |
-| 基础学完，准备进阶 | [AI 数学与大模型底层](./ai-core/index.md) → [企业级 RAG 实战](./rag-advanced/index.md) → [Agent Runtime](./agent-runtime/index.md) | 能推导 KV 显存与 8 级 RAG 指标 |
-| 准备面试 | [生产排查](./ai/12-ops.md) → [面试专项](./interview/index.md) → [五分钟答辩](./ai/13-portfolio.md) | 演示一次失败，拿测试证明修复 |
+| 01–05 | 开发环境与学习方法 | 可复现的实验记录 |
+| 06–15 | Python、对象模型与并发 | 有失败测试的文档导入器 |
+| 16–27 | 后端、数据库与部署 | 接口、权限与重复提交验证 |
+| 28–41 | JavaScript、TypeScript 与浏览器 | 能处理坏响应的查询表单 |
+| 42–52 | React 与流式交互 | 可取消、不会被旧响应覆盖的问答页 |
+| 53–60 | 大模型、RAG 与评测 | 检索对照、拒答错例与上线判断 |
+| 61–73 | 工具、Agent 与审批恢复 | 可重放的审批流程与工单回执 |
+| 74–81 | 项目交付与求职 | 作品说明、故障复盘与答辩演示 |
 
-## 第一轮只做一个问题
+## 每课怎么学
 
-问“VPN 报销标准”。资料库只有 VPN 申请流程，检索器仍会命中。你需要找出错在召回、回答选择，还是业务根本没提供证据。先[跑出基线](./practice/index.md)，再回到 [07、08 逐周精讲](./ai/index.md)。每次只改一个变量，保存输入、观察和下一步。
+示例、原理、工程实践和验收都在课内。先读代码，自己改一个条件，记录变化，再点课末的“下一课”。深入课首轮可先完成课末任务。已跑通的配套实验和你独立实现的功能请分开记录。
 
-## 查资料
-
-[00–09 目录](./karovia-roadmap/index.md) · [全栈练习](./practice/index.md) · [原书资源](./karovia-roadmap/_资源库/资源总览.md) · [代码与离线阅读](https://github.com/borderf/python-agent-lab)
-
-**进阶模块**：[AI 数学与大模型底层](./ai-core/index.md) · [企业级 RAG 实战](./rag-advanced/index.md) · [Agent Runtime](./agent-runtime/index.md) · [Java AI 与混合生产架构](./java-ai/index.md) · [企业项目演进](./project/index.md) · [面试与求职专项](./interview/index.md)
+查原始周次、出处和专题时，可用[资料对照表](./roadmap.md)。

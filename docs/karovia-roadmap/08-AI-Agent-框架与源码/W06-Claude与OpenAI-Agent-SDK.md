@@ -385,7 +385,7 @@ print(Runner.run_sync(main, "调研：Anthropic 公司").final_output)
 
 ---
 
-## 九、第 08 章总结：你现在会什么
+## 九、前六周小结
 
 走完 W01-W06：
 
@@ -395,6 +395,4 @@ print(Runner.run_sync(main, "调研：Anthropic 公司").final_output)
 4. **会写 MCP server** 并接到 Claude Desktop / Cursor / 自家 Agent（W05）
 5. **会用官方 SDK**（Claude / OpenAI）以最少代码搭 Agent（W06）
 
-> 这一章是整条路线的"皇冠"——后面的 RAG、Eval、生产部署，都是给这章里写出来的 Agent 加 buff。
-
-下一章预告：**第 09 章 RAG 与向量检索**——给你的 Agent 一颗"会查资料的脑子"。
+下一周继续 W07 多 Agent 协作。先比较单个 Agent 和多个 Agent 的任务完成率与成本，再决定是否拆分。

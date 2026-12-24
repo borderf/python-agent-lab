@@ -25,7 +25,7 @@ assert append_clean(2) == [2]   # 没有泄漏上一次的 1
 
 **`__eq__` 与 `__hash__` 契约**：只要对象放进 `dict` 的 key 或 `set`，字典先按 `hash(obj)` 定位桶，再用 `==` 处理哈希冲突。因此作为键的对象必须保证：**只要两次比较 `==` 相等，它们的 `hash` 必须相等；键放入后哈希相关字段不可变**。自定义类若重写了 `__eq__` 却不写 `__hash__`，Python 3 会把 `__hash__` 设为 `None`，实例直接变成不可哈希——这是保护，不是 bug。
 
-## 2. 闭包、装饰器与描述符：都是“调用约定”的糖
+## 2. 从闭包和装饰器到方法绑定
 
 ### 闭包捕获的是变量绑定，不是值快照
 
@@ -46,6 +46,22 @@ assert [f() for f in fixed] == [0, 1, 2]  # 默认参数在定义 lambda 时绑�
 3. 重试装饰器必须区分**可重试异常**与**不可重试异常**（如参数校验 `ValueError` 重试三次仍是错，白白放大延迟和成本），且捕获 `Exception` 而不是 `BaseException`，让 `KeyboardInterrupt`/`SystemExit` 正常退出。
 
 类装饰器（如 `CountCall`）原理是实例化一个实现了 `__call__` 的对象。函数被装饰后，`greet = CountCall(greet)` 把模块里的名字指向该实例。注解里用了 `Any` 就必须 `from typing import Any`——Python 在模块加载执行函数定义语句时，若未开启延迟注解，就会立即求值注解里的名字。
+
+### 为什么方法会自动收到 self
+
+```python
+class Importer:
+    def label(self, doc_id):
+        return f"导入 {doc_id}"
+
+worker = Importer()
+fn = vars(Importer)["label"]             # 取出类里保存的原函数
+bound = fn.__get__(worker, Importer)     # 绑定到具体实例
+assert bound.__self__ is worker
+assert bound("F2") == worker.label("F2") == fn(worker, "F2")
+```
+
+这里的函数实现了描述符协议中的 `__get__`。读取 `worker.label` 时，Python 把实例和函数绑定在一起。调用者只传文档编号，实例自动成为第一个实参。普通函数装饰器返回的包装函数也有这种行为。若改成返回一个只实现 `__call__` 的对象，包装后的方法可能缺少实例参数。排查时先看类字典里存了什么，再看从实例取到的对象是否绑定了 `__self__`。
 
 ### 上下文管理器与异常协议
 
@@ -75,14 +91,31 @@ assert [f() for f in fixed] == [0, 1, 2]  # 默认参数在定义 lambda 时绑�
 
 ## 5. asyncio 事件循环：单线程里的协作式多任务
 
-事件循环本质只有两个核心结构：**就绪回调队列**和**定时器堆**。一个 `Task` 包装一个协程，循环不断取出就绪任务推进到下一个 `await` 点。
+先用三个部分理解事件循环。就绪队列保存可以运行的回调，定时器记录到期时间，I/O 通知让等待网络的任务重新就绪。`Task` 包装协程，事件循环每次推进一个任务，直到它挂起、完成或抛出异常。
 
-`await` 的真正含义是：**“我在这里挂起当前协程，把控制权还给事件循环，直到这个 Future/子任务完成后再把我放回就绪队列。”**
+`await` 等待一个可等待对象的结果。**能否切换任务，取决于等待时是否真的挂起。** 已经完成的 Future 可以立即返回。`asyncio.sleep(0)` 则会主动让出执行机会。可以先预测下面三行的顺序，再去掉 `sleep(0)` 做对照。
+
+```python
+import asyncio
+
+async def demo():
+    loop = asyncio.get_running_loop()
+    ready = loop.create_future()
+    ready.set_result("A")
+    loop.call_soon(print, "B")
+    print(await ready)
+    await asyncio.sleep(0)
+    print("C")
+
+asyncio.run(demo())
+```
+
+原样输出 A、B、C。去掉 `sleep(0)` 后输出 A、C、B。B 虽然已进入就绪队列，仍要等当前任务交回控制权。参见 [Python 3.12 协程与任务](https://docs.python.org/3.12/library/asyncio-task.html#sleeping)。
 
 因此三个铁律：
 1. **在协程里调用阻塞同步库（如 `time.sleep(10)`、同步 `requests.get`）会卡住整个事件循环**，所有其他协程一起停摆。应改用异步客户端（`httpx.AsyncClient`）或 `await asyncio.to_thread(blocking_fn, ...)` 放到线程里。
 2. **协程不被 `await` 就不会自动执行**：`hello()` 返回的是协程对象，不跑事件循环；交给 `asyncio.create_task` 后由循环后台调度。
-3. **取消是异常注入，必须传播清理**：对 task 调 `.cancel()` 会在其当前 `await` 点抛出 `asyncio.CancelledError`。清理代码写在 `finally` 里；如果你捕获了 `Exception` 或 `BaseException` 并把 `CancelledError` 吞掉不重新抛出，任务就会变成“僵尸任务”继续跑！Python 3.8+ `CancelledError` 继承 `BaseException`，就是为了防止被宽泛的 `except Exception` 意外吞掉，但写 `except BaseException` 时必须小心重抛。
+3. **取消需要任务配合**。`task.cancel()` 发出取消请求，任务在下一次有机会执行时收到 `asyncio.CancelledError`。用 `finally` 释放资源。Python 3.12 的 `except Exception` 捕获不到它。若专门捕获了取消异常，通常应在清理后用 `raise` 继续传播。
 
 超时和并发上限的标准组合：
 
@@ -111,7 +144,7 @@ assert asyncio.run(main()) == 12
 
 ## 6. 实验与工程落点
 
-- 运行 `examples/principles_lab.py` 的 `MiniEventLoop`（约 50 行纯 Python 玩具事件循环），观察 `schedule`、`tick` 和任务取消如何把协程推进到结束，再读 `asyncio` 官方文档就轻松了。
+- 在仓库根目录运行 `python -m unittest tests.test_principles_lab.RetryAndLoopTest.test_mini_event_loop_schedules_and_cancels -v`。这个测试单独验证 `MiniEventLoop` 的任务调度与取消。尝试先预测每次 `tick` 后哪些任务能继续，再核对断言。
 - 本站修复后的 `src/python_agent_lab/basics/basic_decorator.py` 与 `threads/basic_async_io.py` 有对应自动化测试（`tests/test_basics.py`）。
 - 思考问题：FastAPI 普通 `def` 路由函数和 `async def` 路由函数分别运行在哪？（普通 `def` 在 Starlette 线程池跑，内部可安全调同步库；`async def` 直接在主事件循环跑，里面绝不能放长阻塞同步调用。）
 
@@ -125,7 +158,7 @@ assert asyncio.run(main()) == 12
 
 ## 8. 自测参考
 
-1. 哈希值决定桶位置，字段改变导致 hash 改变后，字典仍去旧桶找，可能永远找不到该键或出现两个相等键。
+1. 插入时按旧哈希值定位。字段变化后，查找按新哈希值开始探测，原记录可能找不到，甚至可能插入两个相等的键。
 2. 忘 `return` 时装饰后的函数返回 `None`，调用方拿到空结果；忘 `@wraps` 会让 `fn.__name__`/`__doc__` 变成 `wrapper`，影响路由名、依赖检查、日志与测试定位。
 3. 0 行。生成器函数调用只创建生成器对象并冻结初始帧，首次 `next()` 才执行到第一个 `yield`。
 4. 捕获超时后对剩余未完成任务调用 `task.cancel()`，并用 `await asyncio.gather(*pending, return_exceptions=True)` 等待它们真正退出清理完成，避免“后台泄漏任务”。

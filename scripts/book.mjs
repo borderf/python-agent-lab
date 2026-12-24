@@ -1,7 +1,7 @@
 import {createMarkdownRenderer} from "vitepress"
 import {readFileSync, writeFileSync} from "node:fs"
 import {posix} from "node:path"
-import {sections} from "./contents.mjs"
+import {sections, course} from "./contents.mjs"
 
 const read = file => readFileSync(file, "utf8").replaceAll("\r", "")
 const md = await createMarkdownRenderer(process.cwd(), {html: false}, "/")
@@ -11,13 +11,16 @@ const pages = sections.flatMap(group => group.items)
 const id = entry => "page-" + encodeURIComponent(entry.link).replaceAll("%", "_")
 const routes = new Map(pages.map(e => [e.link, id(e)]))
 const link = e => '<a href="#' + id(e) + '">' + escape(e.text) + '</a>'
-const menu = sections.map(s => "<h3>" + escape(s.text) + "</h3>" + s.items.map(link).join("\n")).join("\n")
+const menuGroups = sections.map(s => "<h3>" + escape(s.text) + "</h3>" + s.items.map(link).join("\n"))
+const split = 1 + course.length
+const menu = menuGroups.slice(0, split).join("\n") +
+  '<details id="library"><summary>查阅原课与专题</summary>' + menuGroups.slice(split).join("\n") + '</details>'
 
 md.renderer.rules.fence = (tokens, i) => {
   const {info, content} = tokens[i]
   return '<div class="sample"><div class="bar"><span>' + escape(info) +
     '</span><button type="button" class="copy">复制</button></div><pre><code>' +
-    escape(content.trimEnd()) + '</code></pre></div>\n'
+    escape(content.trimEnd()).replace(/^=======$/gm, "&#61;======") + '</code></pre></div>\n'
 }
 const renderLink = md.renderer.rules.link_open
 md.renderer.rules.link_open = (tokens, i, opts, env, renderer) => {
@@ -34,10 +37,25 @@ md.renderer.rules.link_open = (tokens, i, opts, env, renderer) => {
 
 const html = pages.map((entry, i) => {
   const key = id(entry)
-  const body = md.render(read("docs" + entry.link + ".md"), {route: entry.link})
+  // A closing tag directly after a list/paragraph must begin its own Markdown block.
+  const source = read("docs" + entry.link + ".md").replace(/^<\/details>$/gm, "\n</details>")
+  const body = md.render(source, {route: entry.link})
     .replace(/ <a class="header-anchor".*?<\/a>/g, "")
     .replace(/<(h[1-6]) id="([^"]+)"[^>]*>/g, '<$1 id="' + key + '--$2">')
-  const neighbors = [pages[i-1], pages[i+1]].filter(Boolean).map(link).join(" ")
+    // Allow only the original lessons' answer disclosures, never raw HTML in code samples.
+    .replace(/<p>&lt;details&gt;\s*&lt;summary&gt;([^<\n]+)&lt;\/summary&gt;<\/p>/g, "<details><summary>$1</summary>")
+    .replace(/<p>&lt;\/details&gt;<\/p>/g, "</details>")
+    .replace(/[ \t]+$/gm, "")
+  if ((body.match(/<details>/g) || []).length !== (body.match(/<\/details>/g) || []).length)
+    throw Error(entry.link + " 折叠答案未正确闭合")
+  const lesson = /^\/mainline\/\d\d-/.test(entry.link)
+  if (lesson || entry.link === "/mainline/index" || !i) {
+    const done = lesson ? '<label class="done"><input type="checkbox" value="' + key + '"> 已完成本课验收</label>' : ""
+    const resume = lesson ? "" : '<a class="resume" hidden></a>'
+    return '<section id="' + key + '"' + (i ? ' hidden' : '') + (lesson ? ' data-lesson' : '') + '>' +
+      resume + body + done + '</section>'
+  }
+  const neighbors = [pages[i-1], pages[i+1]].filter(p => p && !p.link.startsWith("/mainline/")).map(link).join(" ")
   return '<section id="' + key + '"' + (i ? ' hidden' : '') + '>' + body +
     '<label class="done"><input type="checkbox" value="' + key + '"> 已完成本节自测</label>' +
     '<footer>' + neighbors + '</footer></section>'

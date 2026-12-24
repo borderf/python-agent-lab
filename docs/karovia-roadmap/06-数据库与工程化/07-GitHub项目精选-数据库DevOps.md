@@ -15,7 +15,7 @@
 **最小动手验收**
 - 用 Docker 起一个 PostgreSQL，执行一次建表、索引与 `EXPLAIN (ANALYZE, BUFFERS)` 查询。
 
-**主线下一步**：[原课 06 W01](W01-SQL%E4%B8%8EPostgreSQL.md) · [系统学习主线](../../roadmap.md) —— 回到 SQL 与 PostgreSQL 核心
+**主线下一步**：[原课 06 W01](W01-SQL%E4%B8%8EPostgreSQL.md) · [学习主线目录](../../mainline/index.md) —— 回到 SQL 与 PostgreSQL 核心
 :::
 
 > 配套第 06 章「数据库与工程化」的 GitHub 仓库精选清单。

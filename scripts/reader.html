@@ -22,6 +22,10 @@ nav h3{font-size:.85rem;margin:1.4rem .45rem .4rem;color:var(--rust)}
 nav a{display:block;text-decoration:none;line-height:1.6;font-size:.93rem;padding:.48rem .5rem;border-radius:.4rem;color:var(--ink)}
 nav a:hover{background:#e2eae0}
 nav [aria-current]{background:var(--green);color:white}
+nav [data-done]::after{content:" ✓";font-weight:bold}
+.resume{display:inline-block;margin-bottom:1rem;font-weight:600}
+section[data-lesson]>p:last-of-type{display:flex;flex-wrap:wrap;gap:.35rem;align-items:baseline}
+section[data-lesson]>p:last-of-type a:last-child{font-weight:bold}
 main{margin-left:19rem}
 article{overflow-wrap:anywhere;width:min(100% - 3rem,47rem);margin:auto;padding:4rem 0 5rem;font-size:1.06rem}
 h1,h2{font-family:Georgia,"Songti SC","SimSun",serif;line-height:1.45;text-wrap:balance}
@@ -47,6 +51,11 @@ th{background:var(--soft)}
 #reference h2{scroll-margin-top:4rem}
 details{border-top:1px solid var(--line);padding:1rem 0}
 summary{color:var(--green);font-weight:600;cursor:pointer}
+.outline{padding:.5rem 1rem;border:1px solid var(--line);border-radius:.5rem}
+.outline a{display:block;line-height:1.6;margin:.55rem 0;text-decoration:none}
+.outline a:hover{text-decoration:underline}
+.outline a.sub{font-size:.94em;padding-left:1.4em}
+section :is(h2,h3){scroll-margin-top:3.8rem}
 .done{cursor:pointer;display:block;margin:1rem 0 2rem;color:var(--green);font-weight:600}
 .done input{width:1.1rem;height:1.1rem;vertical-align:middle;accent-color:var(--green)}
 footer{border-top:1px solid var(--line);padding-top:1.4rem;display:flex;justify-content:space-between;gap:1rem;font-size:.94rem}
@@ -71,8 +80,8 @@ footer a:last-child{text-align:right}
 <button type="button" id="toggle" aria-controls="contents" aria-expanded="false">☰　课程目录</button>
 <aside id="contents">
   <strong>AI Agent 工程实验室</strong>
-  <small id="status">全栈路线 · AI 精讲 · 项目实战</small>
-  <input type="search" id="search" aria-label="搜索课文" placeholder="搜索课程内容">
+  <small id="status">学习主线</small>
+  <input type="search" id="search" aria-label="搜索主线课文" placeholder="搜索主线课程">
   <p id="empty" hidden>没有匹配的课程</p>
   <nav>%NAV%</nav>
 </aside>
@@ -81,18 +90,26 @@ footer a:last-child{text-align:right}
 const pages = Array.from(document.querySelectorAll("article section"))
 const links = Array.from(document.querySelectorAll("nav a"))
 const boxes = Array.from(document.querySelectorAll(".done input"))
+const lessons = pages.filter(page => page.hasAttribute("data-lesson"))
+const library = document.querySelector("#library")
 const search = document.querySelector("#search")
 const toggle = document.querySelector("#toggle")
 const key = "karovia-engineering-v1"
 let done = []
-try { done = JSON.parse(localStorage.getItem(key) || "[]") } catch {}
+let last = null
+try {
+  done = JSON.parse(localStorage.getItem(key) || "[]")
+  last = lessons.find(page => page.id === localStorage.getItem(key + ":course"))
+} catch {}
 for (const box of boxes) {
   box.checked = Array.isArray(done) && done.includes(box.value)
   box.onchange = save
 }
 function save() {
   const selected = boxes.filter(box => box.checked).map(box => box.value)
-  let message = "已完成 " + selected.length + " / " + boxes.length + " 课"
+  const completed = new Set(selected)
+  links.forEach((a,i) => a.toggleAttribute("data-done", completed.has(pages[i].id)))
+  let message = "主线已完成 " + lessons.filter(p => completed.has(p.id)).length + " / " + lessons.length + " 课"
   try { localStorage.setItem(key, JSON.stringify(selected)) }
   catch { message += " · 仅本次有效" }
   document.querySelector("#status").textContent = message
@@ -103,10 +120,45 @@ function menu(open) {
 }
 toggle.onclick = () => menu(!document.body.classList.contains("open"))
 document.addEventListener("keydown", e => {if(e.key === "Escape") menu(false)})
+function outline(page) {
+  if (page.querySelector(".outline")) return
+  const contents = document.createElement("details")
+  contents.className = "outline"
+  const summary = document.createElement("summary")
+  summary.textContent = "本课目录"
+  contents.append(summary)
+  for (const h of page.querySelectorAll(":scope > h2[id], :scope > h3[id]")) {
+    const sub = h.tagName === "H3"
+    if (sub && !h.textContent.startsWith("原理 ·")) continue
+    const anchor = document.createElement("a")
+    anchor.href = "#" + encodeURIComponent(h.id)
+    anchor.textContent = h.textContent
+    if (sub) anchor.className = "sub"
+    contents.append(anchor)
+  }
+  const intro = page.querySelector("blockquote") || page.querySelector("h1")
+  intro.after(contents)
+}
 function show() {
   const id = location.hash.slice(1)
   const target = id.includes("--") ? document.getElementById(decodeURIComponent(id)) : null
   const pos = Math.max(0,pages.findIndex(page => page.id === id.split("--")[0]))
+  if (lessons.includes(pages[pos])) {
+    last = pages[pos]
+    outline(last)
+    try { localStorage.setItem(key + ":course", last.id) } catch {}
+  }
+  const resume = pages[pos].querySelector(".resume")
+  if (resume && last) {
+    resume.hidden = false
+    resume.href = "#" + last.id
+    resume.textContent = "继续阅读 · " + links[pages.indexOf(last)].textContent + " →"
+  }
+  if (links[pos].hidden) {
+    search.value = ""
+    search.oninput()
+  }
+  if (library.contains(links[pos])) library.open = true
   pages.forEach((page, i) => {page.hidden = i !== pos})
   links.forEach((a,i) => {
     if (i === pos) a.setAttribute("aria-current","page")
@@ -120,8 +172,9 @@ function show() {
 }
 search.oninput = () => {
   const text = search.value.trim().toLowerCase()
+  library.hidden = Boolean(text)
   links.forEach((a,i) => {
-    a.hidden = !pages[i].textContent.toLowerCase().includes(text)
+    a.hidden = Boolean(text) && (!pages[i].hasAttribute("data-lesson") || !pages[i].textContent.toLowerCase().includes(text))
   })
   for(const group of document.querySelectorAll("nav h3")){
     let item = group.nextElementSibling

@@ -15,7 +15,7 @@
 **最小动手验收**
 - 挑 1 个框架读其“human-in-the-loop / checkpoint / tool permission”文档，对比本仓库 `examples/approval_lab.py` 的实现。
 
-**主线下一步**：[原课 08 W02](W02-%E6%89%8B%E5%86%99Agent%E4%B8%8D%E7%94%A8%E6%A1%86%E6%9E%B6.md) · [系统学习主线](../../roadmap.md) —— 回到手写 Agent 循环
+**主线下一步**：[原课 08 W02](W02-%E6%89%8B%E5%86%99Agent%E4%B8%8D%E7%94%A8%E6%A1%86%E6%9E%B6.md) · [学习主线目录](../../mainline/index.md) —— 回到手写 Agent 循环
 :::
 
 > 配套第 08 章「AI Agent - 框架与源码」的 GitHub 仓库精选清单。这是整个学习路线的核心一章，所以这份清单也写得最厚。

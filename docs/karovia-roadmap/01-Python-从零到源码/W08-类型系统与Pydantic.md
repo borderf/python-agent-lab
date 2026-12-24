@@ -238,9 +238,9 @@ disallow_untyped_defs = true   # 函数必须写注解
 
 ---
 
-## 9. ruff：超快的代码风格 + 类型检查工具 ⚡
+## 9. Ruff 的代码检查与格式化
 
-ruff 用 Rust 写，比 flake8 / black / isort 快 10-100 倍。**一个工具替代三个**。
+用 `ruff check` 发现未使用的导入等问题，用 `ruff format` 统一排版。函数声明返回整数却返回了字符串，应再用静态类型检查器验证。运行时收到的请求体还需要数据校验。
 
 ```bash
 pip install ruff

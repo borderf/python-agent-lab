@@ -7,7 +7,7 @@
 
 ::: tip 本站导学：定位、原理与勘误
 
-**学习定位**：导航页 · 快读 · 建议 10 分钟 · 先修：[04　浏览器渲染、React 状态快照与流式交互](../../foundations/04-browser-react-state.md) · [系统学习主线](../../roadmap.md)
+**学习定位**：导航页 · 快读 · 建议 10 分钟 · 先修：[04　浏览器渲染、React 状态快照与流式交互](../../foundations/04-browser-react-state.md) · [学习主线目录](../../mainline/index.md)
 
 **核心原理（先懂再写）**
 - React 章 10 周从使用到源码：W01–W05 组件、Hooks、状态与数据获取（必精读），W06 Next.js（选读），W07–W08 测试与性能（精读），W09–W10 手写 mini-react（选读深挖）。

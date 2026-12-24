@@ -1,6 +1,8 @@
-# 全栈 + AI Agent 系统学习主线
+# 资料对照表 · 原课周次与专题
 
-这是一张**唯一的总路线图**：把 Karovia 原课（00–09 全栈与 AI 基础）、本站 AI 工程精讲（15 篇）、原理精讲（18 篇）和六个进阶模块（21 篇）收敛成一条能走完、能验收、能拿出去讲的学习路径。不要在三套材料之间随机切换——**每一周只按主线指定的顺序读：先修原理 → 原课选读 → 配套精讲 → 写代码过验收**；进阶模块按主线在对应阶段插入，不另起炉灶。
+**[进入学习主线 · 81 课](./mainline/index.md)**　[从第 01 课开始 →](./mainline/01-学习方法与反馈.md)
+
+按顺序学习只需使用合编版。下方保留旧版分周计划、学前诊断、勘误与 Java 背景对照，便于按原章节查资料。这里的阶段编号沿用旧版，和主线课号分开。
 
 **配套入口**：[原理精讲总览](foundations/index.md) · [AI 00：把已有后端经验用到 AI 项目](ai/00-bridge.md) · [原书总览](karovia-roadmap/README.md) · [实验总览：企业 IT 服务台](practice/index.md)
 
@@ -10,7 +12,7 @@
 
 | 层 | 在哪里 | 作用 | 怎么用 |
 | --- | --- | --- | --- |
-| 系统主线 | 本页 | 决定**学什么、按什么顺序、学到什么程度算过** | 每周开始时看本周任务，结束时对验收清单 |
+| 学习主线 | [合编课程](./mainline/index.md) | 按知识点合并原课、原理和实验 | 逐课阅读，同页验收 |
 | 原理精讲 | `docs/foundations/`（18 篇） | 补齐机制、公式、状态机、失败边界与不变量 | **每个阶段先读**；每篇末尾闭卷自测答不出就重读 |
 | 原课讲义 | `docs/karovia-roadmap/`（107 篇） | 提供语法、API、示例与广度 | 按主线标注「精读 / 快读 / 暂缓」取用；每页顶部「本站导学」给出定位与勘误 |
 | AI 工程精讲 | `docs/ai/`（15 篇） | 把 AI 应用从 demo 推到可上线工程标准 | 每篇都有「过关」要求，配合主项目逐步实现 |
@@ -120,7 +122,7 @@ node --test tests/test_web_principles.mjs
 2. 用 `narrowReply` 或等价类型守卫校验后端响应，非法 `status`/`error_code` 时展示降级提示而不是崩溃。
 3. 给流式区域加 `aria-live="polite"`，给表单做键盘可提交与焦点可见；回答 `POST SSE 为什么不能直接用 EventSource`。
 
-**过关标准**：能口述一次点击到像素的渲染管线；能解释 `setCount(c=>c+1)` 与 `setCount(count+1)` 差异；`tests/test_web_principles.mjs` 7 项全绿；前端能对 429/超时/unknown 给出不同且可读的状态。
+**过关标准**：能口述一次点击到像素的渲染管线；能解释 `setCount(c=>c+1)` 与 `setCount(count+1)` 差异；`tests/test_web_principles.mjs` 全部通过；前端能对 429/超时/unknown 给出不同且可读的状态。
 
 ---
 
@@ -256,7 +258,7 @@ python -m unittest tests.test_ai_infra_lab -v
 | [W01-LLM全景与API](karovia-roadmap/07-AI%E5%9F%BA%E7%A1%80-Prompt%E4%B8%8ELLM/W01-LLM%E5%85%A8%E6%99%AF%E4%B8%8EAPI.md) | 模型上下文表格写成 1M 且价格时效性强 | 基础窗口勘误为 200K，并提示以官方最新模型页为准，不背静态价格 |
 | [W02-Prompt工程进阶](karovia-roadmap/07-AI%E5%9F%BA%E7%A1%80-Prompt%E4%B8%8ELLM/W02-Prompt%E5%B7%A5%E7%A8%8B%E8%BF%9B%E9%98%B6.md) | 把 assistant prefill 当必备技巧 | 替换为 Claude 4.6+ 不支持 prefill（返回 400）与结构化输出替代方案 |
 | [W03-Function-Calling与Tool-Use](karovia-roadmap/07-AI%E5%9F%BA%E7%A1%80-Prompt%E4%B8%8ELLM/W03-Function-Calling%E4%B8%8ETool-Use.md) / [W02-手写Agent不用框架](karovia-roadmap/08-AI-Agent-%E6%A1%86%E6%9E%B6%E4%B8%8E%E6%BA%90%E7%A0%81/W02-%E6%89%8B%E5%86%99Agent%E4%B8%8D%E7%94%A8%E6%A1%86%E6%9E%B6.md) | 工具计算器用 `eval`（提示注入可直接 RCE） | 替换为 AST 白名单 `safe_calc`，拒绝属性访问/函数调用/超大指数 |
-| [W04-RAG完整实现](karovia-roadmap/07-AI%E5%9F%BA%E7%A1%80-Prompt%E4%B8%8ELLM/W04-RAG%E5%AE%8C%E6%95%B4%E5%AE%9E%E7%8E%B0.md) | 第 18 节 `pipeline` 只给出结构未给实现；前端 `{q}` JSON body 与 `ask(q: str)` 不一致；流式解码未用 `TextDecoder({stream:true})` 与 SSE 空行分帧 | 导学标明实现边界与正确解码方式；完整实现参考 [RAG 进阶 01：文档接入、解析与切分](rag-advanced/01-ingestion-chunking.md) 与 `examples/rag_evolution_lab.py` |
+| [W04-RAG完整实现](karovia-roadmap/07-AI%E5%9F%BA%E7%A1%80-Prompt%E4%B8%8ELLM/W04-RAG%E5%AE%8C%E6%95%B4%E5%AE%9E%E7%8E%B0.md) | 第 18 节为需要自己实现 `pipeline` 的接口骨架 | 前后端统一为 `POST /api/ask`，采用 JSON 请求体、流式解码与 SSE 空行分帧 |
 | [W05-MCP协议详解](karovia-roadmap/08-AI-Agent-%E6%A1%86%E6%9E%B6%E4%B8%8E%E6%BA%90%E7%A0%81/W05-MCP%E5%8D%8F%E8%AE%AE%E8%AF%A6%E8%A7%A3.md) | `pip install "mcp[cli]"` 装到 v2 后与文中 v1 `FastMCP` 示例不兼容 | 固定 `"mcp[cli]<2"` 并提示 v2 迁移见导学链接 |
 
 其他时效性内容（模型榜单、价格、框架版本、K8s 发行版）请以每页导学框的“版本边界”提示为准；**学原理和工程判断，不背静态名词表**。
@@ -281,17 +283,17 @@ python -m unittest tests.test_ai_infra_lab -v
 
 ## 八、项目版本演进（V0.1–V1.5）
 
-[企业项目演进 V0.1–V1.5：模块入口](project/index.md) 把主项目拆成 10 个可独立验收的版本；每个版本都有目标、不变量、验收命令与故障分析。按阶段推进时直接对号入座：
+[企业项目演进 V0.1–V1.5：模块入口](project/index.md) 把主项目拆成 15 个可独立验收的版本；每个版本都有目标、不变量、验收命令与故障分析。按阶段推进时直接对号入座：
 
 | 版本 | 主题 | 对应主线阶段 | 关键不变量 |
 | --- | --- | --- | --- |
-| V0.1–V0.2 | 工程底座与错误分类 | 阶段 1 | 错误可分类、重试有预算 |
-| V0.3–V0.4 | 模型接入与上下文工程 | 阶段 4 | 结构化输出可校验、上下文有预算 |
-| V0.5–V0.6 | 多租户 RAG 与评测 | 阶段 4 | 检索前 ACL、引用可追溯、上线有门禁 |
-| V0.7–V0.8 | 有界 Agent 与工具安全 | 阶段 5 | tool_call_id 闭合、写操作幂等 |
-| V0.9–V1.0 | 审批恢复与持久化 | 阶段 5 | 崩溃恢复不重跑、副作用只生效一次 |
-| V1.1–V1.2 | MCP 与 Runtime 高级工程 | 阶段 5 | 协议鉴权、记忆可治理、任务可恢复 |
-| V1.3–V1.5 | Java 集成、可观测与生产上线 | 阶段 6 | 混合契约稳定、Trace 贯通、容量与成本可控 |
+| V0.1 | 工程底座 | 阶段 1 | 配置、依赖和测试可复现 |
+| V0.2–V0.3 | 模型接入、流式与多轮对话 | 阶段 2、4 | 输出可校验，会话与取消可验证 |
+| V0.4–V0.6 | 文档接入、检索与评测 | 阶段 4 | 引用可追溯，质量有对照 |
+| V0.7 | 多租户权限 | 阶段 3、4 | 检索前过滤，撤权生效 |
+| V0.8–V0.9 | 工具、记忆与规划 | 阶段 5 | 调用配对，执行有界 |
+| V1.0–V1.1 | 审批恢复、MCP 与技能 | 阶段 5 | 副作用可重放，工具有授权 |
+| V1.2–V1.5 | Java 集成、观测、发布与答辩 | 阶段 6 | 有故障演练和可复现证据 |
 
 细节、验收命令与每版练习见 [项目演进 01：V0.1–V0.6 工程底座与 RAG](project/01-v0.1-v0.6-foundation-rag.md)、[项目演进 02：V0.7–V1.5 多租户、Agent 与 Java 集成](project/02-v0.7-v1.5-agent-java-production.md)。
 
