@@ -12,6 +12,7 @@ const ids = [...book.matchAll(/<section id="([^"]+)"/g)].map(m => m[1])
 assert.equal(ids.length, pages.length)
 assert.equal(new Set(ids).size, pages.length)
 assert.equal(book.match(/<script>/g).length, 1)
+const selfAuthored = ["/foundations/", "/ai-core/", "/rag-advanced/", "/agent-runtime/", "/java-ai/", "/project/", "/interview/"]
 for (const page of pages) {
   const body = readFileSync("docs" + page.link + ".md", "utf8")
   assert.ok(body.startsWith("# "), page.link)
@@ -19,7 +20,9 @@ for (const page of pages) {
     assert.ok(body.includes("CC BY-SA 4.0") && body.includes("本站配套"), page.link)
   }
   if (/^\/ai\/\d/.test(page.link)) assert.ok(body.includes("过关"), page.link)
-  if (page.link !== "/index" && page.link !== "/roadmap" && !page.link.startsWith("/foundations/")) {
+  if (selfAuthored.some(prefix => page.link.startsWith(prefix))) {
+    assert.ok(body.includes("自测") || body.includes("过关"), page.link)
+  } else if (page.link !== "/index" && page.link !== "/roadmap") {
     assert.ok(body.includes("本站导学：定位、原理与勘误"), page.link)
   }
 }

@@ -579,7 +579,10 @@ def run_bounded_loop(
             return {"status": "failed", "reason": "budget_time", "steps": steps, "messages": state["messages"], "answer": None}
 
         batch_failed = True
-        for c in calls:
+        for index, c in enumerate(calls):
+            if clock() - start >= max_seconds:
+                close_skipped(calls[index:], "budget_time")
+                return {"status": "failed", "reason": "budget_time", "steps": steps, "messages": state["messages"], "answer": None}
             name = str(c.get("name"))
             args = c.get("arguments", {})
             try:

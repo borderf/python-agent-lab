@@ -393,6 +393,32 @@ class AgentLoopTest(TestCase):
         self.assertEqual((out2["status"], out2["reason"]), ("failed", "budget_time"))
         self.assertTrue(tool_pairing_valid(out2["messages"]))
 
+    def test_loop_time_budget_stops_mid_batch_without_orphan_calls(self):
+        now = [0.0]
+        executed = []
+
+        def slow_tool(args, state):
+            executed.append(args["id"])
+            now[0] += 4.0  # 第一个工具就把墙钟推过 5s 预算
+            return "done"
+
+        def step(state):
+            now[0] += 1.0  # 模型步耗时 1s
+            return {"type": "tool_calls", "calls": [
+                {"id": "a", "name": "slow", "arguments": {"id": "a"}},
+                {"id": "b", "name": "slow", "arguments": {"id": "b"}},
+            ]}
+
+        out = run_bounded_loop(step, {"slow": slow_tool}, max_steps=10, max_seconds=5.0,
+                               max_repeats=10, clock=lambda: now[0])
+        self.assertEqual((out["status"], out["reason"]), ("failed", "budget_time"))
+        self.assertEqual(executed, ["a"])  # 超出预算后同批第二个工具不得再执行
+        self.assertTrue(tool_pairing_valid(out["messages"]))
+        tool_msgs = [m for m in out["messages"] if m["role"] == "tool"]
+        self.assertEqual([m["tool_call_id"] for m in tool_msgs], ["a", "b"])
+        self.assertIn('"ok": true', tool_msgs[0]["content"])
+        self.assertIn('"skipped": true', tool_msgs[1]["content"])
+
 
 class DurableExecutionTest(TestCase):
     def test_resume_after_completed_step_does_not_rerun_side_effects(self):

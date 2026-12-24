@@ -131,6 +131,21 @@ export function narrowReply(value) {
   if ("retryable" in value && typeof value.retryable !== "boolean") {
     throw new TypeError("retryable 必须是 boolean")
   }
+  if (value.status === "quote") {
+    if (typeof value.source !== "string" || value.source.length === 0) {
+      throw new TypeError("quote 必须提供非空 source")
+    }
+    if (typeof value.text !== "string" || value.text.length === 0) {
+      throw new TypeError("quote 必须提供非空 text")
+    }
+  } else {
+    if ("source" in value && value.source !== null) {
+      throw new TypeError("非 quote 的 source 必须为 null")
+    }
+    if ("text" in value && value.text !== "") {
+      throw new TypeError("非 quote 的 text 必须为空字符串")
+    }
+  }
   return {
     status: value.status,
     source: value.source ?? null,

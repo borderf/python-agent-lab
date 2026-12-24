@@ -19,6 +19,18 @@ DOCS = ROOT / "docs"
 OVERLAY_START = "::: tip 本站导学：定位、原理与勘误"
 OVERLAY_END = ":::"
 
+# 本站原创的体系化模块（原理精讲与六个进阶模块）自带定位、原理、动手与自测结构，
+# 不需要再套一层面向原课/精讲页的「本站导学」叠加层。
+SELF_AUTHORED_PREFIXES = (
+    "foundations/",
+    "ai-core/",
+    "rag-advanced/",
+    "agent-runtime/",
+    "java-ai/",
+    "project/",
+    "interview/",
+)
+
 FENCE_RE = re.compile(r"^\s{0,3}(`{3,}|~{3,})")
 H1_RE = re.compile(r"^# (.+)$")
 
@@ -271,7 +283,7 @@ def iter_targets() -> list[str]:
     targets: list[str] = []
     for file in sorted(DOCS.rglob("*.md")):
         rel = file.relative_to(DOCS).as_posix()
-        if rel in ("index.md", "roadmap.md") or rel.startswith("foundations/"):
+        if rel in ("index.md", "roadmap.md") or rel.startswith(SELF_AUTHORED_PREFIXES):
             continue
         targets.append(rel)
     return targets

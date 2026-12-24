@@ -17,7 +17,7 @@
 | 领域黑话多、需要特定推理/抽取范式且上下文放不下 | 领域 SFT / LoRA | 让模型把高频任务模式“内化”到参数，缩短每次提示词 |
 | 希望模型别迎合用户、减少有害输出 | 偏好对齐（DPO/RLHF）或换模型 | 这是对“两个候选答案哪个更好”的排序偏好，不是新知识 |
 
-## 2. SFT 训练的真实机制：只对答案部分算 Loss
+## 2. SFT 训练的真实机制：常见做法是只对回答部分算 Loss
 
 标准自回归语言建模的目标函数是预测下一个 token 的交叉熵：
 
@@ -25,7 +25,9 @@ $$\mathcal{L} = -\sum_{t} \log P_\theta(y_t \mid y_{<t})$$
 
 但**指令微调（SFT）时，如果给 prompt 部分也计算 Loss，会发生什么？** 模型会学着去“续写用户的问题、编造用户指令、替用户自问自答”，而不是只学会“作为助手回答用户”。
 
-因此 SFT 标准做法是 **Completion-Only Loss（只对回答 token 计算损失）**：把 prompt 部分的标签设为 `-100`。PyTorch 的 `nn.CrossEntropyLoss(ignore_index=-100)`（HuggingFace 默认也是 `-100`）遇到 `-100` 的标签会跳过该项损失，梯度只来自 assistant 回答部分。
+因此**对话式 SFT 的主流做法**是 **Completion-Only / Assistant-Only Loss（只对回答 token 计算损失）**：把 system/user 以及模板控制 token 的标签设为 `-100`。PyTorch 的 `nn.CrossEntropyLoss(ignore_index=-100)`（HuggingFace 默认也是 `-100`）遇到 `-100` 的标签会跳过该项损失，梯度只来自 assistant 回答部分。
+
+但要注意：**这不是所有 SFT 的统一定义**。预训练/纯文本续写通常是全序列 loss；对话 SFT 是否启用 completion-only 取决于数据格式（是否提供 `prompt`/`completion` 字段或带 assistant 标记的 chat template）与训练器配置（例如 TRL `SFTTrainer` 的 `completion_only_loss` 开关以及模板如何生成 mask）。不同框架/模板的默认值不一样，训练前要实际检查送入模型的 `labels`：确认哪些位置是 `-100`、assistant 起止边界是否与 token 对齐、第一个答案 token 有没有被偏移丢掉。
 
 还有一个关键错位：**预测第 `t` 个位置的标签，是用第 `t-1` 个位置的隐藏状态输出的 logits 来算的**（右移一位：`logits[:, :-1]` 对齐 `labels[:, 1:]`）。所以标签掩码如果按字符串切分长度数错了 token 边界，或没考虑偏移一位，就会漏算第一个答案 token 的 loss（很多模型第一个 token 恰恰是 `"{"` 或回答起手式，最不该漏）。
 

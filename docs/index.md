@@ -12,7 +12,8 @@
 | 已经能写后端 | [工程摸底](./ai/00-bridge.md) → [接口与数据库](./practice/backend.md) | 解释跨租户请求为什么被拒绝 |
 | 正在学 07 | [模型接入](./ai/01-model.md) → [RAG 检索](./ai/05-search.md) → [评测](./ai/06-evals.md) | 复现一次引用正确、回答错误 |
 | 正在学 08 | [执行循环](./ai/08-loop.md) → [审批恢复](./ai/09-graph.md) → [MCP](./ai/10-mcp.md) | 服务重启后只创建一张工单 |
-| 准备面试 | [生产排查](./ai/12-ops.md) → [五分钟答辩](./ai/13-portfolio.md) | 演示一次失败，拿测试证明修复 |
+| 基础学完，准备进阶 | [AI 数学与大模型底层](./ai-core/index.md) → [企业级 RAG 实战](./rag-advanced/index.md) → [Agent Runtime](./agent-runtime/index.md) | 能推导 KV 显存与 8 级 RAG 指标 |
+| 准备面试 | [生产排查](./ai/12-ops.md) → [面试专项](./interview/index.md) → [五分钟答辩](./ai/13-portfolio.md) | 演示一次失败，拿测试证明修复 |
 
 ## 第一轮只做一个问题
 
@@ -21,3 +22,5 @@
 ## 查资料
 
 [00–09 目录](./karovia-roadmap/index.md) · [全栈练习](./practice/index.md) · [原书资源](./karovia-roadmap/_资源库/资源总览.md) · [代码与离线阅读](https://github.com/borderf/python-agent-lab)
+
+**进阶模块**：[AI 数学与大模型底层](./ai-core/index.md) · [企业级 RAG 实战](./rag-advanced/index.md) · [Agent Runtime](./agent-runtime/index.md) · [Java AI 与混合生产架构](./java-ai/index.md) · [企业项目演进](./project/index.md) · [面试与求职专项](./interview/index.md)

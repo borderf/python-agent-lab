@@ -54,6 +54,19 @@
 - 想理解模型适配和微调边界：先读第 [18 篇 LoRA/SFT 与偏好对齐](./18-lora-sft-alignment.md)（在读完 07、08 后），结合原课 07 W06 与本站 [推理服务与 LoRA](../ai/07-serving.md) 做手算，再决定是否做单卡 SFT 选修。
 - 想深入源码：主线完成第 4 阶段后再看原课 01 W10（CPython）、04 W09–W10（mini-react）和 08 W11（LangGraph 源码），并且一律先 checkout 到与本地安装包一致的 tag/commit。
 
+### E. 从原理走进阶模块
+
+18 篇原理是“为什么”，六个进阶模块是“怎么推导、怎么落地、怎么面试”。按主线在对应阶段插入，不要一次性全读：
+
+| 进阶模块 | 解决什么问题 | 建议先修 |
+| --- | --- | --- |
+| [AI 数学与大模型底层](../ai-core/index.md) | 线代/概率/信息论/反向传播、Transformer 数据流、训练与推理优化（MoE、量化、PagedAttention、投机解码） | 07、08 |
+| [企业级 RAG 深度实战](../rag-advanced/index.md) | 解析切分、混合检索与重排、查询改写、增量更新、ACL、8 级演进与评测门禁 | 09、10、15 |
+| [Agent Runtime 与高级工程](../agent-runtime/index.md) | Memory 治理、Planner–Executor/DAG、Harness 预算、Coding Agent 安全闭环 | 11–14 |
+| [Java AI 与混合生产架构](../java-ai/index.md) | Spring AI / LangChain4j、Java + Python 混合契约、网关与模型部署、生产 Runbook | 05、06、16、17 |
+| [企业项目演进 V0.1–V1.5](../project/index.md) | 把主项目拆成 10 个可独立验收的版本，逐版对齐主线阶段 | 阶段 1–6 |
+| [面试与求职专项](../interview/index.md) | 原理/工程题库、系统设计 5 题、项目深挖 20 问、Java 转型叙事 | 主线完成或进入阶段 6 |
+
 ## 三、一键运行原理实验
 
 在仓库根目录、Python 3.12 环境下（Python 实验只用标准库；Web 实验只需要 Node 22）：

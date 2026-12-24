@@ -398,6 +398,9 @@ ENTRIES = {
             "证据不足必须拒答：把“检索不到/相关性低于阈值/证据不支持结论”作为显式分支返回 `unknown`，并给用户说明缺什么；不要逼模型在无证据时硬答。",
             "引用必须可追溯：回答中的来源 id 对应检索结果 id，展示原文片段与文档版本；生成后再校验引用 id 是否在候选集合内，防止模型编造来源。",
         ],
+        "errata": [
+            "第 18 节 `pipeline` 模块（parse/chunk/embed/store/retrieve/rerank）未在本页给出实现，直接复制无法运行；前端以 JSON body 发送 `{q}`，与后端 `ask(q: str)` 的查询参数形式不一致，且流式解码未用 `TextDecoder({stream:true})`、未按 SSE 空行分帧。可运行的端到端演进实现见本站《企业级 RAG 深度实战》与 `examples/rag_evolution_lab.py`；前端流式解析见原理 04 与 `examples/principles_web.mjs`。",
+        ],
         "task": [
             "运行 `python -m examples.retrieval_lab` 与 `python -m examples.helpdesk`，观察无模型与有模型两条路径如何做到带来源回答与拒答。",
             "为服务台补一个端到端测试：问题命中 F2 时返回 quote + 来源 F2；无匹配或含“报销”守卫时返回 unknown。",

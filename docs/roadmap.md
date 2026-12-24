@@ -1,8 +1,10 @@
 # 全栈 + AI Agent 系统学习主线
 
-这是一张**唯一的总路线图**：把 Karovia 原课（00–09 全栈与 AI 基础）、本站 AI 工程精讲（15 篇）和本站原理精讲（18 篇）收敛成一条能走完、能验收、能拿出去讲的学习路径。不要在三套材料之间随机切换——**每一周只按主线指定的顺序读：先修原理 → 原课选读 → 配套精讲 → 写代码过验收**。
+这是一张**唯一的总路线图**：把 Karovia 原课（00–09 全栈与 AI 基础）、本站 AI 工程精讲（15 篇）、原理精讲（18 篇）和六个进阶模块（21 篇）收敛成一条能走完、能验收、能拿出去讲的学习路径。不要在三套材料之间随机切换——**每一周只按主线指定的顺序读：先修原理 → 原课选读 → 配套精讲 → 写代码过验收**；进阶模块按主线在对应阶段插入，不另起炉灶。
 
 **配套入口**：[原理精讲总览](foundations/index.md) · [AI 00：把已有后端经验用到 AI 项目](ai/00-bridge.md) · [原书总览](karovia-roadmap/README.md) · [实验总览：企业 IT 服务台](practice/index.md)
+
+**进阶模块入口**：[AI 数学与大模型底层：模块入口](ai-core/index.md) · [企业级 RAG 深度实战：模块入口](rag-advanced/index.md) · [Agent Runtime 与高级工程：模块入口](agent-runtime/index.md) · [Java AI 与混合生产架构：模块入口](java-ai/index.md) · [企业项目演进 V0.1–V1.5：模块入口](project/index.md) · [面试与求职专项：模块入口](interview/index.md)
 
 ## 一、这套材料怎么分工
 
@@ -10,15 +12,16 @@
 | --- | --- | --- | --- |
 | 系统主线 | 本页 | 决定**学什么、按什么顺序、学到什么程度算过** | 每周开始时看本周任务，结束时对验收清单 |
 | 原理精讲 | `docs/foundations/`（18 篇） | 补齐机制、公式、状态机、失败边界与不变量 | **每个阶段先读**；每篇末尾闭卷自测答不出就重读 |
-| 原课讲义 | `docs/karovia-roadmap/`（106 篇） | 提供语法、API、示例与广度 | 按主线标注「精读 / 快读 / 暂缓」取用；每页顶部「本站导学」给出定位与勘误 |
+| 原课讲义 | `docs/karovia-roadmap/`（107 篇） | 提供语法、API、示例与广度 | 按主线标注「精读 / 快读 / 暂缓」取用；每页顶部「本站导学」给出定位与勘误 |
 | AI 工程精讲 | `docs/ai/`（15 篇） | 把 AI 应用从 demo 推到可上线工程标准 | 每篇都有「过关」要求，配合主项目逐步实现 |
+| 进阶模块 | `docs/ai-core`、`rag-advanced`、`agent-runtime`、`java-ai`、`project`、`interview`（21 篇） | 把原理推到可推导、可落地、可面试的深度 | 按阶段 4–6 与「Java 加速路线」插入；每篇都有自测与可运行实验 |
 | 代码实验 | `examples/`、`src/`、`tests/` | 把原理变成可运行、可测试的证据 | 每阶段必须跑通对应命令，不能只看不写 |
 
 **一条主线原则**：所有材料最终服务于同一个可交付系统——**企业 IT 服务台**：多租户 RAG 问答（带引用与拒答）→ 有界 Agent 工具循环 → 审批后恢复的工单写入（幂等）→ MCP 工具暴露 → 流式前端与可观测性/安全验收。全栈部分保证你能把系统**建起来、跑得稳、能排查**；AI 部分保证它**答得准、敢执行、可评估、可上线**。
 
 ## 二、时间预算与学习节奏
 
-按**每周 12 小时**设计（有后端经验可压缩到 8–10 小时；零基础请给足 15 小时以上）：
+按**每周 12 小时**设计（有 Java / Spring 后端经验可压缩到 8–10 小时，路线见第七节；零基础请给足 15 小时以上）：
 
 | 每周投入 | 时间 | 做什么 |
 | --- | --- | --- |
@@ -29,7 +32,7 @@
 
 **每条原理五步法**（详见 [原理精讲总览](foundations/index.md)）：画状态或数据流 → 找不变量 → 构造最小反例 → 跑最小实验 → 闭卷讲给别人听。
 
-**卡住时的处理顺序**：先回到对应原理页的公式/状态图重推 → 跑 `examples/principles_lab.py` 或 `examples/principles_web.mjs` 看对应测试 → 再看原课示例 → 仍卡住就跳过细节先过“最小动手验收”，标记问题，进入下一节后回看（不要在安装环境或版本差异上耗超过 30 分钟）。
+**卡住时的处理顺序**：先回到对应原理页的公式/状态图重推 → 跑 `examples/principles_lab.py` 或 `examples/principles_web.mjs` 看对应测试 → 再看原课示例 → 仍卡住就跳过细节先过“最小动手验收”，标记问题，进入下一节后回看（不要在安装环境或版本差异上耗超过 30 分钟）。进阶模块另有独立实验：`examples/ai_core_lab.py`、`examples/rag_evolution_lab.py`、`examples/agent_runtime_lab.py`、`examples/ai_infra_lab.py`。
 
 ## 三、学前诊断（10 分钟，决定你能跳过什么）
 
@@ -48,7 +51,7 @@
 | 9 | 5 次评测全对，能说真实通过率是 100% 吗？ | [原理 15：AI 评测的统计基础与裁判校准](foundations/15-eval-statistics-judge.md) | 不会算置信区间就不算会评测 |
 | 10 | 为什么两个实例的 p95 不能取平均当整体 p95？ | [原理 16：可观测性、排队论与推理容量](foundations/16-observability-capacity-kv.md) | 可观测性与容量基础 |
 
-**已有 Java / Spring 后端经验**：先读 [AI 00：把已有后端经验用到 AI 项目](ai/00-bridge.md) 做工程摸底，再完成上表 10 题诊断；原课 05 章（FastAPI/Node）可快读对照 Spring 概念，但 06 章 SQL/Redis/迁移、01/02 章 Python/JS 语言特性不要跳，因为后面所有代码实验都用 Python 与 TypeScript。零基础则从阶段一完整开始，不跳任何周次。
+**已有 Java / Spring 后端经验**：先读 [AI 00：把已有后端经验用到 AI 项目](ai/00-bridge.md) 做工程摸底，再完成上表 10 题诊断；原课 05 章（FastAPI/Node）可快读对照 Spring 概念，但 06 章 SQL/Redis/迁移、01/02 章 Python/JS 语言特性不要跳，因为后面所有代码实验都用 Python 与 TypeScript。零基础则从阶段一完整开始，不跳任何周次。按加速路线走时，Java 相关深度直接看 [Java AI 与混合生产架构：模块入口](java-ai/index.md)，项目节奏看 [企业项目演进 V0.1–V1.5：模块入口](project/index.md)。
 
 ## 四、六个阶段总览
 
@@ -57,9 +60,11 @@
 | 1 工程底座与 Python | 2 周 | 能写可测试、可重试、可调试的 Python | 01、02 | 6 个基础练习全绿 + 重试/计时工具 + 错误分类服务台 |
 | 2 Web 前端与浏览器 | 3 周 | 能写类型安全、正确处理竞态与流式的前端 | 03、04 | 对话 + 审批前端（SSE、取消、类型守卫） |
 | 3 后端、数据库与分布式 | 3 周 | API、事务、索引、缓存限流、幂等写入 | 05、06 | 工单写入接口 + 迁移 + 限流 + 幂等表 |
-| 4 模型原理与 RAG 工程 | 3 周 | 从 Tokenizer 到可评测的多租户 RAG | 07、08、09、10、15 | 多租户 RAG + 评测集 + 上线判定报告 |
-| 5 Agent、协议与持久化 | 3–4 周 | 有界循环、工具安全、审批恢复、MCP | 11、12、13、14 | 有界 Agent + 审批恢复工作流 + MCP Server |
-| 6 上线、可观测、安全与求职 | 2–3 周 | 能定位故障、算容量成本、过安全审查、能讲清项目 | 16、17（18 按需） | Docker 部署 + Trace + 威胁模型 + 答辩材料 |
+| 4 模型原理与 RAG 工程 | 4 周 | 从 Tokenizer 到可评测的多租户 RAG | 07、08、09、10、15 + AI 底层 01–03 | 多租户 RAG + 评测集 + 上线判定报告 + 8 级演进实验 |
+| 5 Agent、协议与持久化 | 3–4 周 | 有界循环、工具安全、审批恢复、MCP | 11、12、13、14 + Runtime 01–03 | 有界 Agent + 审批恢复工作流 + MCP Server + Runtime 实验 |
+| 6 上线、可观测、安全与求职 | 2–3 周 | 能定位故障、算容量成本、过安全审查、能讲清项目 | 16、17（18 按需）+ Java 01/02 + 面试 01/02 | Docker 部署 + Trace + 威胁模型 + 答辩材料 |
+
+合计约 **17–19 周**（Java 后端背景走加速路线约 10–12 周）。
 
 ```text
 阶段:   1 工程底座   2 前端/浏览器   3 后端/DB/分布式   4 模型/RAG   5 Agent/协议   6 上线/安全
@@ -145,12 +150,16 @@ python -m examples.retrieval_lab
 
 ---
 
-### 阶段 4：模型原理与 RAG 工程（3 周）
+### 阶段 4：模型原理与 RAG 工程（4 周）
 
 **先修原理**：[原理 07：Tokenizer、Transformer 与采样解码](foundations/07-tokenizer-transformer-decoding.md) → [原理 08：自回归推理、KV Cache 与结构化输出](foundations/08-context-kvcache-structured-output.md) → [原理 09：向量检索、BM25、ANN 与重排](foundations/09-embedding-bm25-ann-rerank.md) → [原理 10：RAG 数据谱系、切片、版本与权限](foundations/10-rag-chunking-version-acl.md) → [原理 15：AI 评测的统计基础与裁判校准](foundations/15-eval-statistics-judge.md)（顺序不能乱：先懂生成与上下文，再懂检索，再懂数据谱系与评测）。
 
+**进阶模块（阶段 4 内插入，共 1 周）**：
+- 第 1 周加餐：[AI 数学与大模型底层：模块入口](ai-core/index.md) 的 [AI 底层 01：数学基础与反向传播](ai-core/01-math-foundations.md)、[AI 底层 02：Transformer 内部结构](ai-core/02-transformer-internals.md)、[AI 底层 03：训练与推理系统](ai-core/03-training-inference.md)——把注意力、KV Cache、MoE、Prefill/Decode、量化与投机解码算清楚；配套 `examples/ai_core_lab.py`（自动微分、softmax 梯度、注意力熵、KV 手算、BPE、投机解码期望产出）。
+- 第 3–4 周加餐：[企业级 RAG 深度实战：模块入口](rag-advanced/index.md) 的 [RAG 进阶 01：文档接入、解析与切分](rag-advanced/01-ingestion-chunking.md)、[RAG 进阶 02：检索、重排与查询优化](rag-advanced/02-retrieval-rerank-query.md)、[RAG 进阶 03：高级 RAG、增量更新、ACL 与评测](rag-advanced/03-advanced-rag-update-acl-eval.md)——解析切分、混合检索与重排、查询改写、增量更新、ACL、评测门禁；配套 `examples/rag_evolution_lab.py` 的 8 级演进（基线 → 解析切分 → 混合检索 → 查询改写 → 重排 → 多轮 → ACL/版本/引用 → 评测门禁），每一级都要能解释指标为什么这样变。
+
 **原课选读**：
-- AI 基础：[07-AI基础总纲](karovia-roadmap/07-AI%E5%9F%BA%E7%A1%80-Prompt%E4%B8%8ELLM/07-AI%E5%9F%BA%E7%A1%80%E6%80%BB%E7%BA%B2.md)；[W01-LLM全景与API](karovia-roadmap/07-AI%E5%9F%BA%E7%A1%80-Prompt%E4%B8%8ELLM/W01-LLM%E5%85%A8%E6%99%AF%E4%B8%8EAPI.md)、[W02-Prompt工程进阶](karovia-roadmap/07-AI%E5%9F%BA%E7%A1%80-Prompt%E4%B8%8ELLM/W02-Prompt%E5%B7%A5%E7%A8%8B%E8%BF%9B%E9%98%B6.md)、[W03-Function-Calling与Tool-Use](karovia-roadmap/07-AI%E5%9F%BA%E7%A1%80-Prompt%E4%B8%8ELLM/W03-Function-Calling%E4%B8%8ETool-Use.md)、[W04-RAG完整实现](karovia-roadmap/07-AI%E5%9F%BA%E7%A1%80-Prompt%E4%B8%8ELLM/W04-RAG%E5%AE%8C%E6%95%B4%E5%AE%9E%E7%8E%B0.md)、[W05-评测与LLM-as-Judge](karovia-roadmap/07-AI%E5%9F%BA%E7%A1%80-Prompt%E4%B8%8ELLM/W05-%E8%AF%84%E6%B5%8B%E4%B8%8ELLM-as-Judge.md) **精读**（W01 的模型价格/上下文表已过时，以导学勘误为准；W02 的 Prefill 技巧仅适用于旧模型，已标注替代方案；W03 的 `eval` 已替换为 AST 白名单安全计算）；[W06-从零实现GPT](karovia-roadmap/07-AI%E5%9F%BA%E7%A1%80-Prompt%E4%B8%8ELLM/W06-%E4%BB%8E%E9%9B%B6%E5%AE%9E%E7%8E%B0GPT.md) 选读，配合 [原理 18：SFT 掩码、LoRA 与偏好对齐](foundations/18-lora-sft-alignment.md) 手算 LoRA 参数量后再决定是否动手微调。
+- AI 基础：[07-AI基础总纲](karovia-roadmap/07-AI%E5%9F%BA%E7%A1%80-Prompt%E4%B8%8ELLM/07-AI%E5%9F%BA%E7%A1%80%E6%80%BB%E7%BA%B2.md)；[W01-LLM全景与API](karovia-roadmap/07-AI%E5%9F%BA%E7%A1%80-Prompt%E4%B8%8ELLM/W01-LLM%E5%85%A8%E6%99%AF%E4%B8%8EAPI.md)、[W02-Prompt工程进阶](karovia-roadmap/07-AI%E5%9F%BA%E7%A1%80-Prompt%E4%B8%8ELLM/W02-Prompt%E5%B7%A5%E7%A8%8B%E8%BF%9B%E9%98%B6.md)、[W03-Function-Calling与Tool-Use](karovia-roadmap/07-AI%E5%9F%BA%E7%A1%80-Prompt%E4%B8%8ELLM/W03-Function-Calling%E4%B8%8ETool-Use.md)、[W04-RAG完整实现](karovia-roadmap/07-AI%E5%9F%BA%E7%A1%80-Prompt%E4%B8%8ELLM/W04-RAG%E5%AE%8C%E6%95%B4%E5%AE%9E%E7%8E%B0.md)、[W05-评测与LLM-as-Judge](karovia-roadmap/07-AI%E5%9F%BA%E7%A1%80-Prompt%E4%B8%8ELLM/W05-%E8%AF%84%E6%B5%8B%E4%B8%8ELLM-as-Judge.md) **精读**（W01 的模型价格/上下文表已过时，以导学勘误为准；W02 的 Prefill 技巧仅适用于旧模型，已标注替代方案；W03 的 `eval` 已替换为 AST 白名单安全计算；W04 的 `pipeline` 未给实现且流式解码有缺陷，见勘误表与 [RAG 进阶 01：文档接入、解析与切分](rag-advanced/01-ingestion-chunking.md)）；[W06-从零实现GPT](karovia-roadmap/07-AI%E5%9F%BA%E7%A1%80-Prompt%E4%B8%8ELLM/W06-%E4%BB%8E%E9%9B%B6%E5%AE%9E%E7%8E%B0GPT.md) 选读，配合 [原理 18：SFT 掩码、LoRA 与偏好对齐](foundations/18-lora-sft-alignment.md) 手算 LoRA 参数量后再决定是否动手微调。
 - 本站 AI 精讲：[AI 01：模型接入与结构化输出](ai/01-model.md)、[AI 02：上下文工程、记忆与缓存](ai/02-context.md)、[AI 03：工具调用、参数校验与授权](ai/03-tools.md)、[AI 04：文档解析、切片与版本切换](ai/04-ingest.md)、[AI 05：混合检索、RRF 与重排](ai/05-search.md)、[AI 06：从十道题到一次上线判定](ai/06-evals.md) 依次精读并完成各页「过关」。
 - 配套：[实验总览：企业 IT 服务台](practice/index.md)。
 
@@ -158,22 +167,28 @@ python -m examples.retrieval_lab
 ```bash
 python -m examples.principles_lab
 python -m examples.retrieval_lab
-python -m unittest tests.test_engineering tests.test_principles_lab -v
+python -m examples.ai_core_lab
+python -m examples.rag_evolution_lab
+python -m examples.transformer_torch_demo      # 可选：装了 torch 才训练，未装会提示并跳过
+python -m unittest tests.test_engineering tests.test_principles_lab tests.test_ai_core_lab tests.test_rag_evolution_lab -v
 ```
 
 **交付物**：
 1. 多租户 RAG 管道：文档解析与切片（保留 source/revision/position/acl/parser/embedding 版本字段）、蓝绿索引原子切换、检索前 ACL 过滤（禁止先取全局 Top-K 再过滤）、BM25 + 向量 + RRF + 重排。
 2. 评测集：至少 20 题，划分 dev 与 holdout，按主题/文档分组防泄漏；报告包含 Hit@k/Recall@k、拒答正确率、Wilson 95% 区间、成本与延迟。
 3. 写一份「RAG 故障定位树」：给出 5 类坏回答（无检索结果、检索到无权限/过期文档、切块丢上下文、模型不按证据作答、拒答误杀）各自的定位字段与修复动作。
-4. 手算：`softmax([2,1,0])` 概率、KV Cache 在 `L=32,H_kv=8,D=128,S=4096` 下的单条显存、BM25 在 `N=100,df=5,f=1/2/5/10` 的分数，与 `examples/principles_lab.py` 输出对照。
+4. 手算：`softmax([2,1,0])` 概率、KV Cache 在 `L=32,H_kv=8,D=128,S=4096` 下的单条显存、BM25 在 `N=100,df=5,f=1/2/5/10` 的分数，与 `examples/principles_lab.py` 输出对照；再用 `examples/ai_core_lab.py` 的 MHA/GQA/MQA/MLA 输出验证你对 KV 显存比例的理解。
+5. 跑完 `examples/rag_evolution_lab.py` 的 8 级演进，提交一张指标表并解释每一级 recall / leakage / refusal 变化的原因。
 
-**过关标准**：能推导 `1/√d_k` 的作用与 KV Cache 公式；能解释 HNSW 的 `ef_search` 与窄权限过滤召回不足；能说明约束解码为何把非法 token 概率置 0、它不能替代语义权限校验；`npm`/Python 评测测试全绿。
+**过关标准**：能推导 `1/√d_k` 的作用与 KV Cache 公式；能解释 HNSW 的 `ef_search` 与窄权限过滤召回不足；能说明约束解码为何把非法 token 概率置 0、它不能替代语义权限校验；能讲清 GQA/MQA/MLA 的显存与效果权衡、投机解码的期望产出公式；`tests/test_ai_core_lab.py`、`tests/test_rag_evolution_lab.py` 与原有评测测试全绿。
 
 ---
 
 ### 阶段 5：Agent、工具协议与持久化（3–4 周）
 
 **先修原理**：[原理 11：工具调用、权限与幂等副作用](foundations/11-tool-calling-auth-idempotency.md) → [原理 12：Agent 循环、状态机与多智能体成本](foundations/12-agent-loop-state-machine.md) → [原理 13：持久化执行、重放与事务 Outbox](foundations/13-durable-execution-replay-outbox.md) → [原理 14：MCP、JSON-RPC 与授权安全](foundations/14-mcp-jsonrpc-lifecycle-auth.md)（先懂工具状态机与幂等，再懂循环终止性，再懂崩溃恢复，最后学 MCP 协议）。
+
+**进阶模块（阶段 5 内插入，约 1 周）**：[Agent Runtime 与高级工程：模块入口](agent-runtime/index.md) 的 [Runtime 01：Memory Engineering](agent-runtime/01-memory.md)（Memory 作为可治理数据系统：写入门禁、冲突、TTL、多租户、记忆收益评估）、[Runtime 02：Planning 与任务执行](agent-runtime/02-planning.md)（Planner–Executor、DAG、失败重试与重规划、暂停恢复）、[Runtime 03：Harness 与 Coding Agent](agent-runtime/03-harness-coding-agent.md)（Harness 组件与预算、Coding Agent 最小闭环与安全边界）；配套 `examples/agent_runtime_lab.py`。
 
 **原课选读**：
 - Agent：[08-Agent总纲](karovia-roadmap/08-AI-Agent-%E6%A1%86%E6%9E%B6%E4%B8%8E%E6%BA%90%E7%A0%81/08-Agent%E6%80%BB%E7%BA%B2.md)；[W01-Agent全景与5模式](karovia-roadmap/08-AI-Agent-%E6%A1%86%E6%9E%B6%E4%B8%8E%E6%BA%90%E7%A0%81/W01-Agent%E5%85%A8%E6%99%AF%E4%B8%8E5%E6%A8%A1%E5%BC%8F.md)、[W02-手写Agent不用框架](karovia-roadmap/08-AI-Agent-%E6%A1%86%E6%9E%B6%E4%B8%8E%E6%BA%90%E7%A0%81/W02-%E6%89%8B%E5%86%99Agent%E4%B8%8D%E7%94%A8%E6%A1%86%E6%9E%B6.md)、[W03-LangGraph入门](karovia-roadmap/08-AI-Agent-%E6%A1%86%E6%9E%B6%E4%B8%8E%E6%BA%90%E7%A0%81/W03-LangGraph%E5%85%A5%E9%97%A8.md)、[W04-LangGraph进阶](karovia-roadmap/08-AI-Agent-%E6%A1%86%E6%9E%B6%E4%B8%8E%E6%BA%90%E7%A0%81/W04-LangGraph%E8%BF%9B%E9%98%B6.md)、[W05-MCP协议详解](karovia-roadmap/08-AI-Agent-%E6%A1%86%E6%9E%B6%E4%B8%8E%E6%BA%90%E7%A0%81/W05-MCP%E5%8D%8F%E8%AE%AE%E8%AF%A6%E8%A7%A3.md)、[W07-多Agent协作](karovia-roadmap/08-AI-Agent-%E6%A1%86%E6%9E%B6%E4%B8%8E%E6%BA%90%E7%A0%81/W07-%E5%A4%9AAgent%E5%8D%8F%E4%BD%9C.md)、[W08-浏览器与Computer-Use](karovia-roadmap/08-AI-Agent-%E6%A1%86%E6%9E%B6%E4%B8%8E%E6%BA%90%E7%A0%81/W08-%E6%B5%8F%E8%A7%88%E5%99%A8%E4%B8%8EComputer-Use.md)、[W09-Agent评测](karovia-roadmap/08-AI-Agent-%E6%A1%86%E6%9E%B6%E4%B8%8E%E6%BA%90%E7%A0%81/W09-Agent%E8%AF%84%E6%B5%8B.md) **精读**；[W06-Claude与OpenAI-Agent-SDK](karovia-roadmap/08-AI-Agent-%E6%A1%86%E6%9E%B6%E4%B8%8E%E6%BA%90%E7%A0%81/W06-Claude%E4%B8%8EOpenAI-Agent-SDK.md) 快读（了解 SDK 设计）；[W10-可观测性](karovia-roadmap/08-AI-Agent-%E6%A1%86%E6%9E%B6%E4%B8%8E%E6%BA%90%E7%A0%81/W10-%E5%8F%AF%E8%A7%82%E6%B5%8B%E6%80%A7.md) 快读并配合 [原理 16：可观测性、排队论与推理容量](foundations/16-observability-capacity-kv.md)；[W11-LangGraph源码导读](karovia-roadmap/08-AI-Agent-%E6%A1%86%E6%9E%B6%E4%B8%8E%E6%BA%90%E7%A0%81/W11-LangGraph%E6%BA%90%E7%A0%81%E5%AF%BC%E8%AF%BB.md) 选读（读 LangGraph 源码前必须 checkout 到与本机安装包一致的 tag/commit，见导学）；[W12-写mini-agent-sdk](karovia-roadmap/08-AI-Agent-%E6%A1%86%E6%9E%B6%E4%B8%8E%E6%BA%90%E7%A0%81/W12-%E5%86%99mini-agent-sdk.md) 选做。
@@ -185,6 +200,7 @@ python -m unittest tests.test_engineering tests.test_principles_lab -v
 python -m examples.principles_lab
 python -m examples.approval_lab
 python -m examples.mcp_lab
+python -m examples.agent_runtime_lab
 python -m unittest discover -s tests -v
 ```
 
@@ -193,8 +209,9 @@ python -m unittest discover -s tests -v
 2. 写操作工具：服务端注入 principal、参数 `extra="forbid"`、路径限制在根目录内（`safe_note_path`）、幂等键 + 参数指纹 + 唯一约束；把一次“草稿→用户确认→提交”做成绑定 `draft_id + payload_hash + 用户身份` 的防篡改确认。
 3. 审批恢复工作流：用 LangGraph checkpoint（SQLite）或自写 `DurableWorkflow` 实现崩溃/等待审批后恢复，证明已完成步骤不重跑、外部副作用只生效一次、重放使用日志中的 LLM 响应与随机数/时间。
 4. MCP Server：暴露一个只读检索工具和一个需确认的写工具，校验 token 的 `aud` 等于本 Server 规范 URI，stdio 日志只写 stderr，不向 stdout 打印调试信息。
+5. Runtime 实验：用 `MemoryStore` 演示低重要性拒写、冲突需确认、同键覆盖保留历史与租户隔离；用 `PlanExecutor` 演示失败重试、同 id 重规划与暂停后恢复；用 `MiniHarness` 演示策略拒绝、调用次数/预算熔断与 checkpoint 恢复。
 
-**过关标准**：能画出 Agent 状态机并解释 5 类终止条件；能解释 `interrupt` 节点为何从头重放、checkpoint 落盘前崩溃为何仍需幂等键；能区分 JSON-RPC 协议 error 与业务 `isError:true`；`tests/test_engineering.py` 与新增的 Agent/审批测试全绿。
+**过关标准**：能画出 Agent 状态机并解释 5 类终止条件；能解释 `interrupt` 节点为何从头重放、checkpoint 落盘前崩溃为何仍需幂等键；能区分 JSON-RPC 协议 error 与业务 `isError:true`；能说明长期记忆为什么必须有写入门禁与冲突策略、DAG 重规划为何要保持任务 id；`tests/test_engineering.py`、`tests/test_agent_runtime_lab.py` 与新增的 Agent/审批测试全绿。
 
 ---
 
@@ -202,18 +219,26 @@ python -m unittest discover -s tests -v
 
 **先修原理**：[原理 16：可观测性、排队论与推理容量](foundations/16-observability-capacity-kv.md) → [原理 17：威胁建模与 AI 原生安全](foundations/17-threat-modeling-ai-security.md)（[原理 18：SFT 掩码、LoRA 与偏好对齐](foundations/18-lora-sft-alignment.md) 按是否做微调选修）。
 
+**进阶模块（阶段 6 内插入）**：[Java AI 与混合生产架构：模块入口](java-ai/index.md) 的 [Java AI 01：Spring AI 与 LangChain4j](java-ai/01-spring-ai-langchain4j.md)（Spring AI / LangChain4j 工程实践、SSE、`@Tool`、MCP、安全）、[Java AI 02：混合架构与生产交付](java-ai/02-hybrid-production.md)（Java + Python 混合架构契约、事务/Outbox/长任务/审批、ModelGateway、Ollama/vLLM/SGLang 与显存估算、可观测与 Runbook）；[企业项目演进 V0.1–V1.5：模块入口](project/index.md) 的 [项目演进 01：V0.1–V0.6 工程底座与 RAG](project/01-v0.1-v0.6-foundation-rag.md)、[项目演进 02：V0.7–V1.5 多租户、Agent 与 Java 集成](project/02-v0.7-v1.5-agent-java-production.md)（V0.1–V1.5 逐版本交付与验收）；[面试与求职专项：模块入口](interview/index.md) 的 [面试 01：AI 原理与工程题库](interview/01-principles-engineering.md)、[面试 02：系统设计与项目深挖](interview/02-system-design-project-deepdive.md)（原理/工程题库、系统设计、项目深挖与 Java 转型叙事）。
+
 **原课选读**：
 - 本站 AI 精讲：[AI 07：推理瓶颈、模型选型与微调](ai/07-serving.md)、[AI 12：从一次坏回答定位生产故障](ai/12-ops.md)、[AI 13：岗位对照、作品集与项目答辩](ai/13-portfolio.md) 精读并完成「过关」。
 - 原课：[09-毕业项目总纲](karovia-roadmap/09-%E7%BB%BC%E5%90%88%E5%AE%9E%E6%88%98-%E6%AF%95%E4%B8%9A%E9%A1%B9%E7%9B%AE/09-%E6%AF%95%E4%B8%9A%E9%A1%B9%E7%9B%AE%E6%80%BB%E7%BA%B2.md)、[01-选题与产品设计](karovia-roadmap/09-%E7%BB%BC%E5%90%88%E5%AE%9E%E6%88%98-%E6%AF%95%E4%B8%9A%E9%A1%B9%E7%9B%AE/01-%E9%80%89%E9%A2%98%E4%B8%8E%E4%BA%A7%E5%93%81%E8%AE%BE%E8%AE%A1.md)、[02-架构设计与技术选型](karovia-roadmap/09-%E7%BB%BC%E5%90%88%E5%AE%9E%E6%88%98-%E6%AF%95%E4%B8%9A%E9%A1%B9%E7%9B%AE/02-%E6%9E%B6%E6%9E%84%E8%AE%BE%E8%AE%A1%E4%B8%8E%E6%8A%80%E6%9C%AF%E9%80%89%E5%9E%8B.md)、[03-MVP开发流程](karovia-roadmap/09-%E7%BB%BC%E5%90%88%E5%AE%9E%E6%88%98-%E6%AF%95%E4%B8%9A%E9%A1%B9%E7%9B%AE/03-MVP%E5%BC%80%E5%8F%91%E6%B5%81%E7%A8%8B.md) 精读；[04-发布与冷启动](karovia-roadmap/09-%E7%BB%BC%E5%90%88%E5%AE%9E%E6%88%98-%E6%AF%95%E4%B8%9A%E9%A1%B9%E7%9B%AE/04-%E5%8F%91%E5%B8%83%E4%B8%8E%E5%86%B7%E5%90%AF%E5%8A%A8.md)、[05-商业化与持续迭代](karovia-roadmap/09-%E7%BB%BC%E5%90%88%E5%AE%9E%E6%88%98-%E6%AF%95%E4%B8%9A%E9%A1%B9%E7%9B%AE/05-%E5%95%86%E4%B8%9A%E5%8C%96%E4%B8%8E%E6%8C%81%E7%BB%AD%E8%BF%AD%E4%BB%A3.md) 快读；[06-真实毕业项目案例库](karovia-roadmap/09-%E7%BB%BC%E5%90%88%E5%AE%9E%E6%88%98-%E6%AF%95%E4%B8%9A%E9%A1%B9%E7%9B%AE/06-%E7%9C%9F%E5%AE%9E%E6%AF%95%E4%B8%9A%E9%A1%B9%E7%9B%AE%E6%A1%88%E4%BE%8B%E5%BA%93.md) 选读；[求职准备](karovia-roadmap/_%E9%99%84%E5%BD%95-%E9%9D%A2%E8%AF%95%E4%B8%8E%E7%AE%80%E5%8E%86/%E6%B1%82%E8%81%8C%E5%87%86%E5%A4%87.md) 精读；资源按需查 [资源总库](karovia-roadmap/_%E8%B5%84%E6%BA%90%E5%BA%93/%E8%B5%84%E6%BA%90%E6%80%BB%E8%A7%88.md)。
 
+**代码实验**：
+```bash
+python -m examples.ai_infra_lab
+python -m unittest tests.test_ai_infra_lab -v
+```
+
 **交付物**：
 1. Docker 化一键启动（API + PostgreSQL/pgvector + Redis 可选），`.env` 管理密钥不入库；健康检查与优雅关闭。
 2. 可观测性：为一次请求贯穿 W3C `traceparent`（API → 检索 → 模型 → 工具），记录 TTFT/TPOT/总延迟、token 用量、工具调用结果与错误码；用可合并直方图上报延迟分位（禁止对 p95 求平均）。
-3. 容量与成本：用 Little's Law 估算所需并发与连接池大小，给出单次成功任务成本与预算熔断阈值；写清利用率接近 1 时延迟非线性爆炸的应对（限流/排队/降级）。
+3. 容量与成本：用 Little's Law 估算所需并发与连接池大小，给出单次成功任务成本与预算熔断阈值；写清利用率接近 1 时延迟非线性爆炸的应对（限流/排队/降级）；跑 `examples/ai_infra_lab.py` 验证租户限流、预算拒绝、缓存/幂等与供应商 failover/熔断恢复。
 4. 安全审查：按 STRIDE + Lethal Trifecta/Rule of Two 检查本项目（工具权限、SSRF 出站白名单、Markdown 外部图片、日志脱敏、慢哈希与 JWT 固定算法），输出风险清单与已落地控制。
-5. 求职材料：按 [AI 13：岗位对照、作品集与项目答辩](ai/13-portfolio.md) 准备 5 分钟项目讲解（问题 → 架构 → 一次真实故障与修复 → 评测数据 → 权衡与回滚）。
+5. 求职材料：按 [AI 13：岗位对照、作品集与项目答辩](ai/13-portfolio.md) 与 [面试 02：系统设计与项目深挖](interview/02-system-design-project-deepdive.md) 准备 5 分钟项目讲解（问题 → 架构 → 一次真实故障与修复 → 评测数据 → 权衡与回滚）与 3 个追问的应答。
 
-**过关标准**：能解释 p95 不可平均反例、长尾放大公式、单次成功成本与总花费的区别；能复述三要素闭环与 SSRF 三种绕过及防护；演示一次“坏回答 → 定位 → 修复 → 回归 → 回滚”。
+**过关标准**：能解释 p95 不可平均反例、长尾放大公式、单次成功成本与总花费的区别；能复述三要素闭环与 SSRF 三种绕过及防护；能讲清 Java 与 Python 服务在 AI 链路中的职责边界与契约；演示一次“坏回答 → 定位 → 修复 → 回归 → 回滚”。
 
 ## 六、原课勘误与使用注意
 
@@ -231,22 +256,59 @@ python -m unittest discover -s tests -v
 | [W01-LLM全景与API](karovia-roadmap/07-AI%E5%9F%BA%E7%A1%80-Prompt%E4%B8%8ELLM/W01-LLM%E5%85%A8%E6%99%AF%E4%B8%8EAPI.md) | 模型上下文表格写成 1M 且价格时效性强 | 基础窗口勘误为 200K，并提示以官方最新模型页为准，不背静态价格 |
 | [W02-Prompt工程进阶](karovia-roadmap/07-AI%E5%9F%BA%E7%A1%80-Prompt%E4%B8%8ELLM/W02-Prompt%E5%B7%A5%E7%A8%8B%E8%BF%9B%E9%98%B6.md) | 把 assistant prefill 当必备技巧 | 替换为 Claude 4.6+ 不支持 prefill（返回 400）与结构化输出替代方案 |
 | [W03-Function-Calling与Tool-Use](karovia-roadmap/07-AI%E5%9F%BA%E7%A1%80-Prompt%E4%B8%8ELLM/W03-Function-Calling%E4%B8%8ETool-Use.md) / [W02-手写Agent不用框架](karovia-roadmap/08-AI-Agent-%E6%A1%86%E6%9E%B6%E4%B8%8E%E6%BA%90%E7%A0%81/W02-%E6%89%8B%E5%86%99Agent%E4%B8%8D%E7%94%A8%E6%A1%86%E6%9E%B6.md) | 工具计算器用 `eval`（提示注入可直接 RCE） | 替换为 AST 白名单 `safe_calc`，拒绝属性访问/函数调用/超大指数 |
+| [W04-RAG完整实现](karovia-roadmap/07-AI%E5%9F%BA%E7%A1%80-Prompt%E4%B8%8ELLM/W04-RAG%E5%AE%8C%E6%95%B4%E5%AE%9E%E7%8E%B0.md) | 第 18 节 `pipeline` 只给出结构未给实现；前端 `{q}` JSON body 与 `ask(q: str)` 不一致；流式解码未用 `TextDecoder({stream:true})` 与 SSE 空行分帧 | 导学标明实现边界与正确解码方式；完整实现参考 [RAG 进阶 01：文档接入、解析与切分](rag-advanced/01-ingestion-chunking.md) 与 `examples/rag_evolution_lab.py` |
 | [W05-MCP协议详解](karovia-roadmap/08-AI-Agent-%E6%A1%86%E6%9E%B6%E4%B8%8E%E6%BA%90%E7%A0%81/W05-MCP%E5%8D%8F%E8%AE%AE%E8%AF%A6%E8%A7%A3.md) | `pip install "mcp[cli]"` 装到 v2 后与文中 v1 `FastMCP` 示例不兼容 | 固定 `"mcp[cli]<2"` 并提示 v2 迁移见导学链接 |
 
 其他时效性内容（模型榜单、价格、框架版本、K8s 发行版）请以每页导学框的“版本边界”提示为准；**学原理和工程判断，不背静态名词表**。
 
-## 七、阶段验收总表（毕业前逐项打勾）
+## 七、Java / Spring 后端转型加速路线（约 10–12 周）
+
+如果你已经做过 2 年以上 Java / Spring 后端，不必从零重学 Web 与数据库，而是把已有经验映射到 AI 工程，把省下的时间投到原理与 Runtime。按下面 9 步走（时间按每周 12 小时计，可压缩到 8–10 小时）：
+
+| 阶段 | 时间 | 学什么 | 验收产出 |
+| --- | --- | --- | --- |
+| 1 摸底与诊断 | 2–3 天 | [AI 00：把已有后端经验用到 AI 项目](ai/00-bridge.md)；本页第三节 10 题诊断；[原理 01：网络、HTTP 与浏览器安全边界](foundations/01-web-http-network.md)、[原理 02：Python 对象模型与异步事件循环](foundations/02-python-object-async.md) 对照 Spring MVC / 线程池 / 响应式 | 能说出 Spring 与 FastAPI 的边界对应；诊断答不上的题列成补课单 |
+| 2 Python 与后端底座 | 1 周 | [原理 02：Python 对象模型与异步事件循环](foundations/02-python-object-async.md) 精读；原课 01 章精读 W04–W09；[05-后端总纲](karovia-roadmap/05-%E5%90%8E%E7%AB%AF%E5%BC%80%E5%8F%91-FastAPI-Node/05-%E5%90%8E%E7%AB%AF%E6%80%BB%E7%BA%B2.md) 快读对照 Spring Boot | 用 FastAPI 重写一个 Spring Controller + Service，补测试与错误分类 |
+| 3 数据库、缓存与幂等 | 1 周 | [原理 05：SQL、B+ 树索引、事务隔离与 MVCC](foundations/05-sql-index-mvcc.md)、[原理 06：缓存、限流与分布式原语](foundations/06-cache-rate-limit-distributed.md)；原课 06 章；[后端实验：从 FastAPI 到可重试的工单事务](practice/backend.md) | 工单写入接口幂等（唯一约束 + 事务）、限流、EXPLAIN 报告 |
+| 4 模型原理加餐 | 1 周 | [原理 07：Tokenizer、Transformer 与采样解码](foundations/07-tokenizer-transformer-decoding.md)、[原理 08：自回归推理、KV Cache 与结构化输出](foundations/08-context-kvcache-structured-output.md)；[AI 底层 01：数学基础与反向传播](ai-core/01-math-foundations.md)、[AI 底层 02：Transformer 内部结构](ai-core/02-transformer-internals.md)、[AI 底层 03：训练与推理系统](ai-core/03-training-inference.md) | 手算注意力、KV Cache、GQA/MLA 显存、投机解码期望产出；`ai_core_lab.py` 测试全绿 |
+| 5 RAG 工程与深度实战 | 2 周 | [原理 09：向量检索、BM25、ANN 与重排](foundations/09-embedding-bm25-ann-rerank.md)、[原理 10：RAG 数据谱系、切片、版本与权限](foundations/10-rag-chunking-version-acl.md)、[原理 15：AI 评测的统计基础与裁判校准](foundations/15-eval-statistics-judge.md)；[AI 01：模型接入与结构化输出](ai/01-model.md)–[AI 06：从十道题到一次上线判定](ai/06-evals.md)；[RAG 进阶 01：文档接入、解析与切分](rag-advanced/01-ingestion-chunking.md)–[RAG 进阶 03：高级 RAG、增量更新、ACL 与评测](rag-advanced/03-advanced-rag-update-acl-eval.md) | 多租户 RAG + 评测集 + 8 级演进指标表；ACL 检索前过滤与引用校验 |
+| 6 Agent 与 Runtime | 2 周 | [原理 11：工具调用、权限与幂等副作用](foundations/11-tool-calling-auth-idempotency.md)–[原理 14：MCP、JSON-RPC 与授权安全](foundations/14-mcp-jsonrpc-lifecycle-auth.md)；[AI 08：从工作流到有边界的 Agent](ai/08-loop.md)–[AI 11：Skills、子智能体与浏览器操作](ai/11-skills.md)；[Runtime 01：Memory Engineering](agent-runtime/01-memory.md)–[Runtime 03：Harness 与 Coding Agent](agent-runtime/03-harness-coding-agent.md) | 有界 Agent + 审批恢复 + MCP Server；Memory/Plan/Harness 实验通过 |
+| 7 Java 集成与生产 | 1–2 周 | [Java AI 01：Spring AI 与 LangChain4j](java-ai/01-spring-ai-langchain4j.md)、[Java AI 02：混合架构与生产交付](java-ai/02-hybrid-production.md)；[AI 07：推理瓶颈、模型选型与微调](ai/07-serving.md)、[AI 12：从一次坏回答定位生产故障](ai/12-ops.md)；[原理 16：可观测性、排队论与推理容量](foundations/16-observability-capacity-kv.md)、[原理 17：威胁建模与 AI 原生安全](foundations/17-threat-modeling-ai-security.md) | Spring Boot 网关 + 混合架构契约 + ModelGateway 限流/预算/failover + Trace + Runbook |
+| 8 项目演进与上线 | 1–2 周 | [项目演进 01：V0.1–V0.6 工程底座与 RAG](project/01-v0.1-v0.6-foundation-rag.md)、[项目演进 02：V0.7–V1.5 多租户、Agent 与 Java 集成](project/02-v0.7-v1.5-agent-java-production.md)；[AI 13：岗位对照、作品集与项目答辩](ai/13-portfolio.md) | V0.1–V1.5 至少交付到 V1.0，能演示一次故障定位与回滚 |
+| 9 面试与答辩 | 1 周 | [面试 01：AI 原理与工程题库](interview/01-principles-engineering.md)、[面试 02：系统设计与项目深挖](interview/02-system-design-project-deepdive.md)；[求职准备](karovia-roadmap/_%E9%99%84%E5%BD%95-%E9%9D%A2%E8%AF%95%E4%B8%8E%E7%AE%80%E5%8E%86/%E6%B1%82%E8%81%8C%E5%87%86%E5%A4%87.md) | 3 分钟 / 5 分钟项目讲解各一版，能接住 10 个追问 |
+
+**取舍原则**：前端只需达到能改对话/审批页、看懂 SSE 与类型守卫（原课 02–04 章快读即可）；Java 侧不要停留在“会调 SDK”，要能讲清线程池与 Reactor 在流式链路里的阻塞点、事务边界与长任务拆分。加速不等于跳过原理页与验收测试。
+
+## 八、项目版本演进（V0.1–V1.5）
+
+[企业项目演进 V0.1–V1.5：模块入口](project/index.md) 把主项目拆成 10 个可独立验收的版本；每个版本都有目标、不变量、验收命令与故障分析。按阶段推进时直接对号入座：
+
+| 版本 | 主题 | 对应主线阶段 | 关键不变量 |
+| --- | --- | --- | --- |
+| V0.1–V0.2 | 工程底座与错误分类 | 阶段 1 | 错误可分类、重试有预算 |
+| V0.3–V0.4 | 模型接入与上下文工程 | 阶段 4 | 结构化输出可校验、上下文有预算 |
+| V0.5–V0.6 | 多租户 RAG 与评测 | 阶段 4 | 检索前 ACL、引用可追溯、上线有门禁 |
+| V0.7–V0.8 | 有界 Agent 与工具安全 | 阶段 5 | tool_call_id 闭合、写操作幂等 |
+| V0.9–V1.0 | 审批恢复与持久化 | 阶段 5 | 崩溃恢复不重跑、副作用只生效一次 |
+| V1.1–V1.2 | MCP 与 Runtime 高级工程 | 阶段 5 | 协议鉴权、记忆可治理、任务可恢复 |
+| V1.3–V1.5 | Java 集成、可观测与生产上线 | 阶段 6 | 混合契约稳定、Trace 贯通、容量与成本可控 |
+
+细节、验收命令与每版练习见 [项目演进 01：V0.1–V0.6 工程底座与 RAG](project/01-v0.1-v0.6-foundation-rag.md)、[项目演进 02：V0.7–V1.5 多租户、Agent 与 Java 集成](project/02-v0.7-v1.5-agent-java-production.md)。
+
+## 九、阶段验收总表（毕业前逐项打勾）
 
 - [ ] 阶段 1：`tests/test_basics.py`、`tests/test_principles_lab.py`、`tests/test_helpdesk.py` 全绿；能解释装饰器/生成器/GIL/协程取消。
 - [ ] 阶段 2：`node --test tests/test_web_principles.mjs` 全绿；对话前端支持流式、取消、竞态保护与类型守卫。
 - [ ] 阶段 3：工单写入接口幂等测试通过；有真实 `EXPLAIN (ANALYZE, BUFFERS)` 对比报告；限流与缓存键设计成文。
-- [ ] 阶段 4：多租户 RAG + 蓝绿索引 + ACL 检索前过滤 + 混合检索重排；评测集（dev/holdout）与 Wilson 区间报告。
-- [ ] 阶段 5：有界 Agent（全部终止条件与 tool 响应闭合）+ 审批恢复 + 幂等写工具 + MCP Server（aud 校验）。
-- [ ] 阶段 6：Docker 部署、端到端 trace、容量与成本估算、安全威胁清单、5 分钟项目答辩材料。
+- [ ] 阶段 4：多租户 RAG + 蓝绿索引 + ACL 检索前过滤 + 混合检索重排；评测集（dev/holdout）与 Wilson 区间报告；`tests/test_ai_core_lab.py`、`tests/test_rag_evolution_lab.py` 全绿，能解释 8 级演进每级指标变化。
+- [ ] 阶段 5：有界 Agent（全部终止条件与 tool 响应闭合）+ 审批恢复 + 幂等写工具 + MCP Server（aud 校验）；`tests/test_agent_runtime_lab.py` 全绿，Memory/Plan/Harness 演示通过。
+- [ ] 阶段 6：Docker 部署、端到端 trace、容量与成本估算、安全威胁清单、5 分钟项目答辩材料；`tests/test_ai_infra_lab.py` 全绿；Java 混合契约与 Runbook 成文。
+- [ ] 进阶模块：[AI 数学与大模型底层：模块入口](ai-core/index.md)、[企业级 RAG 深度实战：模块入口](rag-advanced/index.md)、[Agent Runtime 与高级工程：模块入口](agent-runtime/index.md)、[Java AI 与混合生产架构：模块入口](java-ai/index.md)、[企业项目演进 V0.1–V1.5：模块入口](project/index.md)、[面试与求职专项：模块入口](interview/index.md) 的闭卷自测各抽 3 题能答，面试题库随机抽 10 题能答。
 - [ ] 随机抽 6 篇原理：能闭卷写出核心不变量、手算一个公式或推一次状态变化，并说出对应实验里哪个测试抓这个错误。
 
-## 八、按需进阶与延伸
+## 十、按需进阶与延伸
 
-- **模型微调**：读 [原理 18：SFT 掩码、LoRA 与偏好对齐](foundations/18-lora-sft-alignment.md)，手算 LoRA 参数量与 SFT 掩码，再结合 [AI 07：推理瓶颈、模型选型与微调](ai/07-serving.md) 与 [W06-从零实现GPT](karovia-roadmap/07-AI%E5%9F%BA%E7%A1%80-Prompt%E4%B8%8ELLM/W06-%E4%BB%8E%E9%9B%B6%E5%AE%9E%E7%8E%B0GPT.md) 决定是否做单卡 SFT（先证明 RAG + Prompt + 结构化输出不够用再微调）。
+- **模型微调**：读 [原理 18：SFT 掩码、LoRA 与偏好对齐](foundations/18-lora-sft-alignment.md) 与 [AI 底层 03：训练与推理系统](ai-core/03-training-inference.md)，手算 LoRA 参数量与 SFT 掩码，再结合 [AI 07：推理瓶颈、模型选型与微调](ai/07-serving.md) 与 [W06-从零实现GPT](karovia-roadmap/07-AI%E5%9F%BA%E7%A1%80-Prompt%E4%B8%8ELLM/W06-%E4%BB%8E%E9%9B%B6%E5%AE%9E%E7%8E%B0GPT.md) 决定是否做单卡 SFT（先证明 RAG + Prompt + 结构化输出不够用再微调）。
+- **深入 RAG 与 Agent Runtime**：[企业级 RAG 深度实战：模块入口](rag-advanced/index.md) 的增量更新与 ACL、[Agent Runtime 与高级工程：模块入口](agent-runtime/index.md) 的 Memory/Planning/Harness，是面试与生产中最容易被追问的两块。
 - **源码深挖**：主线完成后可选 [W10-CPython源码导读](karovia-roadmap/01-Python-%E4%BB%8E%E9%9B%B6%E5%88%B0%E6%BA%90%E7%A0%81/W10-CPython%E6%BA%90%E7%A0%81%E5%AF%BC%E8%AF%BB.md)（CPython）、[W09-手写mini-react-v1](karovia-roadmap/04-%E5%89%8D%E7%AB%AF%E6%A1%86%E6%9E%B6-React/W09-%E6%89%8B%E5%86%99mini-react-v1.md)、[W10-手写mini-react-v2](karovia-roadmap/04-%E5%89%8D%E7%AB%AF%E6%A1%86%E6%9E%B6-React/W10-%E6%89%8B%E5%86%99mini-react-v2.md)（mini-react）、[W11-LangGraph源码导读](karovia-roadmap/08-AI-Agent-%E6%A1%86%E6%9E%B6%E4%B8%8E%E6%BA%90%E7%A0%81/W11-LangGraph%E6%BA%90%E7%A0%81%E5%AF%BC%E8%AF%BB.md)（LangGraph 源码）；源码阅读必须锁定与本机安装版本一致的 tag/commit。
-- **面试冲刺**：[求职准备](karovia-roadmap/_%E9%99%84%E5%BD%95-%E9%9D%A2%E8%AF%95%E4%B8%8E%E7%AE%80%E5%8E%86/%E6%B1%82%E8%81%8C%E5%87%86%E5%A4%87.md) + [AI 13：岗位对照、作品集与项目答辩](ai/13-portfolio.md) + 阶段六安全与故障排查清单；资源索引见 [资源总库](karovia-roadmap/_%E8%B5%84%E6%BA%90%E5%BA%93/%E8%B5%84%E6%BA%90%E6%80%BB%E8%A7%88.md)。
+- **面试冲刺**：[面试与求职专项：模块入口](interview/index.md)（原理 20 题 + 工程 15 题 + 5 道系统设计 + 项目深挖 20 问）+ [求职准备](karovia-roadmap/_%E9%99%84%E5%BD%95-%E9%9D%A2%E8%AF%95%E4%B8%8E%E7%AE%80%E5%8E%86/%E6%B1%82%E8%81%8C%E5%87%86%E5%A4%87.md) + [AI 13：岗位对照、作品集与项目答辩](ai/13-portfolio.md) + 阶段六安全与故障排查清单；资源索引见 [资源总库](karovia-roadmap/_%E8%B5%84%E6%BA%90%E5%BA%93/%E8%B5%84%E6%BA%90%E6%80%BB%E8%A7%88.md)。

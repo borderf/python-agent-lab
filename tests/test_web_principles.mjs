@@ -56,12 +56,28 @@ test("RequestGate: R1 慢 R2 快时旧响应被忽略", () => {
 test("narrowReply: 收窄合法响应并拒绝脏字段/非法状态/多余字段", () => {
   const good = narrowReply({ status: "unavailable", error_code: "rate_limited", retryable: true })
   assert.deepEqual(good, { status: "unavailable", source: null, text: "", error_code: "rate_limited", retryable: true })
+  assert.deepEqual(
+    narrowReply({ status: "quote", source: "F2", text: "去服务门户" }),
+    { status: "quote", source: "F2", text: "去服务门户", error_code: null, retryable: false }
+  )
   assert.throws(() => narrowReply({ status: "ok" }), TypeError)
   assert.throws(() => narrowReply({ status: "quote", retryable: "yes" }), TypeError)
   assert.throws(() => narrowReply({ status: "quote", error_code: "bogus" }), TypeError)
   assert.throws(() => narrowReply({ status: "quote", extra: 1 }), TypeError)
   assert.throws(() => narrowReply(null), TypeError)
   assert.throws(() => narrowReply(["quote"]), TypeError)
+})
+
+test("narrowReply: quote 必须带非空 source 与 text，非 quote 不得夹带来源或正文", () => {
+  assert.throws(() => narrowReply({ status: "quote" }), /source/)
+  assert.throws(() => narrowReply({ status: "quote", source: "F2" }), /text/)
+  assert.throws(() => narrowReply({ status: "quote", text: "去服务门户" }), /source/)
+  assert.throws(() => narrowReply({ status: "quote", source: "", text: "去服务门户" }), /source/)
+  assert.throws(() => narrowReply({ status: "quote", source: "F2", text: "" }), /text/)
+  assert.throws(() => narrowReply({ status: "quote", source: 7, text: "x" }), TypeError)
+  assert.throws(() => narrowReply({ status: "unknown", source: "F2" }), /source/)
+  assert.throws(() => narrowReply({ status: "unknown", text: "x" }), /text/)
+  assert.throws(() => narrowReply({ status: "unavailable", source: "F2", error_code: "timeout" }), /source/)
 })
 
 test("simulateStateQueue: 三次快照值加 1 结果为 1，三次函数式更新结果为 3", () => {
