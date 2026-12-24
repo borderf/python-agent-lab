@@ -5,6 +5,22 @@
 
 **本站配套**　[后端　从 FastAPI 到可重试的工单事务](../../practice/backend.md)
 
+::: tip 本站导学：定位、原理与勘误
+
+**学习定位**：精读 · 建议 45 分钟 · 先修：[01　网络、HTTP 与浏览器安全边界](../../foundations/01-web-http-network.md) · [04　浏览器渲染、React 状态快照与流式交互](../../foundations/04-browser-react-state.md) · [原课 05 W03](W03-%E8%AE%A4%E8%AF%81%E6%8E%88%E6%9D%83.md)
+
+**核心原理（先懂再写）**
+- SSE（Server-Sent Events）是**单向**服务端推送，基于普通 HTTP 长连接、文本 `text/event-stream`、自动重连与 `Last-Event-ID`；WebSocket 是**全双工**长连接（HTTP Upgrade），适合双向实时交互，但鉴权、代理与重连要自己处理。
+- SSE 帧格式：`event:`、`data:`（多行用 `\n` 拼接）、`id:`、`retry:`、空行分隔一次事件、`:` 开头是注释心跳；客户端必须按字节流解码 UTF-8（`TextDecoder({stream:true})`），不能按网络 chunk 当事件边界。
+- POST SSE（带请求体的流式问答）不能用原生 `EventSource`（只支持 GET），要用 `fetch` + `ReadableStream` 手动解析；流式响应必须考虑客户端断开后的取消传播，避免后端继续烧模型 token。
+
+**最小动手验收**
+- 读 `node --test tests/test_web_principles.mjs` 中 SSE 三个测试，并手写一个 FastAPI `StreamingResponse` 的 `/ask/stream` 接口按 SSE 格式输出事件。
+- 用 `curl -N` 或浏览器验证：心跳注释行不触发事件、中文不因跨 chunk 乱码、断开连接后服务端停止生成。
+
+**主线下一步**：[原课 05 W05](W05-Node%E4%B8%8EHono.md) · [01　网络、HTTP 与浏览器安全边界](../../foundations/01-web-http-network.md) —— 对照 Node/Hono 理解另一种后端生态
+:::
+
 > 类比：HTTP 请求像"敲门递条子"——你问一句我答一句；WebSocket 像"装好对讲机"——挂着随时双向喊话；SSE 像"广播电台"——只有我说你听，但持续地说。
 
 ## 1. 为什么要长连接

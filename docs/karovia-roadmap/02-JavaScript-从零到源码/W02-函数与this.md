@@ -5,6 +5,21 @@
 
 **本站配套**　[Web　让前端正确展示证据和失败](../../practice/web.md)
 
+::: tip 本站导学：定位、原理与勘误
+
+**学习定位**：快读 · 建议 30 分钟 · 先修：[03　JavaScript 运行时与 TypeScript 类型边界](../../foundations/03-js-ts-runtime-types.md) · [原课 02 W01](W01-%E8%AF%AD%E6%B3%95%E4%B8%8E%E7%B1%BB%E5%9E%8B.md)
+
+**核心原理（先懂再写）**
+- `this` 由**调用方式**决定（默认绑定、隐式方法调用、显式 `call/apply/bind`、`new` 绑定），箭头函数没有自己的 `this`，它捕获外层词法作用域。
+- 函数声明会提升（hoisted），函数表达式/箭头函数赋给 `const` 不提升；回调里用普通函数时 `this` 可能丢失（如 `setTimeout(obj.method, 0)`），用箭头函数或 `bind` 固定。
+
+**最小动手验收**
+- 写一个对象方法在 `setTimeout` 中丢失 `this` 的复现，再用箭头函数/`bind` 修复。
+- 说明为什么 React 类组件时代要 `bind` 事件处理函数，而函数组件 + Hooks 不需要。
+
+**主线下一步**：[原课 02 W03](W03-%E9%97%AD%E5%8C%85%E4%B8%8E%E4%BD%9C%E7%94%A8%E5%9F%9F.md) · [03　JavaScript 运行时与 TypeScript 类型边界](../../foundations/03-js-ts-runtime-types.md) —— 深入闭包与作用域，这是 React 过期闭包的根源
+:::
+
 > 本周目标：把 JS 函数玩明白。重点是 `this` 的 5 种绑定（这是 JS 区别于 Python 的最大坑），以及箭头函数为何不绑 this。结束时你应该能手写 `myCall / myApply / myBind`。
 
 ## 1. 函数声明 vs 函数表达式

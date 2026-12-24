@@ -5,6 +5,22 @@
 
 **本站配套**　[后端　从 FastAPI 到可重试的工单事务](../../practice/backend.md)
 
+::: tip 本站导学：定位、原理与勘误
+
+**学习定位**：精读 · 建议 50 分钟 · 先修：[01　网络、HTTP 与浏览器安全边界](../../foundations/01-web-http-network.md) · [原课 05 W01](W01-HTTP%E4%B8%8EREST.md)
+
+**核心原理（先懂再写）**
+- FastAPI 的依赖注入（`Depends`）是认证与租户隔离的天然位置：从 token/会话解析出 principal 后注入路由函数，业务函数永远不接收前端传来的 `tenant_id`/`user_id` 作为权限依据。
+- Pydantic 请求/响应模型定义边界契约：`extra='forbid'` 防越权字段、`response_model` 过滤内部字段防泄露；同步路由函数里不能直接调阻塞库（用 `def` 让 FastAPI 放线程池，或全链路 `async` 且用异步客户端）。
+- 异常处理要分层：请求校验由 FastAPI 自动 422；业务冲突返回 409；未捕获异常统一 500 且响应不泄露堆栈；日志记录 trace_id 与错误分类，不记录密码/完整隐私文本。
+
+**最小动手验收**
+- 读 `examples/helpdesk.py`，运行 `python -m unittest tests.test_helpdesk -v`，并启动 `uvicorn examples.helpdesk:app --port 8000` 在 `/docs` 试用。
+- 给 `/ask` 增加一个 `X-Request-ID` 中间件：生成/透传 trace id，日志与响应头都带上。
+
+**主线下一步**：[原课 05 W03](W03-%E8%AE%A4%E8%AF%81%E6%8E%88%E6%9D%83.md) · [11　工具调用协议、权限与幂等副作用](../../foundations/11-tool-calling-auth-idempotency.md) —— 进入认证授权，明确 principal 来源
+:::
+
 > 类比：FastAPI 像"会自动给文件夹生成索引"的图书管理员。你只要把书（路由）放上架并贴上标签（Pydantic 类型），它就替你写好"目录"（OpenAPI 文档）、"借阅卡"（请求校验）、"归还单"（响应序列化）。
 
 ## 1. 为什么是 FastAPI

@@ -5,6 +5,23 @@
 
 **本站配套**　[04　文档解析、切片与版本切换](../../ai/04-ingest.md) · [混合检索实验](../../ai/05-search.md)
 
+::: tip 本站导学：定位、原理与勘误
+
+**学习定位**：精读 · 建议 60 分钟 · 先修：[09　向量检索、BM25、ANN/HNSW 与重排](../../foundations/09-embedding-bm25-ann-rerank.md) · [10　RAG 数据谱系、切片、版本与权限一致性](../../foundations/10-rag-chunking-version-acl.md) · [原课 07 W03](W03-Function-Calling%E4%B8%8ETool-Use.md)
+
+**核心原理（先懂再写）**
+- RAG 全链路：文档解析 → 清洗 → 切片（保留 source/version/position/ACL）→ 向量化/索引 → 查询改写 → 检索（混合 + 权限过滤）→ 重排 → 上下文组装（预算内、带编号证据）→ 生成（强制引用来源、证据不足拒答）→ 评测。
+- 检索质量决定上限：切块丢上下文、embedding 不匹配、权限过滤顺序错误、Top-K 太小或太大都会让生成“无米下锅”或“被噪声带偏”；每个环节要有评测指标（Hit@k/Recall@k/MRR/拒答正确率）而不是只看最终回答像不像。
+- 证据不足必须拒答：把“检索不到/相关性低于阈值/证据不支持结论”作为显式分支返回 `unknown`，并给用户说明缺什么；不要逼模型在无证据时硬答。
+- 引用必须可追溯：回答中的来源 id 对应检索结果 id，展示原文片段与文档版本；生成后再校验引用 id 是否在候选集合内，防止模型编造来源。
+
+**最小动手验收**
+- 运行 `python -m examples.retrieval_lab` 与 `python -m examples.helpdesk`，观察无模型与有模型两条路径如何做到带来源回答与拒答。
+- 为服务台补一个端到端测试：问题命中 F2 时返回 quote + 来源 F2；无匹配或含“报销”守卫时返回 unknown。
+
+**主线下一步**：[原课 07 W05](W05-%E8%AF%84%E6%B5%8B%E4%B8%8ELLM-as-Judge.md) · [15　AI 评测的统计基础与裁判校准](../../foundations/15-eval-statistics-judge.md) —— 进入评测与 LLM-as-Judge，用数据证明 RAG 有效
+:::
+
 > RAG = **R**etrieval-**A**ugmented **G**eneration（检索增强生成）。一句话：**先查再答**。
 
 ---

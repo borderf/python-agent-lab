@@ -5,6 +5,24 @@
 
 **本站配套**　[Web　让前端正确展示证据和失败](../../practice/web.md)
 
+::: tip 本站导学：定位、原理与勘误
+
+**学习定位**：快读 · 建议 30 分钟 · 先修：[04　浏览器渲染、React 状态快照与流式交互](../../foundations/04-browser-react-state.md) · [原课 03 W03](W03-CSS%E8%BF%9B%E9%98%B6%E4%B8%8E%E5%8A%A8%E7%94%BB.md)
+
+**核心原理（先懂再写）**
+- 工具类 CSS（Tailwind）把样式原子化写在标记里，减少命名与死 CSS，但组件复杂时应抽取组件或 `@apply` 组合，避免一长串类名难维护；构建时只保留用到的类。
+- 浏览器渲染管线：解析 HTML 构建 DOM、解析 CSS 构建 CSSOM → 合成渲染树 → Layout 计算几何 → Paint 生成绘制指令 → Composite 分层合成；改变几何触发 Layout，改变颜色触发 Paint，`transform/opacity` 通常只触发 Composite。
+
+**勘误与版本边界**
+- Tailwind CSS v4 起改为 CSS-first 配置（`@import "tailwindcss"`、`@theme`），不再强制要求 `tailwind.config.js`；按当前官方文档版本为准。
+
+**最小动手验收**
+- 在浏览器 DevTools 的 Layers/Rendering 面板观察一次动画是否触发 Layout/Paint（开启 Paint flashing）。
+- 用 Tailwind（或原生 CSS）实现一个响应式卡片，并说明每个断点的布局变化。
+
+**主线下一步**：[原课 04 总纲](../04-%E5%89%8D%E7%AB%AF%E6%A1%86%E6%9E%B6-React/04-React%E6%80%BB%E7%BA%B2.md) · [04　浏览器渲染、React 状态快照与流式交互](../../foundations/04-browser-react-state.md) —— 进入 React，把状态快照与渲染原理结合
+:::
+
 > 学习目标：用 Tailwind 一天写完一周的页面 + 看懂浏览器是怎么把 HTML 变成像素的。
 
 ---

@@ -5,6 +5,27 @@
 
 **本站配套**　[10　MCP 工具联调与协议迁移](../../ai/10-mcp.md)
 
+::: tip 本站导学：定位、原理与勘误
+
+**学习定位**：精读（注意版本与安装固定） · 建议 60 分钟 · 先修：[14　MCP：JSON-RPC、无状态生命周期与授权安全](../../foundations/14-mcp-jsonrpc-lifecycle-auth.md) · [11　工具调用协议、权限与幂等副作用](../../foundations/11-tool-calling-auth-idempotency.md) · [原课 08 W04](W04-LangGraph%E8%BF%9B%E9%98%B6.md)
+
+**核心原理（先懂再写）**
+- MCP 基于 JSON-RPC 2.0：Host（宿主应用）→ Client → Server；Server 暴露 Tools（可执行动作）、Resources（可读数据）、Prompts（模板）；请求按 `id` 配对，通知无 `id` 不产生响应。
+- 协议错误（`error` 对象，如 -32601 方法不存在、-32602 参数非法）与工具业务失败（正常 `result` 里 `isError: true`，如工单不存在）是两层语义，客户端要分别处理。
+- stdio 传输要求 stdout 只输出协议 JSON-RPC 消息，任何 `print()` 调试输出都会破坏协议流；日志只能写 stderr。Streamable HTTP 支持单 JSON 或 SSE 响应。
+- 版本演进：`2025-11-25` 有 initialize/initialized 握手、`Mcp-Session-Id`、SSE 断点恢复；`2026-07-28` 去除握手与会话、`_meta` 携带协议版本与能力、新增 `server/discover` 与 `subscriptions/listen`、引入 MRTR（`InputRequiredResult`/`resultType`）处理多轮请求，移除 ping/logging 等旧能力，弃用 Roots/Sampling/Logging 与 DCR（转 CIMD）。
+- 授权安全：OAuth 角色分离（资源服务器/授权服务器/客户端/用户），校验 token 的 `aud` 等于本 Server 规范 URI 防混用，禁止把用户 token 透传给下游 API（Token Passthrough）；防工具描述投毒/Rug Pull 与混淆代理人，本机 stdio 配置的 `command` 也需审查。
+
+**勘误与版本边界**
+- 原文 `pip install "mcp[cli]"` 现在会安装 v2，而文中示例是 v1 的 `FastMCP`；已改为 `pip install "mcp[cli]<2"`。本仓库锁定 `mcp==1.30.0`（v1），v2 使用 `MCPServer`/`Client` 且协议迁移到 2026-07-28，详见原理 14。
+
+**最小动手验收**
+- 运行 `python -m examples.mcp_lab` 与 `tests/test_engineering.py::test_stdio`，确认协议版本、返回内容与空输入拒绝。
+- 用 `examples/principles_lab.py` 的 `JsonRpcDispatcher` 写测试：乱序响应按 id 配对、notification 无响应、业务 `isError` 不返回协议 error、`validate_token_audience` 拒绝错误 aud。
+
+**主线下一步**：[原课 08 W06](W06-Claude%E4%B8%8EOpenAI-Agent-SDK.md) · [14　MCP：JSON-RPC、无状态生命周期与授权安全](../../foundations/14-mcp-jsonrpc-lifecycle-auth.md) —— 了解 Claude/OpenAI Agent SDK 的设计（快读）
+:::
+
 > MCP（Model Context Protocol）是 Anthropic 2024.11 开源、2025 年成为跨厂商标准的"AI 工具/数据连接协议"。学会它，你写的 server 能被 Claude Desktop、Cursor、Windsurf、自家 Agent 等任意客户端复用。
 
 ---
@@ -98,7 +119,7 @@ MCP server 可以暴露三类能力：
 安装：
 
 ```bash
-pip install "mcp[cli]"
+pip install "mcp[cli]<2"  # 本页示例使用 v1 FastMCP；v2 与 2026-07-28 迁移见顶部导学
 ```
 
 最小 server（FastMCP）：

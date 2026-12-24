@@ -1,5 +1,22 @@
 # 03　工具调用、参数校验与授权
 
+::: tip 本站导学：定位、原理与勘误
+
+**学习定位**：精读 · 建议 55 分钟 · 先修：[11　工具调用协议、权限与幂等副作用](../foundations/11-tool-calling-auth-idempotency.md) · [01　模型接入与结构化输出](01-model.md)
+
+**核心原理（先懂再写）**
+- 工具调用是**协议状态机**：assistant 发出的每个 `tool_calls[].id` 都必须在后续紧跟一条 `role='tool'`、`tool_call_id` 相同的响应；漏一条或顺序错乱，下一次请求会被 API 直接拒绝（400）。
+- 工具参数用 Pydantic `extra='forbid'` 严格校验；模型给错参数时不要抛断循环，而应把结构化错误作为 tool 结果回写给模型，让它有机会修正。
+- 鉴权与归属在服务端注入：principal 来自认证中间件/会话，工具函数只接受业务参数；不要设计 `get_orders(user_id)` 这种由模型传用户 ID 的工具。
+- 写工具必须有幂等键（+ 参数指纹）+ 唯一约束 + 首次结果回放；只读工具也必须有范围限制（tenant/权限/路径根目录/出站域名白名单）。
+
+**最小动手验收**
+- 运行 `python -m examples.principles_lab`，观察 `safe_calc` 拦截 `().__class__` 与超大指数，并说明为什么 `eval(expr, {'__builtins__': {}})` 仍不安全。
+- 给一个 `create_ticket` 工具补上 `Idempotency-Key` 校验与重复提交返回首次结果的测试。
+
+**主线下一步**：[11　工具调用协议、权限与幂等副作用](../foundations/11-tool-calling-auth-idempotency.md) · [04　文档解析、切片与版本切换](04-ingest.md) —— 深入工具协议与幂等细节，再进入 RAG 数据管道
+:::
+
 接 [07 W03 Function Calling](../karovia-roadmap/07-AI基础-Prompt与LLM/W03-Function-Calling与Tool-Use.md)。制度写“主管审批”，员工问“我的 VPN 工单批了吗”。公告只能解释规则，当前状态必须查业务系统。
 
 ## 走完一次调用

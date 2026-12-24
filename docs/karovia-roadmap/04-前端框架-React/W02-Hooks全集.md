@@ -5,6 +5,23 @@
 
 **本站配套**　[Web　让前端正确展示证据和失败](../../practice/web.md)
 
+::: tip 本站导学：定位、原理与勘误
+
+**学习定位**：精读 · 核心 · 建议 55 分钟 · 先修：[04　浏览器渲染、React 状态快照与流式交互](../../foundations/04-browser-react-state.md) · [原课 04 W01](W01-React%E5%85%A5%E9%97%A8%E4%B8%8EJSX.md)
+
+**核心原理（先懂再写）**
+- `useState` 返回当前渲染的**状态快照**与 setter：同一次事件里连续 `setCount(count+1)` 三次，读到的都是同一个旧 `count`，最终只加 1；函数式更新 `setCount(c=>c+1)` 依次作用于队列中的前一个状态，三次加 3。
+- `useEffect` 用于把组件同步到**外部系统**（订阅、定时器、网络、DOM）；依赖数组决定何时重新执行，返回清理函数在卸载或依赖变化前执行；不要在 effect 里做“由状态推导状态”的事（用渲染期计算或事件处理函数）。
+- `useRef` 保存跨渲染可变值且不触发重渲染（适合定时器 id、最新值引用）；`useMemo/useCallback` 是性能优化而非语义保证，不要用它们掩盖错误的依赖数组。
+- 状态更新是异步批处理的（React 18+ 自动批处理）：更新后不要立刻读 state 期望新值，需要基于旧值计算用函数式更新，需要监听变化用 effect。
+
+**最小动手验收**
+- 运行 `node examples/principles_web.mjs`，对照 `simulateStateQueue` 解释三次 `c=>c+1` 与三次 `count+1` 的结果。
+- 写一个带 `setInterval` 的计时器组件，正确处理清理与闭包过期问题（或改用函数式更新）。
+
+**主线下一步**：[原课 04 W03](W03-%E8%87%AA%E5%AE%9A%E4%B9%89Hook%E4%B8%8EContext.md) · [04　浏览器渲染、React 状态快照与流式交互](../../foundations/04-browser-react-state.md) —— 进入自定义 Hook 与 Context
+:::
+
 ## 0. 为什么有 Hooks
 
 2018 年前，React 状态只能用 class 组件：

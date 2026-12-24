@@ -1,5 +1,24 @@
 # Python　从六个语言练习到文档导入
 
+::: tip 本站导学：定位、原理与勘误
+
+**学习定位**：精读 · 动手 · 建议 60 分钟 · 先修：[02　Python 对象模型、装饰器与异步事件循环](../foundations/02-python-object-async.md) · [05　SQL、B+ 树索引、事务隔离与 MVCC](../foundations/05-sql-index-mvcc.md)
+
+**核心原理（先懂再写）**
+- 六个基础练习对应真实工程里的六种能力：装饰器（横切关注：计时/重试）、上下文管理器（资源释放与异常传播）、迭代器/生成器（流式读取与惰性计算）、线程/队列（生产者消费者与背压）、asyncio（单线程并发 I/O）。
+- 每个练习都要求理解“异常与取消的传播边界”：`__exit__` 返回真值会吞异常；`q.task_done()` 必须在 `finally` 中配对；协程取消抛的是 `BaseException` 子类，不能被 `except Exception` 吞掉。
+- 流式读取记录必须逐行/逐块处理且跳过坏行并计数，而不是一次性 `read()` 后整体 `json.loads`——这是文档导入管线不因一条坏数据整体失败的基础。
+
+**勘误与版本边界**
+- 原 `basic_decorator.py` 缺 `Any` 导入且 `timer`/`retry` 是空实现；`basic_thread.py` 的 `None` 哨兵提前 `break` 漏调 `task_done()` 会让 `q.join()` 永久挂起。现均已在仓库修复并由 `tests/test_basics.py` 覆盖。
+
+**最小动手验收**
+- 跑 `python -m unittest tests.test_basics -v`，逐个解释测试分别保护了哪条不变量。
+- 实现一个流式 JSONL 读取器：逐行解析、坏行记录行号与错误后继续、返回统计（总行数/成功/坏行），并写至少 3 个测试。
+
+**主线下一步**：[原课 01 W05](../karovia-roadmap/01-Python-%E4%BB%8E%E9%9B%B6%E5%88%B0%E6%BA%90%E7%A0%81/W05-%E8%A3%85%E9%A5%B0%E5%99%A8%E4%B8%8E%E4%B8%8A%E4%B8%8B%E6%96%87.md) · [02　Python 对象模型、装饰器与异步事件循环](../foundations/02-python-object-async.md) —— 对照原课 W05–W07 深入装饰器、生成器与并发异步
+:::
+
 配套 [装饰器与上下文](../karovia-roadmap/01-Python-从零到源码/W05-装饰器与上下文.md)、[迭代器与生成器](../karovia-roadmap/01-Python-从零到源码/W06-迭代器与生成器.md)、[并发与异步](../karovia-roadmap/01-Python-从零到源码/W07-并发与异步.md)。从 [src/python_agent_lab](https://github.com/borderf/python-agent-lab/tree/main/src/python_agent_lab) 里的练习出发，每次只改变一个条件，在新文件中做实验。
 
 | 练习 | 先预测 | 放进知识库导入时 |

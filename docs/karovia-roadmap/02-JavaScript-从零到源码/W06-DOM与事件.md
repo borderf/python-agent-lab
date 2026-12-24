@@ -5,6 +5,22 @@
 
 **本站配套**　[Web　让前端正确展示证据和失败](../../practice/web.md)
 
+::: tip 本站导学：定位、原理与勘误
+
+**学习定位**：快读 · 建议 35 分钟 · 先修：[04　浏览器渲染、React 状态快照与流式交互](../../foundations/04-browser-react-state.md) · [原课 02 W05](W05-%E5%BC%82%E6%AD%A5%E4%B8%8E%E4%BA%8B%E4%BB%B6%E5%BE%AA%E7%8E%AF.md)
+
+**核心原理（先懂再写）**
+- DOM 是树形对象模型；**事件冒泡**从目标向祖先传播，**捕获**从祖先向目标传播；`addEventListener(type, fn, {capture})` 可选阶段，`stopPropagation` 阻止继续传播但不阻止同元素其他监听器。
+- 事件委托利用冒泡：在父容器监听一次，通过 `event.target.closest(...)` 判断来源，减少大量监听器并支持动态子节点；`preventDefault` 阻止默认行为（表单提交/链接跳转），不阻止冒泡。
+- 频繁读写布局属性会触发同步重排（layout thrashing）：先批量读、再批量写；动画优先用 `transform`/`opacity` 走合成层。
+
+**最小动手验收**
+- 写一个事件委托列表（点击任意按钮输出其 `data-id`），再解释为什么动态新增的按钮也能响应。
+- 在浏览器 Performance 面板观察一次循环里 `offsetWidth` 读取 + 样式写入交替导致的强制重排（Layout Shift/Forced reflow）。
+
+**主线下一步**：[原课 02 W07](W07-ES6%E8%BF%9B%E9%98%B6%E7%89%B9%E6%80%A7.md) · [04　浏览器渲染、React 状态快照与流式交互](../../foundations/04-browser-react-state.md) —— 进入 ES6+ 特性与模块化
+:::
+
 > 💡 **本周目标**：让 JavaScript 真正能"操控网页"——点按钮、改文字、加元素、监听用户行为。这是前端的"灵魂"。
 
 ---

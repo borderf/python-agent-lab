@@ -5,6 +5,23 @@
 
 **本站配套**　[08　从工作流到有边界的 Agent](../../ai/08-loop.md)
 
+::: tip 本站导学：定位、原理与勘误
+
+**学习定位**：快读 · 建议 30 分钟 · 先修：[12　Agent 循环、状态机、终止性与多智能体成本](../../foundations/12-agent-loop-state-machine.md) · [原课 08 W03](W03-LangGraph%E5%85%A5%E9%97%A8.md)
+
+**核心原理（先懂再写）**
+- 官方 Agent SDK 把循环、工具注册、会话管理、子 Agent、权限回调（permission hook）封装起来；核心仍是：工具权限控制、预算/步数限制、人工审批与可观测性。
+- SDK 的差异主要在工具定义方式、消息格式与钩子机制；理解 W02 手写循环与 MCP 协议后，用任何 SDK 都是映射关系，不要只背某个 SDK 的 API。
+
+**勘误与版本边界**
+- Claude Agent SDK / OpenAI Agents SDK 处于快速迭代期，类名、导入路径与参数可能变化；以当前官方文档与锁定版本为准，不要直接照抄旧示例。
+
+**最小动手验收**
+- 对照官方文档把一个手写工具循环改写成 SDK 版本，并验证权限回调拒绝越权工具调用。
+
+**主线下一步**：[原课 08 W07](W07-%E5%A4%9AAgent%E5%8D%8F%E4%BD%9C.md) · [12　Agent 循环、状态机、终止性与多智能体成本](../../foundations/12-agent-loop-state-machine.md) —— 进入多 Agent 协作的取舍与成本
+:::
+
 > 2025 年底，Anthropic 和 OpenAI **同期推出官方 Agent SDK**。它们把 W02 你手写的"循环 + 工具 + handoff + guardrail"打磨成了开箱即用的库。本周对比学习两家。
 
 ---

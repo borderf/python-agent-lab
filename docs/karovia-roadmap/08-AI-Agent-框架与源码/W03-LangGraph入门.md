@@ -5,6 +5,25 @@
 
 **本站配套**　[09　LangGraph 审批、恢复与幂等](../../ai/09-graph.md)
 
+::: tip 本站导学：定位、原理与勘误
+
+**学习定位**：精读 · 建议 50 分钟 · 先修：[12　Agent 循环、状态机、终止性与多智能体成本](../../foundations/12-agent-loop-state-machine.md) · [13　持久化执行、重放决定论与事务 Outbox](../../foundations/13-durable-execution-replay-outbox.md) · [原课 08 W02](W02-%E6%89%8B%E5%86%99Agent%E4%B8%8D%E7%94%A8%E6%A1%86%E6%9E%B6.md)
+
+**核心原理（先懂再写）**
+- LangGraph 用**图**建模 Agent：State（共享状态，通常含 messages 与自定义字段）、Node（读写状态的函数）、Edge（固定边与条件边 `add_conditional_edges`）、Checkpointer（每步持久化状态用于恢复/人工审批）。
+- 节点函数接收 state 返回状态更新（部分字段），不要原地修改共享可变状态；循环通过条件边回到某节点实现，必须有终止条件防止无限循环。
+- 图的价值在于显式状态与可恢复执行：把“在哪一步、等什么、已完成什么”变成可检查的状态，而不是藏在一个 while 循环的局部变量里。
+
+**勘误与版本边界**
+- 本仓库锁定 `langgraph==1.2.20`（见 `requirements-agent.txt`）。LangChain/LangGraph 1.x 起官方更推荐 `langchain.agents.create_agent`，旧版 `langgraph.prebuilt.create_react_agent` 的导入路径与参数可能随版本变化；运行前先用 `python -c "import langgraph; print(langgraph.__version__)"` 核对本地版本，以已安装版本的 API 为准。
+
+**最小动手验收**
+- 用 LangGraph 实现“检索 → 判断证据是否足够 → 足够则回答，不足则拒答”的条件图，并加一个最大重试次数的循环终止条件。
+- 给图加上 Memory/SQLite checkpointer，跑两步后中断再恢复，观察状态从 checkpoint 读回。
+
+**主线下一步**：[原课 08 W04](W04-LangGraph%E8%BF%9B%E9%98%B6.md) · [13　持久化执行、重放决定论与事务 Outbox](../../foundations/13-durable-execution-replay-outbox.md) —— 进入 LangGraph 进阶：中断、人工审批与恢复
+:::
+
 > 上一周你手写了 mini-agent，知道**循环**长什么样。这一周用 LangGraph 把"循环"变成"图"。
 
 ---

@@ -1,5 +1,22 @@
 # 05　混合检索、RRF 与重排
 
+::: tip 本站导学：定位、原理与勘误
+
+**学习定位**：精读 · 建议 50 分钟 · 先修：[09　向量检索、BM25、ANN/HNSW 与重排](../foundations/09-embedding-bm25-ann-rerank.md) · [04　文档解析、切片与版本切换](04-ingest.md)
+
+**核心原理（先懂再写）**
+- 混合检索的价值是**互补**：BM25 擅长精确词项（型号、条款号、错误码）且可解释，向量检索擅长同义改写；RRF 只融合排名名次而不需要分数可比，避免不同编码器分数尺度不可比的问题。
+- 两阶段漏斗：Bi-Encoder 粗召回追求快与召回率（Hit@k/Recall@k），Cross-Encoder 精排追求排序质量（Precision@k/MRR）；重排只对少量候选做，成本可控。
+- 权限过滤必须发生在检索前或作为不可绕过的候选约束：先取全局 Top-K 再按权限后过滤，在窄权限下会只剩 0–1 条且浪费召回名额；同时绝不能把无权限文本送进重排器或外部模型。
+- RRF 的 `k=60` 是平滑常数，只改变排序融合权重，不代表“有答案”；检索器永远要允许“无足够证据 → 拒答”。
+
+**最小动手验收**
+- 运行 `python -m examples.retrieval_lab`，对照 `tests/test_engineering.py` 的断言解释 RRF 为何能把正确条目排到前二。
+- 用 `examples/principles_lab.py` 的 `bm25_scores`、`rrf`、`filter_candidates` 复算一组两路检索融合结果。
+
+**主线下一步**：[06　从十道题到一次上线判定](06-evals.md) · [15　AI 评测的统计基础与裁判校准](../foundations/15-eval-statistics-judge.md) —— 有了检索与拒答，下一步用评测证明它真的更好
+:::
+
 接 [07 W04 RAG](../karovia-roadmap/07-AI基础-Prompt与LLM/W04-RAG完整实现.md) 和 [06 W05 向量库与全文检索](../karovia-roadmap/06-数据库与工程化/W05-向量数据库与全文搜索.md)。先在仓库根目录运行 `python -m examples.retrieval_lab`，再看 `examples/retrieval_lab.py`。实验把检索和回答拆开，方便单独改变排名。
 
 ## 为什么“口令丢了”搜不到“忘记密码”

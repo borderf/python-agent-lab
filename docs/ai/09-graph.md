@@ -1,5 +1,22 @@
 # 09　LangGraph 审批、恢复与幂等
 
+::: tip 本站导学：定位、原理与勘误
+
+**学习定位**：精读 · 建议 60 分钟 · 先修：[13　持久化执行、重放决定论与事务 Outbox](../foundations/13-durable-execution-replay-outbox.md) · [11　工具调用协议、权限与幂等副作用](../foundations/11-tool-calling-auth-idempotency.md) · [08　从工作流到有边界的 Agent](08-loop.md)
+
+**核心原理（先懂再写）**
+- Checkpoint 保存的是**图执行状态**，不是外部副作用。节点在 `interrupt()` 恢复时**从头重跑**，所以 `interrupt()` 之前的代码必须可重入且不能放不可撤销的外部写操作。
+- “恰好一次”是工程错觉：LLM 调用、HTTP 请求、数据库写入都可能成功但响应/落盘前崩溃。可靠做法是**外部幂等键 + 唯一约束 + 查询回执**，恢复时先查状态再决定是否重做。
+- 审批必须绑定“谁 + 什么草稿 + 内容指纹”：用户确认的是某一版具体内容（`draft_id + payload_hash + principal`），审批前内容被篡改或换人确认都必须拒绝（防 TOCTOU）。
+- 重放决定论：重放时不能重新调 LLM 或重新取当前时间/随机数；必须把首次 LLM 响应、随机值、时间戳作为事件写入日志/状态，重放读取固定值，否则分支会分叉。
+
+**最小动手验收**
+- 运行 `python -m examples.approval_lab`（需 `requirements-agent.txt`），再跑 `tests/test_engineering.py::test_restart_and_replay`，解释重复投递后回执仍只有一条的原因。
+- 用 `examples/principles_lab.py` 的 `DurableWorkflow` 模拟“副作用已提交但完成事件未落盘”的崩溃窗口，验证业务幂等表让扣款只发生一次。
+
+**主线下一步**：[10　MCP 工具联调与协议迁移](10-mcp.md) · [14　MCP：JSON-RPC、无状态生命周期与授权安全](../foundations/14-mcp-jsonrpc-lifecycle-auth.md) —— 持久化工作流之后，学习把工具标准化暴露给模型的 MCP 协议
+:::
+
 跟读 [08 W03 入门](../karovia-roadmap/08-AI-Agent-框架与源码/W03-LangGraph入门.md)、[W04 进阶](../karovia-roadmap/08-AI-Agent-框架与源码/W04-LangGraph进阶.md)、[W11 源码](../karovia-roadmap/08-AI-Agent-框架与源码/W11-LangGraph源码导读.md)。
 
 ## 先观察两份数据库

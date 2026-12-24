@@ -5,6 +5,24 @@
 
 **本站配套**　[09　LangGraph 审批、恢复与幂等](../../ai/09-graph.md)
 
+::: tip 本站导学：定位、原理与勘误
+
+**学习定位**：选读（主线完成后再读） · 建议 50 分钟 · 先修：[12　Agent 循环、状态机、终止性与多智能体成本](../../foundations/12-agent-loop-state-machine.md) · [13　持久化执行、重放决定论与事务 Outbox](../../foundations/13-durable-execution-replay-outbox.md) · [原课 08 W04](W04-LangGraph%E8%BF%9B%E9%98%B6.md)
+
+**核心原理（先懂再写）**
+- 读 LangGraph 源码前先锁定版本：`pip show langgraph` 看版本，再 checkout 到对应 tag/commit。当前 `main` 的 `libs/langgraph/langgraph/pregel/__init__.py` 只有 4 行 re-export（`from langgraph.pregel.main import NodeBuilder, Pregel`），直接在旧路径找实现会扑空。
+- 核心抽象：Pregel 超步（super-step）执行模型——每个超步激活一批节点并行执行，更新通道（channels）状态，再决定下一超步激活哪些节点；checkpoint 在超步边界持久化，`interrupt` 通过抛出特殊中断信号暂停。
+- 源码阅读方法：从 `StateGraph.compile()` → `Pregel.stream/invoke` → 通道与 checkpoint saver 接口，沿一条最小图执行链读；不要从目录第一行开始通读。
+
+**勘误与版本边界**
+- 原文可能引用 `langgraph/prebuilt/__init__.py` 等旧路径；当前版本入口与模块拆分已变化，务必按本地安装版本核对源码。
+
+**最小动手验收**
+- 打印本机 `langgraph.__version__` 与 `langgraph.__file__`，定位 `StateGraph.compile` 与 `Pregel.stream` 的真实文件位置并画出调用链。
+
+**主线下一步**：[原课 08 W12](W12-%E5%86%99mini-agent-sdk.md) · [13　持久化执行、重放决定论与事务 Outbox](../../foundations/13-durable-execution-replay-outbox.md) —— 选做 mini agent SDK，最后进入毕业项目
+:::
+
 ## 0. 一句话开场
 
 会用框架的人多，懂框架的人少。这周我们一起把 LangGraph 拆开看，搞懂它的"图执行引擎"是怎么写的——既能让你写 bug 时一眼看出根因，也是面试 Agent 工程师的硬通货。

@@ -5,6 +5,20 @@
 
 **本站配套**　[企业 AI 应用与 Agent 工程](../../ai/index.md)
 
+::: tip 本站导学：定位、原理与勘误
+
+**学习定位**：导航页 · 快读 · 建议 10 分钟 · 先修：[12　Agent 循环、状态机、终止性与多智能体成本](../../foundations/12-agent-loop-state-machine.md) · [13　持久化执行、重放决定论与事务 Outbox](../../foundations/13-durable-execution-replay-outbox.md) · [系统学习主线](../../roadmap.md)
+
+**核心原理（先懂再写）**
+- Agent 章 12 周覆盖模式、手写循环、LangGraph、MCP、SDK、多 Agent、浏览器、评测、可观测性、源码与 mini SDK；主线必精读 W01–W05、W07–W09，W06/W10 快读，W11/W12 选读。
+- Agent 的可靠性来自**模型外的确定性工程**：状态机、预算、幂等、持久化、权限与评测；框架只负责编排，不替你保证这些不变量。
+
+**最小动手验收**
+- 先读原理 11–14（工具状态机、循环终止、持久化重放、MCP 协议），再按主线进入 W01。
+
+**主线下一步**：[12　Agent 循环、状态机、终止性与多智能体成本](../../foundations/12-agent-loop-state-machine.md) · [原课 08 W01](W01-Agent%E5%85%A8%E6%99%AF%E4%B8%8E5%E6%A8%A1%E5%BC%8F.md) —— 建立 Agent 状态机与成本直觉
+:::
+
 > 这是整条路线的**核心章节**。学完这一章，你能独立设计、实现、调优生产级 Agent 系统。
 
 ## 🎯 章节目标

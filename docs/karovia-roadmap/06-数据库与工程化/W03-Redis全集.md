@@ -5,6 +5,23 @@
 
 **本站配套**　[后端　从 FastAPI 到可重试的工单事务](../../practice/backend.md)
 
+::: tip 本站导学：定位、原理与勘误
+
+**学习定位**：精读 · 建议 50 分钟 · 先修：[06　缓存、限流与分布式原语](../../foundations/06-cache-rate-limit-distributed.md) · [原课 06 W02](W02-%E7%B4%A2%E5%BC%95%E4%BA%8B%E5%8A%A1%E9%94%81.md)
+
+**核心原理（先懂再写）**
+- Redis 是单线程执行命令的内存数据库（6+ 网络 I/O 多线程，命令执行仍单线程）：单条命令原子，但**多条命令组合不是原子**；复杂读改写用 Lua 脚本或 `MULTI/EXEC`，并避免 `KEYS *`/大 key 阻塞。
+- 过期与淘汰：`EXPIRE` 到点删除（惰性+定期），`maxmemory-policy` 决定内存满时淘汰策略（`allkeys-lru`/`volatile-ttl` 等）；缓存击穿用互斥锁或逻辑过期，雪崩加随机 TTL。
+- 分布式锁：`SET key token NX PX ttl` 加锁 + Lua 比对 token 后删除；但 GC 停顿/租约过期后旧持有者仍可能继续写，所以关键资源需要**fencing token（单调递增版本号）**由存储层拒绝旧版本写入；Redlock 在时钟漂移下有争议，强一致场景优先数据库唯一约束/事务。
+- Redis 不保证持久化不丢数据（RDB/AOF 有窗口），不能当唯一真相源；数据库是事实源，缓存只是加速层。
+
+**最小动手验收**
+- 用 `docker run redis` 本地起 Redis，实现一个令牌桶限流器或幂等键存储（`SET NX PX`），并写并发测试验证只成功一次。
+- 说明为什么“先更新数据库再删缓存”仍可能读到旧值，以及用版本号或短 TTL 如何兜底。
+
+**主线下一步**：[原课 06 W04](W04-ORM%E4%B8%8E%E8%BF%81%E7%A7%BB.md) · [06　缓存、限流与分布式原语](../../foundations/06-cache-rate-limit-distributed.md) —— 进入 ORM 与数据库迁移
+:::
+
 ## 一、Redis 的位置
 
 **类比**：PostgreSQL 是仓库，又大又结构化但拿东西要走过去；Redis 是你桌上的便利贴，**速度极快但容量小**。99% 的高并发场景缺的不是数据库，是**缓存层**。

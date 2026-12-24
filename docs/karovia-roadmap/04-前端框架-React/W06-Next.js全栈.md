@@ -5,6 +5,26 @@
 
 **本站配套**　[Web　让前端正确展示证据和失败](../../practice/web.md)
 
+::: tip 本站导学：定位、原理与勘误
+
+**学习定位**：选读 · 建议 45 分钟 · 先修：[04　浏览器渲染、React 状态快照与流式交互](../../foundations/04-browser-react-state.md) · [原课 04 W05](W05-%E8%B7%AF%E7%94%B1%E4%B8%8E%E8%A1%A8%E5%8D%95.md)
+
+**核心原理（先懂再写）**
+- Next.js 的 App Router 区分服务端组件与客户端组件：服务端组件在服务器渲染、可直接访问数据源但不能用浏览器 API/状态；需要交互的组件加 `'use client'`。
+- 服务端渲染/静态生成/增量再生成（ISR）与请求时缓存是不同层级的缓存：CDN、路由缓存、fetch 缓存、React 缓存各管一段，排查“数据不更新”要逐层确认。
+- Server Actions 在服务端执行写操作，必须在函数内重新鉴权与校验，不能信任客户端传来的用户/租户信息。
+
+**勘误与版本边界**
+- 原文示例把 `fetch` 默认行为说成 SSG/force-cache：Next.js 15+ 起 `fetch` 默认不再缓存（no-store 语义），需显式 `{ cache: 'force-cache' }` 或 `{ next: { revalidate } }`；示例中重复声明 `const res` 已改为四个独立变量以便直接复制运行。
+- Next 15+ 动态路由 `params`/`searchParams` 为 Promise，需要 `await params`。
+
+**最小动手验收**
+- 用 Next.js（或仅阅读示例）对比四种 fetch 缓存策略在构建/请求时的差异，并说明本项目主项目为何不强制用 Next.js。
+- 给一个 Server Action 补上服务端鉴权与输入校验，说明为什么不能只靠页面隐藏按钮做权限。
+
+**主线下一步**：[原课 04 W07](W07-%E6%B5%8B%E8%AF%95%E4%B8%8E%E8%B4%A8%E9%87%8F.md) · [04　浏览器渲染、React 状态快照与流式交互](../../foundations/04-browser-react-state.md) —— 回到主线继续 React 测试与性能
+:::
+
 > 上周你已经能用 Vite + React + Router + Zustand 写一个 SPA。
 > 这周升级：**一个 Next.js 项目同时干掉 前端 + 后端 + 部署**。
 
@@ -154,17 +174,17 @@ export default function Counter() {
 Next 给原生 `fetch` 加了**缓存语义**：
 
 ```tsx
-// 1. SSG（默认 force-cache）：构建时取一次，永远复用
-const res = await fetch('https://api.example.com/posts')
+// 1. SSG（Next 15+ 需显式 force-cache；旧版本默认缓存）：构建时取一次，永远复用
+const cached = await fetch('https://api.example.com/posts', { cache: 'force-cache' })
 
-// 2. SSR：每次请求都重取
-const res = await fetch(url, { cache: 'no-store' })
+// 2. SSR：每次请求都重取（Next 15+ 默认即不缓存，显式写出更清晰）
+const fresh = await fetch(url, { cache: 'no-store' })
 
 // 3. ISR：60 秒后重新生成
-const res = await fetch(url, { next: { revalidate: 60 } })
+const revalidated = await fetch(url, { next: { revalidate: 60 } })
 
 // 4. 带 tag，便于按标签精确刷新
-const res = await fetch(url, { next: { tags: ['posts'] } })
+const tagged = await fetch(url, { next: { tags: ['posts'] } })
 ```
 
 ### `generateStaticParams` —— 给动态路由预生成静态页
@@ -351,7 +371,7 @@ export async function renderMd(md: string) {
 | `Functions cannot be passed directly to Client Components` | 把 server 函数当 prop 传给 client | 包成 Server Action 或挪到 client |
 | `Hydration failed` | 服务端 HTML ≠ 客户端首渲染 | 检查 `Date.now()`、随机数、`window` |
 | `params should be awaited` | Next 15 起 params 是 Promise | `const { slug } = await params` |
-| `fetch 一直返回旧数据` | 默认 force-cache | 加 `cache: 'no-store'` 或 `revalidate` |
+| `fetch 一直返回旧数据` | Next 15+ 默认不缓存；旧版本默认 force-cache，或显式 force-cache/静态预渲染/CDN 缓存 | 加 `cache: 'no-store'` 或 `next: { revalidate }`，并逐层检查路由缓存/CDN |
 
 ## 资源
 - 官方教程：https://nextjs.org/learn （强烈建议从头打一遍）

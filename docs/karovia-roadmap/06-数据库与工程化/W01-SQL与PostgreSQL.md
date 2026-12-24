@@ -5,6 +5,22 @@
 
 **本站配套**　[后端　从 FastAPI 到可重试的工单事务](../../practice/backend.md)
 
+::: tip 本站导学：定位、原理与勘误
+
+**学习定位**：精读 · 建议 50 分钟 · 先修：[05　SQL、B+ 树索引、事务隔离与 MVCC](../../foundations/05-sql-index-mvcc.md) · [原课 06 总纲](06-%E6%95%B0%E6%8D%AE%E5%BA%93%E5%B7%A5%E7%A8%8B%E5%8C%96%E6%80%BB%E7%BA%B2.md)
+
+**核心原理（先懂再写）**
+- 关系模型与约束：主键唯一标识行、外键保证引用完整、`UNIQUE` 约束是幂等与防重最后防线、`NOT NULL`/`CHECK` 把不变量下沉到数据库；应用校验可被绕过，数据库约束不会。
+- JOIN 语义：INNER JOIN 只保留匹配行，LEFT JOIN 保留左表全部行（右表无匹配为 NULL），WHERE 过滤右表条件写在 ON 还是 WHERE 结果不同；聚合后过滤用 HAVING，分组前过滤用 WHERE。
+- NULL 三值逻辑：`NULL = NULL` 结果是 UNKNOWN，判断用 `IS NULL`；`NOT IN (子查询含 NULL)` 会返回空结果，改用 `NOT EXISTS`。分页用 `LIMIT/OFFSET` 在深分页时性能差，改用基于游标（keyset）分页。
+
+**最小动手验收**
+- 设计服务台工单表与多租户唯一约束：`UNIQUE (tenant_id, idempotency_key)`，并写一个重复插入测试证明第二次冲突。
+- 写一个含 `LEFT JOIN` + 聚合的查询，分别把过滤条件放 ON 与 WHERE，对比结果差异并解释。
+
+**主线下一步**：[原课 06 W02](W02-%E7%B4%A2%E5%BC%95%E4%BA%8B%E5%8A%A1%E9%94%81.md) · [05　SQL、B+ 树索引、事务隔离与 MVCC](../../foundations/05-sql-index-mvcc.md) —— 进入索引、事务与锁（最关键的一周）
+:::
+
 ## 一、为什么这周很重要
 
 前 5 章你写的接口，所有数据都存在内存里或者 JSON 文件里，重启就没。**真实项目离不开数据库**：用户、订单、文章、评论，都得有个稳的地方放。这一周把 SQL 这门"40 多年没过时的语言"学透，后面 5 周才有根基。

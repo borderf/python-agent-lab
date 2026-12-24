@@ -12,7 +12,7 @@ const prefix = "agent-lab:reading:1:"
 function load() {
   try {
     const previous = JSON.parse(localStorage.getItem(prefix+"last") || "null")
-    if (previous && /^(ai|practice|karovia-roadmap)\/[^:?#]+\.md$/.test(previous.path)) {
+    if (previous && /^(?:(?:ai|practice|karovia-roadmap|foundations)\/[^:?#]+|roadmap)\.md$/.test(previous.path)) {
       last.value = previous
     }
     done.value = localStorage.getItem(prefix+path.value) === "1"

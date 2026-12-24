@@ -6,10 +6,14 @@ from pathlib import Path
 import posixpath
 import re
 import subprocess
+import sys
 import tarfile
 import tempfile
 from urllib.parse import quote, unquote
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from apply_karovia_errata import apply_errata  # noqa: E402
+from learning_overlays import apply_overlay, load_entries  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 DESTINATION = ROOT / "docs" / "karovia-roadmap"
@@ -137,6 +141,9 @@ def import_roadmap(checkout, revision):
     if stale:
         raise ValueError("请先核对上游已移除的页面，再更新快照：\n" + "\n".join(sorted(stale)))
     unresolved = Counter()
+    entries = load_entries()
+    rendered: dict[str, str] = {}
+    # 第一遍：落盘原文 + 署名 + 精确勘误（此时不叠加导学，避免全新导入时原课互链目标尚未写入）
     for relative, (_, body) in pages.items():
         text = convert_page(relative, body, catalog, stems, pages, revision, unresolved)
         attribution = (
@@ -155,9 +162,19 @@ def import_roadmap(checkout, revision):
             attribution += " · [评测与上线](../../ai/06-evals.md)"
         title, *rest = text.splitlines()
         if title.startswith("# "):
-            write_page(relative, "\n".join([title, "", attribution, *rest]))
+            final = "\n".join([title, "", attribution, *rest])
         else:
-            write_page(relative, f"# {pages[relative][0]}\n\n{attribution}\n\n{text}")
+            final = f"# {pages[relative][0]}\n\n{attribution}\n\n{text}"
+        final = apply_errata(final, relative)
+        rendered[relative] = final
+        write_page(relative, final)
+
+    # 第二遍：叠加顶部导学层（此时全部原课页面已存在，互链可校验；幂等，重复导入不会丢导学）
+    for relative, final in rendered.items():
+        doc_key = "karovia-roadmap/" + relative
+        if doc_key not in entries:
+            raise KeyError(f"新导入页面缺少导学条目，请先在 scripts/overlays_*.py 中补充: {doc_key}")
+        write_page(relative, apply_overlay(final, doc_key, entries[doc_key]))
 
     for (relative, target), times in sorted(unresolved.items()):
         print(f"{relative}: 保留文字 {target!r} ({times})")

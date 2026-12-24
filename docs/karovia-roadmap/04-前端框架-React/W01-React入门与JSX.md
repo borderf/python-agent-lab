@@ -5,6 +5,22 @@
 
 **本站配套**　[Web　让前端正确展示证据和失败](../../practice/web.md)
 
+::: tip 本站导学：定位、原理与勘误
+
+**学习定位**：精读 · 建议 40 分钟 · 先修：[04　浏览器渲染、React 状态快照与流式交互](../../foundations/04-browser-react-state.md) · [原课 04 总纲](04-React%E6%80%BB%E7%BA%B2.md)
+
+**核心原理（先懂再写）**
+- JSX 是 `React.createElement` 的语法糖，最终生成描述 UI 的普通 JS 对象（虚拟 DOM 元素）；组件名必须大写，`{表达式}` 中不能写语句，`className` 代替 `class`。
+- 渲染是**声明式**的：你只描述“状态为 X 时 UI 长什么样”，React 负责比较新旧元素树并更新真实 DOM（协调/Reconciliation）；不要手动操作 DOM 节点来“配合”React。
+- 列表渲染必须给稳定 `key`（用业务 id，不要用数组下标）：key 是 React 判断组件身份的依据，下标 key 在插入/删除/排序时会导致状态错位到错误项。
+
+**最小动手验收**
+- 写一个问答结果列表组件：有证据来源时展示来源与原文，无结果/失败时展示不同状态，并为列表项提供稳定 key。
+- 在 DevTools React 面板观察一次状态更新时哪些组件重新渲染，解释为什么。
+
+**主线下一步**：[原课 04 W02](W02-Hooks%E5%85%A8%E9%9B%86.md) · [04　浏览器渲染、React 状态快照与流式交互](../../foundations/04-browser-react-state.md) —— 进入 Hooks 全集，理解快照与批处理
+:::
+
 ## 0. 一句话理解 React
 
 > React = "**用 JS 描述 UI**" 的库。

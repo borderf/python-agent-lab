@@ -5,6 +5,19 @@
 
 **本站配套**　[企业 AI 应用与 Agent 工程](../../ai/index.md)
 
+::: tip 本站导学：定位、原理与勘误
+
+**学习定位**：选读 · 按需查 · 建议 5 分钟 · 先修：[资源总库](%E8%B5%84%E6%BA%90%E6%80%BB%E8%A7%88.md)
+
+**核心原理（先懂再写）**
+- Awesome 列表适合按关键词找工具/库，但不适合当学习路径；工具选型要回到问题与约束（维护活跃度、License、测试、依赖复杂度）。
+
+**最小动手验收**
+- 需要某个工具时再搜索本页，记录候选并核对最近更新时间与 License。
+
+**主线下一步**：[系统学习主线](../../roadmap.md) —— 回到主线，不在清单里漫游
+:::
+
 ## awesome 是什么
 
 awesome 是 GitHub 上一种**社区维护的"精选清单"格式**。最早由 Sindre Sorhus 在 2014 年发起 [`sindresorhus/awesome`](https://github.com/sindresorhus/awesome)，从此每一个领域都长出了自己的 awesome-X 仓库：awesome-python、awesome-react、awesome-llm……

@@ -5,6 +5,25 @@
 
 **本站配套**　[08　从工作流到有边界的 Agent](../../ai/08-loop.md)
 
+::: tip 本站导学：定位、原理与勘误
+
+**学习定位**：精读 · 核心（安全代码已替换） · 建议 60 分钟 · 先修：[12　Agent 循环、状态机、终止性与多智能体成本](../../foundations/12-agent-loop-state-machine.md) · [11　工具调用协议、权限与幂等副作用](../../foundations/11-tool-calling-auth-idempotency.md) · [原课 08 W01](W01-Agent%E5%85%A8%E6%99%AF%E4%B8%8E5%E6%A8%A1%E5%BC%8F.md)
+
+**核心原理（先懂再写）**
+- 手写循环的核心状态机：`messages` 历史 + 预算计数（步数/token/费用/时间）+ 重复动作检测 + 错误计数；每轮：调模型 → 若给最终回答结束 → 若给 `tool_calls` 则逐个执行并回填 `tool` 消息（每个 id 必须配对）→ 检查预算/停滞 → 继续。
+- 工具执行结果无论成功失败都要回写为 `tool` 消息；未知工具、参数错误、执行异常都是可回写的错误结果，而不是抛断整个循环。
+- 提前终止（预算耗尽/重复停滞/连续错误）时，必须为当前 assistant 消息中所有 `tool_calls` 补上 `skipped` 类型的 tool 响应，保证历史合法可被人工接管或下一轮调用。
+
+**勘误与版本边界**
+- 原文 `run_tool` 两处用 `eval(args['expr'])` 计算表达式（第 1 版带注释“生产别用”，第 2 版连注释都没有），极易被提示注入执行任意代码；本站已替换为自包含 AST 白名单 `safe_calc`（拒绝属性访问/函数调用/超大指数/除零）。
+
+**最小动手验收**
+- 运行 `python -m examples.principles_lab`，对照 `run_bounded_loop` 的测试理解最大步数、时间预算、重复检测与 tool 响应闭合。
+- 基于 W02 代码补一个 `max_steps=5` 与重复动作熔断测试，断言终止时 `tool_pairing_valid(messages)` 为真。
+
+**主线下一步**：[原课 08 W03](W03-LangGraph%E5%85%A5%E9%97%A8.md) · [12　Agent 循环、状态机、终止性与多智能体成本](../../foundations/12-agent-loop-state-machine.md) —— 进入 LangGraph，把状态与持久化交给图编排
+:::
+
 > 这一周你将**完全不用 LangGraph、不用任何 Agent 框架**，从 0 写一个约 300 行的 mini-agent，跑通 Claude Code 同款的"思考-工具-循环"内核。
 
 **为什么要这么做？**
@@ -67,9 +86,45 @@ TOOLS = [{
     }
 }]
 
+def safe_calc(expr: str) -> float:
+    """只允许数值与四则/取模/有限幂的 AST 白名单计算器（替代不安全的 eval）。"""
+    import ast
+    import operator
+
+    ops = {ast.Add: operator.add, ast.Sub: operator.sub, ast.Mult: operator.mul,
+           ast.Div: operator.truediv, ast.FloorDiv: operator.floordiv,
+           ast.Mod: operator.mod, ast.Pow: operator.pow}
+
+    def ev(node, depth=0):
+        if depth > 20:
+            raise ValueError("表达式嵌套过深")
+        if isinstance(node, ast.Expression):
+            return ev(node.body, depth + 1)
+        if (isinstance(node, ast.Constant) and not isinstance(node.value, bool)
+                and isinstance(node.value, (int, float))):
+            value = node.value
+        elif isinstance(node, ast.BinOp) and type(node.op) in ops:
+            left, right = ev(node.left, depth + 1), ev(node.right, depth + 1)
+            if isinstance(node.op, (ast.Div, ast.FloorDiv, ast.Mod)) and right == 0:
+                raise ValueError("除数不能为 0")
+            if isinstance(node.op, ast.Pow) and abs(right) > 1000:
+                raise ValueError("指数过大")
+            value = ops[type(node.op)](left, right)
+        elif isinstance(node, ast.UnaryOp) and isinstance(node.op, (ast.UAdd, ast.USub)):
+            operand = ev(node.operand, depth + 1)
+            value = operand if isinstance(node.op, ast.UAdd) else -operand
+        else:
+            raise ValueError(f"不支持的语法: {type(node).__name__}")
+        if abs(value) > 1e15:
+            raise ValueError("结果过大")
+        return value
+
+    return ev(ast.parse(expr.strip(), mode="eval"))
+
+
 def run_tool(name, args):
     if name == "calculator":
-        return str(eval(args["expr"]))  # demo 用 eval，生产别用
+        return str(safe_calc(args["expr"]))
     return f"unknown tool: {name}"
 
 def agent(user_msg: str):
@@ -120,7 +175,7 @@ TOOLS = [
 ]
 
 def run_tool(name, args):
-    if name == "calculator": return str(eval(args["expr"]))
+    if name == "calculator": return str(safe_calc(args["expr"]))  # 复用第 1 版定义的 safe_calc
     if name == "get_weather": return f"{args['city']} 24度晴"
     return "unknown"
 ```

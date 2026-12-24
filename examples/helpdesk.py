@@ -1,5 +1,6 @@
 """Public, read-only IT assistant. Optional local selection via Ollama."""
 import json
+import logging
 import os
 from typing import Literal
 
@@ -9,6 +10,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from examples.retrieval_lab import CASES, rank, visible
 
+logger = logging.getLogger("helpdesk")
 app = FastAPI(title="IT 服务台")
 
 
@@ -17,10 +19,15 @@ class Question(BaseModel):
     question: str = Field(min_length=1, max_length=200)
 
 
+ErrorCode = Literal["rate_limited", "forbidden", "timeout", "invalid_output", "upstream_error"]
+
+
 class Answer(BaseModel):
     status: Literal["quote", "unknown", "unavailable"]
     source: str | None = None
     text: str = ""
+    error_code: ErrorCode | None = None
+    retryable: bool = False
 
 
 def select(model, question, options):
@@ -59,8 +66,29 @@ def answer(question, *, model="", guard=True):
         return Answer(status="unknown")
     try:
         key = select(model, question, options) if model else ids[0]
-    except (ValueError, httpx.HTTPError):
-        return Answer(status="unavailable")
+    except httpx.HTTPStatusError as exc:
+        code = exc.response.status_code
+        if code == 429:
+            error_code: ErrorCode = "rate_limited"
+            retryable = True
+        elif code in (401, 403):
+            error_code = "forbidden"
+            retryable = False
+        else:
+            error_code = "upstream_error"
+            retryable = code >= 500
+        logger.warning("模型服务返回 HTTP %s error_code=%s retryable=%s", code, error_code, retryable)
+        return Answer(status="unavailable", error_code=error_code, retryable=retryable)
+    except httpx.TimeoutException:
+        logger.warning("模型调用超时 error_code=timeout retryable=True")
+        return Answer(status="unavailable", error_code="timeout", retryable=True)
+    except ValueError as exc:
+        # JSON 解析失败、done=False、done_reason=length 截断、字段集合/候选 id 越界统一归为输出不合法
+        logger.warning("模型输出未通过校验 error_code=invalid_output error=%s", type(exc).__name__)
+        return Answer(status="unavailable", error_code="invalid_output", retryable=False)
+    except httpx.HTTPError:
+        logger.warning("模型连接异常 error_code=upstream_error retryable=True")
+        return Answer(status="unavailable", error_code="upstream_error", retryable=True)
     if key == "none":
         return Answer(status="unknown")
     return Answer(status="quote", source=key, text=options[key])

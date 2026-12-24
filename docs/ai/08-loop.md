@@ -1,5 +1,22 @@
 # 08　从工作流到有边界的 Agent
 
+::: tip 本站导学：定位、原理与勘误
+
+**学习定位**：精读 · 建议 55 分钟 · 先修：[11　工具调用协议、权限与幂等副作用](../foundations/11-tool-calling-auth-idempotency.md) · [12　Agent 循环、状态机、终止性与多智能体成本](../foundations/12-agent-loop-state-machine.md) · [03　工具调用、参数校验与授权](03-tools.md)
+
+**核心原理（先懂再写）**
+- Agent 本质是**带终止条件的闭环控制系统**：每一步由模型产生动作（调用工具或给最终答复），由确定性代码执行工具、回写结果并检查预算；模型不直接控制系统退出。
+- 五类终止条件缺一不可：任务完成、最大步数、token/费用预算、墙钟 deadline、重复动作/连续错误熔断（重复动作检测用规范化后的工具名+参数哈希，不靠自然语言判断）。
+- 任何提前终止（包括 handoff/熔断）都必须为当前 assistant 消息里所有 `tool_calls` 补齐 tool 响应（如 `skipped`），否则消息历史不合法，后续人工接管或下一次调用会直接 400。
+- 工具错误要回写成结构化 `tool` 消息而不是抛异常中断，让模型有机会修正；但同一错误连续出现要熔断转人工，避免烧钱死循环。
+
+**最小动手验收**
+- 运行 `python -m examples.principles_lab`，对照 `run_bounded_loop` 的测试理解“重复检测拦截且不留孤儿 tool_call_id”。
+- 给 `run_bounded_loop` 加一个 token/费用预算参数并写测试：预算耗尽时返回明确终止原因且消息配对仍合法。
+
+**主线下一步**：[09　LangGraph 审批、恢复与幂等](09-graph.md) · [13　持久化执行、重放决定论与事务 Outbox](../foundations/13-durable-execution-replay-outbox.md) —— 循环需要持久化与审批时，进入 LangGraph 恢复与幂等
+:::
+
 跟读 [08 W01 模式](../karovia-roadmap/08-AI-Agent-框架与源码/W01-Agent全景与5模式.md)、[W02 手写循环](../karovia-roadmap/08-AI-Agent-框架与源码/W02-手写Agent不用框架.md)、[W06 官方 SDK](../karovia-roadmap/08-AI-Agent-框架与源码/W06-Claude与OpenAI-Agent-SDK.md)、[W12 自制 SDK](../karovia-roadmap/08-AI-Agent-框架与源码/W12-写mini-agent-sdk.md)。
 
 ## 一句话拆成三种复杂度

@@ -5,6 +5,21 @@
 
 **本站配套**　[Web　让前端正确展示证据和失败](../../practice/web.md)
 
+::: tip 本站导学：定位、原理与勘误
+
+**学习定位**：导航页 · 快读 · 建议 10 分钟 · 先修：[03　JavaScript 运行时与 TypeScript 类型边界](../../foundations/03-js-ts-runtime-types.md) · [系统学习主线](../../roadmap.md)
+
+**核心原理（先懂再写）**
+- JS 章 10 周的主线是“运行时模型 → 异步 → 模块与类型 → 引擎优化”：W03 闭包与 W05 事件循环是后面 React 与流式解析的全部基础，必须精读。
+- 前端学习不能只学框架 API：不懂事件循环微任务顺序、Promise 不可取消、闭包捕获绑定，写 React 与 SSE 时会出现“看起来随机”的竞态 bug。
+
+**最小动手验收**
+- 先读原理 03 建立事件循环与类型擦除直觉，再按主线进入 W03 与 W05。
+- 在 Node 22 下运行 `node examples/principles_web.mjs`，观察输出再读代码。
+
+**主线下一步**：[03　JavaScript 运行时与 TypeScript 类型边界](../../foundations/03-js-ts-runtime-types.md) · [原课 02 W01](W01-%E8%AF%AD%E6%B3%95%E4%B8%8E%E7%B1%BB%E5%9E%8B.md) —— 建立运行时直觉后开始语法与类型
+:::
+
 ## 🎯 章节目标
 
 - 不靠 jQuery/React 手写动态网页

@@ -5,6 +5,26 @@
 
 **本站配套**　[Web　让前端正确展示证据和失败](../../practice/web.md)
 
+::: tip 本站导学：定位、原理与勘误
+
+**学习定位**：精读 · 核心 · 建议 55 分钟 · 先修：[03　JavaScript 运行时与 TypeScript 类型边界](../../foundations/03-js-ts-runtime-types.md) · [原课 02 W08](W08-%E6%A8%A1%E5%9D%97%E7%B3%BB%E7%BB%9F%E4%B8%8E%E5%B7%A5%E7%A8%8B%E5%8C%96.md)
+
+**核心原理（先懂再写）**
+- TypeScript 类型在编译后被**擦除**，运行时不检查任何类型：`as Reply` 只是命令编译器闭嘴，不会验证 JSON 结构；来自网络/存储的数据必须用 `unknown` 接收并写运行时类型守卫（`narrowReply`）。
+- 结构化类型（鸭子类型）：只要结构兼容就赋值成功，但对象字面量会触发多余属性检查；`unknown` 是安全顶层类型，使用前必须收窄，`any` 会关闭检查应避免。
+- 联合类型用判别字段收窄（`if (reply.status === 'quote')`），`never` 用于穷尽检查（`switch` 漏分支时编译报错）；泛型用于保持输入输出类型关联，而非到处 `any`。
+- 类型断言与类型守卫的差别是“编译期谎言 vs 运行时验证”；`satisfies` 校验表达式符合类型但不改变推断结果。
+
+**勘误与版本边界**
+- TypeScript 7 计划移除部分旧编译配置项（如过时的 `target: es5`/旧模块解析选项）；新项目直接用现代 `moduleResolution: bundler/nodenext` 与 `strict: true`，以官方迁移文档为准。
+
+**最小动手验收**
+- 运行 `node --test tests/test_web_principles.mjs`，阅读 `narrowReply` 实现，并补充测试拒绝“缺少 status”“source 为数字”等脏数据。
+- 把一段 `as SomeType` 代码改写成 `unknown` + 类型守卫，确保错误数据在运行时抛 `TypeError` 而不是悄悄进入业务逻辑。
+
+**主线下一步**：[原课 02 W10](W10-V8%E5%BC%95%E6%93%8E%E4%B8%8E%E6%80%A7%E8%83%BD%E4%BC%98%E5%8C%96.md) · [03　JavaScript 运行时与 TypeScript 类型边界](../../foundations/03-js-ts-runtime-types.md) —— 最后看 V8 引擎与性能优化（选读）
+:::
+
 > 💡 **本周目标**：从"会写 JS"升级到"写有类型的 JS"。让 IDE 当你的副驾驶，编译期发现 90% 的 bug。
 
 ---

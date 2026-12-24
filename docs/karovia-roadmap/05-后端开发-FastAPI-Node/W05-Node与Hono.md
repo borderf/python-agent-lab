@@ -5,6 +5,20 @@
 
 **本站配套**　[后端　从 FastAPI 到可重试的工单事务](../../practice/backend.md)
 
+::: tip 本站导学：定位、原理与勘误
+
+**学习定位**：快读 · 建议 25 分钟 · 先修：[01　网络、HTTP 与浏览器安全边界](../../foundations/01-web-http-network.md) · [03　JavaScript 运行时与 TypeScript 类型边界](../../foundations/03-js-ts-runtime-types.md) · [原课 05 W02](W02-FastAPI%E5%85%A5%E9%97%A8.md)
+
+**核心原理（先懂再写）**
+- Node 运行时单线程事件循环 + 非阻塞 I/O，适合高并发 I/O 服务；CPU 密集任务会阻塞事件循环，需拆到 Worker Threads 或独立进程。
+- Hono/Express 等框架只是路由与中间件抽象，核心概念与 FastAPI 相通：请求解析、校验、鉴权中间件、错误处理、响应流；跨语言对照学习比多学一个框架 API 更有价值。
+
+**最小动手验收**
+- 用 Node 22 原生 `http` 或 Hono 写一个最小 `/ask` 端点，对比 FastAPI 的校验与错误处理写法。
+
+**主线下一步**：[原课 05 W06](W06-%E9%99%90%E6%B5%81%E7%BC%93%E5%AD%98%E6%97%A5%E5%BF%97.md) · [06　缓存、限流与分布式原语](../../foundations/06-cache-rate-limit-distributed.md) —— 进入限流、缓存、日志与队列
+:::
+
 > 类比：FastAPI 是"普通话"，Node/TS 是"广东话"——都讲后端这件事，词不同，文法相通。会两种就能听懂大半个行业。
 
 ## 1. Node.js 是什么

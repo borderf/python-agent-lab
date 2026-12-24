@@ -5,6 +5,21 @@
 
 **本站配套**　[Web　让前端正确展示证据和失败](../../practice/web.md)
 
+::: tip 本站导学：定位、原理与勘误
+
+**学习定位**：精读 · 建议 40 分钟 · 先修：[04　浏览器渲染、React 状态快照与流式交互](../../foundations/04-browser-react-state.md) · [原课 03 W01](W01-HTML5%E4%B8%8E%E5%8F%AF%E8%AE%BF%E9%97%AE%E6%80%A7.md)
+
+**核心原理（先懂再写）**
+- 盒模型 `box-sizing: border-box` 让宽高包含 padding/border，避免布局计算失控；常规流、浮动、定位、Flex、Grid 各有适用场景，优先 Flex/Grid 而不是绝对定位堆页面。
+- Flex 是**一维**布局（主轴 `justify-content` + 交叉轴 `align-items`，子项 `flex-grow/shrink/basis`），Grid 是**二维**布局（`grid-template-columns/rows` + `fr` 单位 + `gap`）；响应式用相对单位与媒体查询/容器查询。
+
+**最小动手验收**
+- 用 Grid 实现“侧边栏 + 主内容区”的自适应布局（窄屏自动堆叠），并说明为何不用绝对定位。
+- 用 Flex 做一个消息列表，长文本不撑破容器（`min-width: 0` 或 `overflow-wrap`），并验证长 URL 换行。
+
+**主线下一步**：[原课 03 W03](W03-CSS%E8%BF%9B%E9%98%B6%E4%B8%8E%E5%8A%A8%E7%94%BB.md) · [04　浏览器渲染、React 状态快照与流式交互](../../foundations/04-browser-react-state.md) —— 进入 CSS 进阶与动画
+:::
+
 > 学习目标：能不查文档写出居中、两栏、三栏、卡片网格等任意布局。
 
 ---

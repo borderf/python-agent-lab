@@ -19,6 +19,9 @@ for (const page of pages) {
     assert.ok(body.includes("CC BY-SA 4.0") && body.includes("本站配套"), page.link)
   }
   if (/^\/ai\/\d/.test(page.link)) assert.ok(body.includes("过关"), page.link)
+  if (page.link !== "/index" && page.link !== "/roadmap" && !page.link.startsWith("/foundations/")) {
+    assert.ok(body.includes("本站导学：定位、原理与勘误"), page.link)
+  }
 }
 const weeks = pages.filter(p => /^\/karovia-roadmap\/0[78]-.*\/W\d+/.test(p.link))
 assert.equal(weeks.length, 18)

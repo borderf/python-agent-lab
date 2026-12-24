@@ -5,6 +5,20 @@
 
 **本站配套**　[Web　让前端正确展示证据和失败](../../practice/web.md)
 
+::: tip 本站导学：定位、原理与勘误
+
+**学习定位**：导航页 · 快读 · 建议 10 分钟 · 先修：[04　浏览器渲染、React 状态快照与流式交互](../../foundations/04-browser-react-state.md) · [系统学习主线](../../roadmap.md)
+
+**核心原理（先懂再写）**
+- React 章 10 周从使用到源码：W01–W05 组件、Hooks、状态与数据获取（必精读），W06 Next.js（选读），W07–W08 测试与性能（精读），W09–W10 手写 mini-react（选读深挖）。
+- React 的心智模型只有两条：**UI 是状态的函数（快照）**、**effect 用于和外部系统同步**；绝大多数“奇怪 bug”都来自把这两条搞混。
+
+**最小动手验收**
+- 先读原理 04 的渲染管线、状态快照、effect 与 POST SSE 小节，再按主线进入 W01/W02。
+
+**主线下一步**：[04　浏览器渲染、React 状态快照与流式交互](../../foundations/04-browser-react-state.md) · [原课 04 W01](W01-React%E5%85%A5%E9%97%A8%E4%B8%8EJSX.md) —— 带着状态快照心智模型开始 React
+:::
+
 > 选 React 是因为：1) 工业界占比最大；2) Anthropic/Vercel 等头部公司主推；3) 学完 React 思想，Vue/Solid 等都好懂。
 
 ## 🎯 章节目标

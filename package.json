@@ -5,6 +5,7 @@
   "scripts": {
     "docs:dev": "vitepress dev",
     "book": "node scripts/book.mjs",
+    "test:principles": "node --test tests/test_web_principles.mjs",
     "docs:test": "node scripts/check.mjs && node scripts/book.mjs --check",
     "docs:build": "vitepress build",
     "docs:preview": "vitepress preview"

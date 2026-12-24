@@ -1,5 +1,22 @@
 # 04　文档解析、切片与版本切换
 
+::: tip 本站导学：定位、原理与勘误
+
+**学习定位**：精读 · 建议 55 分钟 · 先修：[09　向量检索、BM25、ANN/HNSW 与重排](../foundations/09-embedding-bm25-ann-rerank.md) · [10　RAG 数据谱系、切片、版本与权限一致性](../foundations/10-rag-chunking-version-acl.md)
+
+**核心原理（先懂再写）**
+- 切片是**有损变换**：块太小丢上下文，块太大稀释相关性并浪费 token；切块必须保留 `source/revision/position/acl/parser/embedding_version` 等谱系字段，才能回答“这句话出自哪一版哪一页、谁能看”。
+- 向量坐标系由编码器与版本决定：换 embedding 模型或分块策略后，新旧向量不可混写在同一索引里，必须新建集合并原子切换（蓝绿索引/`active_release`）。
+- 权限继承在切块时完成：父子块必须携带相同的 ACL 快照；撤权要立即生效且回滚版本时不能复活已撤销的权限，所以权限判定必须结合实时 ACL 而不是只信索引里的旧字段。
+- 表格与结构化文档不能只按字数硬切：表头字段要绑定到每一行/块，否则检索到“100 元”却丢失“报销上限”列名，答案会张冠李戴。
+
+**最小动手验收**
+- 跑 `python -m unittest tests.test_engineering -v`，确认检索前过滤保证无权限/过期文档不会进入 embedding 与重排输入。
+- 写一张最小 chunk 表结构（含版本、ACL、位置字段），并说明如何用 `active_release` 做一次无停机索引切换与回滚。
+
+**主线下一步**：[05　混合检索、RRF 与重排](05-search.md) · [10　RAG 数据谱系、切片、版本与权限一致性](../foundations/10-rag-chunking-version-acl.md) —— 数据准备好后进入混合检索与重排
+:::
+
 接 [07 W04 RAG](../karovia-roadmap/07-AI基础-Prompt与LLM/W04-RAG完整实现.md)。先把失败归到正确阶段。原始 PDF 有“仅正式员工适用”，抽取后只剩“员工适用”。即便召回率满分，系统也会答错。
 
 ## 建立一条能回查的记录

@@ -5,6 +5,24 @@
 
 **本站配套**　[Web　让前端正确展示证据和失败](../../practice/web.md)
 
+::: tip 本站导学：定位、原理与勘误
+
+**学习定位**：选读（面试深挖） · 建议 50 分钟 · 先修：[04　浏览器渲染、React 状态快照与流式交互](../../foundations/04-browser-react-state.md) · [原课 04 W09](W09-%E6%89%8B%E5%86%99mini-react-v1.md)
+
+**核心原理（先懂再写）**
+- Hooks 在 Fiber 节点上以**链表**保存状态：`memoizedState` 指向第一个 Hook，每个 Hook 记录 state 与 next 指针；这就是为什么 Hooks 必须在顶层无条件调用（依赖调用顺序一一对应）。
+- Diff 基于同层比较 + key 复用：同类型同 key 复用 Fiber 节点、更新 props；类型变化或 key 不匹配则卸载旧子树、挂载新子树；列表 key 不稳定会导致状态错位与多余 DOM 操作。
+
+**勘误与版本边界**
+- 原文末尾“下一章见——第 05 章 Vue 生态”有误：原课第 05 章为后端开发（FastAPI / Node），本站主线也不以 Vue 为核心；已修正为指向 05 后端开发总纲。
+
+**最小动手验收**
+- 在 mini-react v2 中加一个测试：列表头部插入一项，用稳定 key 与用数组下标 key 分别观察组件状态是否错位。
+- 解释 `useState` 在 Fiber 上如何通过 Hook 链表找到自己对应的状态。
+
+**主线下一步**：[原课 05 总纲](../05-%E5%90%8E%E7%AB%AF%E5%BC%80%E5%8F%91-FastAPI-Node/05-%E5%90%8E%E7%AB%AF%E6%80%BB%E7%BA%B2.md) · [04　浏览器渲染、React 状态快照与流式交互](../../foundations/04-browser-react-state.md) —— 前端主线完成，进入后端开发与数据库
+:::
+
 > 上周把"骨架"立起来了：Element → Fiber → Commit。
 > 这周往里塞**灵魂**：useState、useEffect、diff、优先级调度。
 > 写完你不仅会用 React，还能讲源码。
@@ -433,4 +451,4 @@ MiniReact.render(<TodoApp />, document.getElementById('app')!)
 4. 能用 Profiler 定位性能问题并优化。
 5. 能手写 ~500 行 mini-react 跑通真实小应用。
 
-下一章见——**第 05 章 Vue 生态**。
+下一章见——**第 05 章 后端开发（FastAPI / Node）**。

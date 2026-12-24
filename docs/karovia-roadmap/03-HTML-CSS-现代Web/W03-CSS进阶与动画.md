@@ -5,6 +5,21 @@
 
 **本站配套**　[Web　让前端正确展示证据和失败](../../practice/web.md)
 
+::: tip 本站导学：定位、原理与勘误
+
+**学习定位**：快读 · 建议 25 分钟 · 先修：[04　浏览器渲染、React 状态快照与流式交互](../../foundations/04-browser-react-state.md) · [原课 03 W02](W02-CSS%E5%9F%BA%E7%A1%80%E4%B8%8EFlex-Grid.md)
+
+**核心原理（先懂再写）**
+- CSS 变量（自定义属性）支持主题切换与设计 token；层叠上下文由 `position + z-index`、`transform`、`opacity`、`filter` 等创建，弹窗被遮挡常是层叠上下文问题而不是 `z-index` 不够大。
+- 动画性能：`transform`/`opacity` 只触发合成，`width/height/top/left` 触发重排重绘；使用 `@media (prefers-reduced-motion: reduce)` 尊重用户减少动画偏好。
+
+**最小动手验收**
+- 实现一个流式加载指示器（只用 `transform/opacity` 动画），并在系统开启“减少动态效果”时关闭动画。
+- 解释一个弹窗被父元素 `transform` 困在局部层叠上下文的问题及修复方法。
+
+**主线下一步**：[原课 03 W04](W04-Tailwind%E4%B8%8E%E6%B8%B2%E6%9F%93%E5%8E%9F%E7%90%86.md) · [04　浏览器渲染、React 状态快照与流式交互](../../foundations/04-browser-react-state.md) —— 进入 Tailwind 与渲染原理
+:::
+
 > 学习目标：让网页"会动"。掌握主题切换、过渡、关键帧动画、滚动驱动动画。
 
 ---

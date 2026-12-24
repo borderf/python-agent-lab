@@ -5,6 +5,25 @@
 
 **本站配套**　[Python　从六个语言练习到文档导入](../../practice/python.md)
 
+::: tip 本站导学：定位、原理与勘误
+
+**学习定位**：精读 · 建议 50 分钟 · 先修：[02　Python 对象模型、装饰器与异步事件循环](../../foundations/02-python-object-async.md) · [原课 01 W07](W07-%E5%B9%B6%E5%8F%91%E4%B8%8E%E5%BC%82%E6%AD%A5.md)
+
+**核心原理（先懂再写）**
+- Python 类型注解在**运行时默认不强制**（只是元数据，供静态检查器与框架读取）；真正的运行时校验靠 Pydantic 等在边界处解析与验证。
+- Pydantic v2 用 `model_config = ConfigDict(...)`、`field_validator`/`model_validator`；`extra='forbid'` 拒绝未声明字段，`str_strip_whitespace=True`、`min_length/max_length` 在入口拦截脏数据，`model_dump()`/`model_validate()` 负责序列化与解析。
+- 边界校验不变量：来自网络/LLM 的数据先 `model_validate` 成强类型对象再使用；不要在业务代码里到处 `dict.get()` 猜字段，也不要把校验失败静默吞掉。
+
+**勘误与版本边界**
+- Pydantic v1 的 `@validator`/`class Config` 写法已过时；本仓库锁定 `pydantic==2.14.3`，统一用 v2 的 `model_config`/`field_validator`。
+
+**最小动手验收**
+- 阅读 `examples/helpdesk.py` 的 `Question` 与 `Answer` 模型，跑 `tests/test_helpdesk.py` 验证空字符串与多余字段返回 422。
+- 给 `Answer` 增加一个字段级校验（如 `source` 非空时才允许 `status='quote'`），并补测试。
+
+**主线下一步**：[原课 01 W09](W09-%E5%B7%A5%E7%A8%8B%E5%8C%96%E4%B8%8E%E5%8F%91%E5%B8%83.md) · [11　工具调用协议、权限与幂等副作用](../../foundations/11-tool-calling-auth-idempotency.md) —— 把校验与工程化发布结合，为写工具打基础
+:::
+
 > 本周目标：让你的代码"自带说明书"。读 100 行别人的代码，从看 5 分钟变看 30 秒；从"运行时炸了"变"写代码时 IDE 就标红"；学会用 **Pydantic** 优雅地校验输入数据。
 
 ---

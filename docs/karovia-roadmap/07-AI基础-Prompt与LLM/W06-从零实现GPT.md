@@ -5,6 +5,22 @@
 
 **本站配套**　[07　推理瓶颈、模型选型与微调](../../ai/07-serving.md)
 
+::: tip 本站导学：定位、原理与勘误
+
+**学习定位**：选读（原理 07/08 配套） · 建议 60 分钟 · 先修：[07　Tokenizer、Transformer 与采样解码](../../foundations/07-tokenizer-transformer-decoding.md) · [08　自回归推理、KV Cache 与结构化输出](../../foundations/08-context-kvcache-structured-output.md) · [18. 模型适配原理：SFT 掩码、LoRA 参数量与偏好对齐](../../foundations/18-lora-sft-alignment.md)
+
+**核心原理（先懂再写）**
+- 最小 GPT 组件：Token Embedding + 位置编码 → N 层 Transformer Block（多头因果自注意力 + FFN + 残差 + LayerNorm）→ 输出投影到词表 → Softmax/交叉熵；训练时用 teacher forcing 并行算整段 loss，推理时逐 token 自回归采样。
+- 注意力公式 `Attention(Q,K,V)=softmax(QKᵀ/√d_k + causal_mask)V`：缩放防止点积方差过大导致 softmax 饱和，因果掩码保证位置 t 只能看 ≤t 的 token；多头让不同子空间关注不同关系。
+- 小模型实验能验证机制（形状、掩码、采样温度），但不代表大模型能力；不要把玩具模型的输出质量当工程结论，重点是用它理解张量形状与训练/推理差异。
+
+**最小动手验收**
+- 跑通示例并打印每一步张量形状（batch、seq、heads、head_dim）；手动把因果掩码关掉观察“未来 token 泄漏”导致 loss 异常。
+- 用 `examples/principles_lab.py` 的 `softmax`/`sample_next` 对比不同温度与 top_p 的采样结果。
+
+**主线下一步**：[原课 08 总纲](../08-AI-Agent-%E6%A1%86%E6%9E%B6%E4%B8%8E%E6%BA%90%E7%A0%81/08-Agent%E6%80%BB%E7%BA%B2.md) · [08　自回归推理、KV Cache 与结构化输出](../../foundations/08-context-kvcache-structured-output.md) —— AI 基础完成，进入 Agent 框架与源码
+:::
+
 > 这一周是**整章的终极挑战**：你将不再把 LLM 当黑盒，而是亲手把 Transformer 的每一个齿轮拼起来。完成它，你看 Claude / GPT 的眼神都不一样了。
 
 ---

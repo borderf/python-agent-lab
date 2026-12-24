@@ -1,5 +1,26 @@
 # 01　模型接入与结构化输出
 
+::: tip 本站导学：定位、原理与勘误
+
+**学习定位**：精读 · 建议 50 分钟 · 先修：[07　Tokenizer、Transformer 与采样解码](../foundations/07-tokenizer-transformer-decoding.md) · [08　自回归推理、KV Cache 与结构化输出](../foundations/08-context-kvcache-structured-output.md) · [00　把已有后端经验用到 AI 项目里](00-bridge.md)
+
+**核心原理（先懂再写）**
+- 调用模型的三层契约：**HTTP/传输层**（超时、429、5xx 重试）→ **响应完整性层**（`done`/`finish_reason` 是否截断）→ **业务 Schema 层**（字段集合、枚举值、类型严格校验），三层缺一不可。
+- `temperature=0` 不保证逐字节确定性：浮点归约顺序、批处理调度、硬件差异都可能让采样结果不同，所以系统不能依赖“同 prompt 必然同输出”，必须有输出校验与幂等。
+- 结构化输出优先用约束解码/JSON Schema（如 `format` / `response_format`），比在提示词里“请只输出 JSON”可靠得多；但语法合法≠语义合法，字段值是否越权、是否存在仍要代码校验。
+- Claude 4.6 及更新模型已不支持最后一轮 assistant prefill（请求会返回 400），替代方案是明确指令 + 结构化输出/工具 schema，不要再把 prefill 当通用技巧。
+
+**勘误与版本边界**
+- 旧教程中的 assistant prefill 锁格式写法对 Claude 4.6+ 会直接 400；用 JSON Schema / 工具调用替代。
+- `select()` 里校验 `done is True` 且 `done_reason != 'length'` 是为了拦截截断造成的半截 JSON，这个检查不能省。
+
+**最小动手验收**
+- 跑 `python -m examples.helpdesk`，再用 `HELPDESK_MODEL=...` 接入本地 Ollama（可选），观察无模型与有模型两种路径。
+- 用 `tests/test_helpdesk.py` 的 mock 方式补一个“模型返回非 JSON 字符串”的用例，断言 `error_code == 'invalid_output'` 且 `retryable is False`。
+
+**主线下一步**：[02　上下文工程、记忆与缓存](02-context.md) · [08　自回归推理、KV Cache 与结构化输出](../foundations/08-context-kvcache-structured-output.md) —— 掌握结构化输出后进入上下文预算与缓存
+:::
+
 接 [07 W01 模型与 API](../karovia-roadmap/07-AI基础-Prompt与LLM/W01-LLM全景与API.md)。你要把“VPN 怎么申请”接到服务台。模型返回 HTTP 200、JSON 能解析、来源编号存在，这三个条件加在一起足够吗？
 
 ## 先拆响应，再接 SDK

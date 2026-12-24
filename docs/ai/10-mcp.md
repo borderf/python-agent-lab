@@ -1,5 +1,23 @@
 # 10　MCP 工具联调与协议迁移
 
+::: tip 本站导学：定位、原理与勘误
+
+**学习定位**：精读 · 建议 60 分钟 · 先修：[14　MCP：JSON-RPC、无状态生命周期与授权安全](../foundations/14-mcp-jsonrpc-lifecycle-auth.md) · [03　工具调用、参数校验与授权](03-tools.md)
+
+**核心原理（先懂再写）**
+- MCP 是 **JSON-RPC 2.0 上的工具/资源/提示协议**：请求靠 `id` 配对（允许乱序响应），通知（notification）没有 `id` 且不产生响应；协议错误（`error` 对象）与业务工具失败（正常 result 里的 `isError: true`）要分开处理。
+- stdio 传输中 stdout 只能承载 JSON-RPC 消息，任何 `print()` 调试输出都会污染协议流导致客户端解析失败，日志必须写 stderr。
+- 协议版本演进要区分：`2025-11-25` 有 initialize/initialized 握手与 `Mcp-Session-Id`、SSE 恢复；`2026-07-28` 去除握手与会话、改用 `_meta` 携带协议版本与能力、新增 `server/discover` 与 `subscriptions/listen`、以 MRTR（`InputRequiredResult`）支持多轮请求，并弃用 Roots/Sampling/Logging 与 DCR（转 CIMD）。
+- 授权用 OAuth 且必须校验 token 的 `aud` 等于本 Server 规范 URI，防止给 A 服务签发的 token 被拿去调 B 服务；严禁把用户 token 原样透传给下游第三方 API（Token Passthrough）。
+- 工具描述与返回内容都是不可信输入：防工具描述投毒与 Rug Pull（上线后改描述）、防混淆代理人（Confused Deputy），本机 stdio 配置里的 `command` 启动命令本身也需要人工审查。
+
+**最小动手验收**
+- 运行 `python -m examples.mcp_lab` 与 `tests/test_engineering.py::test_stdio`，确认协议版本、返回内容与非法输入拒绝。
+- 用 `examples/principles_lab.py` 的 `JsonRpcDispatcher` 与 `validate_token_audience` 写测试：乱序响应按 id 配对、通知无响应、业务 `isError` 不产生协议 error。
+
+**主线下一步**：[11　Skills、子智能体与浏览器操作](11-skills.md) · [12　Agent 循环、状态机、终止性与多智能体成本](../foundations/12-agent-loop-state-machine.md) —— 协议与工具就绪后，看 Skills、子智能体与浏览器操作的取舍
+:::
+
 接 [08 W05 MCP](../karovia-roadmap/08-AI-Agent-框架与源码/W05-MCP协议详解.md)。原课示例有初始化握手。阅读新版规范时看到它被移除，先查两端实现使用的协议日期。SDK 包版本和协议版本是两个维度。
 
 ## 跑一对真正通信的本地进程

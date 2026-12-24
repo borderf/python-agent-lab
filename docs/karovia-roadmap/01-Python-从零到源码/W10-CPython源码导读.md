@@ -5,6 +5,25 @@
 
 **本站配套**　[Python　从六个语言练习到文档导入](../../practice/python.md)
 
+::: tip 本站导学：定位、原理与勘误
+
+**学习定位**：选读（主线完成后再深挖） · 建议 40 分钟 · 先修：[02　Python 对象模型、装饰器与异步事件循环](../../foundations/02-python-object-async.md) · [原课 01 W09](W09-%E5%B7%A5%E7%A8%8B%E5%8C%96%E4%B8%8E%E5%8F%91%E5%B8%83.md)
+
+**核心原理（先懂再写）**
+- CPython 执行链路：源码 → 词法/语法分析生成 AST → 编译为字节码（`co_code`）→ 解释器求值循环执行；函数对象持有代码对象、全局命名空间与闭包单元。
+- 引用计数是主要回收机制（对象头记录引用数，归零立即释放），循环引用靠分代 GC 兜底；`sys.getrefcount` 与 `gc` 模块可观察，但不要在生产依赖其内部细节。
+- GIL 保护 CPython 解释器内部状态：同一进程同一时刻只有一个线程执行字节码，I/O 与部分 C 扩展会释放 GIL；这正是 CPU 密集用多进程、I/O 密集用线程/异步的根因。3.13+ 的 free-threading 构建仍需按实验特性对待。
+
+**勘误与版本边界**
+- 原文末尾“下一站：03 HTML/CSS 总纲”跳过了 JavaScript 章，已修正为指向 02 JavaScript 总纲；按系统主线先完成前端 JS 基础再学 React。
+
+**最小动手验收**
+- 用 `dis.dis` 反汇编一个简单函数，观察字节码指令；用 `sys.getrefcount` 验证列表引用计数变化。
+- 对照原理 02 的 GIL 小节，解释为什么 `time.sleep` 在线程里不阻塞其他线程而纯 Python 死循环会。
+
+**主线下一步**：[原课 02 总纲](../02-JavaScript-%E4%BB%8E%E9%9B%B6%E5%88%B0%E6%BA%90%E7%A0%81/02-JavaScript%E6%80%BB%E7%BA%B2.md) · [02　Python 对象模型、装饰器与异步事件循环](../../foundations/02-python-object-async.md) —— Python 章完成后进入 JavaScript 与 TypeScript
+:::
+
 > 本周目标：打开 CPython 的"引擎盖"。理解 list 为什么扩容是 1.125 倍、dict 怎么保持插入顺序、GIL 的代码长什么样、引用计数 + 分代 GC 怎么协作。最终写一篇 2000 字博客，解释 list 扩容策略。
 
 ---
@@ -446,6 +465,6 @@ W01 语法 → W02 数据结构 → W03 函数 → W04 OOP → W05 装饰器
 
 10 周下来，你不再是"用 Python 写脚本的人"，而是"理解 Python 怎么跑"的人。
 
-> **下一站**：[03-HTML-CSS总纲](../03-HTML-CSS-%E7%8E%B0%E4%BB%A3Web/03-HTML-CSS%E6%80%BB%E7%BA%B2.md) —— 把后端能力延伸到浏览器，让世界看到你写的东西。
+> **下一站**：[02-JavaScript总纲](../02-JavaScript-%E4%BB%8E%E9%9B%B6%E5%88%B0%E6%BA%90%E7%A0%81/02-JavaScript%E6%80%BB%E7%BA%B2.md) —— 先补齐 JavaScript 与浏览器运行时基础，再进入 HTML/CSS 与 React。
 
 🐍 **Python，到此为止。但你只是刚刚开始。**

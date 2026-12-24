@@ -5,6 +5,22 @@
 
 **本站配套**　[后端　从 FastAPI 到可重试的工单事务](../../practice/backend.md)
 
+::: tip 本站导学：定位、原理与勘误
+
+**学习定位**：精读 · 建议 45 分钟 · 先修：[16　可观测性、排队论与推理容量](../../foundations/16-observability-capacity-kv.md) · [17　威胁建模与 AI 原生安全](../../foundations/17-threat-modeling-ai-security.md) · [原课 05 W07](W07-%E6%B5%8B%E8%AF%95.md)
+
+**核心原理（先懂再写）**
+- 容器镜像分层缓存：把依赖声明（`pyproject.toml`/`requirements.txt`）放前面、源码放后面，先装依赖再复制源码提高缓存命中；用多阶段构建减小镜像、固定基础镜像版本/摘要、以非 root 用户运行。
+- 配置与密钥通过环境变量/Secret 注入，不写进镜像与仓库；`docker compose` 编排 API + 数据库 + Redis 时用健康检查（`depends_on: condition: service_healthy`）与持久化卷，优雅关闭处理 SIGTERM。
+- 容器安全：绝不把 `/var/run/docker.sock` 挂载进业务容器（等于给容器宿主机 root 权限）；限制容器权限与网络出站；生产数据库迁移与应用启动分离，避免多副本同时跑迁移。
+
+**最小动手验收**
+- 为本项目写 `Dockerfile`（Python 3.12-slim、非 root、依赖缓存分层）与 `docker-compose.yml`（API + PostgreSQL/pgvector），跑通健康检查。
+- 用 `docker compose up` 启动后验证 `/docs` 与健康检查接口，再说明为什么不能把 `.env` 提交进 Git。
+
+**主线下一步**：[原课 06 总纲](../06-%E6%95%B0%E6%8D%AE%E5%BA%93%E4%B8%8E%E5%B7%A5%E7%A8%8B%E5%8C%96/06-%E6%95%B0%E6%8D%AE%E5%BA%93%E5%B7%A5%E7%A8%8B%E5%8C%96%E6%80%BB%E7%BA%B2.md) · [16　可观测性、排队论与推理容量](../../foundations/16-observability-capacity-kv.md) —— 进入数据库与工程化章，把数据层打牢
+:::
+
 > 类比：**集装箱**。古代船运每家货物形状不同，装卸要重新摆放，又慢又乱。集装箱标准化之后，码头机器一抓一放——管它是袜子还是冰箱。Docker 就是软件的集装箱：你的应用 + 依赖 + 系统库都打成一个标准包，谁的机器都能跑。
 
 ## 1. 镜像 vs 容器

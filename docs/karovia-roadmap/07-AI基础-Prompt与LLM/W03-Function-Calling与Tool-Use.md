@@ -5,6 +5,25 @@
 
 **本站配套**　[03　工具调用、参数校验与授权](../../ai/03-tools.md)
 
+::: tip 本站导学：定位、原理与勘误
+
+**学习定位**：精读（安全代码已替换） · 建议 55 分钟 · 先修：[11　工具调用协议、权限与幂等副作用](../../foundations/11-tool-calling-auth-idempotency.md) · [原课 07 W02](W02-Prompt%E5%B7%A5%E7%A8%8B%E8%BF%9B%E9%98%B6.md)
+
+**核心原理（先懂再写）**
+- 工具调用循环：模型输出 `tool_calls`（id + name + arguments）→ 服务端校验参数、鉴权、执行 → 把每个 `tool_call_id` 对应结果作为 `tool` 消息回填 → 再调模型；循环直到模型给最终回答或触发预算/错误终止。
+- 工具定义三原则：描述清晰（何时用/不用、参数含义）、参数 Schema 严格（必填/枚举/范围/`additionalProperties:false`）、错误可恢复（工具执行失败返回结构化错误让模型修正，而不是 500 崩掉）。
+- 工具是模型与真实世界之间的权限边界：模型给的参数一律不可信，服务端必须做参数校验、身份注入（principal 来自认证）、资源归属检查与写操作幂等；能读文件的工具必须限制根目录，能计算的工具绝不能用 `eval`。
+
+**勘误与版本边界**
+- 原文计算器 `return eval(expr, {'__builtins__': {}}, math.__dict__)` 可被提示注入利用执行任意代码（`().__class__.__base__.__subclasses__()` 等逃逸）；本站已替换为自包含的 AST 白名单 `safe_calc` 实现（只允许数值四则/取模/有限指数，拒绝属性访问、函数调用与超大指数）。
+
+**最小动手验收**
+- 运行 `python -m examples.principles_lab`，观察 `safe_calc` 拦截 `().__class__` 与 `2**999999`，并跑对应单元测试。
+- 写一个两轮工具调用测试：模型第一次请求 `get_notice`，工具返回后模型第二次给出带引用的答案；校验所有 `tool_call_id` 配对。
+
+**主线下一步**：[原课 07 W04](W04-RAG%E5%AE%8C%E6%95%B4%E5%AE%9E%E7%8E%B0.md) · [11　工具调用协议、权限与幂等副作用](../../foundations/11-tool-calling-auth-idempotency.md) —— 进入 RAG 完整实现，把检索与引用做扎实
+:::
+
 > 这一周是**整章最重要的基础**：Agent 章节里几乎所有"自主行动"，都是 Tool Use 这个原语堆出来的。
 
 ---
@@ -219,8 +238,44 @@ def get_weather(city: str, unit: str = "c"):
     cur = r.json()["current_condition"][0]
     return {"temp_c": cur["temp_C"], "desc": cur["lang_zh"][0]["value"]}
 
+def safe_calc(expr: str) -> float:
+    """只允许数值与四则/取模/有限幂的 AST 白名单计算器（替代不安全的 eval）。"""
+    import ast
+    import operator
+
+    ops = {ast.Add: operator.add, ast.Sub: operator.sub, ast.Mult: operator.mul,
+           ast.Div: operator.truediv, ast.FloorDiv: operator.floordiv,
+           ast.Mod: operator.mod, ast.Pow: operator.pow}
+
+    def ev(node, depth=0):
+        if depth > 20:
+            raise ValueError("表达式嵌套过深")
+        if isinstance(node, ast.Expression):
+            return ev(node.body, depth + 1)
+        if (isinstance(node, ast.Constant) and not isinstance(node.value, bool)
+                and isinstance(node.value, (int, float))):
+            value = node.value
+        elif isinstance(node, ast.BinOp) and type(node.op) in ops:
+            left, right = ev(node.left, depth + 1), ev(node.right, depth + 1)
+            if isinstance(node.op, (ast.Div, ast.FloorDiv, ast.Mod)) and right == 0:
+                raise ValueError("除数不能为 0")
+            if isinstance(node.op, ast.Pow) and abs(right) > 1000:
+                raise ValueError("指数过大")
+            value = ops[type(node.op)](left, right)
+        elif isinstance(node, ast.UnaryOp) and isinstance(node.op, (ast.UAdd, ast.USub)):
+            operand = ev(node.operand, depth + 1)
+            value = operand if isinstance(node.op, ast.UAdd) else -operand
+        else:
+            raise ValueError(f"不支持的语法: {type(node).__name__}")
+        if abs(value) > 1e15:
+            raise ValueError("结果过大")
+        return value
+
+    return ev(ast.parse(expr.strip(), mode="eval"))
+
+
 def calculator(expr: str):
-    return eval(expr, {"__builtins__": {}}, math.__dict__)
+    return safe_calc(expr)
 
 def web_search(q: str, k: int = 3):
     # 假装搜索：真实里接 Tavily / Bing

@@ -5,6 +5,22 @@
 
 **本站配套**　[Web　让前端正确展示证据和失败](../../practice/web.md)
 
+::: tip 本站导学：定位、原理与勘误
+
+**学习定位**：精读 · 建议 40 分钟 · 先修：[04　浏览器渲染、React 状态快照与流式交互](../../foundations/04-browser-react-state.md) · [原课 03 总纲](03-HTML-CSS%E6%80%BB%E7%BA%B2.md)
+
+**核心原理（先懂再写）**
+- 可访问性核心：所有交互用原生语义元素（`button`、`label`、`input`、`form`）优先，键盘可操作、焦点顺序合理、焦点可见、错误可被读屏器感知（`aria-live`/`aria-invalid`/`aria-describedby`）。
+- 流式输出的对话区域用 `aria-live="polite"` 让读屏器在内容稳定后播报，避免每来一个 token 就打断；提交按钮在加载时禁用并给出状态文本，防止重复提交。
+- 表单不只用 placeholder 当标签（输入后消失且读屏器不可靠），每个输入必须有显式 `label`；错误提示与字段用 `aria-describedby` 关联。
+
+**最小动手验收**
+- 写一个“问题输入框 + 提交按钮 + 流式回答区”的 HTML 骨架：纯键盘可完成提交，焦点可见，回答区带 `aria-live`。
+- 用浏览器 DevTools 的无障碍树检查表单元素可访问名称是否正确。
+
+**主线下一步**：[原课 03 W02](W02-CSS%E5%9F%BA%E7%A1%80%E4%B8%8EFlex-Grid.md) · [04　浏览器渲染、React 状态快照与流式交互](../../foundations/04-browser-react-state.md) —— 用 Flex/Grid 把页面布局做稳
+:::
+
 > 学习目标：能从零写出**结构清晰、对搜索引擎和盲人用户都友好**的网页。
 
 ---

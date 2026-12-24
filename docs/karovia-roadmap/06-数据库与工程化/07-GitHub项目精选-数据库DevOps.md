@@ -5,6 +5,19 @@
 
 **本站配套**　[后端　从 FastAPI 到可重试的工单事务](../../practice/backend.md)
 
+::: tip 本站导学：定位、原理与勘误
+
+**学习定位**：选读 · 建议 15 分钟 · 先修：[原课 06 总纲](06-%E6%95%B0%E6%8D%AE%E5%BA%93%E5%B7%A5%E7%A8%8B%E5%8C%96%E6%80%BB%E7%BA%B2.md)
+
+**核心原理（先懂再写）**
+- 学习数据库/DevOps 项目重点看 schema 设计、迁移策略、备份恢复与监控指标，而不是只收藏 awesome 列表；能本地起一个 PostgreSQL 跑通迁移与恢复最有价值。
+
+**最小动手验收**
+- 用 Docker 起一个 PostgreSQL，执行一次建表、索引与 `EXPLAIN (ANALYZE, BUFFERS)` 查询。
+
+**主线下一步**：[原课 06 W01](W01-SQL%E4%B8%8EPostgreSQL.md) · [系统学习主线](../../roadmap.md) —— 回到 SQL 与 PostgreSQL 核心
+:::
+
 > 配套第 06 章「数据库与工程化」的 GitHub 仓库精选清单。
 > 难度图例：🟢 入门 · 🟡 进阶 · 🔴 高阶 · ⚫ 源码级
 > 中英标识：🇨🇳 中文友好 · 🌍 英文为主

@@ -5,6 +5,27 @@
 
 **本站配套**　[01　模型接入与结构化输出](../../ai/01-model.md)
 
+::: tip 本站导学：定位、原理与勘误
+
+**学习定位**：精读（注意勘误） · 建议 45 分钟 · 先修：[07　Tokenizer、Transformer 与采样解码](../../foundations/07-tokenizer-transformer-decoding.md) · [08　自回归推理、KV Cache 与结构化输出](../../foundations/08-context-kvcache-structured-output.md) · [原课 07 总纲](07-AI%E5%9F%BA%E7%A1%80%E6%80%BB%E7%BA%B2.md)
+
+**核心原理（先懂再写）**
+- LLM 是自回归下一 token 预测器：输入 token 序列 → Transformer 计算上下文表示 → 输出词表 logits → 采样出下一个 token 并追加循环；模型没有内置数据库，所有“知识”来自训练参数或当前上下文。
+- API 调用三要素：模型、消息列表（system/user/assistant/tool 角色与状态机）、生成参数（温度/top_p/最大输出 token）；流式响应按 SSE 返回增量，需要处理首 token 延迟（TTFT）与截断（finish_reason=length）。
+- 上下文窗口与计费按 token 计算（输入+输出），不是字数；中文、代码、特殊符号的 token 数差异大，预算与成本要按实际 tokenizer 估算并预留输出空间。
+- 模型能力有边界：会幻觉、对提示注入脆弱、对数值计算与精确检索不可靠，所以需要工具调用、RAG 与输出校验。
+
+**勘误与版本边界**
+- 原文 2026 主流模型表把 Claude Opus/Sonnet 4.5 的上下文写成 1M，基础窗口应为 200K（1M 为特定 beta/扩展配置）；已把表格改为 200K（基础窗口）。模型榜单与价格时效性极强，不要背静态表格，按官方模型页核对当前主力型号。
+- “2026 主流模型现状（重要！背下来）”这类表述已过时：应记住选型维度（能力/延迟/上下文/价格/合规/工具调用稳定性），而不是背型号与价格。
+
+**最小动手验收**
+- 写一个最小脚本调用本地 Ollama（或任意兼容 API），打印响应、token 用量与耗时；再打开流式模式观察增量到达。
+- 用原理 08 的预算表为一个 8K 窗口任务分配 system/证据/历史/输出各占多少 token。
+
+**主线下一步**：[原课 07 W02](W02-Prompt%E5%B7%A5%E7%A8%8B%E8%BF%9B%E9%98%B6.md) · [07　Tokenizer、Transformer 与采样解码](../../foundations/07-tokenizer-transformer-decoding.md) —— 进入 Prompt 工程进阶（注意 prefill 勘误）
+:::
+
 > 一句话：**LLM 是一台"读完前文就猜下一个字"的超级机器**。把这个直觉刻进脑子，后面所有玄学（Prompt、RAG、Agent）都能落回到地面。
 
 ---
@@ -76,8 +97,8 @@ ChatGPT、Claude、Gemini 本质都在做这件事。
 
 | 模型 | 定位 | 上下文 | 特点 |
 |---|---|---|---|
-| **Claude Opus 4.5** | 最强旗舰 | 1M | 长任务规划、复杂代码 |
-| **Claude Sonnet 4.5** | 主力 | 1M | 性价比之王，extended thinking |
+| **Claude Opus 4.5** | 最强旗舰 | 200K（基础窗口） | 长任务规划、复杂代码 |
+| **Claude Sonnet 4.5** | 主力 | 200K（基础窗口） | 性价比之王，extended thinking |
 | **Claude Haiku 4.5** | 小快灵 | 200K | 高频调用、便宜快 |
 
 亮点：1M 上下文、Tool Use 稳定、prompt caching 省钱、computer use。

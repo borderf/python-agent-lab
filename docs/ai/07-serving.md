@@ -1,5 +1,22 @@
 # 07　推理瓶颈、模型选型与微调
 
+::: tip 本站导学：定位、原理与勘误
+
+**学习定位**：精读（按需深入微调） · 建议 55 分钟 · 先修：[08　自回归推理、KV Cache 与结构化输出](../foundations/08-context-kvcache-structured-output.md) · [16　可观测性、排队论与推理容量](../foundations/16-observability-capacity-kv.md) · [18. 模型适配原理：SFT 掩码、LoRA 参数量与偏好对齐](../foundations/18-lora-sft-alignment.md)
+
+**核心原理（先懂再写）**
+- 推理分两阶段：**Prefill** 并行处理整个输入提示（计算密集，决定 TTFT），**Decode** 逐 token 自回归生成（显存带宽密集，决定 TPOT/吞吐）；优化手段完全不同。
+- KV Cache 显存 ≈ `2 × 层数 × KV头数 × 头维度 × 序列长度 × 并发数 × 每元素字节`，长上下文与高并发会线性叠加显存压力；GQA/MQA、PagedAttention、连续批处理是主流降本手段。
+- 模型选型先看任务可验证指标（评测集得分、延迟、单次成功成本、上下文需求、数据合规），不要只看榜单；小模型 + RAG + 好工具常比大模型裸答更便宜且可控。
+- 微调不是默认选项：精确事实与热更新走 RAG，输出格式先靠结构化输出与强 Prompt；只有稳定行为模式/领域范式在提示词里反复教不会时才考虑 LoRA/SFT（先手算参数量与数据量）。
+
+**最小动手验收**
+- 用 `kv_cache_bytes(32, 8, 128, 4096)` 手算单条与 16 并发 KV Cache 显存，并估算 7B 模型 QLoRA 训练的权重+激活显存账。
+- 为你的服务台写一页模型选型对比：候选模型 × 评测分 × 单次成功成本 × TTFT/TPOT × 失败重试策略。
+
+**主线下一步**：[08　从工作流到有边界的 Agent](08-loop.md) · [12　Agent 循环、状态机、终止性与多智能体成本](../foundations/12-agent-loop-state-machine.md) —— 服务化之后进入有边界的 Agent 循环
+:::
+
 接 [07 W06 从零实现 GPT](../karovia-roadmap/07-AI基础-Prompt与LLM/W06-从零实现GPT.md)。读完注意力后，试着解释一个线上现象。同样输出 100 个 token，带十页手册的请求等很久才开始输出，但后续速度差不多。
 
 ## 用请求时间拆解 Transformer

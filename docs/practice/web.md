@@ -1,5 +1,21 @@
 # Web　让前端正确展示证据和失败
 
+::: tip 本站导学：定位、原理与勘误
+
+**学习定位**：精读 · 动手 · 建议 60 分钟 · 先修：[03　JavaScript 运行时与 TypeScript 类型边界](../foundations/03-js-ts-runtime-types.md) · [04　浏览器渲染、React 状态快照与流式交互](../foundations/04-browser-react-state.md) · [企业 IT 服务台实验](index.md)
+
+**核心原理（先懂再写）**
+- 前端在本项目里承担三件事：把证据（来源 id + 原文）展示清楚、把失败态（429/超时/输出不合法/unknown）区分清楚、把并发与流式（慢响应不覆盖新结果、SSE 正确拼接）处理正确。
+- 网络返回在类型系统里是 `unknown`：必须用运行时类型守卫校验 `status`、`source`、`error_code` 等字段后才能进入业务逻辑，`as Reply` 不会生成任何检查代码。
+- POST 流式问答不能用原生 `EventSource`（只支持 GET 且无法自定义请求头/体），要用 `fetch` + `ReadableStream` + `TextDecoder({stream:true})` 手动处理跨 chunk 的 UTF-8 字节与 SSE 空行分帧。
+
+**最小动手验收**
+- 跑 `node --test tests/test_web_principles.mjs`，理解 `createSseParser`、`createRequestGate`、`narrowReply`、`simulateStateQueue` 的每条断言。
+- 在对话页面接上 `examples/helpdesk.py` 的 `/ask` 或 SSE 接口，为 429/超时/unknown 分别渲染可读提示，并验证取消请求后旧响应不会写入界面。
+
+**主线下一步**：[原课 04 W04](../karovia-roadmap/04-%E5%89%8D%E7%AB%AF%E6%A1%86%E6%9E%B6-React/W04-%E7%8A%B6%E6%80%81%E7%AE%A1%E7%90%86%E4%B8%8E%E6%95%B0%E6%8D%AE%E8%8E%B7%E5%8F%96.md) · [04　浏览器渲染、React 状态快照与流式交互](../foundations/04-browser-react-state.md) —— 对照原课 React 状态管理与数据获取章节完成前端
+:::
+
 跟读 [TypeScript](../karovia-roadmap/02-JavaScript-从零到源码/W09-TypeScript完全指南.md)、[HTML 与可访问性](../karovia-roadmap/03-HTML-CSS-现代Web/W01-HTML5与可访问性.md)、[React 状态与数据获取](../karovia-roadmap/04-前端框架-React/W04-状态管理与数据获取.md)。先启动 [本机服务](./index.md)，用同源开发代理把前端 `/ask` 转发到本机 8000 端口。
 
 ## 把协议错误和业务结果分开

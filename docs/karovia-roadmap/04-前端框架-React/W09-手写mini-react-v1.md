@@ -5,6 +5,20 @@
 
 **本站配套**　[Web　让前端正确展示证据和失败](../../practice/web.md)
 
+::: tip 本站导学：定位、原理与勘误
+
+**学习定位**：选读（面试深挖） · 建议 50 分钟 · 先修：[04　浏览器渲染、React 状态快照与流式交互](../../foundations/04-browser-react-state.md) · [原课 04 W08](W08-%E6%80%A7%E8%83%BD%E4%BC%98%E5%8C%96.md)
+
+**核心原理（先懂再写）**
+- Fiber 架构把递归渲染改成**可中断的链表遍历**：每个 Fiber 节点记录 child/sibling/return 指针，渲染工作可分片执行并在浏览器帧间让出，避免长任务卡死交互。
+- 渲染分两阶段：render 阶段（协调，可中断、纯计算、不碰真实 DOM）与 commit 阶段（把变更一次性应用到 DOM，不可中断）。
+
+**最小动手验收**
+- 跑通 mini-react v1 示例，画出一次更新时 Fiber 树的遍历顺序与 commit 的 DOM 操作列表。
+
+**主线下一步**：[原课 04 W10](W10-%E6%89%8B%E5%86%99mini-react-v2.md) · [04　浏览器渲染、React 状态快照与流式交互](../../foundations/04-browser-react-state.md) —— 继续 mini-react v2（Hooks 与 Diff）
+:::
+
 > "**用过 ≠ 懂**"。本周用 ~300 行代码复刻一个能跑的小 React，
 > 直到你能在白板上画出 Fiber 树。
 

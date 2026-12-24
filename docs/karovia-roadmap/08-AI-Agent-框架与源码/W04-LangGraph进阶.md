@@ -5,6 +5,23 @@
 
 **本站配套**　[09　LangGraph 审批、恢复与幂等](../../ai/09-graph.md)
 
+::: tip 本站导学：定位、原理与勘误
+
+**学习定位**：精读 · 核心 · 建议 60 分钟 · 先修：[13　持久化执行、重放决定论与事务 Outbox](../../foundations/13-durable-execution-replay-outbox.md) · [11　工具调用协议、权限与幂等副作用](../../foundations/11-tool-calling-auth-idempotency.md) · [原课 08 W03](W03-LangGraph%E5%85%A5%E9%97%A8.md)
+
+**核心原理（先懂再写）**
+- `interrupt()` 会暂停图并把控制权交回调用方；恢复时**从该节点开头重新执行**，所以 `interrupt()` 之前的代码必须可重入且不能包含不可撤销副作用（扣款、发邮件、写外部库）；正确做法是把副作用放在 interrupt 之后或通过幂等键/业务表去重。
+- 恢复需要 `thread_id`（会话/流程标识）与 checkpointer；同一个 thread 的 checkpoint 历史支持时间旅行/回放，但重放依赖确定性：LLM 输出、随机数、当前时间必须作为状态/事件记录，不能重放时重算。
+- “恰好一次”仍是外部幂等键保证的：在外部副作用已提交但 checkpoint 尚未落盘的崩溃窗口，恢复重跑节点会再次尝试写操作，唯一约束/幂等键 + 先查状态后决定是唯一可靠方案。
+- 人工审批绑定内容：审批中断时展示给用户的内容与最终提交的内容必须一致（`draft_id + payload_hash + principal`），恢复后重新校验，防止审批期间草稿被篡改。
+
+**最小动手验收**
+- 运行 `python -m examples.approval_lab` 与 `tests/test_engineering.py::test_restart_and_replay`，验证 `choice=True` 恢复后回执表只有一条 `('R1','vpn')`，重复投递抛错。
+- 用 `examples/principles_lab.py` 的 `DurableWorkflow` 写测试复现“副作用已提交但事件未落盘”的崩溃窗口，断言扣款只发生一次。
+
+**主线下一步**：[原课 08 W05](W05-MCP%E5%8D%8F%E8%AE%AE%E8%AF%A6%E8%A7%A3.md) · [13　持久化执行、重放决定论与事务 Outbox](../../foundations/13-durable-execution-replay-outbox.md) —— 进入 MCP 协议详解（注意版本与安装固定）
+:::
+
 > 入门会画图，进阶才能上线。本周覆盖**子图、并行、Send、Checkpointer、人工审批、Streaming、Studio**，并落地一个完整的客服 Agent。
 
 ---
