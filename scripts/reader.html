@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>全栈、AI 与产品设计 · 离线自学课</title>
+<title>AI Agent 工程实验室 · 离线自学课</title>
 <style>
 :root { --ink:#20332f;--green:#16644c;--paper:#fffefa;--line:#dce4dc;--soft:#f1f5ee;--rust:#954318; font:16px/1.9 system-ui,"Microsoft YaHei",sans-serif; color:var(--ink);background:var(--paper) }
 * { box-sizing:border-box }
@@ -23,7 +23,7 @@ nav a{display:block;text-decoration:none;line-height:1.6;font-size:.93rem;paddin
 nav a:hover{background:#e2eae0}
 nav [aria-current]{background:var(--green);color:white}
 main{margin-left:19rem}
-article{width:min(100% - 3rem,47rem);margin:auto;padding:4rem 0 5rem;font-size:1.06rem}
+article{overflow-wrap:anywhere;width:min(100% - 3rem,47rem);margin:auto;padding:4rem 0 5rem;font-size:1.06rem}
 h1,h2{font-family:Georgia,"Songti SC","SimSun",serif;line-height:1.45;text-wrap:balance}
 h1{font-size:clamp(1.85rem,3.3vw,2.4rem);margin:.5rem 0 2rem;letter-spacing:.02em}
 h2{font-size:1.48rem;margin:2.6rem 0 .9rem;border-top:1px solid var(--line);padding-top:1.4rem}
@@ -70,8 +70,8 @@ footer a:last-child{text-align:right}
 <body>
 <button type="button" id="toggle" aria-controls="contents" aria-expanded="false">☰　课程目录</button>
 <aside id="contents">
-  <strong>全栈、AI 与产品设计</strong>
-  <small id="status">100 课 · 从第一行代码开始</small>
+  <strong>AI Agent 工程实验室</strong>
+  <small id="status">全栈路线 · AI 精讲 · 项目实战</small>
   <input type="search" id="search" aria-label="搜索课文" placeholder="搜索课程内容">
   <p id="empty" hidden>没有匹配的课程</p>
   <nav>%NAV%</nav>
@@ -83,7 +83,7 @@ const links = Array.from(document.querySelectorAll("nav a"))
 const boxes = Array.from(document.querySelectorAll(".done input"))
 const search = document.querySelector("#search")
 const toggle = document.querySelector("#toggle")
-const key = "fullstack-100-v1"
+const key = "karovia-engineering-v1"
 let done = []
 try { done = JSON.parse(localStorage.getItem(key) || "[]") } catch {}
 for (const box of boxes) {
@@ -105,15 +105,15 @@ toggle.onclick = () => menu(!document.body.classList.contains("open"))
 document.addEventListener("keydown", e => {if(e.key === "Escape") menu(false)})
 function show() {
   const id = location.hash.slice(1)
-  const target = /^part-\d+$/.test(id) ? document.getElementById(id) : null
-  const pos = Math.max(0,pages.findIndex(page => page.id === (target ? "reference" : id)))
+  const target = id.includes("--") ? document.getElementById(decodeURIComponent(id)) : null
+  const pos = Math.max(0,pages.findIndex(page => page.id === id.split("--")[0]))
   pages.forEach((page, i) => {page.hidden = i !== pos})
   links.forEach((a,i) => {
     if (i === pos) a.setAttribute("aria-current","page")
     else a.removeAttribute("aria-current")
   })
   menu(false)
-  document.title = pages[pos].querySelector("h1").textContent + " · 全栈、AI 与产品设计"
+  document.title = pages[pos].querySelector("h1").textContent + " · AI Agent 工程实验室"
   links[pos].scrollIntoView({block:"nearest"})
   if (target) target.scrollIntoView()
   else window.scrollTo(0,0)

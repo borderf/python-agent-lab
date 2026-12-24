@@ -1,0 +1,37 @@
+# Web　让前端正确展示证据和失败
+
+跟读 [TypeScript](../karovia-roadmap/02-JavaScript-从零到源码/W09-TypeScript完全指南.md)、[HTML 与可访问性](../karovia-roadmap/03-HTML-CSS-现代Web/W01-HTML5与可访问性.md)、[React 状态与数据获取](../karovia-roadmap/04-前端框架-React/W04-状态管理与数据获取.md)。先启动 [本机服务](./index.md)，用同源开发代理把前端 `/ask` 转发到本机 8000 端口。
+
+## 把协议错误和业务结果分开
+
+```ts
+type Reply =
+  | {status: "quote", source: string, text: string}
+  | {status: "unknown" | "unavailable"}
+
+function parseReply(value: unknown): Reply {
+  if (!value || typeof value !== "object" || !("status" in value))
+    throw Error("响应缺少状态")
+  if (value.status === "unknown" || value.status === "unavailable")
+    return {status: value.status}
+  if (value.status === "quote" &&
+      "source" in value && typeof value.source === "string" && value.source &&
+      "text" in value && typeof value.text === "string" && value.text)
+    return {status: "quote", source: value.source, text: value.text}
+  throw Error("来源或原文缺失")
+}
+```
+
+为什么 `as Reply` 不够？它不会检查实际字节。试传 `{status:"quote",source:null}`。如果误显示“无资料”，接口故障就被统计成知识缺口，运营会去补一份已经存在的文档。
+
+## 慢响应实验
+
+在 React 组件内用 `useRef(0)` 保存序号。每次提交先 `const mine = ++seq.current`，清空旧来源，发送 JSON 请求。检查 `response.ok` 后再把 `await response.json()` 交给解析器。成功、失败和 finally 更新状态前都检查 `mine === seq.current`。卸载时取消挂起请求，取消错误不显示成系统故障。
+
+让 A 请求延迟 900 ms，B 只用 100 ms。用户先搜 VPN，再搜邮箱。如果把序号写成组件内普通局部变量，重新渲染会重置它。若只在成功分支判断，旧请求失败仍会覆盖新结果。给这两种情况各写一条测试。
+
+## 交互验收
+
+表单使用 label 关联输入框，用提交按钮和键盘触发同一处理函数。加载状态放在 `aria-live="polite"` 区域，窄屏允许来源编号换行。原文按文本渲染，不执行资料中的 HTML。未知时给出人工渠道，服务故障时允许重试，引用时展示编号与原文。写工单使用独立确认页，切换问题时废弃旧草稿。
+
+**过关**　手动断网、返回 422、模拟缺字段、交错完成两次请求，确认界面和埋点能区分四种结果。扩展阅读 [SSE](../karovia-roadmap/05-后端开发-FastAPI-Node/W04-WebSocket与SSE.md)。

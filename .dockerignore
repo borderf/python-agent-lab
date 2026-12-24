@@ -1,6 +1,0 @@
-*
-!requirements.txt
-!weekend/
-!weekend/**
-weekend/__pycache__/
-**/*.pyc

@@ -1,21 +1,27 @@
 import { defineConfig } from "vitepress"
-import { chapters } from "../scripts/contents.mjs"
+import { chapters, ai, practice, roadmap } from "../scripts/contents.mjs"
+import { tokenizeSearch } from "./search-tokenizer.mjs"
 
 export default defineConfig({
-  title: "全栈、AI 与产品设计",
-  description: "从零学习全栈开发、AI 应用与产品设计",
+  title: "AI Agent 工程实验室",
+  description: "沿着 Karovia 全栈路线，用企业 IT 服务台练习 RAG、Agent 和工程交付",
   lang: "zh-CN",
   base: "/python-agent-lab/",
   srcDir: "docs",
   themeConfig: {
     nav: [
-      { text: "全课目录", link: "/" },
-      { text: "开始学习", link: "/Day01-10/01-introduction" },
-      { text: "运行项目", link: "/Day41-50/49-integration" },
+      { text: "学习路线", link: roadmap.link },
+      { text: "AI 精讲", link: ai.link },
+      { text: "项目实战", link: practice.link },
+      { text: "求职验收", link: "/ai/13-portfolio" },
       { text: "配套代码", link: "https://github.com/borderf/python-agent-lab" }
     ],
-    sidebar: chapters,
-    search: { provider: "local", options: { locales: { root: { translations: {
+    sidebar: {
+      "/ai/": [ai, ...chapters.filter(g => g.dir === "ai"), practice, roadmap],
+      "/practice/": [practice, ...chapters.filter(g => g.dir === "practice"), ai, roadmap],
+      "/karovia-roadmap/": [roadmap, ai, ...chapters.filter(g => g.dir.startsWith("karovia"))]
+    },
+    search: { provider: "local", options: { miniSearch: { options: { tokenize: tokenizeSearch } }, locales: { root: { translations: {
       button: { buttonText: "搜索课程", buttonAriaLabel: "搜索课程" },
       modal: { noResultsText: "未找到相关课程", resetButtonTitle: "清空搜索",
         footer: { selectText: "打开", navigateText: "切换", closeText: "关闭" } }

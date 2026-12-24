@@ -1,5 +1,0 @@
-[
-  {"id": "bird", "title": "河岸观鸟", "day": "周六", "place": "北桥", "minutes": 120, "price": 0, "indoors": false, "capacity": 2},
-  {"id": "blue", "title": "蓝晒工作坊", "day": "周六", "place": "艺术馆", "minutes": 90, "price": 39, "indoors": true, "capacity": 1},
-  {"id": "draw", "title": "室内速写", "day": "周日", "place": "图书馆", "minutes": 60, "price": 0, "indoors": true, "capacity": 3}
-]

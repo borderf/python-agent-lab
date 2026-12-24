@@ -1,0 +1,40 @@
+# 企业 IT 服务台实验
+
+一家虚构企业有四条公开制度，一条仅乙部门可见的公告，一条已废止的旧规。让员工查到正确的原文，证据不足时明确说不知道。需要办事时，先生成草稿，再由有权限的人确认。
+
+## 在本机跑起来
+
+下载 [项目代码](https://github.com/borderf/python-agent-lab)，在仓库根目录使用 Python 3.12，首次配置见 [工程摸底](../ai/00-bridge.md)。网站用于阅读。实验在自己的电脑运行，无需云端密钥。
+
+```powershell
+python -m pip install -r requirements.txt
+python -m examples.helpdesk
+python -m examples.retrieval_lab
+python -m uvicorn examples.helpdesk:app --host 127.0.0.1 --port 8000
+```
+
+打开 [本机接口调试页](http://127.0.0.1:8000/docs)，展开 POST /ask，点 Try it out，输入 `{"question":"VPN 申请入口"}`，执行后应看到 `quote`、`F2` 和申请原文。改为 `VPN 报销标准` 应返回 `unknown`。用 Ctrl+C 停掉服务。
+
+```powershell
+python -m pip install -r requirements-agent.txt
+python -m examples.approval_lab
+python -m examples.mcp_lab
+python -m unittest discover -s tests -v
+```
+
+最后一条命令应看到七项通过。若提示跳过，先确认当前解释器和安装依赖的解释器是同一个。MCP 测试会启动本地 Python 子进程。LangGraph 演示会创建临时 SQLite 文件并在结束后清理。
+
+## 哪些已经能跑
+
+| 文件 | 实现范围 | 动手改一个条件 |
+| --- | --- | --- |
+| `examples/retrieval_lab.py` | 字面检索、手工向量或可选本地嵌入、RRF | [加入没见过的说法](../ai/05-search.md) |
+| `examples/helpdesk.py` | 只读 FastAPI、规则选文或本地模型选文 | [复现误答并分组评测](../ai/06-evals.md) |
+| `examples/approval_lab.py` | 独立的 LangGraph 审批与模拟工单回执 | [重启和重复提交](../ai/09-graph.md) |
+| `examples/mcp_lab.py` | 本地标准输入输出，只读工具 | [验证兼容性](../ai/10-mcp.md) |
+
+## 自己完成的毕业项目
+
+先做 [Python 数据导入](./python.md)，再做 [前端](./web.md) 和 [后端](./backend.md)。接着把独立实验接成一条业务链。服务端从登录态确定身份，问答只读，另一个接口保存待确认工单，人工确认时重验权限、写入并返回可查询的单号。保留回放测试。
+
+配套代码没有接入公司身份系统、真实工单平台或生产向量库。`/ask` 不会创建工单。完整交付按 [岗位验收表](../ai/13-portfolio.md) 自测。
