@@ -10,6 +10,7 @@ from course_concepts import CONCEPTS
 from course_cases import CASES, REFERENCE_EXTRAS, REPLACED_INTROS
 from course_depth import DEPTH
 from course_mechanisms import MAPS, MECHANISMS, REFERENCE_H2, REFERENCE_H3
+from course_narratives import NARRATIVES
 from course_plan import COMPANIONS, DEEP, PRINCIPLES, STAGES, SUPPLEMENTS, TITLES
 from learning_overlays import DOCS, OVERLAY_START, strip_overlay
 
@@ -377,10 +378,56 @@ def fold_reference_subsections(body: str, patterns: list[str]) -> str:
 
 
 @cache
+def display_h2(h):
+    display = (h.replace("本周大实战", "选做实战").replace("本周实战", "选做实战")
+               .replace("本周练习", "加练").replace("本周常见错误", "常见错误")
+               .replace("本周学完", "本课学完").replace("本周覆盖", "本课覆盖"))
+    return display[3:] if display.startswith("0. ") else display
+
+
+def flatten_details_html(text):
+    """把正文里的 <details><summary>…</summary>…</details> 摊平为加粗标题，避免嵌套折叠。"""
+    block = re.compile(r"<details>\s*<summary>(.*?)</summary>(.*?)</details>", re.S)
+    for _ in range(10):
+        if not block.search(text):
+            break
+        text = block.sub(lambda m: f"**{m.group(1).strip()}**\n\n{m.group(2).strip()}", text)
+    text = re.sub(r"</?(?:details|summary)[^>]*>", "**", text)
+    return text
+
+
+def narrative_archive(key, sections):
+    """把原分节讲义、原课指引完整收进一个折叠存档：不进大纲、无本地 .md 链接、无嵌套 details。"""
+    raw_parts = []
+    if key in GUIDES:
+        raw_parts.append("**原课分节练习指引**（编号对应下方原课分节存档）\n\n" + GUIDES[key])
+    if sections[0][1] and key not in REPLACED_INTROS:
+        raw_parts.append(sections[0][1])
+    for h, body in sections[1:]:
+        raw_parts.append(f"**原课小节 · {heading(display_h2(h))}**\n\n{body}")
+    merged = flatten_details_html("\n\n".join(raw_parts))
+    out = []
+    for line, code in lines(merged):
+        if code:
+            out.append(line)
+            continue
+        line = WIKI_LINK.sub(lambda m: m[2] or m[3], line)
+        line = LOCAL_LINK.sub(r"\1", line)
+        if line.lstrip().startswith("#"):
+            out.extend(["", "**" + re.sub(r"^#+\s*", "", line.strip()) + "**", ""])
+        else:
+            out.append(line.rstrip())
+    inner = "\n".join(out).strip()
+    assert "<details" not in inner and "</details" not in inner
+    return ("<details>\n<summary>原课分节讲义与原课练习存档（本课已按问题链重讲，查原表述或原课分节练习时展开）</summary>\n\n"
+            + inner + "\n\n</details>")
+
+
 def render(key):
     index = KEYS.index(key)
     sections = split(key)
     attach = {}
+    ordered_principles = []
     for anchor, topic, numbers in PRINCIPLES.get(key, []):
         if anchor:
             matches = [h for h, _ in sections if anchor.lower() in h.lower()]
@@ -393,7 +440,9 @@ def render(key):
             h, body = split(f"foundations/{topic:02}")[i]
             h = heading(h)
             label = "原理" if target else heading(read(f"foundations/{topic:02}").splitlines()[0][2:])
-            attach.setdefault(target, []).append(f"### {label} · {h}\n\n{nested(body)}")
+            block = f"### {label} · {h}\n\n{nested(body)}"
+            attach.setdefault(target, []).append(block)
+            ordered_principles.append(block)
 
     mech_attach = {}
     for anchor, block in MECHANISMS.get(key, []):
@@ -422,68 +471,87 @@ def render(key):
     topics = [h for h, _ in sections[1:] if depth.anchor in h]
     if len(topics) != 1 or topics[0] in ref_h2 or fold_kind(topics[0]):
         raise ValueError(f"{key} 原理推演需要一个可见小节，实际匹配 {topics}")
-    chunks = [f"# {number(key)} {title(key)}", subtitle, case.opening,
-              "**学到什么程度**　" + depth.target]
-    if key == "09.06":
-        chunks.append("先读下方的拆解示范，再挑一个产品展开。卡片保留了原课的观察与推测，提到的技术方案仅供设计练习，不能据此断定产品内部实现。")
     notes = intro_note(key, "勘误与版本边界")
-    if notes:
-        chunks.append("**阅读提示**\n\n" + notes)
-    if key in GUIDES:
-        chunks.append(GUIDES[key])
-    if key not in REPLACED_INTROS:
-        chunks.append(sections[0][1])
-    if key in MAPS:
-        chunks.append("**这一课的主线**　" + MAPS[key])
-    # 先示范案例拆解，再浏览产品卡片。
-    lesson_sections = sections[1:]
-    if key == "09.06":
-        lesson_sections.sort(key=lambda pair: pair[0] != anchor)
-    for h, body in lesson_sections:
-        if ARCHIVE_HEADING.search(h):
-            chunks.append("<details>\n<summary>原课阶段小结存档（课序已按主线重排，此处仅供回看，可跳过）</summary>\n\n"
-                          + body + "\n\n</details>")
-            chunks.extend(mech_attach.get(h, []))
-            continue
-        kind_label = fold_kind(h)
-        if kind_label:
-            chunks.append(f"<details>\n<summary>{kind_label}（选做）</summary>\n\n{body}\n\n</details>")
-            chunks.extend(mech_attach.get(h, []))
-            continue
-        if h in ref_h2 and not attach.get(h):
-            label_h = re.sub(r"^0\.\s+", "", h)
-            block = fold_reference(f"按需查阅 · {label_h}", body)
-            if block is not None:
-                chunks.append(block)
+    if key in NARRATIVES:
+        # 问题驱动长讲：连贯主线取代分节拼贴；案例推演、原理推演与原理精讲嵌在对应位置，原课讲义折叠存档。
+        body = NARRATIVES[key]
+        if ordered_principles:
+            principles_block = "## 原理精讲对照（把上面建立的直觉落到机制细节）\n\n" + "\n\n".join(ordered_principles)
+        elif key != "00.00" and OVERLAY_START in read(key):
+            principles_block = "## 要点复盘\n\n" + intro_note(key, "核心原理（先懂再写）")
+        else:
+            principles_block = ""
+        body = (body.replace("@@CASE@@", "**主线案例推演**\n\n" + case.walkthrough)
+                    .replace("@@DEPTH@@", "### 原理推演：" + depth.question + "\n\n" + depth.explanation)
+                    .replace("@@PRINCIPLES@@", principles_block))
+        if "@@PRINCIPLES@@" not in NARRATIVES[key] and principles_block:
+            body += "\n\n" + principles_block
+        if "@@" in body:
+            raise ValueError(f"{key} 长讲存在未替换占位符")
+        chunks = [f"# {number(key)} {title(key)}", subtitle]
+        if notes:
+            chunks.append("**阅读提示**\n\n" + notes)
+        chunks.append(body)
+        chunks.append(narrative_archive(key, sections))
+        for spec in COMPANIONS.get(key, []):
+            chunks.append(companion(spec))
+    else:
+        chunks = [f"# {number(key)} {title(key)}", subtitle, case.opening,
+                  "**学到什么程度**　" + depth.target]
+        if key == "09.06":
+            chunks.append("先读下方的拆解示范，再挑一个产品展开。卡片保留了原课的观察与推测，提到的技术方案仅供设计练习，不能据此断定产品内部实现。")
+        if notes:
+            chunks.append("**阅读提示**\n\n" + notes)
+        if key in GUIDES:
+            chunks.append(GUIDES[key])
+        if key not in REPLACED_INTROS:
+            chunks.append(sections[0][1])
+        if key in MAPS:
+            chunks.append("**这一课的主线**　" + MAPS[key])
+        # 先示范案例拆解，再浏览产品卡片。
+        lesson_sections = sections[1:]
+        if key == "09.06":
+            lesson_sections.sort(key=lambda pair: pair[0] != anchor)
+        for h, body in lesson_sections:
+            if ARCHIVE_HEADING.search(h):
+                chunks.append("<details>\n<summary>原课阶段小结存档（课序已按主线重排，此处仅供回看，可跳过）</summary>\n\n"
+                              + body + "\n\n</details>")
                 chunks.extend(mech_attach.get(h, []))
                 continue
-        display = (h.replace("本周大实战", "选做实战").replace("本周实战", "选做实战")
-                   .replace("本周练习", "加练").replace("本周常见错误", "常见错误")
-                   .replace("本周学完", "本课学完").replace("本周覆盖", "本课覆盖"))
-        if display.startswith("0. "):
-            display = display[3:]
-        body = fold_reference_subsections(body, REFERENCE_H3.get(key, []))
-        chunks.append("## " + (heading(h) if key == "00.00" else display))
-        if h == anchor:
-            chunks.append(case.walkthrough)
-        chunks.append(body)
-        if h == topics[0]:
-            chunks += ["### " + depth.question, depth.explanation]
-        chunks.extend(attach.get(h, []))
-        chunks.extend(mech_attach.get(h, []))
+            kind_label = fold_kind(h)
+            if kind_label:
+                chunks.append(f"<details>\n<summary>{kind_label}（选做）</summary>\n\n{body}\n\n</details>")
+                chunks.extend(mech_attach.get(h, []))
+                continue
+            if h in ref_h2 and not attach.get(h):
+                label_h = re.sub(r"^0\.\s+", "", h)
+                block = fold_reference(f"按需查阅 · {label_h}", body)
+                if block is not None:
+                    chunks.append(block)
+                    chunks.extend(mech_attach.get(h, []))
+                    continue
+            body = fold_reference_subsections(body, REFERENCE_H3.get(key, []))
+            chunks.append("## " + (heading(h) if key == "00.00" else display_h2(h)))
+            if h == anchor:
+                chunks.append(case.walkthrough)
+            chunks.append(body)
+            if h == topics[0]:
+                chunks += ["### " + depth.question, depth.explanation]
+            chunks.extend(attach.get(h, []))
+            chunks.extend(mech_attach.get(h, []))
 
-    if None in mech_attach:
-        chunks += list(mech_attach[None])
+        if None in mech_attach:
+            chunks += list(mech_attach[None])
 
-    if None in attach:
-        chunks += ["## 原理复盘", *attach[None]]
-    if not attach and key != "00.00" and OVERLAY_START in read(key):
-        chunks += ["## 要点复盘", intro_note(key, "核心原理（先懂再写）")]
-    for spec in COMPANIONS.get(key, []):
-        chunks.append(companion(spec))
+        if None in attach:
+            chunks += ["## 原理复盘", *attach[None]]
+        if not attach and key != "00.00" and OVERLAY_START in read(key):
+            chunks += ["## 要点复盘", intro_note(key, "核心原理（先懂再写）")]
+        for spec in COMPANIONS.get(key, []):
+            chunks.append(companion(spec))
 
-    chunks.append("<details>\n<summary>难点复盘 · 试着解释案例中发生了什么</summary>\n\n"
-                  + CONCEPTS[key] + "\n\n</details>")
+        chunks.append("<details>\n<summary>难点复盘 · 试着解释案例中发生了什么</summary>\n\n"
+                      + CONCEPTS[key] + "\n\n</details>")
     chunks += ["## 本课验收", task]
     chunks.append("<details>\n<summary>先自己做，再展开核对过程与结果</summary>\n\n"
                   + (case.check or SOLUTIONS[key]) + "\n\n</details>")
@@ -529,6 +597,7 @@ def contents():
               f"- **已有 Java 或 Web 后端经验**　先用第 07、10、12、13 课检查 Python 引用、重试与清理、并发和校验。用第 16–27 课的验收检查接口、事务与权限，能独立完成就进 {link('07.01', '第 53 课')}。前端按下面两阶段的建议选读，做跨语言接入时回到 {link('java', '第 76 课')}。\n"
               f"- **已有可用的问答接口**　从 {link('06.05', '第 55 课')} 对照检索结果。能解释拒答和越权后，再到 {link('07.03', '第 61 课')} 让模型调用工具。",
               "先看课首的「学到什么程度」。合上答案，预测一个改变条件后的结果，再用代码或事实核对。能解释原因、独立完成「本课验收」，就可以进入下一课。各阶段末尾可展开逐课对照。遇到「工程实践」「核心进阶」要动手做。标记「深入」的整课首轮可以先看案例和验收，速查、加练和选做实战留到需要时。",
+              "第 07、10、11、12、18、32、55、59、63、64 课（引用与哈希、闭包与装饰器、生成器、并发与协程、索引与 MVCC、JS 事件循环、混合检索、Transformer、有界 Agent 循环、LangGraph）采用问题驱动长讲：整课是一条连贯叙事，被上一层的不足逼着走到下一层；原课分节讲义和速查表完整保留在每课的折叠存档里，需要时随时展开。",
               f"按每周 12 小时安排，深入课略读时约 **{first_total:g} 小时**（{round(first_total / 12):g} 周），全量精读与验收约 **{full_total:g} 小时**（{round(full_total / 12):g} 周）。估算按展开正文计算，不含折叠资料和独立项目耗时。",
               "每个项目版本留下一条失败输入、修复前后对比和复现命令。记录中分开写清仓库提供了什么、你独立实现了什么、还有什么没验证。"]
     for name, keys, goal in STAGES:
@@ -568,6 +637,13 @@ def validate():
     assert set(CONCEPTS) == set(CASES) == set(DEPTH) == set(KEYS), "每课都必须有案例、学习边界和难点复盘"
     assert {k for k, c in CASES.items() if not c.check} == set(SOLUTIONS), "每课保留一份验收参考"
     assert set(MAPS) == set(MECHANISMS) and not set(MAPS).difference(KEYS), "机制串讲课号不匹配"
+    assert not set(NARRATIVES).difference(KEYS), "长讲课号不匹配"
+    for key, body in NARRATIVES.items():
+        assert "## 引子" in body and "@@CASE@@" in body and "@@DEPTH@@" in body, key
+        assert "<details" not in body, key
+        prose_only = "\n".join(line for line, code in lines(body) if not code)
+        assert "{{" not in prose_only and "}}" not in prose_only, key
+        assert not LOCAL_LINK.search(body), (key, "长讲正文不能包含本地 .md 链接")
     for key, pats in REFERENCE_H3.items():
         h3_text = "\n".join(body for _, body in split(key))
         for p in pats:
