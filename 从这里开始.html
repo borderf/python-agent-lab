@@ -395,15 +395,15 @@ footer a:last-child{text-align:right}
 </section>
 <section id="page-_2Fmainline_2Findex" hidden><a class="resume" hidden></a><h1 id="page-_2Fmainline_2Findex--学习主线-·-从-python-到-ai-应用与-agent-开发">学习主线 · 从 Python 到 AI 应用与 Agent 开发</h1>
 <p><strong><a href="#page-_2Fmainline_2F01-_E5_AD_A6_E4_B9_A0_E6_96_B9_E6_B3_95_E4_B8_8E_E5_8F_8D_E9_A6_88">从第 01 课开始 →</a></strong>　全书 81 课。你会从清洗一份制度文件开始，逐步做出能给原文、会拒答、经批准才能建单的 IT 服务台。</p>
-<p>拿“VPN 在哪申请”和“VPN 报销标准”试一遍。前者应该有出处，后者在示例资料中没有依据。配好第 02 课的环境后，在仓库根目录运行 <code>python -m examples.retrieval_lab</code> 观察候选，再运行 <code>python -m examples.helpdesk</code> 看服务台怎么回答。两项演示都可离线运行。</p>
+<p>拿“VPN 在哪申请”和“VPN 报销标准”试一遍。前者应该有出处，后者在示例资料中没有依据。配好第 02 课的环境后，在仓库根目录运行 <code>python -m examples.retrieval_lab</code> 观察候选，再运行 <code>python -m examples.helpdesk</code> 比较增加报销规则前后的结果。两项演示都可离线运行。</p>
 <p><strong>选一条起步路线</strong></p>
 <ul>
 <li><strong>第一次写程序</strong>　从第 01 课顺读。先练会导入制度，再把查询做成接口，到 <a href="#page-_2Fmainline_2F20-FastAPI_E5_85_A5_E9_97_A8">第 20 课</a> 交付第一个只读版本。</li>
-<li><strong>已有 Java 或 Web 后端经验</strong>　先用第 07、12、13 课检查 Python 引用、并发和校验。用第 16–27 课的验收检查接口、事务与权限，能独立完成就进 <a href="#page-_2Fmainline_2F53-_E5_A4_A7_E6_A8_A1_E5_9E_8B_E3_80_81Token_E4_B8_8EAPI">第 53 课</a>。前端按下面两阶段的建议选读，做跨语言接入时回到 <a href="#page-_2Fmainline_2F76-JavaAI_E4_B8_8E_E6_B7_B7_E5_90_88_E6_9E_B6_E6_9E_84">第 76 课</a>。</li>
+<li><strong>已有 Java 或 Web 后端经验</strong>　先用第 07、10、12、13 课检查 Python 引用、重试与清理、并发和校验。用第 16–27 课的验收检查接口、事务与权限，能独立完成就进 <a href="#page-_2Fmainline_2F53-_E5_A4_A7_E6_A8_A1_E5_9E_8B_E3_80_81Token_E4_B8_8EAPI">第 53 课</a>。前端按下面两阶段的建议选读，做跨语言接入时回到 <a href="#page-_2Fmainline_2F76-JavaAI_E4_B8_8E_E6_B7_B7_E5_90_88_E6_9E_B6_E6_9E_84">第 76 课</a>。</li>
 <li><strong>已有可用的问答接口</strong>　从 <a href="#page-_2Fmainline_2F55-_E5_90_91_E9_87_8F_E6_A3_80_E7_B4_A2_E3_80_81BM25_E4_B8_8E_E9_87_8D_E6_8E_92">第 55 课</a> 对照检索结果。能解释拒答和越权后，再到 <a href="#page-_2Fmainline_2F61-_E5_B7_A5_E5_85_B7_E8_B0_83_E7_94_A8_E3_80_81_E6_8E_88_E6_9D_83_E4_B8_8E_E5_B9_82_E7_AD_89">第 61 课</a> 让模型调用工具。</li>
 </ul>
-<p>每课先试着回答开头的问题，读到案例推演时只改一个条件，最后独立完成「本课验收」再展开参考。遇到「工程实践」「核心进阶」要动手做。标记「深入」的整课首轮可以先看案例和验收，速查、加练和选做实战留到需要时。</p>
-<p>按每周 12 小时安排，深入课略读时约 <strong>205 小时</strong>（17 周），全量精读与验收约 <strong>227 小时</strong>（19 周）。估算按展开正文计算，不含折叠资料和独立项目耗时。</p>
+<p>先看课首的「学到什么程度」。合上答案，预测一个改变条件后的结果，再用代码或事实核对。能解释原因、独立完成「本课验收」，就可以进入下一课。各阶段末尾可展开逐课对照。遇到「工程实践」「核心进阶」要动手做。标记「深入」的整课首轮可以先看案例和验收，速查、加练和选做实战留到需要时。</p>
+<p>按每周 12 小时安排，深入课略读时约 <strong>209.5 小时</strong>（17 周），全量精读与验收约 <strong>232 小时</strong>（19 周）。估算按展开正文计算，不含折叠资料和独立项目耗时。</p>
 <p>每个项目版本留下一条失败输入、修复前后对比和复现命令。记录中分开写清仓库提供了什么、你独立实现了什么、还有什么没验证。</p>
 <h2 id="page-_2Fmainline_2Findex--入门与开发环境">入门与开发环境</h2>
 <p>在新终端复现环境。用一条命令运行脚本，记录一次报错、原因和修复。</p>
@@ -415,9 +415,18 @@ footer a:last-child{text-align:right}
 <li><a href="#page-_2Fmainline_2F04-Git_E4_B8_8EGitHub_E5_85_A5_E9_97_A8">04 Git与GitHub入门</a>　用提交记录一次改动</li>
 <li><a href="#page-_2Fmainline_2F05-VSCode_E4_B8_8EAI_E8_BE_85_E5_8A_A9_E7_BC_96_E7_A8_8B">05 VSCode与AI辅助编程</a>　用断点看见变量变化</li>
 </ul>
+<details><summary>本阶段逐课对照 · 哪些原理现在就要掌握</summary>
+<ul>
+<li><strong>01 学习方法与反馈</strong>　能用陌生输入验证自己会不会，笔记系统和进度模板按需选用。</li>
+<li><strong>02 开发环境与实验准备</strong>　能定位实际使用的解释器和依赖来源。先不研究包管理器如何求解版本。</li>
+<li><strong>03 命令行终端基础</strong>　掌握路径、参数和管道中传递的内容。遇到脚本兼容问题再学各个 Shell 的语法。</li>
+<li><strong>04 Git与GitHub入门</strong>　能分清提交、分支与未提交改动。对象存储格式可以后学。</li>
+<li><strong>05 VSCode与AI辅助编程</strong>　能靠断点定位第一次出错的位置，再让 AI 解释原因。快捷键和扩展按需查。</li>
+</ul>
+</details>
 <h2 id="page-_2Fmainline_2Findex--python-与工程化">Python 与工程化</h2>
 <p>做一个逐行导入 JSONL 的小程序。用测试证明坏行有行号，正确记录不丢，重试有上限。</p>
-<p>本阶段首轮约 26.5 小时，精读约 28.5 小时。</p>
+<p>本阶段首轮约 28.5 小时，精读约 30.5 小时。</p>
 <p>拿一份包含空行、重复编号的制度文件贯穿这一阶段。每次改动前先预测哪些行会保留，再用输出验证。遇到副本一起变，回到第 07 课画对象引用。遇到导入阻塞，回到第 12 课画等待时间。</p>
 <ul>
 <li><a href="#page-_2Fmainline_2F06-Python_E8_AF_AD_E6_B3_95_E5_9F_BA_E7_A1_80">06 Python 语法基础</a>　写出第一个问题过滤器</li>
@@ -431,9 +440,23 @@ footer a:last-child{text-align:right}
 <li><a href="#page-_2Fmainline_2F14-_E5_B7_A5_E7_A8_8B_E5_8C_96_E4_B8_8E_E5_8F_91_E5_B8_83">14 工程化与发布</a>　把练习交给第二个人运行</li>
 <li><a href="#page-_2Fmainline_2F15-CPython_E6_BA_90_E7_A0_81_E5_AF_BC_E8_AF_BB">15 CPython源码导读</a>　深入　把源码观察变成可验证的结论</li>
 </ul>
+<details><summary>本阶段逐课对照 · 哪些原理现在就要掌握</summary>
+<ul>
+<li><strong>06 Python 语法基础</strong>　能预测类型转换、分支和循环结果。浮点数先理解误差来自哪一步。</li>
+<li><strong>07 容器、对象引用与哈希</strong>　能解释对象共享和键匹配。哈希表的底层布局留到第 15 课。</li>
+<li><strong>08 函数与模块</strong>　能追踪默认值何时创建、传参后谁能观察到修改。复杂签名可以按需查。</li>
+<li><strong>09 面向对象</strong>　先掌握实例状态、绑定方法和组合。需要读多继承框架时再推 C3 顺序。</li>
+<li><strong>10 闭包、装饰器与上下文管理器</strong>　能独立解释闭包共享、装饰顺序、异常传播，并写出失败也能清理的重试。字节码和描述符实现可以后学。</li>
+<li><strong>11 迭代器与生成器</strong>　能判断数据是否可重复遍历、何时耗尽、资源何时释放。send 和委托返回值可在读协程源码时再学。</li>
+<li><strong>12 线程、异步与事件循环</strong>　必须能限制并发、解释超时与取消。线程调度器的实现可以延后。</li>
+<li><strong>13 类型系统与Pydantic</strong>　能区分接口约束、静态检查和运行时校验。高级泛型先学到能读懂错误信息。</li>
+<li><strong>14 工程化与发布</strong>　能从全新环境复现导入和测试。首次学习无需发布到公共仓库。</li>
+<li><strong>15 CPython源码导读</strong>　读源码要能解释一次实测现象。对象头字段、操作码编号和具体扩容系数无需背诵。</li>
+</ul>
+</details>
 <h2 id="page-_2Fmainline_2Findex--后端、数据库与部署">后端、数据库与部署</h2>
 <p>提供可复现的 API 请求、错误响应和数据库回执。用一次并发提交解释唯一约束解决了什么。</p>
-<p>本阶段首轮约 29.5 小时，精读约 32.5 小时。</p>
+<p>本阶段首轮约 30 小时，精读约 33 小时。</p>
 <ul>
 <li><a href="#page-_2Fmainline_2F16-HTTP_E4_B8_8EREST">16 HTTP与REST</a>　说明一次请求的结果是否已知</li>
 <li><a href="#page-_2Fmainline_2F17-SQL_E4_B8_8EPostgreSQL">17 SQL与PostgreSQL</a>　用 SQL 保存工单</li>
@@ -448,9 +471,25 @@ footer a:last-child{text-align:right}
 <li><a href="#page-_2Fmainline_2F26-Docker_E9_83_A8_E7_BD_B2">26 Docker部署</a>　说明如何从空机器启动服务</li>
 <li><a href="#page-_2Fmainline_2F27-K8s_E4_B8_8E_E7_9B_91_E6_8E_A7">27 K8s与监控</a>　深入　演练一次失败发布</li>
 </ul>
+<details><summary>本阶段逐课对照 · 哪些原理现在就要掌握</summary>
+<ul>
+<li><strong>16 HTTP与REST</strong>　能解释重试、版本冲突和 HTTP 状态的边界。报文二进制格式可以后查。</li>
+<li><strong>17 SQL与PostgreSQL</strong>　能手算查询行数、NULL 和分组结果。数据库内部执行算法等慢查询出现再看。</li>
+<li><strong>18 索引、事务、锁与 MVCC</strong>　能用两条并发时间线判断约束是否成立。存储引擎实现细节留到排障。</li>
+<li><strong>19 ORM与迁移</strong>　能解释查询次数和迁移期间的新旧代码兼容性。多套 ORM 的 API 可按需查。</li>
+<li><strong>20 FastAPI入门</strong>　能按请求解释校验、依赖创建与清理。首轮不用研究框架的路由匹配源码。</li>
+<li><strong>21 认证授权</strong>　掌握凭证校验、资源授权与撤权时机。签名算法实现交给成熟库。</li>
+<li><strong>22 Redis全集</strong>　能判断原子操作覆盖哪些步骤，以及数据库和缓存之间可能出现的旧读。集群内部选举可延后。</li>
+<li><strong>23 限流、缓存与可靠重试</strong>　能手算突发量、总调用次数与可用时间。分布式协调算法按部署需要再学。</li>
+<li><strong>24 测试</strong>　能用失败反例证明测试真的检查了行为。覆盖率工具配置按需查。</li>
+<li><strong>25 Node与Hono</strong>　能沿中间件链追踪一次请求和一次拒绝。暂时掌握一套框架即可。</li>
+<li><strong>26 Docker部署</strong>　能判断环境、数据和网络各自的边界。镜像仓库与发布平台按需选。</li>
+<li><strong>27 K8s与监控</strong>　能判断就绪、可用副本和回滚时机。控制器源码留到负责集群运维时再读。</li>
+</ul>
+</details>
 <h2 id="page-_2Fmainline_2Findex--javascript-与浏览器">JavaScript 与浏览器</h2>
 <p>交付可键盘操作的问答表单，用一份非法响应和一个乱序请求验证显示逻辑。</p>
-<p>本阶段首轮约 32 小时，精读约 35 小时。</p>
+<p>本阶段首轮约 32.5 小时，精读约 35.5 小时。</p>
 <p>后端方向先读 28–30、32–33、35、38。用同一个提问框验证旧请求不会覆盖新结果、缺少来源的响应不会被渲染成有效引用。</p>
 <ul>
 <li><a href="#page-_2Fmainline_2F28-JavaScript_E8_AF_AD_E6_B3_95_E4_B8_8E_E7_B1_BB_E5_9E_8B">28 JavaScript 语法与类型</a>　保持旧消息不被改写</li>
@@ -468,6 +507,24 @@ footer a:last-child{text-align:right}
 <li><a href="#page-_2Fmainline_2F40-Tailwind_E4_B8_8E_E6_B8_B2_E6_9F_93_E5_8E_9F_E7_90_86">40 Tailwind与渲染原理</a>　判断布局开销来自哪里</li>
 <li><a href="#page-_2Fmainline_2F41-V8_E5_BC_95_E6_93_8E_E4_B8_8E_E6_80_A7_E8_83_BD_E4_BC_98_E5_8C_96">41 V8引擎与性能优化</a>　深入　用实测解释卡顿</li>
 </ul>
+<details><summary>本阶段逐课对照 · 哪些原理现在就要掌握</summary>
+<ul>
+<li><strong>28 JavaScript 语法与类型</strong>　能预测表单值会走哪条转换路径。罕见的相等比较题可跳过。</li>
+<li><strong>29 函数与this</strong>　分清普通调用、方法调用和箭头函数。手写完整 bind 可以后学。</li>
+<li><strong>30 闭包与作用域</strong>　能推断变量从哪一层读取、何时可读、回调结束后为何仍保留。引擎内部结构可选。</li>
+<li><strong>31 原型与继承</strong>　能追踪读取、赋值和删除分别影响哪个对象。原型链面试题无需穷举。</li>
+<li><strong>32 异步与事件循环</strong>　能画出 await 前后的执行顺序，并证明过期结果无法覆盖当前请求。运行时细节按平台查。</li>
+<li><strong>33 HTML5与可访问性</strong>　能用键盘操作表单，并解释控件名称与提交值来自哪里。完整标签表可查。</li>
+<li><strong>34 CSS基础与Flex-Grid</strong>　能从开发者工具算出溢出的原因。布局算法的完整规范可以后读。</li>
+<li><strong>35 DOM与事件</strong>　能用事件路径解释委托、默认行为和动态内容。浏览器内部派发算法可延后。</li>
+<li><strong>36 ES6进阶特性</strong>　按键的含义和生命周期选集合。垃圾回收器的具体触发时机不用预测。</li>
+<li><strong>37 模块系统与工程化</strong>　能划分模块边界，识别导入时的副作用。打包器内部算法可后学。</li>
+<li><strong>38 TypeScript 与接口校验</strong>　能在边界验证 unknown，在内部穷尽合法状态。复杂条件类型先按实际需求学。</li>
+<li><strong>39 CSS进阶与动画</strong>　能解释过渡、布局和业务状态的关系。先不钻研合成层的分配策略。</li>
+<li><strong>40 Tailwind与渲染原理</strong>　能在性能轨迹中验证一次布局优化。工具类和框架主题参数无需背诵。</li>
+<li><strong>41 V8引擎与性能优化</strong>　能从测量结果判断热路径与对象形状是否相关。优化器内部术语了解即可。</li>
+</ul>
+</details>
 <h2 id="page-_2Fmainline_2Findex--react-与流式交互">React 与流式交互</h2>
 <p>录制连续提问、停止生成、网络失败三段操作。附上旧结果不会覆盖新请求的测试。</p>
 <p>本阶段首轮约 25 小时，精读约 29 小时。</p>
@@ -485,9 +542,24 @@ footer a:last-child{text-align:right}
 <li><a href="#page-_2Fmainline_2F51-_E6_89_8B_E5_86_99mini-react-v1">51 手写mini-react-v1</a>　深入　由 JSX 画出元素树</li>
 <li><a href="#page-_2Fmainline_2F52-_E6_89_8B_E5_86_99mini-react-v2">52 手写mini-react-v2</a>　深入　解释组件状态为什么会串行</li>
 </ul>
+<details><summary>本阶段逐课对照 · 哪些原理现在就要掌握</summary>
+<ul>
+<li><strong>42 React入门与JSX</strong>　能从输入、状态和稳定标识解释界面变化。协调过程细节放到第 51–52 课。</li>
+<li><strong>43 Hooks、状态快照与副作用</strong>　能解释触发渲染的状态、跨渲染保留的引用和旧闭包。调度器优先级可后学。</li>
+<li><strong>44 自定义Hook与Context</strong>　能判断哪些数据真的共享，哪些只是重复使用一段逻辑。状态库选型可以延后。</li>
+<li><strong>45 状态管理与数据获取</strong>　能解释服务端数据何时失效，以及乐观更新失败时怎样恢复。不同状态库选一套即可。</li>
+<li><strong>46 路由与表单</strong>　能处理表单草稿、有效确认与服务端拒绝。富文本和复杂上传先按需求选读。</li>
+<li><strong>47 WebSocket、SSE 与流式问答</strong>　必须掌握解码、分帧、中断与恢复。双向协作功能可以等有需求时再学。</li>
+<li><strong>48 测试与质量</strong>　能稳定复现异步交互失败并验证用户看到的结果。快照与工具配置按需学。</li>
+<li><strong>49 Next.js全栈</strong>　能画出请求在哪里执行、哪些结果可以缓存，以及哪些数据进入浏览器。框架版本开关按项目查。</li>
+<li><strong>50 性能优化</strong>　能通过轨迹区分重复渲染、DOM 规模和网络开销。只在找到瓶颈后加优化。</li>
+<li><strong>51 手写mini-react-v1</strong>　能画出一次可暂停的渲染过程即可。生产版 Fiber 字段和调度实现可选。</li>
+<li><strong>52 手写mini-react-v2</strong>　能区分组件身份和内部 Hook 顺序。完整复刻并发渲染器超出首轮目标。</li>
+</ul>
+</details>
 <h2 id="page-_2Fmainline_2Findex--模型、检索与评测">模型、检索与评测</h2>
 <p>交一份检索对照表和发布判断。用新问题复现一次引用正确却答非所问，说明如何防止误发。</p>
-<p>本阶段首轮约 30 小时，精读约 35 小时。</p>
+<p>本阶段首轮约 30 小时，精读约 35.5 小时。</p>
 <ul>
 <li><a href="#page-_2Fmainline_2F53-_E5_A4_A7_E6_A8_A1_E5_9E_8B_E3_80_81Token_E4_B8_8EAPI">53 大模型、Token 与 API</a>　分开模型故障和证据不足</li>
 <li><a href="#page-_2Fmainline_2F54-_E6_8F_90_E7_A4_BA_E8_AF_8D_E3_80_81_E4_B8_8A_E4_B8_8B_E6_96_87_E4_B8_8E_E7_BB_93_E6_9E_84_E5_8C_96_E8_BE_93_E5_87_BA">54 提示词、上下文与结构化输出</a>　给证据留出完整空间</li>
@@ -498,9 +570,21 @@ footer a:last-child{text-align:right}
 <li><a href="#page-_2Fmainline_2F59-_E4_BB_8E_E9_9B_B6_E5_AE_9E_E7_8E_B0GPT_E4_B8_8ETransformer_E5_8E_9F_E7_90_86">59 从零实现 GPT 与 Transformer 原理</a>　深入　验证注意力看不到未来</li>
 <li><a href="#page-_2Fmainline_2F60-_E8_AE_AD_E7_BB_83_E3_80_81_E6_8E_A8_E7_90_86_E4_B8_8E_E5_BE_AE_E8_B0_83_E5_86_B3_E7_AD_96">60 训练、推理与微调决策</a>　深入　判断问题是否值得微调</li>
 </ul>
+<details><summary>本阶段逐课对照 · 哪些原理现在就要掌握</summary>
+<ul>
+<li><strong>53 大模型、Token 与 API</strong>　必须能区分生成、协议解析和证据核对，能估算用量。底层训练实现留到第 58–60 课。</li>
+<li><strong>54 提示词、上下文与结构化输出</strong>　能分别验证结构、来源和语义。多种提示技巧等基线暴露问题再选。</li>
+<li><strong>55 向量检索、BM25 与重排</strong>　必须能分辨分词、召回、排序和证据不足。先做小样本精确检索，再研究近似索引参数。</li>
+<li><strong>56 RAG 文档接入、版本与引用</strong>　必须追得回每条引用的文档、版本和原文位置，并能解释撤回后哪些数据要失效。</li>
+<li><strong>57 评测集、统计与上线判断</strong>　必须会选分母、看逐题差异、区分质量改进和发布条件。统计推导能复算一个小例子即可。</li>
+<li><strong>58 注意力所需的数学与反向传播</strong>　能手算一行 softmax、一个梯度，并用数值扰动复核。暂时无需推导整套矩阵微分。</li>
+<li><strong>59 从零实现 GPT 与 Transformer 原理</strong>　能跟踪注意力张量的形状、因果遮罩和训练标签。高性能算子实现按目标岗位选读。</li>
+<li><strong>60 训练、推理与微调决策</strong>　先判断故障是否值得训练，能检查一条样本的监督区间和参数量。分布式训练可选。</li>
+</ul>
+</details>
 <h2 id="page-_2Fmainline_2Findex--agent、工具与可靠执行">Agent、工具与可靠执行</h2>
 <p>演示工具循环停止、审批拒绝、恢复与重复投递。用数据库记录证明效果，保留一次失败的追踪记录。</p>
-<p>本阶段首轮约 45.5 小时，精读约 48.5 小时。</p>
+<p>本阶段首轮约 47 小时，精读约 50 小时。</p>
 <ul>
 <li><a href="#page-_2Fmainline_2F61-_E5_B7_A5_E5_85_B7_E8_B0_83_E7_94_A8_E3_80_81_E6_8E_88_E6_9D_83_E4_B8_8E_E5_B9_82_E7_AD_89">61 工具调用、授权与幂等</a>　限制模型能提出和执行的动作</li>
 <li><a href="#page-_2Fmainline_2F62-Agent_E5_85_A8_E6_99_AF_E4_B8_8E5_E6_A8_A1_E5_BC_8F">62 Agent全景与5模式</a>　给问题选择最小执行方式</li>
@@ -516,6 +600,23 @@ footer a:last-child{text-align:right}
 <li><a href="#page-_2Fmainline_2F72-LangGraph_E6_BA_90_E7_A0_81_E5_AF_BC_E8_AF_BB">72 LangGraph源码导读</a>　深入　用源码解释重放</li>
 <li><a href="#page-_2Fmainline_2F73-_E5_86_99mini-agent-sdk">73 写mini-agent-sdk</a>　给最小运行时加验收边界</li>
 </ul>
+<details><summary>本阶段逐课对照 · 哪些原理现在就要掌握</summary>
+<ul>
+<li><strong>61 工具调用、授权与幂等</strong>　必须能说明谁授权、谁执行、如何配对回执，以及何时不得并发或重试。SDK 参数按需查。</li>
+<li><strong>62 Agent全景与5模式</strong>　能根据任务的不确定性选择流程，并用同一组输入证明增加自主决策的价值。模式名称不用背全。</li>
+<li><strong>63 手写有界 Agent 循环</strong>　必须能画出每一步的状态变化，证明超时、重复、预算耗尽时都能退出并留下可继续的消息历史。</li>
+<li><strong>64 LangGraph入门</strong>　会从依赖图推断执行顺序，能定义并行结果的合并规则。调度器实现留到第 72 课。</li>
+<li><strong>65 LangGraph 持久化与审批恢复</strong>　必须能解释恢复后哪些代码会重跑、哪些批准仍有效、哪些副作用需要去重。框架存储细节可后学。</li>
+<li><strong>66 MCP 协议、实现与迁移</strong>　能区分发现、调用与授权，能通过消息定位失败层。先打通一种传输，再看其他协议版本。</li>
+<li><strong>67 Claude与OpenAI-Agent-SDK</strong>　能把两套 SDK 适配到同一业务契约，定位流式中断与工具失败。首轮不需要同时掌握所有供应商。</li>
+<li><strong>68 多Agent协作</strong>　能判断拆分是否产生独立证据，并说明谁负责合并和最终决策。不同框架实现可以选读。</li>
+<li><strong>69 浏览器与Computer-Use</strong>　能划定可访问范围、批准点和页面变化后的停止条件。只在本地模拟页面练习动作。</li>
+<li><strong>70 Agent评测</strong>　能分别判定结果、过程与稳定性。自动裁判用于辅助主观项，业务回执要独立核对。</li>
+<li><strong>71 可观测性、容量与故障定位</strong>　必须能用一条 trace 拆出用户等待、下游耗时与排队时间。先熟练一种观测工具。</li>
+<li><strong>72 LangGraph源码导读</strong>　能从源码找到状态何时可见、何时保存和恢复。无需通读全部调度实现。</li>
+<li><strong>73 写mini-agent-sdk</strong>　能替换模型和工具，独立重放一次失败并核对终止条件。发布 SDK 可以后做。</li>
+</ul>
+</details>
 <h2 id="page-_2Fmainline_2Findex--毕业项目与求职">毕业项目与求职</h2>
 <p>交付运行说明、架构图、评测集和故障复盘。用五分钟讲清你独立改了什么、怎么验收、还存在哪些限制。</p>
 <p>本阶段首轮约 10 小时，精读约 12 小时。</p>
@@ -529,6 +630,18 @@ footer a:last-child{text-align:right}
 <li><a href="#page-_2Fmainline_2F80-_E7_9C_9F_E5_AE_9E_E6_AF_95_E4_B8_9A_E9_A1_B9_E7_9B_AE_E6_A1_88_E4_BE_8B_E5_BA_93">80 真实毕业项目案例库</a>　从案例中提取可复用的设计</li>
 <li><a href="#page-_2Fmainline_2F81-_E4_BD_9C_E5_93_81_E9_9B_86_E3_80_81_E9_9D_A2_E8_AF_95_E4_B8_8E_E9_A1_B9_E7_9B_AE_E7_AD_94_E8_BE_A9">81 作品集、面试与项目答辩</a>　把自己的改动讲成有证据的经历</li>
 </ul>
+<details><summary>本阶段逐课对照 · 哪些原理现在就要掌握</summary>
+<ul>
+<li><strong>74 选题与产品设计</strong>　能把用户痛点改写成可以被实际观察推翻的假设。商业计划可等求职作品完成后再做。</li>
+<li><strong>75 架构设计与技术选型</strong>　能追踪一条数据跨越服务、索引、缓存和日志时的权限边界。技术栈对比表按需使用。</li>
+<li><strong>76 Java AI 与混合架构</strong>　能解释跨服务约定、超时预算与最终写入责任。Java 熟手优先掌握这一层，框架二选一。</li>
+<li><strong>77 MVP开发流程</strong>　能用一条端到端请求确认系统真的接通，并保留每个阶段的证据。团队流程按项目规模取舍。</li>
+<li><strong>78 发布与冷启动</strong>　能在发布前定义停止条件、回滚范围和恢复验证。公开推广渠道可选。</li>
+<li><strong>79 商业化与持续迭代</strong>　能算出一次成功的完整成本，分清固定成本和随请求增长的费用。融资与营销内容按需查。</li>
+<li><strong>80 真实毕业项目案例库</strong>　能从一个产品中抽出可检验的设计假设。无需记住产品名单、团队或技术栈。</li>
+<li><strong>81 作品集、面试与项目答辩</strong>　能用真实改动解释取舍，并清楚区分本地验证和生产经验。题库按回答暴露的缺口回查。</li>
+</ul>
+</details>
 <details><summary>精选练手与源码阅读仓库（按课号配好用法，可跳过）</summary>
 <p>原课 10 篇 GitHub 项目精选与 5 篇资源库里的高价值条目，按主线课号重编成“何时读、怎么用”。仓库 star 数会变，这里不抄数字；每个仓库只在对应课学完后按需翻，不要当教程从头读。</p>
 <p><strong>Python 与工程基础</strong></p>
@@ -567,6 +680,7 @@ footer a:last-child{text-align:right}
 <p>入门与开发环境　·　主课　·　本课焦点：把求职目标变成能演示的行为　·　含验收约 1.5 小时</p>
 </blockquote>
 <p><strong>怎样发现自己其实还没学会？</strong> 看完演示，你记住了“去内网申请 VPN”。合上教程，换成“报销上限是多少”，同一个回答模板却编出一个数。两题摆在一起，才看得出你学会了查资料，还是只记住了一句话。</p>
+<p><strong>学到什么程度</strong>　能用陌生输入验证自己会不会，笔记系统和进度模板按需选用。</p>
 <h2 id="page-_2Fmainline_2F01-_E5_AD_A6_E4_B9_A0_E6_96_B9_E6_B3_95_E4_B8_8E_E5_8F_8D_E9_A6_88--先看自己要练到什么程度">先看自己要练到什么程度</h2>
 <p>以 Python AI 应用与 Agent 开发为求职方向。把招聘描述翻译成可检查的结果，下面是两条公开岗位样本的练习对照。岗位可能下线，学历、经验和届别要按实际投递要求单独确认。</p>
 <table tabindex="0">
@@ -761,6 +875,8 @@ git log --oneline</code></pre></div>
 </tr>
 </tbody>
 </table>
+<h3 id="page-_2Fmainline_2F01-_E5_AD_A6_E4_B9_A0_E6_96_B9_E6_B3_95_E4_B8_8E_E5_8F_8D_E9_A6_88--隔天再做-怎样排除记住答案的影响">隔天再做，怎样排除记住答案的影响？</h3>
+<p>今天读完申请入口的例子，明天不要先翻答案。换成“谁能批准远程访问”，先写出你会去哪里找证据、缺证据时怎么回答，再看资料。若你能背出入口，却说不清为什么不该给审批人姓名，就回到“这句话由哪条证据支持”。把缺的那一步记下来，下一轮只练这一步。</p>
 <details><summary>按需查阅 · 📝 本章考核任务</summary>
 <p>完成下面 5 项才能进入第 01 章：</p>
 <ul>
@@ -1105,6 +1221,7 @@ source: [[文献摘要-XXX]]
 <p>入门与开发环境　·　主课　·　本课焦点：区分解释器、依赖和工作目录　·　含验收约 1.5 小时</p>
 </blockquote>
 <p><strong>昨天装好的包，今天怎么消失了？</strong> 编辑器能运行，换到新终端却报模块不存在。先别重装。同一台电脑完全可以有两个 Python，它们看到的第三方包也可能不同。</p>
+<p><strong>学到什么程度</strong>　能定位实际使用的解释器和依赖来源。先不研究包管理器如何求解版本。</p>
 <h2 id="page-_2Fmainline_2F02-_E5_BC_80_E5_8F_91_E7_8E_AF_E5_A2_83_E4_B8_8E_E5_AE_9E_E9_AA_8C_E5_87_86_E5_A4_87--本仓库的最短准备步骤">本仓库的最短准备步骤</h2>
 <p>先确认电脑上有 Python 3.12、Node 22 和 Git。只需要安装一次。Windows 可直接使用 PowerShell，在新终端执行 <code>python --version</code>、<code>node --version</code>、<code>git --version</code> 核对。已安装工具的同学可以略过后面各系统的安装示例。</p>
 <p>使用包含 <code>examples</code>、<code>tests</code> 和 <code>requirements.txt</code> 的完整仓库。如果手头只有这份讲义，可在 <a href="https://github.com/borderf/python-agent-lab" target="_blank" rel="noreferrer">项目仓库</a> 选择 Code → Download ZIP，解压后打开这一层文件夹。在地址栏输入 <code>powershell</code> 并回车。下面的命令在这个目录执行，已有 <code>.venv</code> 时从激活开始。若设置过本地模型，先在当前终端执行 <code>$env:HELPDESK_MODEL=&quot;&quot;</code>。</p>
@@ -1212,6 +1329,8 @@ git --version     # 应显示 git version 2.x.x</code></pre></div>
 <h3 id="page-_2Fmainline_2F02-_E5_BC_80_E5_8F_91_E7_8E_AF_E5_A2_83_E4_B8_8E_E5_AE_9E_E9_AA_8C_E5_87_86_E5_A4_87--自我检查-✅">自我检查 ✅</h3>
 <div class="sample"><div class="bar"><span>bash</span><button type="button" class="copy">复制</button></div><pre><code>uv python list           # 列出已装版本
 uv run python --version  # 应输出 Python 3.12.x</code></pre></div>
+<h3 id="page-_2Fmainline_2F02-_E5_BC_80_E5_8F_91_E7_8E_AF_E5_A2_83_E4_B8_8E_E5_AE_9E_E9_AA_8C_E5_87_86_E5_A4_87--激活环境后-程序是怎么找到包的">激活环境后，程序是怎么找到包的？</h3>
+<p>在项目根目录用 <code>python -c &quot;import sys; print(sys.prefix); print(sys.base_prefix)&quot;</code>。标准 venv 中前者指当前环境，后者指创建它的基础 Python。激活脚本改变当前终端搜索命令的次序，编辑器启动程序时却可能直接使用已配置的绝对路径。已安装项目依赖后打印 <code>import pydantic; print(pydantic.__file__)</code>，能看到本次实际导入的文件。若路径落到自己的同名文件，重装依赖也解决不了遮蔽问题。</p>
 <h2 id="page-_2Fmainline_2F02-_E5_BC_80_E5_8F_91_E7_8E_AF_E5_A2_83_E4_B8_8E_E5_AE_9E_E9_AA_8C_E5_87_86_E5_A4_87--五、安装-node-js-用-nvm-pnpm-📦">五、安装 Node.js（用 nvm + pnpm）📦</h2>
 <h3 id="page-_2Fmainline_2F02-_E5_BC_80_E5_8F_91_E7_8E_AF_E5_A2_83_E4_B8_8E_E5_AE_9E_E9_AA_8C_E5_87_86_E5_A4_87--为什么用-nvm">为什么用 nvm？</h3>
 <p>不同项目可能要不同 Node 版本。nvm = Node Version Manager，可以一键切换。</p>
@@ -1327,6 +1446,7 @@ git --version</code></pre></div>
 <p>入门与开发环境　·　主课　·　本课焦点：从命令行定位一次失败　·　含验收约 1 小时</p>
 </blockquote>
 <p><strong>为什么文件明明还在，命令却说找不到？</strong> 在练习目录新建 <code>VPN 申请.txt</code>，写两行文字。先把它想成“从我站的位置走到这份文件”，再换一个起点试试。</p>
+<p><strong>学到什么程度</strong>　掌握路径、参数和管道中传递的内容。遇到脚本兼容问题再学各个 Shell 的语法。</p>
 <blockquote>
 <p>图形界面是开车，命令行是骑摩托——后者风更大，但更快、更灵活，能钻进小巷。</p>
 </blockquote>
@@ -1503,6 +1623,8 @@ cat log.txt | grep &quot;ERROR&quot; | wc -l # 统计 ERROR 行数
 ps aux | grep python | head -5     # 前 5 个 python 进程
 history | grep git                 # 在历史命令里找 git</code></pre></div>
 <p>类比：管道 <code>|</code> 就像工厂流水线，每道工序加工后传给下一道。</p>
+<h3 id="page-_2Fmainline_2F03-_E5_91_BD_E4_BB_A4_E8_A1_8C_E7_BB_88_E7_AB_AF_E5_9F_BA_E7_A1_80--屏幕上的表格能直接当数据吗">屏幕上的表格能直接当数据吗？</h3>
+<p>在 PowerShell 试 <code>Get-ChildItem -File | Select-Object -First 1 -ExpandProperty FullName</code>。第一个命令交出文件对象，所以后面可以取 FullName 属性。把 Format-Table 放在中间，后续收到的就变成格式化指令。先筛选、取属性，最后才排版。外部命令和其他 Shell 的管道可能传递文本或字节，不要照搬对象属性写法。</p>
 <h2 id="page-_2Fmainline_2F03-_E5_91_BD_E4_BB_A4_E8_A1_8C_E7_BB_88_E7_AB_AF_E5_9F_BA_E7_A1_80--五、环境变量与-path-🛤️">五、环境变量与 PATH 🛤️</h2>
 <h3 id="page-_2Fmainline_2F03-_E5_91_BD_E4_BB_A4_E8_A1_8C_E7_BB_88_E7_AB_AF_E5_9F_BA_E7_A1_80--什么是环境变量">什么是环境变量？</h3>
 <p>可以理解为系统的&quot;全局配置项&quot;。</p>
@@ -1671,6 +1793,7 @@ kill -9 进程号</code></pre></div>
 <p>入门与开发环境　·　主课　·　本课焦点：用提交记录一次改动　·　含验收约 1 小时</p>
 </blockquote>
 <p><strong>同一份文件能同时显示已暂存和未暂存吗？</strong> 在练习分支先加上“有资料要给出处”，暂存，再补一行“无资料要明确说明”。先猜现在提交会收进去几行。</p>
+<p><strong>学到什么程度</strong>　能分清提交、分支与未提交改动。对象存储格式可以后学。</p>
 <blockquote>
 <p>不会 Git 的程序员就像不会保存文件的作家——所有努力都可能瞬间归零。</p>
 </blockquote>
@@ -1802,6 +1925,8 @@ git add a.txt
 git commit -m &quot;first commit&quot;
 git log</code></pre></div>
 <p>看到一条提交记录就成功了。</p>
+<h3 id="page-_2Fmainline_2F04-Git_E4_B8_8EGitHub_E5_85_A5_E9_97_A8--分支切回去-为什么改动也跟过去">分支切回去，为什么改动也跟过去？</h3>
+<p>在一个干净练习仓库，从同一提交创建两个分支。改一行但不提交，切到内容相同的分支时，那一行通常仍在。分支名指向提交，尚未提交的内容还在工作目录。若切换会覆盖本地修改，Git 通常会阻止操作。先看 <code>git status</code> 和差异，再决定把修改保存到哪个分支。</p>
 <details><summary>按需查阅 · 五、GitHub 注册 + SSH key 配置 🔐</summary>
 <p><strong>1. 注册 GitHub</strong></p>
 <p>去 <a href="https://github.com" target="_blank" rel="noreferrer">github.com</a> 注册，邮箱用之前 git config 设的那个。</p>
@@ -1969,6 +2094,7 @@ git push origin main</code></pre></div>
 <p>入门与开发环境　·　主课　·　本课焦点：用断点看见变量变化　·　含验收约 1.5 小时</p>
 </blockquote>
 <p><strong>输出里看不到空格，变量就干净了吗？</strong> 把 <code>q = ' VPN '</code> 和 <code>print(q.strip())</code> 写在两行。屏幕上的 VPN 看起来正确，拿原变量查字典却匹配不到。</p>
+<p><strong>学到什么程度</strong>　能靠断点定位第一次出错的位置，再让 AI 解释原因。快捷键和扩展按需查。</p>
 <h2 id="page-_2Fmainline_2F05-VSCode_E4_B8_8EAI_E8_BE_85_E5_8A_A9_E7_BC_96_E7_A8_8B--一、为什么是-vscode-📝">一、为什么是 VSCode？📝</h2>
 <table tabindex="0">
 <thead>
@@ -2478,6 +2604,8 @@ git push origin main</code></pre></div>
 <p>我学了 Z 概念，现在我用自己的话讲一遍：[…]。
 请你扮演不懂这个概念的学生，找出我讲解中的漏洞和错误。</p>
 </blockquote>
+<h3 id="page-_2Fmainline_2F05-VSCode_E4_B8_8EAI_E8_BE_85_E5_8A_A9_E7_BC_96_E7_A8_8B--怎样分辨看起来合理的修复">怎样分辨看起来合理的修复？</h3>
+<p>让助手修复“空白问题也能提交”。它若建议把所有空格删掉，<code>'   '</code> 确实能被拦住，但 <code>'VPN 申请'</code> 也变成了另一个查询。先写两条相反的预期，在断点检查处理前后字符串，再试 <code>strip()</code>。这个反例能区分“去边界空白”和“改写用户内容”。</p>
 <h2 id="page-_2Fmainline_2F05-VSCode_E4_B8_8EAI_E8_BE_85_E5_8A_A9_E7_BC_96_E7_A8_8B--十二、常见问题解决方案-🚨">十二、常见问题解决方案 🚨</h2>
 <h3 id="page-_2Fmainline_2F05-VSCode_E4_B8_8EAI_E8_BE_85_E5_8A_A9_E7_BC_96_E7_A8_8B--vscode-启动慢">VSCode 启动慢</h3>
 <ul>
@@ -2549,6 +2677,7 @@ git push origin main</code></pre></div>
 <p>Python 与工程化　·　主课　·　本课焦点：写出第一个问题过滤器　·　含验收约 2 小时</p>
 </blockquote>
 <p><strong>空行里有三个空格，算一条制度吗？</strong> 先拿 <code>[' VPN ', '   ', '邮箱']</code> 当作文件里的三行。人眼只看到两条记录，程序却能数出三个字符串。我们要找出在哪一步作决定。</p>
+<p><strong>学到什么程度</strong>　能预测类型转换、分支和循环结果。浮点数先理解误差来自哪一步。</p>
 <p><strong>第一次写代码</strong>　把一段示例保存成 <code>demo.py</code>，在它所在的目录运行 <code>python demo.py</code>。示例里的 <code>python3</code> 在激活的 Windows 虚拟环境中用 <code>python</code> 即可。下面先练输入、分支和循环，暂时用不到数据库、模型或异步。</p>
 <blockquote>
 <p>本课目标：从 &quot;看不懂代码&quot; 到 &quot;能写出 BMI 计算器、猜数字游戏、九九乘法表&quot;。
@@ -2689,6 +2818,8 @@ print(type(a), type(b), type(c), type(d), type(e), type(f))</code></pre></div>
 <blockquote>
 <p>💡 <code>type(x)</code> 用来查 x 是什么类型 — 它是程序员的&quot;显微镜&quot;。</p>
 </blockquote>
+<h3 id="page-_2Fmainline_2F06-Python_E8_AF_AD_E6_B3_95_E5_9F_BA_E7_A1_80--为什么显示为-0-1-计算后却有尾差">为什么显示为 0.1，计算后却有尾差？</h3>
+<p>十进制 1/3 写成有限小数会有舍入，二进制表示 1/10 也会遇到同一问题。试 <code>format(0.1, '.17f')</code>，再看 <code>0.1 + 0.2 == 0.3</code>。测量值可以按业务容差用 <code>math.isclose</code> 比较。精确记账可以用整数分，或从原始十进制字符串构造 Decimal。把已有浮点数再转成 Decimal 会连之前的误差一起保留。</p>
 <h2 id="page-_2Fmainline_2F06-Python_E8_AF_AD_E6_B3_95_E5_9F_BA_E7_A1_80--_5-运算符大全-➕➖✖️➗">5. 运算符大全 ➕➖✖️➗</h2>
 <div class="sample"><div class="bar"><span>python</span><button type="button" class="copy">复制</button></div><pre><code># 算术运算
 print(7 + 3)    # 10
@@ -2974,6 +3105,7 @@ print(valid, invalid)  # 2 1</code></pre></div>
 <p>Python 与工程化　·　主课　·　本课焦点：选对数据结构，解释引用共享　·　含验收约 2.5 小时</p>
 </blockquote>
 <p><strong>给草稿加标签，为什么原稿也变了？</strong> 两份制度记录的标题可以各改各的，标签却总是一起增加。先给外层字典和里面的列表分别画一个框。</p>
+<p><strong>学到什么程度</strong>　能解释对象共享和键匹配。哈希表的底层布局留到第 15 课。</p>
 <p><strong>带着一个反例读</strong>　试试 <code>a = {&quot;tags&quot;: [&quot;VPN&quot;]}</code>，再执行 <code>b = a.copy()</code> 和 <code>b[&quot;tags&quot;].append(&quot;草稿&quot;)</code>。先猜 a 的内容。学完可变对象再解释为什么复制了外层仍会共享内层，以及何时只需要按需复制标签列表。</p>
 <blockquote>
 <p>前面学了名字如何指向对象。这次让两个名字指向同一份数据，观察谁能看到修改。
@@ -3110,6 +3242,8 @@ for word in sentence.split():
 print(freq)
 # {'the': 3, 'quick': 1, 'brown': 1, ...}</code></pre></div>
 </details>
+<h3 id="page-_2Fmainline_2F07-_E5_AE_B9_E5_99_A8_E3_80_81_E5_AF_B9_E8_B1_A1_E5_BC_95_E7_94_A8_E4_B8_8E_E5_93_88_E5_B8_8C--两个看似不同的键为什么只剩一条">两个看似不同的键为什么只剩一条？</h3>
+<p>运行 <code>d = {1: '编号', True: '开关'}</code>，再看 <code>len(d), d[1]</code>，结果是 <code>(1, '开关')</code>。Python 中 True 与 1 相等，哈希值也相同，所以第二次写入更新了同一项。反过来，哈希值相同仍需检查是否相等。键留在字典期间哈希值必须稳定。复合键 <code>('A', [])</code> 中的列表不可哈希，外面包一层元组也无济于事。</p>
 <p><strong>机制串讲 · 列表、字典、集合其实共用两套底层</strong></p>
 <p>不要把 list、tuple、dict、set 当成四个孤立考点，它们只是两种查找方式的组合。第一种是“位置查找”：数组（底层是一段连续内存）按下标直接算出偏移地址，所以 <code>lst[3]</code> 极快，而按下标中间插入元素要把后面所有元素往后挪。列表和元组底层都是这段数组，差别只在于列表这段数组允许换位置、加长缩短，元组一旦建成就把长度和内容封死。</p>
 <p>第二种是“名字查找”：字典把键做一次哈希运算得到桶号，去对应的桶里拿值，所以不按顺序而按键找极快；集合本质上就是“只存键、不存值”的字典。为什么字典的键和集合的元素必须可哈希（不可变）？因为桶号算出来以后必须永远不变——把列表当键，内容一改桶号就变，字典就再也找不到它放在哪了。由此立刻推出元组能当键、含列表的元组不能当键，不需要死记。</p>
@@ -3386,6 +3520,7 @@ print(ordered)</code></pre></div>
 <p>Python 与工程化　·　主课　·　本课焦点：让清洗函数可复用　·　含验收约 2.5 小时</p>
 </blockquote>
 <p><strong>一导入清洗函数，怎么就开始要求输入文件名？</strong> 你想借用 <code>clean(' VPN ')</code>，原脚本却在顶层调用了 <code>input()</code>。跟着解释器第一次加载文件的顺序走一遍。</p>
+<p><strong>学到什么程度</strong>　能追踪默认值何时创建、传参后谁能观察到修改。复杂签名可以按需查。</p>
 <blockquote>
 <p>函数是程序员最重要的工具 — 它把&quot;会重复的逻辑&quot;打包成&quot;可复用的零件&quot;。
 模块是把这些零件<strong>整理到不同抽屉</strong>里的箱子。这一周，我们让代码从&quot;一坨&quot;变成&quot;一组&quot;。</p>
@@ -3463,6 +3598,8 @@ order(&quot;美式&quot;, &quot;大杯&quot;, &quot;糖浆&quot;, &quot;冰块&q
 
 print(power(2, 10))          # 1024
 print(power(exp=10, base=2)) # 1024  通过名字传参，顺序无所谓</code></pre></div>
+<h3 id="page-_2Fmainline_2F08-_E5_87_BD_E6_95_B0_E4_B8_8E_E6_A8_A1_E5_9D_97--为什么传了空列表却收不到结果">为什么传了空列表却收不到结果？</h3>
+<p>若函数里写 <code>items = items or []</code>，传入空列表时右侧会创建另一个列表，追加结果只出现在新对象里。传入已有一行的列表却能原地追加，于是故障只在第一行出现。把“未提供”约定为 None，只在 <code>items is None</code> 时创建新列表。调用后同时检查内容与 <code>result is original</code>，明确接口到底承诺返回副本还是修改原对象。</p>
 <h2 id="page-_2Fmainline_2F08-_E5_87_BD_E6_95_B0_E4_B8_8E_E6_A8_A1_E5_9D_97--_3-作用域-legb-规则-🔭">3. 作用域：LEGB 规则 🔭</h2>
 <p><strong>类比</strong>：找变量像找钥匙 — 先找<strong>自己抽屉</strong>（Local），再找<strong>爸妈抽屉</strong>（Enclosing），再找<strong>家里柜子</strong>（Global），最后找<strong>社区仓库</strong>（Built-in）。</p>
 <div class="sample"><div class="bar"><span></span><button type="button" class="copy">复制</button></div><pre><code>L (Local)      函数自己的局部变量
@@ -3884,6 +4021,7 @@ if __name__ == &quot;__main__&quot;:
 <p>Python 与工程化　·　主课　·　本课焦点：让每份草稿拥有独立状态　·　含验收约 3 小时</p>
 </blockquote>
 <p><strong>两张草稿怎么会有同一段审批历史？</strong> 甲申请 VPN，乙申请邮箱。我们要共用“批准”这段逻辑，同时保证给甲点一次批准，乙仍然是草稿。</p>
+<p><strong>学到什么程度</strong>　先掌握实例状态、绑定方法和组合。需要读多继承框架时再推 C3 顺序。</p>
 <blockquote>
 <p>函数让你&quot;复用一段逻辑&quot;，而<strong>类</strong>让你&quot;复用一个<strong>有状态的概念</strong>&quot;。
 这一周你会从&quot;操作数据&quot;，升级成&quot;操作<strong>对象</strong>&quot;。</p>
@@ -3984,6 +4122,8 @@ Counter.help()</code></pre></div>
 </tr>
 </tbody>
 </table>
+<h3 id="page-_2Fmainline_2F09-_E9_9D_A2_E5_90_91_E5_AF_B9_E8_B1_A1--为什么调用方法少传了一个参数">为什么调用方法少传了一个参数？</h3>
+<p>设 <code>Client.ask(self, q)</code> 是普通实例方法。对实例 c，先取 <code>send = c.ask</code>，再执行 <code>send('VPN')</code>。这个绑定方法保存了实例和原函数，等价于调用 <code>Client.ask(c, 'VPN')</code>。验证 <code>send.__self__ is c</code> 和 <code>send.__func__ is Client.ask</code>。第 29 课会看到 JavaScript 取出方法后，接收者的处理方式不同。</p>
 <h2 id="page-_2Fmainline_2F09-_E9_9D_A2_E5_90_91_E5_AF_B9_E8_B1_A1--_4-公有-私有-下划线约定-🔒">4. 公有 / 私有：下划线约定 🔒</h2>
 <div class="sample"><div class="bar"><span>python</span><button type="button" class="copy">复制</button></div><pre><code>class Account:
     def __init__(self, owner, balance):
@@ -4376,15 +4516,12 @@ assert b2.tags == [&quot;vpn&quot;]  # 第二个草稿被污染了</code></pre><
 <label class="done"><input type="checkbox" value="page-_2Fmainline_2F09-_E9_9D_A2_E5_90_91_E5_AF_B9_E8_B1_A1"> 已完成本课验收</label></section>
 <section id="page-_2Fmainline_2F10-_E9_97_AD_E5_8C_85_E3_80_81_E8_A3_85_E9_A5_B0_E5_99_A8_E4_B8_8E_E4_B8_8A_E4_B8_8B_E6_96_87_E7_AE_A1_E7_90_86_E5_99_A8" hidden data-lesson><h1 id="page-_2Fmainline_2F10-_E9_97_AD_E5_8C_85_E3_80_81_E8_A3_85_E9_A5_B0_E5_99_A8_E4_B8_8E_E4_B8_8A_E4_B8_8B_E6_96_87_E7_AE_A1_E7_90_86_E5_99_A8--_10-闭包、装饰器与上下文管理器">10 闭包、装饰器与上下文管理器</h1>
 <blockquote>
-<p>Python 与工程化　·　主课　·　本课焦点：区分重试与清理　·　含验收约 3.5 小时</p>
+<p>Python 与工程化　·　主课　·　本课焦点：区分重试与清理　·　含验收约 4 小时</p>
 </blockquote>
 <p><strong>一次调用失败之后，谁来关文件？</strong> 给导入器加重试，第一次读到一半抛错，第二次却从文件中间开始。先在纸上分别写下“重试几次”和“每次打开几次”。</p>
-<p><strong>两个容易混淆的返回值</strong>　装饰阶段的 <code>return wrapper</code> 决定函数名以后指向谁。调用阶段的 <code>return fn(*args, **kwargs)</code> 决定业务结果能否交给调用者。给包装器加日志时，把这两次返回分开画。</p>
-<blockquote>
-<p>这一周，你会读到很多写了 5 年 Python 的人都讲不清的概念 — <strong>闭包、装饰器、上下文管理器</strong>。
-别紧张：它们只是<strong>几个朴素的想法</strong>叠在一起。一旦想通，你的代码就会变得&quot;安静而强大&quot;。</p>
-</blockquote>
-<p><strong>这一课的主线</strong>　前半段“一等公民 → 闭包 → 装饰器”是同一个概念的三步递进，不是三个新知识点；后半段“上下文管理器 → 异常处理”则在回答“一段代码无论成功还是中途报错，怎么保证该做的事一定做完”。装饰器包装一次函数调用，with 包装一块代码，本质是同一个包装思想。</p>
+<p><strong>学到什么程度</strong>　能独立解释闭包共享、装饰顺序、异常传播，并写出失败也能清理的重试。字节码和描述符实现可以后学。</p>
+<p><strong>动手时</strong>　把第 5 节的 retry 留在同一个练习文件里，第 13 节会把它和资源管理器组合起来。第 11 节的五个装饰器可另存一份，避免同名示例相互覆盖。</p>
+<p><strong>这一课的主线</strong>　先找出变量由哪次调用创建，再把 @ 写成普通赋值。读到 with 时，沿着异常从内向外走一遍，看看谁先清理、谁再决定重试。</p>
 <h2 id="page-_2Fmainline_2F10-_E9_97_AD_E5_8C_85_E3_80_81_E8_A3_85_E9_A5_B0_E5_99_A8_E4_B8_8E_E4_B8_8A_E4_B8_8B_E6_96_87_E7_AE_A1_E7_90_86_E5_99_A8--_1-函数是一等公民-🥇">1. 函数是一等公民 🥇</h2>
 <p><strong>类比</strong>：在 Python 里，函数就是个&quot;普通对象&quot; — <strong>能装进变量、能当参数、能当返回值</strong>，跟数字、字符串一样普通。</p>
 <div class="sample"><div class="bar"><span>python</span><button type="button" class="copy">复制</button></div><pre><code>def hello():
@@ -4407,109 +4544,123 @@ print(g())            # from inner</code></pre></div>
 <blockquote>
 <p>💡 这个能力是装饰器的基石。<strong>记住</strong>：不带 <code>()</code> 是&quot;传函数本身&quot;，带 <code>()</code> 是&quot;调用并取结果&quot;。</p>
 </blockquote>
-<h2 id="page-_2Fmainline_2F10-_E9_97_AD_E5_8C_85_E3_80_81_E8_A3_85_E9_A5_B0_E5_99_A8_E4_B8_8E_E4_B8_8A_E4_B8_8B_E6_96_87_E7_AE_A1_E7_90_86_E5_99_A8--_2-闭包-函数把-出生时的环境-打包带走-📦">2. 闭包：函数把&quot;出生时的环境&quot;打包带走 📦</h2>
-<p><strong>类比</strong>：闭包就像一个<strong>带便当盒的人</strong> — 走到哪儿都带着自己的环境（外层变量）。</p>
+<h2 id="page-_2Fmainline_2F10-_E9_97_AD_E5_8C_85_E3_80_81_E8_A3_85_E9_A5_B0_E5_99_A8_E4_B8_8E_E4_B8_8A_E4_B8_8B_E6_96_87_E7_AE_A1_E7_90_86_E5_99_A8--_2-闭包如何保存每次调用的状态">2. 闭包如何保存每次调用的状态</h2>
+<p>假设每次导入都要分别统计处理行数。把计数写在模块顶层会让两个任务共用数字。把它写在计数函数体里，每次调用又会从零开始。我们需要的是第三种寿命，启动一次导入就创建一个计数器，这次导入的所有行共用它。</p>
 <div class="sample"><div class="bar"><span>python</span><button type="button" class="copy">复制</button></div><pre><code>def make_counter():
-    count = 0           # 外层变量
-    def inner():
-        nonlocal count  # 声明：要修改外层变量
+    count = 0
+    def step():
+        nonlocal count
         count += 1
         return count
-    return inner
+    def read():
+        return count
+    return step, read
 
-c = make_counter()
-print(c(), c(), c())    # 1 2 3</code></pre></div>
-<p><code>inner</code> 离开了 <code>make_counter</code>，但仍然能访问 <code>count</code> — 这就是<strong>闭包</strong>。</p>
-<h3 id="page-_2Fmainline_2F10-_E9_97_AD_E5_8C_85_E3_80_81_E8_A3_85_E9_A5_B0_E5_99_A8_E4_B8_8E_E4_B8_8A_E4_B8_8B_E6_96_87_E7_AE_A1_E7_90_86_E5_99_A8--闭包的典型用例">闭包的典型用例</h3>
-<div class="sample"><div class="bar"><span>python</span><button type="button" class="copy">复制</button></div><pre><code>def make_adder(n):
-    def add(x):
-        return x + n
-    return add
+advance, read_a = make_counter()
+other, read_b = make_counter()
+assert (advance(), advance(), other()) == (1, 2, 1)
+assert (read_a(), read_b()) == (2, 1)</code></pre></div>
+<p>先看第一次调用。<code>make_counter</code> 已经返回，里面的两个函数却还需要 count。Python 让它们共同引用保存这个绑定的位置，常称为闭包单元（cell）。第二次调用工厂又创建一组绑定。于是 advance 和 read_a 看到同一个变化，other 只影响 read_b。</p>
+<p><code>read</code> 只读取名字，不需要声明。<code>count += 1</code> 则要先读再重新赋值。删掉 <code>nonlocal</code>，解释器会把 count 当作 step 的局部名字，第一次读取时还没赋值，于是抛出 <code>UnboundLocalError</code>。如果外层保存的是列表，调用 <code>items.append(x)</code> 只修改列表内容，不会给 items 重新赋值。</p>
+<h3 id="page-_2Fmainline_2F10-_E9_97_AD_E5_8C_85_E3_80_81_E8_A3_85_E9_A5_B0_E5_99_A8_E4_B8_8E_E4_B8_8A_E4_B8_8B_E6_96_87_E7_AE_A1_E7_90_86_E5_99_A8--为什么三个回调都读到了最后一项">为什么三个回调都读到了最后一项</h3>
+<div class="sample"><div class="bar"><span>python</span><button type="button" class="copy">复制</button></div><pre><code>late = [lambda: i for i in range(3)]
+early = [lambda i=i: i for i in range(3)]
+assert [f() for f in late] == [2, 2, 2]
+assert [f() for f in early] == [0, 1, 2]
 
-add5 = make_adder(5)
-add10 = make_adder(10)
-print(add5(3), add10(3))   # 8 13</code></pre></div>
-<blockquote>
-<p>💡 一句话：<strong>闭包 = 函数 + 它所记住的外部变量</strong>。</p>
-</blockquote>
-<h2 id="page-_2Fmainline_2F10-_E9_97_AD_E5_8C_85_E3_80_81_E8_A3_85_E9_A5_B0_E5_99_A8_E4_B8_8E_E4_B8_8A_E4_B8_8B_E6_96_87_E7_AE_A1_E7_90_86_E5_99_A8--_3-装饰器-给函数-装个外壳-🎀">3. 装饰器：给函数&quot;装个外壳&quot; 🎀</h2>
-<p><strong>类比</strong>：装饰器就是<strong>手机壳</strong> — 不改原手机，但加上保护、卡槽、支架等附加功能。</p>
-<h3 id="page-_2Fmainline_2F10-_E9_97_AD_E5_8C_85_E3_80_81_E8_A3_85_E9_A5_B0_E5_99_A8_E4_B8_8E_E4_B8_8A_E4_B8_8B_E6_96_87_E7_AE_A1_E7_90_86_E5_99_A8--_3-1-不用-的版本-先理解">3.1 不用 <code>@</code> 的版本（先理解）</h3>
-<div class="sample"><div class="bar"><span>python</span><button type="button" class="copy">复制</button></div><pre><code>def shout(fn):
-    def wrapper():
-        return fn().upper() + &quot;!!!&quot;
-    return wrapper
+def bind(value):
+    return lambda: value
 
-def hello():
-    return &quot;hi&quot;
+assert [f() for f in map(bind, range(3))] == [0, 1, 2]</code></pre></div>
+<p>第一行先把函数放入列表，循环结束才读取共享的 i。第二行右边的 i 在每次创建函数时求值，左边是该函数自己的参数。第三种方式让每次调用 bind 都有独立的 value。默认参数保存的是对象引用，如果传入可变对象，后续修改内容仍可能被观察到。</p>
+<h2 id="page-_2Fmainline_2F10-_E9_97_AD_E5_8C_85_E3_80_81_E8_A3_85_E9_A5_B0_E5_99_A8_E4_B8_8E_E4_B8_8A_E4_B8_8B_E6_96_87_E7_AE_A1_E7_90_86_E5_99_A8--_3-装饰器改变了哪个名字">3. 装饰器改变了哪个名字</h2>
+<p>先不用 <code>@</code>，把创建包装器与调用包装器分两步写。检查每一步后 events 增加了什么。</p>
+<div class="sample"><div class="bar"><span>python</span><button type="button" class="copy">复制</button></div><pre><code>events = []
 
-hello = shout(hello)         # 用包装后的替换原函数
-print(hello())               # HI!!!</code></pre></div>
-<h3 id="page-_2Fmainline_2F10-_E9_97_AD_E5_8C_85_E3_80_81_E8_A3_85_E9_A5_B0_E5_99_A8_E4_B8_8E_E4_B8_8A_E4_B8_8B_E6_96_87_E7_AE_A1_E7_90_86_E5_99_A8--_3-2-用-的版本-语法糖">3.2 用 <code>@</code> 的版本（语法糖）</h3>
-<div class="sample"><div class="bar"><span>python</span><button type="button" class="copy">复制</button></div><pre><code>def shout(fn):
-    def wrapper():
-        return fn().upper() + &quot;!!!&quot;
-    return wrapper
+def trace(fn):
+    events.append(&quot;装饰&quot;)
+    def wrapped(question):
+        events.append(&quot;进入&quot;)
+        result = fn(question)
+        events.append(&quot;返回&quot;)
+        return result
+    return wrapped
 
-@shout                # 等价 hello = shout(hello)
-def hello():
-    return &quot;hi&quot;
+def ask(question):
+    events.append(&quot;查询&quot;)
+    return question.strip()
 
-print(hello())        # HI!!!</code></pre></div>
-<blockquote>
-<p>💡 <code>@xxx</code> 写在 <code>def f</code> 上一行，就是 <code>f = xxx(f)</code> 的简写。</p>
-</blockquote>
-<h2 id="page-_2Fmainline_2F10-_E9_97_AD_E5_8C_85_E3_80_81_E8_A3_85_E9_A5_B0_E5_99_A8_E4_B8_8E_E4_B8_8A_E4_B8_8B_E6_96_87_E7_AE_A1_E7_90_86_E5_99_A8--_4-第一个实用装饰器-timer-⏱️">4. 第一个实用装饰器：@timer ⏱️</h2>
-<div class="sample"><div class="bar"><span>python</span><button type="button" class="copy">复制</button></div><pre><code>import time
-from functools import wraps
+original = ask
+ask = trace(ask)
+assert events == [&quot;装饰&quot;]
+assert ask(&quot; VPN &quot;) == &quot;VPN&quot;
+assert events == [&quot;装饰&quot;, &quot;进入&quot;, &quot;查询&quot;, &quot;返回&quot;]
+assert original(&quot;邮箱&quot;) == &quot;邮箱&quot;
+assert events[-2:] == [&quot;返回&quot;, &quot;查询&quot;]</code></pre></div>
+<p>执行 <code>ask = trace(ask)</code> 时，右侧先读出原函数，把它交给 trace。trace 创建 wrapped，闭包中的 fn 仍然指向原函数。左侧赋值只改变 ask 这个名字，已经存在的 original 仍可以直接调用原函数。若包装器里改成调用重新绑定后的 ask，会再次进入自己。</p>
+<p>把 <code>@trace</code> 写在 <code>def ask</code> 上方，就会在执行这条函数定义时完成装饰。模块顶层的定义通常在导入期间执行，嵌套在工厂函数里的定义则可能执行很多次。没有调用 ask 时，查询逻辑仍然没有运行。</p>
+<h2 id="page-_2Fmainline_2F10-_E9_97_AD_E5_8C_85_E3_80_81_E8_A3_85_E9_A5_B0_E5_99_A8_E4_B8_8E_E4_B8_8A_E4_B8_8B_E6_96_87_E7_AE_A1_E7_90_86_E5_99_A8--_4-给函数计时-失败时也留下记录">4. 给函数计时，失败时也留下记录</h2>
+<div class="sample"><div class="bar"><span>python</span><button type="button" class="copy">复制</button></div><pre><code>from functools import wraps
+from time import perf_counter
 
 def timer(fn):
-    @wraps(fn)                       # 保留原函数的名字 / 文档
-    def wrapper(*args, **kwargs):    # 通用：接任何参数
-        start = time.perf_counter()
-        result = fn(*args, **kwargs) # 调用原函数
-        cost = time.perf_counter() - start
-        print(f&quot;{fn.__name__} 用时 {cost:.4f}s&quot;)
-        return result
+    @wraps(fn)
+    def wrapper(*args, **kwargs):
+        start = perf_counter()
+        try:
+            return fn(*args, **kwargs)
+        finally:
+            print(fn.__name__, perf_counter() - start)
     return wrapper
 
 @timer
-def slow_sum(n):
-    return sum(range(n))
+def parse(text):
+    return int(text)
 
-print(slow_sum(1_000_000))
-# slow_sum 用时 0.0123s
-# 499999500000</code></pre></div>
-<blockquote>
-<p>💡 <strong><code>@wraps</code></strong> 极重要 — 不加的话，被装饰的函数会&quot;丢名字&quot;，调试时一脸懵。</p>
-</blockquote>
-<h2 id="page-_2Fmainline_2F10-_E9_97_AD_E5_8C_85_E3_80_81_E8_A3_85_E9_A5_B0_E5_99_A8_E4_B8_8E_E4_B8_8A_E4_B8_8B_E6_96_87_E7_AE_A1_E7_90_86_E5_99_A8--_5-带参数的装饰器-再套一层-🎚️">5. 带参数的装饰器：再套一层 🎚️</h2>
-<p>需求：让 <code>@retry(times=3)</code> 自动重试 3 次。</p>
-<div class="sample"><div class="bar"><span>python</span><button type="button" class="copy">复制</button></div><pre><code>import time, random
-from functools import wraps
+assert parse(&quot;7&quot;) == 7
+assert parse.__name__ == &quot;parse&quot;
+assert parse.__wrapped__(&quot;8&quot;) == 8
+try:
+    parse(&quot;bad&quot;)
+except ValueError:
+    print(&quot;调用方仍能处理格式错误&quot;)</code></pre></div>
+<p>成功时先算出返回值，执行完 finally 才把它交给调用方。失败时也会经过 finally，再把原异常向外传播。不要在 finally 中再 return，它会覆盖原返回值，甚至让异常消失。</p>
+<p><code>wraps</code> 让调试工具能看到原函数的名字、文档，并通过 <code>__wrapped__</code> 追溯原函数。例中直接调用原函数的那一次没有计时。元数据和实际转发参数是两件事，真正传入参数的是 <code>fn(*args, **kwargs)</code>。</p>
+<h2 id="page-_2Fmainline_2F10-_E9_97_AD_E5_8C_85_E3_80_81_E8_A3_85_E9_A5_B0_E5_99_A8_E4_B8_8E_E4_B8_8A_E4_B8_8B_E6_96_87_E7_AE_A1_E7_90_86_E5_99_A8--_5-带参数的装饰器怎样控制重试">5. 带参数的装饰器怎样控制重试</h2>
+<p>假设只读查询前两次超时，第三次返回原文。把每次结果写死，先验证控制流，再考虑真实网络的退避和截止时间。这里的 times 表示含首次在内的总尝试次数。</p>
+<div class="sample"><div class="bar"><span>python</span><button type="button" class="copy">复制</button></div><pre><code>from functools import wraps
 
-def retry(times=3, delay=0.5):
-    def decorator(fn):
+def retry(times=3):
+    if times &lt; 1:
+        raise ValueError(&quot;至少尝试一次&quot;)
+    def decorate(fn):
         @wraps(fn)
-        def wrapper(*args, **kwargs):
-            for i in range(times):
+        def run(*args, **kwargs):
+            for attempt in range(1, times + 1):
                 try:
                     return fn(*args, **kwargs)
-                except Exception as e:
-                    print(f&quot;第 {i+1} 次失败：{e}&quot;)
-                    time.sleep(delay)
-            raise RuntimeError(f&quot;{fn.__name__} 重试 {times} 次仍失败&quot;)
-        return wrapper
-    return decorator
+                except TimeoutError:
+                    if attempt == times:
+                        raise
+        return run
+    return decorate
 
-@retry(times=3, delay=0.2)
-def maybe_fail():
-    if random.random() &lt; 0.7:
-        raise ValueError(&quot;network error&quot;)
-    return &quot;ok&quot;
+calls = []
 
-print(maybe_fail())</code></pre></div>
-<p><strong>结构</strong>：装饰器<strong>带参数 = 三层函数</strong>。<code>retry(...)</code> 返回真正的装饰器 <code>decorator</code>。</p>
+@retry(times=3)
+def fetch(key):
+    calls.append(key)
+    if len(calls) &lt; 3:
+        raise TimeoutError(key)
+    return &quot;服务门户&quot;
+
+assert fetch(&quot;F2&quot;) == &quot;服务门户&quot;
+assert calls == [&quot;F2&quot;, &quot;F2&quot;, &quot;F2&quot;]</code></pre></div>
+<p>把 <code>@retry(times=3)</code> 展开看。先执行 <code>decorate = retry(times=3)</code> 留下次数，再执行 <code>fetch = decorate(原函数)</code> 留下要调用的对象。每次真正执行 fetch 才创建本轮的 attempt，所以两次查询不会共用剩余次数。</p>
+<p>如果收到 <code>ValueError</code>，本轮没有匹配的 except，会立刻向外抛出。第三次仍超时时，在 except 内用裸 <code>raise</code> 才能继续抛出正在处理的异常。把它挪到循环之后，原来的异常处理已经结束，就会得到另一个运行时错误。</p>
+<h3 id="page-_2Fmainline_2F10-_E9_97_AD_E5_8C_85_E3_80_81_E8_A3_85_E9_A5_B0_E5_99_A8_E4_B8_8E_E4_B8_8A_E4_B8_8B_E6_96_87_E7_AE_A1_E7_90_86_E5_99_A8--两个装饰器的顺序会改变指标">两个装饰器的顺序会改变指标</h3>
+<p>把上一节的 timer 放在 retry 上方，相当于 <code>timer(retry(times=3)(原函数))</code>，一次查询只记录一个总耗时。交换位置，计时就包在每次尝试里面，上例会记录三条。需要同时看用户等待和下游调用成本时，给两层指标分别命名。</p>
+<p>这个装饰器只演示同步只读请求的控制流。第 12 课学完再看异步版本，调用 <code>async def</code> 只会拿到协程对象，超时要等到 await 才可能抛出。第 23 课再补总时间预算，第 61 课再判断写工具是否允许重放。</p>
 <h2 id="page-_2Fmainline_2F10-_E9_97_AD_E5_8C_85_E3_80_81_E8_A3_85_E9_A5_B0_E5_99_A8_E4_B8_8E_E4_B8_8A_E4_B8_8B_E6_96_87_E7_AE_A1_E7_90_86_E5_99_A8--_6-类装饰器与基于类的装饰器-🏗️">6. 类装饰器与基于类的装饰器 🏗️</h2>
 <div class="sample"><div class="bar"><span>python</span><button type="button" class="copy">复制</button></div><pre><code>from functools import wraps
 
@@ -4532,12 +4683,9 @@ greet(&quot;a&quot;); greet(&quot;b&quot;)
 # hi, a
 # greet 被调用第 2 次
 # hi, b</code></pre></div>
-<blockquote>
-<p>💡 类装饰器靠 <code>__call__</code> 让实例&quot;像函数一样&quot;被调用。</p>
-</blockquote>
-<p><strong>机制串讲 · 从函数对象到装饰器，其实只走了三步</strong></p>
-<p>回头看前三节会发现没有任何新魔法：第一步，函数是一等公民，所以能把函数赋给变量、传给别的函数，这是前提；第二步，闭包让内层函数记住外层变量，所以包装器能记住原函数 <code>fn</code> 和配置参数；第三步，装饰器只是语法糖，<code>@timer</code> 在模块加载时就执行 <code>func = timer(func)</code>，把原名字重新绑定到包装函数上。原来指向原函数的引用从此换了一个指向，但闭包里的 <code>fn</code> 还牢牢抓着它，于是调用 <code>func()</code> 时先跑包装器的逻辑，再由包装器调用真正的 <code>fn</code>。</p>
-<p>“带参数的装饰器”为什么看着像三层套娃？因为多了一层“接收装饰器参数”的外壳：Python 解析 <code>@retry(times=3)</code> 时先执行 <code>retry(times=3)</code> 拿到一个真正的装饰器函数，再把这个装饰器应用到原函数上。把每一步写成普通函数调用（不带 @ 符号）跟一遍赋值过程，所有层级都会消失。</p>
+<p>装饰完成后，greet 指向一个 CountCalls 实例。括号触发它的 <code>__call__</code>，同一个实例的 n 才能跨两次调用保留。若把 n 写成 <code>__call__</code> 的局部变量，它每次都会从头开始。统计的是尝试还是成功取决于加一发生在调用前还是成功返回后。</p>
+<p><strong>把计数器放在哪一层？</strong></p>
+<p>沿用前面的 fetch。若计数器跟着被装饰的函数创建，就能累计所有请求的尝试数。若计数器在每次 run 开头创建，它只统计本次请求。把计数位置和计时位置画在同一张图里，就能解释为什么“一次用户查询”对应“三次下游尝试”。</p>
 <details><summary>按需查阅 · 7. 内置好用的装饰器 🛠️</summary>
 <p><strong><code>@lru_cache</code>：自动缓存</strong></p>
 <div class="sample"><div class="bar"><span>python</span><button type="button" class="copy">复制</button></div><pre><code>from functools import lru_cache
@@ -4547,7 +4695,8 @@ def fib(n):
     if n &lt; 2: return n
     return fib(n-1) + fib(n-2)
 
-print(fib(50))     # 12586269025  极快（没有 cache 会跑到天荒地老）</code></pre></div>
+print(fib(50))     # 12586269025</code></pre></div>
+<p>第一次计算 fib(5) 时，fib(3) 会在不同分支被反复请求。缓存让后续调用可以直接取出已计算的结果。查看 <code>fib.cache_info()</code>，第二次调用同一个参数时，命中数会增加。<code>maxsize=None</code> 不设容量上限，只适合这里有限的输入。若结果取决于账号、权限或版本，单用问题文本作为键会串用结果。</p>
 <p><strong><code>partial</code>：固定部分参数</strong></p>
 <div class="sample"><div class="bar"><span>python</span><button type="button" class="copy">复制</button></div><pre><code>from functools import partial
 def power(base, exp): return base ** exp
@@ -4555,14 +4704,17 @@ def power(base, exp): return base ** exp
 square = partial(power, exp=2)
 cube = partial(power, exp=3)
 print(square(5), cube(2))   # 25 8</code></pre></div>
+<p>partial 返回一个预先填入部分参数的可调用对象。它不会记忆某次计算结果。上面的 square 和 cube 都能调用同一个 power，区别在于保存的 exp。</p>
 </details>
 <h2 id="page-_2Fmainline_2F10-_E9_97_AD_E5_8C_85_E3_80_81_E8_A3_85_E9_A5_B0_E5_99_A8_E4_B8_8E_E4_B8_8A_E4_B8_8B_E6_96_87_E7_AE_A1_E7_90_86_E5_99_A8--_8-上下文管理器-自动清理的助手-🧹">8. 上下文管理器：自动清理的助手 🧹</h2>
 <p>让重试装饰器每次调用都进入一个新的 <code>with open(...)</code>。第一次异常离开 with 时文件已关闭，异常再传给外层决定是否重试。若把打开文件放在重试循环外，两次调用就可能共用一个已移动的游标。已经写入的记录还得单独去重。</p>
-<p><strong>类比</strong>：上下文管理器像<strong>酒店退房系统</strong> — 你&quot;入住&quot; → 用完就 &quot;退房&quot;，不会忘记关灯关门。</p>
-<div class="sample"><div class="bar"><span>python</span><button type="button" class="copy">复制</button></div><pre><code>with open(&quot;a.txt&quot;, &quot;w&quot;) as f:
-    f.write(&quot;hi&quot;)
-# 离开 with 块，无论是否报错，f 都会被关闭</code></pre></div>
-<h3 id="page-_2Fmainline_2F10-_E9_97_AD_E5_8C_85_E3_80_81_E8_A3_85_E9_A5_B0_E5_99_A8_E4_B8_8E_E4_B8_8A_E4_B8_8B_E6_96_87_E7_AE_A1_E7_90_86_E5_99_A8--自定义-实现-enter-exit">自定义：实现 <code>__enter__</code> / <code>__exit__</code></h3>
+<p>进入 <code>with manager as value</code> 时先调用管理器的 <code>__enter__</code>。value 接住它的返回值，而退出时仍由 manager 执行 <code>__exit__</code>。两者可以是不同对象。若进入阶段就抛错，Python 不会替这个管理器调用退出方法，因此分步获取资源的代码要能清理已经取得的部分。</p>
+<div class="sample"><div class="bar"><span>python</span><button type="button" class="copy">复制</button></div><pre><code>from io import StringIO
+
+with StringIO(&quot;制度内容&quot;) as f:
+    assert f.read() == &quot;制度内容&quot;
+assert f.closed</code></pre></div>
+<h3 id="page-_2Fmainline_2F10-_E9_97_AD_E5_8C_85_E3_80_81_E8_A3_85_E9_A5_B0_E5_99_A8_E4_B8_8E_E4_B8_8A_E4_B8_8B_E6_96_87_E7_AE_A1_E7_90_86_E5_99_A8--自定义管理器如何接到退出通知">自定义管理器如何接到退出通知</h3>
 <div class="sample"><div class="bar"><span>python</span><button type="button" class="copy">复制</button></div><pre><code>class Timer:
     def __enter__(self):
         import time
@@ -4596,23 +4748,35 @@ with Timer() as t:
 </tr>
 </tbody>
 </table>
-<h2 id="page-_2Fmainline_2F10-_E9_97_AD_E5_8C_85_E3_80_81_E8_A3_85_E9_A5_B0_E5_99_A8_E4_B8_8E_E4_B8_8A_E4_B8_8B_E6_96_87_E7_AE_A1_E7_90_86_E5_99_A8--_9-contextmanager-偷懒写上下文管理器-⚡">9. <code>@contextmanager</code>：偷懒写上下文管理器 ⚡</h2>
+<p>在块内分别试一次正常结束、提前 return 和抛出 ValueError。前两种退出时三个异常参数都是 None。第三种退出时，管理器能看到异常类型、异常对象和回溯。此时返回假值会让异常继续传播，返回真值会把它抑制掉。只有明确知道如何处理这一类异常时才抑制。</p>
+<h2 id="page-_2Fmainline_2F10-_E9_97_AD_E5_8C_85_E3_80_81_E8_A3_85_E9_A5_B0_E5_99_A8_E4_B8_8E_E4_B8_8A_E4_B8_8B_E6_96_87_E7_AE_A1_E7_90_86_E5_99_A8--_9-用-contextmanager-观察异常从哪里回来">9. 用 <code>@contextmanager</code> 观察异常从哪里回来</h2>
+<p>下面只用列表记录先后次序。运行前先猜，“成功”会出现几次？“关闭”会出现几次？</p>
 <div class="sample"><div class="bar"><span>python</span><button type="button" class="copy">复制</button></div><pre><code>from contextlib import contextmanager
-import time
+
+events = []
 
 @contextmanager
-def timer(label=&quot;任务&quot;):
-    start = time.perf_counter()
+def session():
+    events.append(&quot;打开&quot;)
     try:
-        yield                       # ← yield 之前是 enter，之后是 exit
+        yield &quot;连接&quot;
+        events.append(&quot;成功&quot;)
     finally:
-        print(f&quot;{label} 耗时 {time.perf_counter()-start:.4f}s&quot;)
+        events.append(&quot;关闭&quot;)
 
-with timer(&quot;求和&quot;):
-    sum(range(10_000_000))</code></pre></div>
-<blockquote>
-<p>💡 <code>yield</code> 把函数&quot;切两段&quot;。<code>with</code> 进入时跑 yield 之前，退出时跑 yield 之后。</p>
-</blockquote>
+with session() as connection:
+    assert connection == &quot;连接&quot;
+
+try:
+    with session():
+        raise ValueError(&quot;格式错误&quot;)
+except ValueError:
+    events.append(&quot;外层收到错误&quot;)
+
+assert events == [&quot;打开&quot;, &quot;成功&quot;, &quot;关闭&quot;, &quot;打开&quot;, &quot;关闭&quot;, &quot;外层收到错误&quot;]</code></pre></div>
+<p>进入时，生成器运行到唯一一次 yield 并暂停，交出的值绑定给 connection。第一轮正常退出，执行从暂停处往下走。第二轮块内抛错，异常会在生成器的 yield 处重新抛出，跳过“成功”，仍执行 finally。</p>
+<p>如果只想记日志，在生成器里捕获异常后还要重新抛出。捕获后正常结束，调用方会误以为这次错误已经处理。第 11 课会解释暂停和恢复如何实现。现在能预测两条执行路径就可以继续。</p>
+<p>需要查边界时可对照 Python 3.12 的 <a href="https://docs.python.org/3.12/reference/compound_stmts.html#the-with-statement" target="_blank" rel="noreferrer">with 语句</a> 和 <a href="https://docs.python.org/3.12/library/contextlib.html#contextlib.contextmanager" target="_blank" rel="noreferrer">contextmanager 的异常处理</a>。</p>
 <h3 id="page-_2Fmainline_2F10-_E9_97_AD_E5_8C_85_E3_80_81_E8_A3_85_E9_A5_B0_E5_99_A8_E4_B8_8E_E4_B8_8A_E4_B8_8B_E6_96_87_E7_AE_A1_E7_90_86_E5_99_A8--原理-·-从闭包和装饰器到方法绑定">原理 · 从闭包和装饰器到方法绑定</h3>
 <h4 id="page-_2Fmainline_2F10-_E9_97_AD_E5_8C_85_E3_80_81_E8_A3_85_E9_A5_B0_E5_99_A8_E4_B8_8E_E4_B8_8A_E4_B8_8B_E6_96_87_E7_AE_A1_E7_90_86_E5_99_A8--闭包捕获的是变量绑定-不是值快照">闭包捕获的是变量绑定，不是值快照</h4>
 <div class="sample"><div class="bar"><span>python</span><button type="button" class="copy">复制</button></div><pre><code>funcs = [lambda: i for i in range(3)]
@@ -4673,11 +4837,11 @@ finally:
 </tr>
 <tr>
 <td><code>else</code></td>
-<td>没出错时</td>
+<td>try 正常走到底，没有异常或提前 return、break、continue</td>
 </tr>
 <tr>
 <td><code>finally</code></td>
-<td>永远执行（清理资源）</td>
+<td>正常离开 try 或因异常、提前返回等离开时执行。进程被强制终止不在保证范围内</td>
 </tr>
 </tbody>
 </table>
@@ -4703,11 +4867,10 @@ except ValueError as e:
 <blockquote>
 <p>💡 <strong>不要 catch 所有异常然后 pass</strong> — 这是工程灾难。要么处理，要么让它抛上去。</p>
 </blockquote>
-<p><strong>机制串讲 · 上下文管理器与装饰器是同一个“包装”思想的两种形态</strong></p>
-<p><code>with</code> 管理的不是“文件”或“锁”，而是任何实现了 <code>__enter__</code> 和 <code>__exit__</code> 两个协议方法的对象：进入代码块前调用 <code>__enter__</code> 并把返回值交给 <code>as</code> 后面的变量，离开代码块时（无论正常结束还是抛了异常）调用 <code>__exit__</code>。<code>@contextmanager</code> 让你把一个生成器函数变成上下文管理器，靠的正是生成器暂停在 <code>yield</code> 处的能力——<code>yield</code> 之前是 <code>__enter__</code>，恢复 <code>yield</code> 之后跑的是 <code>__exit__</code> 和收尾逻辑；<code>finally</code> 子句就是放清理代码最稳的位置。</p>
-<p>为什么异常处理和这一课放在一起才说得通？因为资源清理的典型敌人就是异常：正常路径写的 <code>f.close()</code>，一旦中间抛异常就跳过去了。装饰器包的是“函数被调用”这一段，<code>with</code> 包的是“一块代码执行”这一段，两者共同价值都是把重复的 setup/teardown 代码从业务逻辑里抽走。异常链 <code>raise ... from e</code> 则保留原始报错现场，排错时别用空 <code>except:</code> 把异常吞掉，否则线上出问题时你连第一现场都看不到。</p>
+<p><strong>把重试和清理合起来看</strong></p>
+<p>假设第一次查询在连接建立后超时，第二次成功。若每次尝试都进入一个新的 with，顺序就是“打开 → 超时 → 关闭 → 打开 → 成功 → 关闭”。若管理器把 TimeoutError 吞掉，外层重试逻辑收不到信号。若管理器只包在整个重试循环的外面，第二次可能继续用已失效的连接。先写出希望观察到的顺序，再决定两层代码放在哪里。</p>
 <h2 id="page-_2Fmainline_2F10-_E9_97_AD_E5_8C_85_E3_80_81_E8_A3_85_E9_A5_B0_E5_99_A8_E4_B8_8E_E4_B8_8A_E4_B8_8B_E6_96_87_E7_AE_A1_E7_90_86_E5_99_A8--_11-实战-1-手写-5-个装饰器-✋">11. 实战 1：手写 5 个装饰器 ✋</h2>
-<div class="sample"><div class="bar"><span>python</span><button type="button" class="copy">复制</button></div><pre><code>import time, json
+<div class="sample"><div class="bar"><span>python</span><button type="button" class="copy">复制</button></div><pre><code>import time
 from functools import wraps
 
 # 1. timer
@@ -4720,16 +4883,19 @@ def timer(fn):
         return r
     return wrapper
 
-# 2. retry
+# 2. retry，只重试超时，最后一次保留原异常
 def retry(times=3):
+    if times &lt; 1:
+        raise ValueError(&quot;至少尝试一次&quot;)
     def deco(fn):
         @wraps(fn)
         def wrapper(*a, **kw):
             for i in range(times):
-                try: return fn(*a, **kw)
-                except Exception as e:
-                    print(f&quot;第{i+1}次失败 {e}&quot;)
-            raise
+                try:
+                    return fn(*a, **kw)
+                except TimeoutError:
+                    if i + 1 == times:
+                        raise
         return wrapper
     return deco
 
@@ -4738,7 +4904,7 @@ def cache(fn):
     store = {}
     @wraps(fn)
     def wrapper(*a):
-        key = json.dumps(a, default=str)
+        key = a  # 只演示可哈希的位置参数，输入限定为整数
         if key not in store:
             store[key] = fn(*a)
         return store[key]
@@ -4779,27 +4945,38 @@ def square(*, n):
 print(fib(20))       # 第一次计算 + 缓存，再调即从 cache 读
 print(square(n=5))   # 25
 # print(square(n=&quot;x&quot;))  # 抛 TypeError</code></pre></div>
-<h2 id="page-_2Fmainline_2F10-_E9_97_AD_E5_8C_85_E3_80_81_E8_A3_85_E9_A5_B0_E5_99_A8_E4_B8_8E_E4_B8_8A_E4_B8_8B_E6_96_87_E7_AE_A1_E7_90_86_E5_99_A8--_12-实战-2-文件操作上下文管理器-📂">12. 实战 2：文件操作上下文管理器 📂</h2>
+<h2 id="page-_2Fmainline_2F10-_E9_97_AD_E5_8C_85_E3_80_81_E8_A3_85_E9_A5_B0_E5_99_A8_E4_B8_8E_E4_B8_8A_E4_B8_8B_E6_96_87_E7_AE_A1_E7_90_86_E5_99_A8--_12-写到一半失败时如何保住旧文件">12. 写到一半失败时如何保住旧文件</h2>
+<p>直接用 w 打开目标文件会先清空旧内容。即便 with 保证关闭，写到一半失败还是会留下半份配置。把“写”和“发布”分开，成功关闭临时文件后才替换目标。下面的实验只在专用临时目录内运行。</p>
 <div class="sample"><div class="bar"><span>python</span><button type="button" class="copy">复制</button></div><pre><code>from contextlib import contextmanager
 from pathlib import Path
+from tempfile import NamedTemporaryFile, TemporaryDirectory
 
 @contextmanager
-def safe_writer(path, encoding=&quot;utf-8&quot;):
-    &quot;&quot;&quot;写入临时文件，成功才 rename — 防止半截文件覆盖原文件。&quot;&quot;&quot;
+def safe_writer(path):
     path = Path(path)
-    tmp = path.with_suffix(path.suffix + &quot;.tmp&quot;)
-    f = tmp.open(&quot;w&quot;, encoding=encoding)
+    tmp = NamedTemporaryFile(&quot;w&quot;, encoding=&quot;utf-8&quot;, dir=path.parent, delete=False)
+    staging = Path(tmp.name)
     try:
-        yield f
-        f.close()
-        tmp.replace(path)        # 原子替换
-    except Exception:
-        f.close()
-        tmp.unlink(missing_ok=True)
-        raise
+        with tmp as f:
+            yield f
+        staging.replace(path)
+    finally:
+        staging.unlink(missing_ok=True)
 
-with safe_writer(&quot;config.json&quot;) as f:
-    f.write('{&quot;debug&quot;: true}')</code></pre></div>
+with TemporaryDirectory() as folder:
+    target = Path(folder) / &quot;config.txt&quot;
+    target.write_text(&quot;旧内容&quot;, encoding=&quot;utf-8&quot;)
+    try:
+        with safe_writer(target) as f:
+            f.write(&quot;半份&quot;)
+            raise ValueError(&quot;模拟写入中断&quot;)
+    except ValueError:
+        pass
+    assert target.read_text(encoding=&quot;utf-8&quot;) == &quot;旧内容&quot;
+    with safe_writer(target) as f:
+        f.write(&quot;完整&quot;)
+    assert target.read_text(encoding=&quot;utf-8&quot;) == &quot;完整&quot;</code></pre></div>
+<p>临时文件放在目标目录，避免跨文件系统移动。上例处理的是普通异常时的可见结果。断电后的持久性、多个写入者之间的冲突和原文件权限保留还需要另外设计。</p>
 <h2 id="page-_2Fmainline_2F10-_E9_97_AD_E5_8C_85_E3_80_81_E8_A3_85_E9_A5_B0_E5_99_A8_E4_B8_8E_E4_B8_8A_E4_B8_8B_E6_96_87_E7_AE_A1_E7_90_86_E5_99_A8--_13-实战-3-安全的资源释放-🔒">13. 实战 3：安全的资源释放 🔒</h2>
 <div class="sample"><div class="bar"><span>python</span><button type="button" class="copy">复制</button></div><pre><code>from contextlib import contextmanager
 
@@ -4821,6 +4998,46 @@ def db_session():
 with db_session() as db:
     db.query(&quot;SELECT * FROM users&quot;)
     # raise RuntimeError(&quot;故意出错&quot;)   # 即使报错，DB 也会关</code></pre></div>
+<h3 id="page-_2Fmainline_2F10-_E9_97_AD_E5_8C_85_E3_80_81_E8_A3_85_E9_A5_B0_E5_99_A8_E4_B8_8E_E4_B8_8A_E4_B8_8B_E6_96_87_E7_AE_A1_E7_90_86_E5_99_A8--把三个机制放进一次失败的导入">把三个机制放进一次失败的导入</h3>
+<p>先预测下面的事件顺序。若第一次超时后没有“关闭”，第二次重试就可能继续占用上一轮的资源。</p>
+<p>下面沿用第 5 节的 retry。把两段代码放在同一个文件里，从上到下运行。</p>
+<div class="sample"><div class="bar"><span>python</span><button type="button" class="copy">复制</button></div><pre><code>from contextlib import contextmanager
+
+def make_importer():
+    events = []
+
+    @contextmanager
+    def opened():
+        events.append(&quot;打开&quot;)
+        try:
+            yield
+        finally:
+            events.append(&quot;关闭&quot;)
+
+    @retry(times=3)
+    def load(outcomes):
+        with opened():
+            result = next(outcomes)
+            if isinstance(result, Exception):
+                events.append(type(result).__name__)
+                raise result
+            events.append(result)
+            return result
+
+    return load, events
+
+load, events = make_importer()
+assert load(iter([TimeoutError(), &quot;F2&quot;])) == &quot;F2&quot;
+assert events == [&quot;打开&quot;, &quot;TimeoutError&quot;, &quot;关闭&quot;, &quot;打开&quot;, &quot;F2&quot;, &quot;关闭&quot;]
+
+second, log = make_importer()
+try:
+    second(iter([ValueError(&quot;格式错误&quot;)]))
+except ValueError:
+    assert log == [&quot;打开&quot;, &quot;ValueError&quot;, &quot;关闭&quot;]
+else:
+    raise AssertionError(&quot;格式错误被吞掉了&quot;)</code></pre></div>
+<p>闭包让一次导入的所有尝试共用 events，第二次创建导入器却得到独立的 log。异常先穿过 with，执行关闭，再到外层的 retry 判断能否重试。把第二轮输入替换成三个超时，检查最后一次关闭后原始 TimeoutError 能否传出来。这里的 opened 只模拟资源生命周期，换成真实文件时还要处理已经写入的行。</p>
 <details><summary>原课自测清单（选做）</summary>
 <ul>
 <li>[ ] 能解释什么是闭包，举一个例子</li>
@@ -4851,11 +5068,11 @@ with db_session() as db:
 </tr>
 <tr>
 <td>带参数装饰器写错层数</td>
-<td>记住&quot;带参 = 三层函数&quot;</td>
+<td>先区分配置、装饰和业务调用三个时刻</td>
 </tr>
 <tr>
 <td><code>with</code> 没退出资源</td>
-<td>自定义类忘写 <code>__exit__</code></td>
+<td>检查进入是否成功、退出方法是否真的释放了资源</td>
 </tr>
 <tr>
 <td>catch 了 Exception 然后 pass</td>
@@ -4904,52 +5121,24 @@ with db_session() as db:
 </ul>
 </details>
 <h2 id="page-_2Fmainline_2F10-_E9_97_AD_E5_8C_85_E3_80_81_E8_A3_85_E9_A5_B0_E5_99_A8_E4_B8_8E_E4_B8_8A_E4_B8_8B_E6_96_87_E7_AE_A1_E7_90_86_E5_99_A8--本课验收">本课验收</h2>
-<p>模拟两次超时后成功，确认调用三次并保留原返回值。换成格式错误，确认只调用一次。再让 <code>with</code> 内部报错，外部应能捕获原异常。</p>
+<p>先合上示例，画出两次超时后成功的打开与关闭顺序。自己写一个最多尝试三次的只读函数，确认成功时保留返回值、格式错误时只调用一次、连续超时时最后一次清理后仍能捕获原异常。</p>
 <details><summary>先自己做，再展开核对过程与结果</summary>
-<p>重试只捕获可恢复的超时异常，最后一次失败要把原异常抛出去；<code>with</code> 内抛出的业务异常不要在上下文管理器里吞掉。</p>
-<div class="sample"><div class="bar"><span>python</span><button type="button" class="copy">复制</button></div><pre><code>def retry(call, times=3):
-    for attempt in range(1, times + 1):
-        try:
-            return call()
-        except TimeoutError:
-            if attempt == times:
-                raise
+<p>用第 5 节的 retry 和第 13 节的 make_importer 验证同一份实现。把下面的代码接在两段定义之后。先把三种输入各自的事件顺序写出来，再运行核对。</p>
+<div class="sample"><div class="bar"><span>python</span><button type="button" class="copy">复制</button></div><pre><code>read, history = make_importer()
+assert read(iter([TimeoutError(), TimeoutError(), &quot;F2&quot;])) == &quot;F2&quot;
+assert history == [&quot;打开&quot;, &quot;TimeoutError&quot;, &quot;关闭&quot;] * 2 + [&quot;打开&quot;, &quot;F2&quot;, &quot;关闭&quot;]
 
-calls = []
-def flaky():
-    calls.append(1)
-    if len(calls) &lt; 3:
-        raise TimeoutError(&quot;timeout&quot;)
-    return &quot;ok&quot;
-
-assert retry(flaky) == &quot;ok&quot; and len(calls) == 3
-
-fmt_calls = []
-def bad_format():
-    fmt_calls.append(1)
-    raise ValueError(&quot;bad format&quot;)
-
-try:
-    retry(bad_format)
-except ValueError:
-    pass
-assert len(fmt_calls) == 1  # 格式错误不重试，只调用一次
-
-from contextlib import contextmanager
-
-@contextmanager
-def managed():
+for error, count in [(ValueError(&quot;格式&quot;), 1), (TimeoutError(&quot;超时&quot;), 3)]:
+    read, history = make_importer()
     try:
-        yield
-    finally:
-        pass  # 清理工作放 finally，不要在这里写 return True 或捕获后 pass
-
-try:
-    with managed():
-        raise RuntimeError(&quot;inside&quot;)
-except RuntimeError as exc:
-    assert str(exc) == &quot;inside&quot;</code></pre></div>
-<p>若在 <code>@contextmanager</code> 生成器里把 <code>try ... except Exception: pass</code> 包住 <code>yield</code>，原异常就会被吞掉，调用方以为成功。</p>
+        read(iter([error] * count))
+    except (ValueError, TimeoutError) as received:
+        assert received is error
+    else:
+        raise AssertionError(&quot;应该向外抛出原异常&quot;)
+    assert history == [&quot;打开&quot;, type(error).__name__, &quot;关闭&quot;] * count</code></pre></div>
+<p>第一条断言核对包装器是否把原函数的结果交给调用方。第二组测试还要验证异常确实向外传播，不能只在 except 里断言。否则错误被吞掉时，程序根本不会进入 except，测试反而可能通过。</p>
+<p>能回答这个变式就可以继续学第 11 课。若把重试次数从 3 改成 2，原来的“超时、超时、成功”会在第二次关闭后抛出 TimeoutError，根本不会读取第三项。</p>
 </details>
 <p><strong>仓库对照实验</strong>　以下命令运行配套示例或检查环境。自己的实现还要用上面的输入单独验证。</p>
 <div class="sample"><div class="bar"><span>powershell</span><button type="button" class="copy">复制</button></div><pre><code>python -m unittest tests.test_basics.DecoratorBasicsTest -v</code></pre></div>
@@ -4959,9 +5148,10 @@ except RuntimeError as exc:
 <label class="done"><input type="checkbox" value="page-_2Fmainline_2F10-_E9_97_AD_E5_8C_85_E3_80_81_E8_A3_85_E9_A5_B0_E5_99_A8_E4_B8_8E_E4_B8_8A_E4_B8_8B_E6_96_87_E7_AE_A1_E7_90_86_E5_99_A8"> 已完成本课验收</label></section>
 <section id="page-_2Fmainline_2F11-_E8_BF_AD_E4_BB_A3_E5_99_A8_E4_B8_8E_E7_94_9F_E6_88_90_E5_99_A8" hidden data-lesson><h1 id="page-_2Fmainline_2F11-_E8_BF_AD_E4_BB_A3_E5_99_A8_E4_B8_8E_E7_94_9F_E6_88_90_E5_99_A8--_11-迭代器与生成器">11 迭代器与生成器</h1>
 <blockquote>
-<p>Python 与工程化　·　主课　·　本课焦点：按行读取大文件　·　含验收约 3 小时</p>
+<p>Python 与工程化　·　主课　·　本课焦点：按行读取大文件　·　含验收约 3.5 小时</p>
 </blockquote>
 <p><strong>预览第一行，正式导入为什么少了一条？</strong> 把制度编号 F1、F2、F3 放入一个迭代器。用 <code>next(it)</code> 预览，再执行 <code>list(it)</code>。先猜第二步能拿到几条。</p>
+<p><strong>学到什么程度</strong>　能判断数据是否可重复遍历、何时耗尽、资源何时释放。send 和委托返回值可在读协程源码时再学。</p>
 <blockquote>
 <p>本课目标：彻底搞懂 <code>for x in something</code> 背后的&quot;魔法&quot;，能写出节省内存的生成器、能在 1GB 大文件上做处理而内存不爆炸，能熟练用 <code>itertools</code> 把一行代码顶十行 for 循环。</p>
 </blockquote>
@@ -5031,6 +5221,8 @@ while True:
     print(x)</code></pre></div>
 <p><strong>解析</strong>：所有的 for 循环底层就是这段代码，理解它你就理解了 Python 迭代协议。</p>
 </details>
+<h3 id="page-_2Fmainline_2F11-_E8_BF_AD_E4_BB_A3_E5_99_A8_E4_B8_8E_E7_94_9F_E6_88_90_E5_99_A8--提前跳出循环-文件就一定关了吗">提前跳出循环，文件就一定关了吗？</h3>
+<p>一个生成器内部打开文件，进入 for 后只取一行就 break。若调用方仍保存生成器，执行可能停在 yield，内部的 with 还没有退出。把 <code>with open(...) as f</code> 放在消费循环外面，再把 f 传给逐行转换函数。这样即使提前返回，持有资源的那一层也会负责关闭。若生成器自己持有资源，可显式关闭它或用 <code>contextlib.closing</code> 管理。</p>
 <h2 id="page-_2Fmainline_2F11-_E8_BF_AD_E4_BB_A3_E5_99_A8_E4_B8_8E_E7_94_9F_E6_88_90_E5_99_A8--_3-自己造一个迭代器-🛠️">3. 自己造一个迭代器 🛠️</h2>
 <p>迭代器协议只要求两件事：</p>
 <ol>
@@ -5504,6 +5696,7 @@ assert len(list(read_jsonl(raw))) == 2  # 重新打开文件/新建生成器才�
 <p>Python 与工程化　·　主课　·　本课焦点：控制在途请求与取消　·　含验收约 4 小时</p>
 </blockquote>
 <p><strong>两个各等一秒的查询，为什么有时要两秒？</strong> 先查制度再查工单，两者都只等网络，彼此不需要对方的结果。决定总时间的是第二个查询何时开始等待。</p>
+<p><strong>学到什么程度</strong>　必须能限制并发、解释超时与取消。线程调度器的实现可以延后。</p>
 <p><strong>结构化并发与 GIL 边界</strong>：<code>asyncio.gather</code> 在默认配置下某个任务抛异常时，其余已启动任务不会自动取消，容易留下后台继续跑的“孤儿任务”。Python 3.11+ 写并发组优先用 <code>async with asyncio.TaskGroup() as tg:</code> 加 <code>tg.create_task(...)</code>：任一任务失败会自动取消同组剩余任务并抛出异常组。另记一句：本仓库锁 Python 3.12，GIL 仍然存在；I/O 密集用 asyncio，纯 Python CPU 密集想真并行要用 <code>ProcessPoolExecutor</code>，协程本身不会让计算并行。</p>
 <blockquote>
 <p>本课目标：用同一组任务比较同步、线程和协程，记录耗时与峰值并发。区分等待 I/O 和执行纯 Python 计算两种瓶颈。</p>
@@ -5818,6 +6011,8 @@ t = time.time()
 asyncio.run(main())
 print(&quot;耗时&quot;, time.time() - t)         # 约 1 秒，10 个请求并发！</code></pre></div>
 <p>如果用 <code>requests</code> 同步抓，要 10 秒。</p>
+<h3 id="page-_2Fmainline_2F12-_E7_BA_BF_E7_A8_8B_E3_80_81_E5_BC_82_E6_AD_A5_E4_B8_8E_E4_BA_8B_E4_BB_B6_E5_BE_AA_E7_8E_AF--限制同时请求数-为什么仍会占满内存">限制同时请求数，为什么仍会占满内存？</h3>
+<p>把一万条问题各包装成一个任务，在请求前用 8 个许可的信号量。此时最多 8 个任务在受保护区域，其余任务仍可能持有问题、历史和回调。改成 8 个长期消费任务，前面接容量为 32 的队列。队列满时生产者在 put 处等待，输入端才真正减速。若生产者提前把整份文件读进列表，这部分内存仍不会释放。</p>
 <h2 id="page-_2Fmainline_2F12-_E7_BA_BF_E7_A8_8B_E3_80_81_E5_BC_82_E6_AD_A5_E4_B8_8E_E4_BA_8B_E4_BB_B6_E5_BE_AA_E7_8E_AF--_8-实战-同步-vs-多线程-vs-异步爬豆瓣-top-250-🥊">8. 实战：同步 vs 多线程 vs 异步爬豆瓣 Top 250 🥊</h2>
 <div class="sample"><div class="bar"><span>python</span><button type="button" class="copy">复制</button></div><pre><code>import time, requests, asyncio, aiohttp
 from concurrent.futures import ThreadPoolExecutor
@@ -6094,9 +6289,10 @@ asyncio.run(main())</code></pre></div>
 <label class="done"><input type="checkbox" value="page-_2Fmainline_2F12-_E7_BA_BF_E7_A8_8B_E3_80_81_E5_BC_82_E6_AD_A5_E4_B8_8E_E4_BA_8B_E4_BB_B6_E5_BE_AA_E7_8E_AF"> 已完成本课验收</label></section>
 <section id="page-_2Fmainline_2F13-_E7_B1_BB_E5_9E_8B_E7_B3_BB_E7_BB_9F_E4_B8_8EPydantic" hidden data-lesson><h1 id="page-_2Fmainline_2F13-_E7_B1_BB_E5_9E_8B_E7_B3_BB_E7_BB_9F_E4_B8_8EPydantic--_13-类型系统与pydantic">13 类型系统与Pydantic</h1>
 <blockquote>
-<p>Python 与工程化　·　主课　·　本课焦点：分清缺字段、零和字符串　·　含验收约 2.5 小时</p>
+<p>Python 与工程化　·　主课　·　本课焦点：分清缺字段、零和字符串　·　含验收约 3 小时</p>
 </blockquote>
 <p><strong>没填、填了零、填了文字，后端该怎么分？</strong> 约定重试次数缺省为 2，显式传 0 表示关闭。若只写 <code>value or 2</code>，用户明明关了重试，请求却又发了两遍。</p>
+<p><strong>学到什么程度</strong>　能区分接口约束、静态检查和运行时校验。高级泛型先学到能读懂错误信息。</p>
 <p><strong>阅读提示</strong></p>
 <ul>
 <li>Pydantic v1 的 <code>@validator</code>/<code>class Config</code> 写法已过时；本仓库锁定 <code>pydantic==2.14.3</code>，统一用 v2 的 <code>model_config</code>/<code>field_validator</code>。</li>
@@ -6247,6 +6443,8 @@ render([Circle(), Square()])     # ✅ 它们都没继承 Drawable，但都&quot
 <blockquote>
 <p>💡 Protocol 是 Python 类型系统里最优雅的设计之一，比 Java 的 interface 灵活。</p>
 </blockquote>
+<h3 id="page-_2Fmainline_2F13-_E7_B1_BB_E5_9E_8B_E7_B3_BB_E7_BB_9F_E4_B8_8EPydantic--为什么能读取的类型-未必能作为可写列表传入">为什么能读取的类型，未必能作为可写列表传入？</h3>
+<p>假设一个函数接收 <code>list[object]</code>，在里面追加字符串。若允许把 <code>list[int]</code> 直接传给它，调用方拿回的整数列表里就混入了文字。这解释了可写 list 的类型参数为何不能任意放宽。若函数只遍历和展示元素，把参数声明为 <code>Sequence[object]</code>，就不再承诺 append 能力。外部 JSON 仍要先做运行时校验。</p>
 <h2 id="page-_2Fmainline_2F13-_E7_B1_BB_E5_9E_8B_E7_B3_BB_E7_BB_9F_E4_B8_8EPydantic--_6-typeddict-给字典加结构-📋">6. TypedDict：给字典加结构 📋</h2>
 <div class="sample"><div class="bar"><span>python</span><button type="button" class="copy">复制</button></div><pre><code>from typing import TypedDict
 
@@ -6532,9 +6730,10 @@ for row in [{&quot;remaining&quot;: &quot;0&quot;}, {&quot;remaining&quot;: True
 <label class="done"><input type="checkbox" value="page-_2Fmainline_2F13-_E7_B1_BB_E5_9E_8B_E7_B3_BB_E7_BB_9F_E4_B8_8EPydantic"> 已完成本课验收</label></section>
 <section id="page-_2Fmainline_2F14-_E5_B7_A5_E7_A8_8B_E5_8C_96_E4_B8_8E_E5_8F_91_E5_B8_83" hidden data-lesson><h1 id="page-_2Fmainline_2F14-_E5_B7_A5_E7_A8_8B_E5_8C_96_E4_B8_8E_E5_8F_91_E5_B8_83--_14-工程化与发布">14 工程化与发布</h1>
 <blockquote>
-<p>Python 与工程化　·　主课　·　本课焦点：把练习交给第二个人运行　·　含验收约 2 小时</p>
+<p>Python 与工程化　·　主课　·　本课焦点：把练习交给第二个人运行　·　含验收约 2.5 小时</p>
 </blockquote>
 <p><strong>在仓库里能跑，换目录就报错，少装了什么？</strong> 导入器靠当前目录碰巧找到旁边的文件。换到空目录再导入一次，才能看出安装后的用户能不能找到这个包。</p>
+<p><strong>学到什么程度</strong>　能从全新环境复现导入和测试。首次学习无需发布到公共仓库。</p>
 <blockquote>
 <p>本课目标：把&quot;能跑的脚本&quot;升级为&quot;能让别人 <code>pip install</code> 的真正项目&quot;。配齐项目结构 / pyproject.toml / 单元测试 / CI / 发布到 PyPI。</p>
 </blockquote>
@@ -6618,6 +6817,8 @@ uv sync
 # 跑命令（自动用项目的 venv）
 uv run python -m mytodo
 uv run pytest</code></pre></div>
+<h3 id="page-_2Fmainline_2F14-_E5_B7_A5_E7_A8_8B_E5_8C_96_E4_B8_8E_E5_8F_91_E5_B8_83--锁定依赖后-为什么两台电脑还可能不一致">锁定依赖后，为什么两台电脑还可能不一致？</h3>
+<p>项目声明给出允许范围，锁文件记录求解结果，环境同步才把适用的软件包装入解释器。例如可选的数据库驱动只在指定依赖组中，锁文件里能搜到它，当前环境却未必安装。先比 Python 版本、平台和启用的依赖组，再确认实际导入位置。应用部署要复现自己的环境，发布给别人用的库还要在声明的版本范围内验证兼容性。</p>
 <details><summary>按需查阅 · 4. pyproject.toml 全解 📜</summary>
 <div class="sample"><div class="bar"><span>toml</span><button type="button" class="copy">复制</button></div><pre><code># pyproject.toml
 [project]
@@ -7014,6 +7215,7 @@ MIT</code></pre></div>
 <p>Python 与工程化　·　深入　·　本课焦点：把源码观察变成可验证的结论　·　首轮约 1.5 小时，精读约 3.5 小时</p>
 </blockquote>
 <p><strong>两段代码都让列表多一项，旁观者看到的一样吗？</strong> 先令 <code>x = [1]</code>、<code>y = x</code>。一轮执行 <code>x.append(2)</code>，另一轮从头执行 <code>x = x + [2]</code>。先打印 y，再读字节码。</p>
+<p><strong>学到什么程度</strong>　读源码要能解释一次实测现象。对象头字段、操作码编号和具体扩容系数无需背诵。</p>
 <p><strong>这一课的主线</strong>　这门课是理解 Python“为什么这么表现”的钥匙，但不要求通读 C 源码。抓住一条主线就够了：源码先编成字节码，字节码在循环里操作对象，对象靠引用计数活着、靠扩容和哈希维持速度，而引用计数必须加锁保护——这一条链就是 GIL、内存管理和容器性能的共同根因。</p>
 <h2 id="page-_2Fmainline_2F15-CPython_E6_BA_90_E7_A0_81_E5_AF_BC_E8_AF_BB--_1-cpython-是什么-🐍">1. CPython 是什么？🐍</h2>
 <p>你天天用的 <code>python</code>，其实是 <strong>CPython</strong> —— 用 C 语言写的 Python 解释器，由 Guido 等核心开发者维护。还有 PyPy（用 Python 写的、带 JIT）、Jython（跑在 JVM 上）、MicroPython 等等。本章只讲 CPython，因为它是事实标准。</p>
@@ -7241,6 +7443,8 @@ for i in range(40):
     if cur != prev:
         print(f&quot;len={len(lst)} size={cur} bytes&quot;)
         prev = cur</code></pre></div>
+<h3 id="page-_2Fmainline_2F15-CPython_E6_BA_90_E7_A0_81_E5_AF_BC_E8_AF_BB--偶尔搬一次数据-怎么还能说追加平均很快">偶尔搬一次数据，怎么还能说追加平均很快？</h3>
+<p>用一个教学模型，假设容量每次翻倍。从容量 1 追加到 8 个元素，扩容时需要搬 1、2、4 个引用，合计 7 次。加上每个元素本身的写入，总工作量仍与元素个数同阶。某一次触发扩容可能很慢，均摊 O(1) 描述的是整段操作。CPython 具体增长规则随实现而异，翻倍只用于解释这个结论。</p>
 <h2 id="page-_2Fmainline_2F15-CPython_E6_BA_90_E7_A0_81_E5_AF_BC_E8_AF_BB--_7-pydictobject-哈希表-保序-🔑">7. PyDictObject：哈希表 + 保序 🔑</h2>
 <p><code>Objects/dictobject.c</code> 是 CPython 最复杂、最优雅的代码之一。</p>
 <h3 id="page-_2Fmainline_2F15-CPython_E6_BA_90_E7_A0_81_E5_AF_BC_E8_AF_BB--哈希表基础回顾">哈希表基础回顾</h3>
@@ -7806,6 +8010,7 @@ star 数:
 <p>后端、数据库与部署　·　主课　·　本课焦点：说明一次请求的结果是否已知　·　含验收约 2.5 小时</p>
 </blockquote>
 <p><strong>点了提交，页面转了五秒后超时。再点一次会建两张单吗？</strong> 先画三格。第 1 秒后端收到申请，第 2 秒数据库提交，第 3 秒响应在路上丢失。此时浏览器和数据库各知道什么？</p>
+<p><strong>学到什么程度</strong>　能解释重试、版本冲突和 HTTP 状态的边界。报文二进制格式可以后查。</p>
 <blockquote>
 <p>类比：HTTP 是邮局的&quot;信件协议&quot;。你写的不是信，是按格式填的明信片：
 第一行写&quot;做什么 + 寄给谁&quot;（method + URL），中间写收件须知（headers），最后才是正文（body）。对方收到后，回一张同样格式的明信片，第一行写&quot;成功了 / 失败了&quot;（status code）。</p>
@@ -8106,6 +8311,8 @@ IP / 路由 / DNS（把主机名解析为 IP，把包尽力送达下一跳；UDP
 <li><strong>Session</strong>：服务端存&quot;sid → 用户信息&quot;，下发 sid 到 Cookie。<strong>有状态</strong>，扩容要共享存储（如 Redis）。</li>
 <li><strong>Token (JWT)</strong>：服务端不存，用户每次自带；<strong>无状态</strong>，但很难主动失效（要靠黑名单或短过期）。</li>
 </ul>
+<h3 id="page-_2Fmainline_2F16-HTTP_E4_B8_8EREST--重放保护能阻止覆盖别人的修改吗">重放保护能阻止覆盖别人的修改吗？</h3>
+<p>甲乙都读到草稿版本 v3。甲先提交，服务器保存为 v4。乙的请求号是新的，单靠去重无法识别它仍基于 v3。若读取时返回强 ETag，修改时带 <code>If-Match: &quot;v3&quot;</code>，服务端在执行更新时核对当前版本，不匹配就返回 412。请求号回答“这次操作做过没有”，版本条件回答“依据的数据还有效吗”。</p>
 <h2 id="page-_2Fmainline_2F16-HTTP_E4_B8_8EREST--_5-https-与-tls-30-秒版">5. HTTPS 与 TLS（30 秒版）</h2>
 <p>明文 HTTP 谁都能偷看。HTTPS = HTTP + TLS。TLS 握手简化：</p>
 <ol>
@@ -8291,6 +8498,7 @@ GET    /tags</code></pre></div>
 <p>后端、数据库与部署　·　主课　·　本课焦点：用 SQL 保存工单　·　含验收约 2 小时</p>
 </blockquote>
 <p><strong>为什么报表说建了三张单，列表里却只有两张？</strong> T1 有两条处理记录，T2 还没人接手。要显示每张单的进展，先想清楚结果里一行代表什么。</p>
+<p><strong>学到什么程度</strong>　能手算查询行数、NULL 和分组结果。数据库内部执行算法等慢查询出现再看。</p>
 <h2 id="page-_2Fmainline_2F17-SQL_E4_B8_8EPostgreSQL--一、为什么这一部分很重要">一、为什么这一部分很重要</h2>
 <p>前 5 章你写的接口，所有数据都存在内存里或者 JSON 文件里，重启就没。<strong>真实项目离不开数据库</strong>：用户、订单、文章、评论，都得有个稳的地方放。这一周把 SQL 这门&quot;40 多年没过时的语言&quot;学透，后面 5 周才有根基。</p>
 <h2 id="page-_2Fmainline_2F17-SQL_E4_B8_8EPostgreSQL--二、数据库到底是什么">二、数据库到底是什么</h2>
@@ -8626,6 +8834,8 @@ GROUP BY day
 HAVING count(*) &gt; 10
 ORDER BY day;</code></pre></div>
 <p><strong>WHERE vs HAVING</strong>：WHERE 在分组前过滤行，HAVING 在分组后过滤组。</p>
+<h3 id="page-_2Fmainline_2F17-SQL_E4_B8_8EPostgreSQL--没人处理和处理耗时为零-平均值里有什么差别">没人处理和处理耗时为零，平均值里有什么差别？</h3>
+<p>三张单的处理分钟数是 0、10、NULL。<code>COUNT(*)</code> 是 3，<code>COUNT(minutes)</code> 是 2，<code>AVG(minutes)</code> 是 5。先用 COALESCE 把空值补成 0 再求平均就变成约 3.33。若 NULL 表示尚未办结，补零会让等待越久的积压单看起来处理越快。把已完成单的平均耗时和待处理数量分开报告。</p>
 <h2 id="page-_2Fmainline_2F17-SQL_E4_B8_8EPostgreSQL--九、join-多表的灵魂">九、JOIN：多表的灵魂</h2>
 <p>从工单出发做左连接，纸上会出现 <code>(T1,记录甲)</code>、<code>(T1,记录乙)</code> 和 <code>(T2,NULL)</code>。<code>COUNT(*)</code> 得到 3，按工单主键去重得到 2。若要统计各单的处理次数，按工单分组后数非空的记录主键，才会得到 2 和 0。</p>
 <h3 id="page-_2Fmainline_2F17-SQL_E4_B8_8EPostgreSQL--先按条件配对-再处理没有匹配的行">先按条件配对，再处理没有匹配的行</h3>
@@ -8806,6 +9016,7 @@ assert wrong[-1] == (&quot;u3&quot;, 1)</code></pre></div>
 <p>后端、数据库与部署　·　主课　·　本课焦点：看懂索引和并发冲突　·　含验收约 3 小时</p>
 </blockquote>
 <p><strong>两个人同时点“接单”，都看见待领取，谁赢？</strong> 把读状态和写状态拆开，A 读到空，B 也读到空。即使这两次查询都有索引，最后一次写入仍可能覆盖前一次。</p>
+<p><strong>学到什么程度</strong>　能用两条并发时间线判断约束是否成立。存储引擎实现细节留到排障。</p>
 <p><strong>验证方法</strong>　准备两个连接 A、B。A 修改一张工单后暂不提交，B 先试更新另一行，再试同一行。比较等待情况，最后回滚测试改动。查询计划说明怎么找行，两个连接的行为说明谁在等锁。只使用独立测试库。</p>
 <h2 id="page-_2Fmainline_2F18-_E7_B4_A2_E5_BC_95_E3_80_81_E4_BA_8B_E5_8A_A1_E3_80_81_E9_94_81_E4_B8_8EMVCC--一、为什么这一主题决定你的-数据库段位">一、为什么这一主题决定你的&quot;数据库段位&quot;</h2>
 <p>会写 SQL 是入门，<strong>写得快、并发不出乱、不死锁</strong>才是工程师。这部分内容是面试常考、线上事故常源，吃透了你就比 80% 的同行强。</p>
@@ -9182,6 +9393,8 @@ FROM pg_stat_user_tables
 ORDER BY n_dead_tup DESC;
 
 VACUUM ANALYZE posts;   -- 回收 + 更新统计</code></pre></div>
+<h3 id="page-_2Fmainline_2F18-_E7_B4_A2_E5_BC_95_E3_80_81_E4_BA_8B_E5_8A_A1_E3_80_81_E9_94_81_E4_B8_8EMVCC--两个事务都查到零行-为什么仍会重复建单">两个事务都查到零行，为什么仍会重复建单？</h3>
+<p>A 和 B 在各自查询时都没找到 R7。对已有行加锁无法锁住一条尚不存在的普通记录。若两者各插一行且没有唯一约束，最终就可能有两张单。让数据库约束同一组织内请求号唯一，第二个写入者要处理冲突，再校验已提交记录的参数摘要。从“先查一次”走到“并发下也成立”，关键在数据库最终允许什么状态。</p>
 <h3 id="page-_2Fmainline_2F18-_E7_B4_A2_E5_BC_95_E3_80_81_E4_BA_8B_E5_8A_A1_E3_80_81_E9_94_81_E4_B8_8EMVCC--原理-·-mvcc-与锁-为什么读不阻塞写、写不阻塞读">原理 · MVCC 与锁：为什么读不阻塞写、写不阻塞读</h3>
 <p>MVCC（多版本并发控制）核心：同一逻辑行的每次修改生成一个新元组版本（PG 里靠 <code>xmin</code>/<code>xmax</code> 事务 ID 与快照判断可见性），旧版本在被所有仍可能读它的快照不再需要后，由 autovacuum 清理。</p>
 <ul>
@@ -9291,6 +9504,7 @@ db.close()</code></pre></div>
 <p>后端、数据库与部署　·　主课　·　本课焦点：识别隐藏的查询成本　·　含验收约 2.5 小时</p>
 </blockquote>
 <p><strong>工单页只打开一次，数据库为什么忙了十一回？</strong> 列表先取十张单，模板逐行读申请人姓名。假定十位申请人不同，当前会话一个都没加载。</p>
+<p><strong>学到什么程度</strong>　能解释查询次数和迁移期间的新旧代码兼容性。多套 ORM 的 API 可按需查。</p>
 <h2 id="page-_2Fmainline_2F19-ORM_E4_B8_8E_E8_BF_81_E7_A7_BB--一、orm-是什么">一、ORM 是什么</h2>
 <p><strong>类比</strong>：你在中国，对方在法国，ORM 是同声传译——你说 Python（对象），数据库听 SQL；它中间翻译。</p>
 <div class="sample"><div class="bar"><span>python</span><button type="button" class="copy">复制</button></div><pre><code># 你写：
@@ -9525,6 +9739,8 @@ alembic history</code></pre></div>
     # 数据迁移
     op.execute(&quot;UPDATE users SET display_name = username&quot;)
     op.alter_column(&quot;users&quot;, &quot;display_name&quot;, nullable=False)</code></pre></div>
+<h3 id="page-_2Fmainline_2F19-ORM_E4_B8_8E_E8_BF_81_E7_A7_BB--为什么一次增加必填列会影响旧实例">为什么一次增加必填列会影响旧实例？</h3>
+<p>旧代码插入工单时不会写新列。若直接加一个没有默认值的非空列，旧数据或旧写入就可能失败。先允许列为空，让新版本开始写入，分批补齐旧行，再等旧写入者退出并验证没有空值，最后收紧约束。回滚应用前也要检查旧代码是否还写得进去。</p>
 <h2 id="page-_2Fmainline_2F19-ORM_E4_B8_8E_E8_BF_81_E7_A7_BB--六、连接池与读写分离">六、连接池与读写分离</h2>
 <div class="sample"><div class="bar"><span>python</span><button type="button" class="copy">复制</button></div><pre><code># 主库
 write_engine = create_async_engine(DATABASE_URL_WRITE, pool_size=20)
@@ -9684,6 +9900,7 @@ ON CONFLICT (tenant_id, request_id) DO NOTHING;</code></pre></div>
 <p>后端、数据库与部署　·　主课　·　本课焦点：跑通真实的只读接口　·　含验收约 3.5 小时</p>
 </blockquote>
 <p><strong>问题只有三个空格，要让模型回答吗？</strong> 一次请求从 HTTP 报文变成 Python 对象，中间有一个成本很低的拦截点。先让空问题在这里停住。</p>
+<p><strong>学到什么程度</strong>　能按请求解释校验、依赖创建与清理。首轮不用研究框架的路由匹配源码。</p>
 <p><strong>实验边界</strong>　配套应用已实现 <code>POST /ask</code>。在终端启动服务后，在浏览器访问 <code>http://127.0.0.1:8000/docs</code>。创建工单、登录和健康检查是要自己增加的项目功能。原课的 Conduit 示例另用一套数据模型，可用同样的接口设计方法练习。</p>
 <blockquote>
 <p>类比：FastAPI 像&quot;会自动给文件夹生成索引&quot;的图书管理员。你只要把书（路由）放上架并贴上标签（Pydantic 类型），它就替你写好&quot;目录&quot;（OpenAPI 文档）、&quot;借阅卡&quot;（请求校验）、&quot;归还单&quot;（响应序列化）。</p>
@@ -9832,6 +10049,8 @@ def require_admin(user = Depends(get_current_user)):
 def delete_article(id: int, _: None = Depends(require_admin)):
     ...</code></pre></div>
 <p>观察：<code>require_admin</code> 嵌套依赖了 <code>get_current_user</code>，后者又嵌套了 <code>get_db</code>。FastAPI 会按拓扑顺序执行，并把同一请求的 <code>get_db</code> 共享。</p>
+<h3 id="page-_2Fmainline_2F20-FastAPI_E5_85_A5_E9_97_A8--同一个查询服务能共用-数据库会话也能共用吗">同一个查询服务能共用，数据库会话也能共用吗？</h3>
+<p>把依赖分成两类。进程启动时可以建立可并发复用的连接池，每个请求再从池中取得独立的工作会话。甲的事务回滚不应让乙失去未提交的修改。用含 yield 和 finally 的依赖表达借出与归还，测试时让业务函数主动抛错，核对连接是否仍归还。事务是否提交是另一项明确的业务决定。</p>
 <h2 id="page-_2Fmainline_2F20-FastAPI_E5_85_A5_E9_97_A8--_7-中间件">7. 中间件</h2>
 <div class="sample"><div class="bar"><span>python</span><button type="button" class="copy">复制</button></div><pre><code>from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
@@ -10084,6 +10303,7 @@ with patch.dict(&quot;os.environ&quot;, {&quot;HELPDESK_MODEL&quot;: &quot;&quot
 <p>后端、数据库与部署　·　主课　·　本课焦点：区分通过校验和有权访问　·　含验收约 3.5 小时</p>
 </blockquote>
 <p><strong>同一个客服账号能看甲组的单，为什么不能看乙组的？</strong> 令牌能告诉服务端谁在请求，角色能说明他有查看工单的职责。把地址中的 T1 换成 T2，前两项都没变。</p>
+<p><strong>学到什么程度</strong>　掌握凭证校验、资源授权与撤权时机。签名算法实现交给成熟库。</p>
 <p><strong>阅读提示</strong></p>
 <ul>
 <li><code>passlib</code> 已长期缺乏维护且与新版本 bcrypt 存在兼容问题；新项目建议用 <code>pwdlib[argon2]</code> 或直接调用 <code>argon2-cffi</code>，不要再把 <code>passlib</code> 当默认推荐。</li>
@@ -10193,6 +10413,8 @@ def refresh(body: RefreshIn, db = Depends(get_session)):
 <li>黑名单（Redis 存吊销的 jti，到期自动过期）</li>
 <li>用户级版本号 token_version，密码改了就 +1，老 token 全失效</li>
 </ol>
+<h3 id="page-_2Fmainline_2F21-_E8_AE_A4_E8_AF_81_E6_8E_88_E6_9D_83--把两个有效期画在一条时间线上">把两个有效期画在一条时间线上</h3>
+<p>假设访问凭证 10:00 签发，10:15 到期，员工 10:03 被调离。只在刷新时检查权限，旧凭证里的权限声明就可能继续生效十二分钟。对需要及时撤权的操作，服务端应再核对当前授权或权限版本。只删除浏览器里的副本，无法让服务端识别另一份仍在有效期内的凭证。</p>
 <h2 id="page-_2Fmainline_2F21-_E8_AE_A4_E8_AF_81_E6_8E_88_E6_9D_83--_5-fastapi-oauth2passwordbearer">5. FastAPI OAuth2PasswordBearer</h2>
 <div class="sample"><div class="bar"><span>python</span><button type="button" class="copy">复制</button></div><pre><code>from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
 from fastapi import Depends, HTTPException, status
@@ -10436,6 +10658,7 @@ print(&quot;本人 200；同部门他人、跨租户及伪造 body.user_id 均�
 <p>后端、数据库与部署　·　主课　·　本课焦点：定义缓存的有效范围　·　含验收约 2 小时</p>
 </blockquote>
 <p><strong>员工刚调岗，旧制度还能在缓存里待十分钟。</strong> 如果命中就直接返回，撤权何时才生效？把缓存有效期设成一分钟，只是把这段暴露时间缩短了。</p>
+<p><strong>学到什么程度</strong>　能判断原子操作覆盖哪些步骤，以及数据库和缓存之间可能出现的旧读。集群内部选举可延后。</p>
 <p><strong>缓存三兄弟别混名，练习不强制起 Redis</strong>：缓存穿透是查“根本不存在的数据”，每次都绕过缓存打库（用空值短 TTL 或布隆过滤器挡）；缓存击穿是<strong>单个热点 key</strong> 恰好过期、所有请求同时回源（用单飞互斥锁或逻辑过期重建）；缓存雪崩是<strong>大量 key 同时过期</strong>（给 TTL 加随机抖动、分批预热）。本仓库未安装 redis 包，下面的键设计与撤权练习先用 Python 字典模拟缓存即可，重点是想清楚键里必须带租户与权限/语料版本。</p>
 <h2 id="page-_2Fmainline_2F22-Redis_E5_85_A8_E9_9B_86--一、redis-的位置">一、Redis 的位置</h2>
 <p><strong>类比</strong>：PostgreSQL 是仓库，又大又结构化但拿东西要走过去；Redis 是你桌上的便利贴，<strong>速度极快但容量小</strong>。99% 的高并发场景缺的不是数据库，是<strong>缓存层</strong>。</p>
@@ -10636,6 +10859,8 @@ end
 return 0</code></pre></div>
 <div class="sample"><div class="bar"><span>bash</span><button type="button" class="copy">复制</button></div><pre><code>redis-cli --eval decr_if_enough.lua balance , 50</code></pre></div>
 <p><strong>原子保证</strong>：脚本期间 Redis 单线程不会插其他命令。</p>
+<h3 id="page-_2Fmainline_2F22-Redis_E5_85_A8_E9_9B_86--删过缓存-旧值是怎么回来的">删过缓存，旧值是怎么回来的？</h3>
+<p>A 未命中缓存，从数据库读出 v1 后暂停。B 提交 v2 并删除缓存。A 恢复执行，把手里的 v1 填回原键。每条 Redis 命令都能原子完成，跨系统的先后关系仍然出了问题。若读取方从可信位置获得当前版本，并按版本取键，A 回填的 v1 就不会覆盖 v2。还要检查“当前版本”本身何时更新。</p>
 <h2 id="page-_2Fmainline_2F22-Redis_E5_85_A8_E9_9B_86--九、pub-sub-vs-stream">九、Pub/Sub vs Stream</h2>
 <ul>
 <li><strong>Pub/Sub</strong>：广播，订阅者掉线消息丢，无持久化</li>
@@ -10771,6 +10996,7 @@ def shorten(url):
 <p>后端、数据库与部署　·　主课　·　本课焦点：计算重试会放大多少流量　·　含验收约 4 小时</p>
 </blockquote>
 <p><strong>用户只点一次，为什么下游收到九次？</strong> 外层任务最多尝试三次，内层客户端每次又最多尝试三次。故障持续时，先把每一次真实调用画成一格。</p>
+<p><strong>学到什么程度</strong>　能手算突发量、总调用次数与可用时间。分布式协调算法按部署需要再学。</p>
 <blockquote>
 <p>类比：业务代码是房子的客厅；这一课学的是<strong>水电网</strong>——平时看不见，没了立刻完蛋。</p>
 </blockquote>
@@ -10879,6 +11105,8 @@ async def update_article(id, payload):
     _, count, _, _ = await pipe.execute()
     return count &lt; limit</code></pre></div>
 <p>slowapi 内部就是这套思路。生产建议：直接用 <a href="https://github.com/upstash/ratelimit-py" target="_blank" rel="noreferrer">redis-rate-limit-py</a> 或 <code>slowapi</code> 替代手写。</p>
+<h3 id="page-_2Fmainline_2F23-_E9_99_90_E6_B5_81_E3_80_81_E7_BC_93_E5_AD_98_E4_B8_8E_E5_8F_AF_E9_9D_A0_E9_87_8D_E8_AF_95--每分钟只准六十次-怎么一秒收到一百二十次">每分钟只准六十次，怎么一秒收到一百二十次？</h3>
+<p>固定窗口按整分钟清零。请求方在第 59.8 秒发 60 次，又在第 60.2 秒发 60 次，两段各自合规。若下游最多承受 10 个突发请求，可用容量 10、每秒补 1 个的令牌桶控制入口。桶满时第一批只放 10 个。若每次调用都很慢，还需要单独限制正在执行的数量。</p>
 <h3 id="page-_2Fmainline_2F23-_E9_99_90_E6_B5_81_E3_80_81_E7_BC_93_E5_AD_98_E4_B8_8E_E5_8F_AF_E9_9D_A0_E9_87_8D_E8_AF_95--原理-·-限流四算法-数学模型与工程手感">原理 · 限流四算法：数学模型与工程手感</h3>
 <table tabindex="0">
 <thead>
@@ -11208,9 +11436,10 @@ print(first, second)</code></pre></div>
 <label class="done"><input type="checkbox" value="page-_2Fmainline_2F23-_E9_99_90_E6_B5_81_E3_80_81_E7_BC_93_E5_AD_98_E4_B8_8E_E5_8F_AF_E9_9D_A0_E9_87_8D_E8_AF_95"> 已完成本课验收</label></section>
 <section id="page-_2Fmainline_2F24-_E6_B5_8B_E8_AF_95" hidden data-lesson><h1 id="page-_2Fmainline_2F24-_E6_B5_8B_E8_AF_95--_24-测试">24 测试</h1>
 <blockquote>
-<p>后端、数据库与部署　·　主课　·　本课焦点：覆盖成功之外的行为　·　含验收约 2 小时</p>
+<p>后端、数据库与部署　·　主课　·　本课焦点：覆盖成功之外的行为　·　含验收约 2.5 小时</p>
 </blockquote>
 <p><strong>服务挂了，测试怎么还是绿的？</strong> “资料里没有”与“根本没查成”都可能返回空文本。只断言没抛异常，用户就可能把系统故障理解为制度不存在。</p>
+<p><strong>学到什么程度</strong>　能用失败反例证明测试真的检查了行为。覆盖率工具配置按需查。</p>
 <p><strong>测试模型解析的开关陷阱</strong>：<code>examples/helpdesk.py</code> 默认 <code>HELPDESK_MODEL</code> 为空，此时 <code>answer()</code> 直接走离线规则选第一条候选，根本不调用模型——如果你 mock 了 HTTP 响应却没设模型名，会看到永远返回 <code>quote</code> 而困惑为什么不是 <code>invalid_output</code>。本地单测直接调 <code>answer(q, model='stub')</code> 传一个非空模型名即可绕过该分支，同时又不会真的联网（前提是 mock 掉 <code>httpx.post</code>）。</p>
 <blockquote>
 <p>类比：测试是房子的&quot;承重墙图纸&quot;。没图纸，每次想砸墙重装都得提心吊胆；有图纸，半天就敢翻新整面墙。</p>
@@ -11268,6 +11497,8 @@ async def client(db):
         yield c
     app.dependency_overrides.clear()</code></pre></div>
 <p>scope 四档：function（默认每个测试新建）/ class / module / session。共享 DB 连接用 session，事务回滚用 function。</p>
+<h3 id="page-_2Fmainline_2F24-_E6_B5_8B_E8_AF_95--为什么单跑通过-一起跑却失败">为什么单跑通过，一起跑却失败？</h3>
+<p>第一条测试把当前用户替换为管理员，随后断言失败，清理代码没有执行。第二条测试本应以访客访问，却继承了管理员身份。让 fixture 在 yield 前安装替身，在 finally 中恢复原值。再把两条测试交换顺序运行。若涉及真实数据库或缓存，还要按用例隔离数据，恢复 Python 变量并不会撤销外部写入。</p>
 <h2 id="page-_2Fmainline_2F24-_E6_B5_8B_E8_AF_95--_4-测-fastapi-异步">4. 测 FastAPI（异步）</h2>
 <div class="sample"><div class="bar"><span>python</span><button type="button" class="copy">复制</button></div><pre><code># tests/test_articles.py
 import pytest
@@ -11498,6 +11729,7 @@ print(&quot;离线陷阱与模型数组响应 invalid_output 验证通过&quot;)
 <p>后端、数据库与部署　·　深入　·　本课焦点：比较两种后端的请求契约　·　首轮约 1 小时，精读约 2 小时</p>
 </blockquote>
 <p><strong>同一个提问框，换后端后为什么不再提示输入错误？</strong> 旧服务拒绝空问题，新服务直接返回空答案。浏览器没换，变化藏在请求校验和错误响应里。</p>
+<p><strong>学到什么程度</strong>　能沿中间件链追踪一次请求和一次拒绝。暂时掌握一套框架即可。</p>
 <p><strong>练习隔离</strong>：本机已有 Node 22，单文件 ESM 代码可直接 <code>node 文件名.mjs</code> 运行。原课示例使用 <code>pnpm add hono zod</code> 等第三方包——请在你的个人练习目录初始化 <code>package.json</code> 后再装，不要在主仓库根目录执行 <code>pnpm add</code>（会改动根目录依赖文件）。本课核心验收只做“同一请求契约在两种后端语义一致”的对照，不装包也能用纸面契约表或 Node 原生 <code>http</code> 模块完成。</p>
 <blockquote>
 <p>类比：FastAPI 是&quot;普通话&quot;，Node/TS 是&quot;广东话&quot;——都讲后端这件事，词不同，文法相通。会两种就能听懂大半个行业。</p>
@@ -11683,6 +11915,8 @@ app.onError((err, c) =&gt; {
   console.error(err);
   return c.json({ error: { message: err.message } }, 500);
 });</code></pre></div>
+<h3 id="page-_2Fmainline_2F25-Node_E4_B8_8EHono--为什么请求日志记了开始-却漏了耗时">为什么请求日志记了开始，却漏了耗时？</h3>
+<p>假设日志中间件包住身份检查，身份检查再包住业务路由。授权成功时顺序是“日志开始 → 鉴权 → 路由 → 日志结束”。若鉴权直接返回 403，路由不会执行，外层仍应记录结束。把耗时统计放在包围 <code>await next()</code> 的 finally 中，才能同时覆盖拒绝与抛错。若漏写 await，耗时可能只测到启动调用的时间。</p>
 <h2 id="page-_2Fmainline_2F25-Node_E4_B8_8EHono--_8-drizzle-orm">8. Drizzle ORM</h2>
 <p>类型友好的 SQL builder + migration，比 Prisma 轻、比裸 SQL 安全。</p>
 <div class="sample"><div class="bar"><span>bash</span><button type="button" class="copy">复制</button></div><pre><code>pnpm add drizzle-orm postgres
@@ -11816,6 +12050,7 @@ bun --watch src/index.ts</code></pre></div>
 <p>后端、数据库与部署　·　主课　·　本课焦点：说明如何从空机器启动服务　·　含验收约 2.5 小时</p>
 </blockquote>
 <p><strong>只改一行提示语，为什么又下载了一遍依赖？</strong> 如果先复制整个项目再安装依赖，提示语文件一变，后面的安装步骤也可能失去缓存。</p>
+<p><strong>学到什么程度</strong>　能判断环境、数据和网络各自的边界。镜像仓库与发布平台按需选。</p>
 <p><strong>镜像里的 Python 环境</strong>：主仓库锁定 Python 3.12 与 requirements。Dockerfile 无论用 <code>pip install -r requirements.txt</code> 还是 <code>uv sync --frozen</code>，都要先复制依赖清单安装依赖、再复制业务代码，利用镜像层缓存。务必写 <code>.dockerignore</code> 排除 <code>.venv</code>、<code>.env</code> 和 <code>.git</code>：本机 Windows 的 <code>.venv</code> 打进 Linux 镜像会直接跑不起来，<code>.env</code> 打进去则会把密钥永久留在镜像层里。</p>
 <blockquote>
 <p>类比：<strong>集装箱</strong>。古代船运每家货物形状不同，装卸要重新摆放，又慢又乱。集装箱标准化之后，码头机器一抓一放——管它是袜子还是冰箱。Docker 就是软件的集装箱：你的应用 + 依赖 + 系统库都打成一个标准包，谁的机器都能跑。</p>
@@ -12004,6 +12239,8 @@ docker compose down -v    # 删卷（清数据）</code></pre></div>
 <li><strong>Env</strong>：<code>env_file:</code> 指 <code>.env</code>，<strong>永远不要</strong>把 <code>.env</code> 提交到 git。<code>.env.example</code> 留模板。</li>
 <li><strong>Secrets</strong>：生产用 <code>docker secret</code> 或平台级（Fly secrets / GH Actions secrets），不要写在 compose 里。</li>
 </ul>
+<h3 id="page-_2Fmainline_2F26-Docker_E9_83_A8_E7_BD_B2--镜像里有文件-挂载后为什么看不见">镜像里有文件，挂载后为什么看不见？</h3>
+<p>假设构建时把示例制度复制到 <code>/app/data</code>。运行时把宿主机一个空目录绑定挂载到同一路径，进程看到的就是这个空目录。去掉挂载重建容器，镜像里的文件又可见。把只读样例、可更新的数据和临时输出分开设路径，才能明确哪些内容要随镜像升级，哪些要随部署保留。</p>
 <h2 id="page-_2Fmainline_2F26-Docker_E9_83_A8_E7_BD_B2--_8-反向代理-nginx-vs-caddy">8. 反向代理：Nginx vs Caddy</h2>
 <p><strong>Caddy</strong> 更省事，自动 Let's Encrypt：</p>
 <div class="sample"><div class="bar"><span>caddy</span><button type="button" class="copy">复制</button></div><pre><code>api.example.com {
@@ -12240,9 +12477,10 @@ flyctl certs add api.example.com    # 然后 DNS 加 CNAME</code></pre></div>
 <label class="done"><input type="checkbox" value="page-_2Fmainline_2F26-Docker_E9_83_A8_E7_BD_B2"> 已完成本课验收</label></section>
 <section id="page-_2Fmainline_2F27-K8s_E4_B8_8E_E7_9B_91_E6_8E_A7" hidden data-lesson><h1 id="page-_2Fmainline_2F27-K8s_E4_B8_8E_E7_9B_91_E6_8E_A7--_27-k8s与监控">27 K8s与监控</h1>
 <blockquote>
-<p>后端、数据库与部署　·　深入　·　本课焦点：演练一次失败发布　·　首轮约 1 小时，精读约 2.5 小时</p>
+<p>后端、数据库与部署　·　深入　·　本课焦点：演练一次失败发布　·　首轮约 1 小时，精读约 3 小时</p>
 </blockquote>
 <p><strong>新版本进程活着，第一批用户却全收到错误。</strong> 假设启动只需两秒，载入检索索引还要三十秒。若只看进程是否存在，第三秒流量就可能进来。</p>
+<p><strong>学到什么程度</strong>　能判断就绪、可用副本和回滚时机。控制器源码留到负责集群运维时再读。</p>
 <h2 id="page-_2Fmainline_2F27-K8s_E4_B8_8E_E7_9B_91_E6_8E_A7--一、k8s-是什么-何时用">一、K8s 是什么 &amp; 何时用</h2>
 <p><strong>类比</strong>：docker-compose 是&quot;我家厨房，自己开火&quot;，K8s 是&quot;中央厨房集团&quot;——自动派单（调度）、坏炉子马上换（自愈）、订单多自动加厨子（扩容）、坏菜不出门（健康检查）。</p>
 <p><strong>何时用</strong>：</p>
@@ -12520,6 +12758,8 @@ async def readyz():
 kubectl rollout status deploy/conduit-api
 kubectl rollout history deploy/conduit-api
 kubectl rollout undo deploy/conduit-api --to-revision=3</code></pre></div>
+<h3 id="page-_2Fmainline_2F27-K8s_E4_B8_8E_E7_9B_91_E6_8E_A7--为什么集群看起来有四个实例-服务能力却没有增加">为什么集群看起来有四个实例，服务能力却没有增加？</h3>
+<p>期望副本数为 3，允许多启动 1 个且更新期间不主动减少可用副本。第四个进程启动但尚未就绪时，能接流量的仍只有旧的 3 个。新实例通过就绪检查后才具备替换条件。若资源不足以同时容纳四个副本，更新也可能停在调度阶段。先看新副本是未调度、未启动还是未就绪，再决定查哪里。</p>
 <h2 id="page-_2Fmainline_2F27-K8s_E4_B8_8E_E7_9B_91_E6_8E_A7--七、helm-chart-把一坨-yaml-打包">七、Helm Chart：把一坨 yaml 打包</h2>
 <p>直接写裸 yaml 多环境很痛苦（dev/staging/prod 三套）。Helm 用模板 + values 解决。</p>
 <div class="sample"><div class="bar"><span>bash</span><button type="button" class="copy">复制</button></div><pre><code>helm create conduit
@@ -12765,6 +13005,7 @@ sum(container_memory_working_set_bytes{namespace=&quot;prod&quot;}) by (pod)</co
 <p>JavaScript 与浏览器　·　主课　·　本课焦点：保持旧消息不被改写　·　含验收约 2.5 小时</p>
 </blockquote>
 <p><strong>用 const 保存草稿，为什么标题还能被改？</strong> 执行 <code>const a = {title:'VPN'}; const b = a; b.title = '邮箱'</code>。分别读 a 和 b 的标题，看看哪个名字换过指向。</p>
+<p><strong>学到什么程度</strong>　能预测表单值会走哪条转换路径。罕见的相等比较题可跳过。</p>
 <p><strong>运行环境别纠结</strong>：本课与后面 JS 原理练习大多可用 Node 22 原生 <code>.mjs</code> 直接运行（自带 ES Module、<code>fetch</code>、<code>AbortController</code> 和 <code>node --test</code>），不需要先装构建工具。读代码时留意“不可变更新”只浅拷贝一层的边界：<code>{...obj}</code> 只复制顶层属性，嵌套的数组或对象仍是同一引用，这正是本课共享引用练习要抓的问题。</p>
 <blockquote>
 <p>本课目标：把 JS 当 Python 的&quot;远房表哥&quot;看待——长得像但脾气怪。会写第一行 JS、理解 7 种原始类型、看懂 <code>==</code> 的坑、能用数组对象模板字符串写小程序。</p>
@@ -12933,6 +13174,8 @@ true + 1       // 2      true→1
 <blockquote>
 <p>教训：<strong>永远用 <code>===</code></strong>，本教程从此告别 <code>==</code>。</p>
 </blockquote>
+<h3 id="page-_2Fmainline_2F28-JavaScript_E8_AF_AD_E6_B3_95_E4_B8_8E_E7_B1_BB_E5_9E_8B--空输入怎么变成了合法数字">空输入怎么变成了合法数字？</h3>
+<p><code>Number('')</code> 和 <code>Number('  ')</code> 都是 0，<code>Number('0')</code> 也是 0。若先转换，再检查是否大于等于零，没填与明确填写零就无法区分。先检查原始字符串去掉空白后的长度，再转换并用 <code>Number.isFinite</code> 核对。重试次数还需检查整数和范围，与第 13 课的后端约定保持一致。</p>
 <p><strong>机制串讲 · 隐式转换不用背：记住一条“先转原始值”的入口</strong></p>
 <p>JS 的坑多来自设计早期想对初学者宽容（比如表单 input 拿到的永远是字符串，直接相加却期望是数字），结果是 <code>+</code> 运算符被赋予了双重身份：两边只要有一边是字符串就做拼接，否则尝试转数字相加；而 <code>==</code> 在两边类型不同时会先尝试把对象转成原始值再比较。这就是为什么 <code>[] == ![]</code> 为 true：<code>![]</code> 先变成 <code>false</code>，左边 <code>[]</code> 转成原始值是空字符串 <code>&quot;&quot;</code>，比较变成 <code>&quot;&quot; == 0</code>，最后两边都转成数字 0 等于 0——沿着规则推一遍，比把坑题背下来可靠得多。</p>
 <p>理解这一点，变量声明与类型选择的建议就有了统一理由：日常用 <code>const</code> 减少重新赋值，用 <code>===</code> 拒绝类型自动转换，用 <code>Number()</code>/<code>String()</code> 显式转换（并检查转换结果是不是 NaN）替代隐式猜测。JS 类型系统的问题不在规则多，而在“规则在你没注意时自动执行”。</p>
@@ -13107,6 +13350,7 @@ console.log(&quot;浅拷贝数组隔离与 structuredClone 验证通过&quot;)</
 <p>JavaScript 与浏览器　·　主课　·　本课焦点：传递回调时保留调用者　·　含验收约 2 小时</p>
 </blockquote>
 <p><strong>直接点客户端的方法能查到数据，把方法交给按钮却出错了。</strong> 如果 <code>client.ask()</code> 里面读了 <code>this.url</code>，把它拆成 <code>const ask = client.ask; ask()</code> 会保留哪个调用者？</p>
+<p><strong>学到什么程度</strong>　分清普通调用、方法调用和箭头函数。手写完整 bind 可以后学。</p>
 <blockquote>
 <p>本课目标：把 JS 函数玩明白。重点是 <code>this</code> 的 5 种绑定（这是 JS 区别于 Python 的最大坑），以及箭头函数为何不绑 this。结束时你应该能手写 <code>myCall / myApply / myBind</code>。</p>
 </blockquote>
@@ -13161,6 +13405,8 @@ const make = x =&gt; ({ value: x });       // 返回对象字面量要套 ()</co
 <li><strong>没有 <code>prototype</code></strong></li>
 <li><strong>不能 <code>yield</code></strong>（不能写 generator）</li>
 </ol>
+<h3 id="page-_2Fmainline_2F29-_E5_87_BD_E6_95_B0_E4_B8_8Ethis--箭头函数究竟在哪一刻取得接收者">箭头函数究竟在哪一刻取得接收者？</h3>
+<p>在对象的普通方法 <code>make(){ return () =&gt; this.url }</code> 中创建箭头函数。用 <code>const read = client.make()</code> 得到它，再用 <code>read.call(other)</code> 调用，读到的仍是 client 的地址。箭头函数沿定义时所在的作用域找 this，call 无法替换这个绑定。若随后修改 client.url，回调会读到新值，保存的并非旧网址字符串。</p>
 <h2 id="page-_2Fmainline_2F29-_E5_87_BD_E6_95_B0_E4_B8_8Ethis--_3-默认参数-剩余参数">3. 默认参数 + 剩余参数</h2>
 <div class="sample"><div class="bar"><span>javascript</span><button type="button" class="copy">复制</button></div><pre><code>function greet(name = '陌生人', greeting = '你好') {
   return `${greeting}, ${name}!`;
@@ -13445,6 +13691,7 @@ console.log(&quot;裸调用报错、bind 固定引用、箭头包装取当前词
 <p>JavaScript 与浏览器　·　主课　·　本课焦点：给每个会话独立计数　·　含验收约 2 小时</p>
 </blockquote>
 <p><strong>两个聊天窗口为什么共用一串编号？</strong> 如果计数器放在文件顶层，甲发第一条得到 1，乙发第一条却得到 2。目标是每个窗口自己从 1 开始。</p>
+<p><strong>学到什么程度</strong>　能推断变量从哪一层读取、何时可读、回调结束后为何仍保留。引擎内部结构可选。</p>
 <blockquote>
 <p>本课目标：彻底理解 JS 的作用域机制和闭包，看穿一切&quot;<code>for + setTimeout</code>&quot;面试题。结束时能手写 <code>once</code> / <code>curry</code> / 防抖节流。</p>
 </blockquote>
@@ -13517,6 +13764,8 @@ var bar = function() {};</code></pre></div>
 <div class="sample"><div class="bar"><span>javascript</span><button type="button" class="copy">复制</button></div><pre><code>console.log(y);   // ReferenceError: Cannot access 'y' before initialization
 let y = 1;</code></pre></div>
 <p><code>let/const</code> <strong>也提升</strong>，但在声明前访问会报错——这段&quot;被提升但还没到声明行&quot;的区域叫 <strong>暂时性死区（Temporal Dead Zone）</strong>。设计目的：强制写代码顺序合理。</p>
+<h3 id="page-_2Fmainline_2F30-_E9_97_AD_E5_8C_85_E4_B8_8E_E4_BD_9C_E7_94_A8_E5_9F_9F--外层明明有值-为什么还会抛错">外层明明有值，为什么还会抛错？</h3>
+<p>先定义 <code>const id = '外层'</code>，再执行 <code>{ console.log(id); const id = '内层' }</code>。进入代码块后，块里的 id 已决定这次查找落在哪里，但声明的初始化还没有执行。此时访问会抛 ReferenceError，不会继续向外查找。若改为先创建 <code>() =&gt; id</code>，等内层初始化完再调用，就能读到“内层”。创建函数与读取变量发生在不同时刻。</p>
 <h2 id="page-_2Fmainline_2F30-_E9_97_AD_E5_8C_85_E4_B8_8E_E4_BD_9C_E7_94_A8_E5_9F_9F--_5-执行上下文-调用栈">5. 执行上下文 + 调用栈</h2>
 <p>每次调用函数，JS 引擎会创建一个 <strong>执行上下文（Execution Context）</strong> 压入 <strong>调用栈（Call Stack）</strong>：</p>
 <div class="sample"><div class="bar"><span>javascript</span><button type="button" class="copy">复制</button></div><pre><code>function a() { b(); }
@@ -13766,6 +14015,7 @@ console.log(&quot;独立闭包 [1,2,1]；共享全局计数得到&quot;, got, &q
 <p>JavaScript 与浏览器　·　主课　·　本课焦点：区分实例字段与共享方法　·　含验收约 2 小时</p>
 </blockquote>
 <p><strong>两个客户端能共用查询函数，又各自保存历史吗？</strong> 先决定哪些东西应该只有一份。查询步骤相同，历史却会随着每个人的点击发生变化。</p>
+<p><strong>学到什么程度</strong>　能追踪读取、赋值和删除分别影响哪个对象。原型链面试题无需穷举。</p>
 <blockquote>
 <p>本课目标：把 JS 那个被骂了 30 年的&quot;原型链&quot;看明白。结束时你能手写 <code>myNew / myInstanceof / Object.create</code>，能用 ES5 原型实现一套 ES6 class 等价物。</p>
 </blockquote>
@@ -13863,6 +14113,8 @@ function myCreate(proto) {
 const animal = { eat() {} };
 const dog = myCreate(animal);
 dog.__proto__ === animal;   // true</code></pre></div>
+<h3 id="page-_2Fmainline_2F31-_E5_8E_9F_E5_9E_8B_E4_B8_8E_E7_BB_A7_E6_89_BF--删除一个属性-为什么又读到了值">删除一个属性，为什么又读到了值？</h3>
+<p>运行 <code>const base = {limit: 5}; const c = Object.create(base)</code>。最初 c.limit 从原型取得 5。执行 <code>c.limit = 2</code>，这个普通可写属性在 c 上有了自己的值。再执行 <code>delete c.limit</code>，读取重新沿原型找到 5。用 <code>Object.hasOwn(c, 'limit')</code> 检查配置是否真的被单独设置，比判断取出的值是否存在更准确。</p>
 <p><strong>机制串讲 · 原型链就是一条“找对象”的指针链</strong></p>
 <p>JS 里普通对象本质上只是一组键值对，外加一个指向“父对象”的内部指针（标准叫 <code>[[Prototype]]</code>，浏览器暴露为 <code>__proto__</code> 这个访问器属性）。当你读 <code>obj.name</code> 时，JS 先查 obj 自己的属性，没有就顺着 <code>__proto__</code> 去父对象查，还没有就继续往上，查到 <code>null</code> 就返回 undefined——整条链就是原型链。注意这只影响“读”，当你写 <code>obj.name = 'x'</code> 时，它默认在 obj 自己身上新建属性（遮蔽原型上的同名属性），而不是去改父对象。</p>
 <p>理清这一点，<code>__proto__</code> 和 <code>prototype</code> 的分工就再也不会混：<code>__proto__</code> 是每个对象身上的“我的父对象是谁”指针；<code>prototype</code> 是普通函数身上的一件备用资产——只有当你用 <code>new</code> 调用这个函数时，新创建对象的 <code>__proto__</code> 才会指向这个函数的 <code>prototype</code>。<code>Object.create(proto)</code> 干的事就是直接造一个空对象并把它的 <code>__proto__</code> 设为 proto；手写 <code>myNew</code> 的四步（Object.create 接原型 → 构造函数里把 this 指向新对象 → 调用构造函数 → 没显式返回对象就返回它）和 <code>instanceof</code>（沿链找有没有 <code>Ctor.prototype</code>）全都是围绕这条指针链的操作。</p>
@@ -14045,6 +14297,7 @@ d.on('bark', name =&gt; console.log(`${name} 在叫！`)).bark();
 <p>JavaScript 与浏览器　·　主课　·　本课焦点：处理先发后到的请求　·　含验收约 3 小时</p>
 </blockquote>
 <p><strong>先搜 VPN，随后改搜邮箱，结果为什么又跳回 VPN？</strong> A 在第 0 毫秒启动，耗时 900 毫秒。B 在第 50 毫秒启动，只需 100 毫秒。按完成顺序写屏幕就会出错。</p>
+<p><strong>学到什么程度</strong>　能画出 await 前后的执行顺序，并证明过期结果无法覆盖当前请求。运行时细节按平台查。</p>
 <blockquote>
 <p>本课目标：彻底搞懂 JS 单线程为何能并发、Promise 如何工作、<code>async/await</code> 是什么糖。结束时能手写一个 Promise A+ 简化版和并发限制器。</p>
 </blockquote>
@@ -14200,6 +14453,8 @@ const b = await fetch2();   // 1s
 
 // 并行（快，1 秒）
 const [a, b] = await Promise.all([fetch1(), fetch2()]);</code></pre></div>
+<h3 id="page-_2Fmainline_2F32-_E5_BC_82_E6_AD_A5_E4_B8_8E_E4_BA_8B_E4_BB_B6_E5_BE_AA_E7_8E_AF--等待一个普通数字也会交出控制吗">等待一个普通数字也会交出控制吗？</h3>
+<p>在浏览器控制台执行 <code>async function f(){ console.log(1); await 0; console.log(2) } f(); console.log(3)</code>。输出依次是 1、3、2。调用 f 时先同步运行到 await，恢复执行的部分通过微任务继续。即使结果早已就绪，调用者也会先走完本轮同步代码。对照第 12 课，Python 等待已完成的 Future 时可以不挂起。</p>
 <h3 id="page-_2Fmainline_2F32-_E5_BC_82_E6_AD_A5_E4_B8_8E_E4_BA_8B_E4_BB_B6_E5_BE_AA_E7_8E_AF--原理-·-事件循环-调用栈、微任务队列、宏任务队列">原理 · 事件循环：调用栈、微任务队列、宏任务队列</h3>
 <p>事件循环的一轮不是“栈空了随便拿个任务”，而是有严格优先级：</p>
 <ol>
@@ -14416,6 +14671,7 @@ console.log('7');
 <p>JavaScript 与浏览器　·　主课　·　本课焦点：用键盘完成问答　·　含验收约 2.5 小时</p>
 </blockquote>
 <p><strong>鼠标能提问，键盘为什么不行？</strong> 如果逻辑只绑在一个可点击的 div 上，按 Tab 可能根本到不了它。先不用鼠标，尝试把问题从输入框送出去。</p>
+<p><strong>学到什么程度</strong>　能用键盘操作表单，并解释控件名称与提交值来自哪里。完整标签表可查。</p>
 <blockquote>
 <p>学习目标：能从零写出<strong>结构清晰、对搜索引擎和盲人用户都友好</strong>的网页。</p>
 </blockquote>
@@ -14889,6 +15145,8 @@ console.log('7');
 <li>macOS：<code>Cmd + F5</code> 开 VoiceOver</li>
 <li>Windows：装 NVDA（免费）</li>
 </ul>
+<h3 id="page-_2Fmainline_2F33-HTML5_E4_B8_8E_E5_8F_AF_E8_AE_BF_E9_97_AE_E6_80_A7--能看见输入值-为什么提交后取不到">能看见输入值，为什么提交后取不到？</h3>
+<p><code>&lt;label for=&quot;q&quot;&gt;问题&lt;/label&gt;</code> 里的 for 与控件 id 关联，让读屏和点击标签都能找到控件。浏览器构造表单数据时却用 name 作为字段名。给输入框保留 <code>id=&quot;q&quot;</code>，再加 <code>name=&quot;question&quot;</code>，用 <code>new FormData(form).get('question')</code> 查看。若先把控件设为 disabled 再取值，它通常不会出现在提交数据里。</p>
 <p><strong>机制串讲 · 无障碍、SEO 和可维护 DOM 考的是同一件事</strong></p>
 <p>为什么 a11y 和 SEO 放在一节课里一点都不凑巧：屏幕阅读器和搜索引擎爬虫都没有人眼，它们都不看 CSS 画出来的视觉排版，只看 DOM 树的语义结构和文本关系。标题层级（h1–h3）讲清内容提纲，语义标签讲清谁是导航谁是正文，img 的 alt 讲清图片表达什么信息，表单 label 讲清控件含义——同一份结构良好的 DOM，同时让读屏器用户和搜索引擎读懂了页面。</p>
 <p>ARIA 属性在这条链里的位置要摆正：它是“当原生 HTML 标签表达不了复杂组件角色时”的补充手段（比如自定义下拉菜单的 <code>role=&quot;combobox&quot;</code>、<code>aria-expanded</code>），而不是越多越好。第一条原则永远是优先用原生 <code>&lt;button&gt;</code>、<code>&lt;a&gt;</code>、<code>&lt;label&gt;</code>，因为它们自带行为和键盘交互；滥用 ARIA 反而会把错误的角色告诉读屏器（记住业界常说：一个错的 ARIA 比没有 ARIA 更糟）。后面的 SEO 基础（robots、sitemap、分享卡片）本质上也是给爬虫和社交平台提供结构化元数据，属于同一类“给非视觉读者看的文本信息”。</p>
@@ -15089,6 +15347,7 @@ Sitemap: https://example.com/sitemap.xml</code></pre></div>
 <p>JavaScript 与浏览器　·　主课　·　本课焦点：让长引用在窄屏可读　·　含验收约 3 小时</p>
 </blockquote>
 <p><strong>两栏宽度加起来刚好，长工单号为什么还能撑出滚动条？</strong> 先把答案换成几个短词，再粘贴一整串没有空格的编号。只改内容就能重现，说明要检查内容允许缩到多窄。</p>
+<p><strong>学到什么程度</strong>　能从开发者工具算出溢出的原因。布局算法的完整规范可以后读。</p>
 <blockquote>
 <p>学习目标：能不查文档写出居中、两栏、三栏、卡片网格等任意布局。</p>
 </blockquote>
@@ -15314,6 +15573,8 @@ color: oklch(0.7 0.2 30);    /* 现代颜色（感知均匀） */</code></pre></
   padding: 0;
 }</code></pre></div>
 <p><code>border-box</code> 让 <code>width</code> 包含 padding 和 border，所见即所得。</p>
+<h3 id="page-_2Fmainline_2F34-CSS_E5_9F_BA_E7_A1_80_E4_B8_8EFlex-Grid--给输入框设置百分之百宽度-为何还多出三十四像素">给输入框设置百分之百宽度，为何还多出三十四像素？</h3>
+<p>父元素内容区宽 320px，输入框显式使用 content-box，宽度 100%，左右内边距各 16px，边框各 1px。外框实际宽 <code>320 + 32 + 2 = 354px</code>。换成 border-box 后外框才是 320px，内容剩 286px。若仍发生横向滚动，再检查外边距和长文本的最小宽度。</p>
 <p><strong>机制串讲 · CSS 的两步：先决定哪条规则赢，再决定盒子怎么摆</strong></p>
 <p>觉得 CSS 玄学的人，往往只记样式表里的属性名，没看到浏览器在后台做的两步计算。第一步是样式计算（cascade）：一个 <code>&lt;a&gt;</code> 标签可能同时被 5 条选择器命中，浏览器按来源与重要性、选择器优先级、书写顺序排个序，再从父元素继承可继承属性（如 color、font-family），算出这个元素每个 CSS 属性的唯一最终值。所以优先级不是“越写越复杂”，而是仲裁冲突的规则——能用类选择器就用类选择器，尽量不用 id 和 <code>!important</code> 把优先级推死，否则后面覆盖只能不断加码。</p>
 <p>第二步是布局（layout）：算完属性后，每个元素都生成一个盒子，内容被 margin、border、padding 一层层包住；<code>box-sizing: border-box</code> 让 width 指“边框外到边框外”，否则 width 只指内容宽度，加 padding 后实际占地变大。相邻上下 margin 会合并（取较大值而不是相加），这是浏览器减少空白缝隙的设计；Flex、Grid、定位只是决定“这一堆盒子在父容器里放在哪”的不同规则——先认清单个盒子的尺寸，再看容器怎么排它们，CSS 就有了秩序。</p>
@@ -15810,6 +16071,7 @@ space-evenly : ··[A]··[B]··[C]··</code></pre></div>
 <p>JavaScript 与浏览器　·　主课　·　本课焦点：用事件更新页面　·　含验收约 2.5 小时</p>
 </blockquote>
 <p><strong>用户输入了一对尖括号，页面应该显示什么？</strong> 问题是 <code>&lt;b&gt;VPN&lt;/b&gt;</code>。如果你只看到加粗的 VPN，页面已经把原话当作一段标记处理了。</p>
+<p><strong>学到什么程度</strong>　能用事件路径解释委托、默认行为和动态内容。浏览器内部派发算法可延后。</p>
 <blockquote>
 <p>💡 <strong>本课目标</strong>：让 JavaScript 真正能&quot;操控网页&quot;——点按钮、改文字、加元素、监听用户行为。这是前端的&quot;灵魂&quot;。</p>
 </blockquote>
@@ -16022,6 +16284,8 @@ ul.addEventListener('click', (e) =&gt; {
   }
 });</code></pre></div>
 <p><strong>优点</strong>：性能好、动态元素自动响应、内存占用低。</p>
+<h3 id="page-_2Fmainline_2F35-DOM_E4_B8_8E_E4_BA_8B_E4_BB_B6--点击按钮里的图标-为什么找不到工单号">点击按钮里的图标，为什么找不到工单号？</h3>
+<p>事件监听器挂在列表上，点击按钮中的图标时，target 可能是图标，currentTarget 是列表。先确认 target 是 Element，再用 <code>event.target.closest('button[data-id]')</code> 向上找按钮，最后核对按钮在当前列表范围内。阻止默认跳转用 preventDefault，阻止继续冒泡用 stopPropagation，二者解决的问题不同。</p>
 <p><strong>机制串讲 · DOM 是活的节点树，事件沿着树的路径走</strong></p>
 <p>DOM 不是 HTML 文本本身，而是浏览器按 HTML 解析出来的一棵常驻内存的对象树：HTML 字符串就像建筑物的图纸，DOM 是已经盖好的房子。<code>createElement</code>、<code>appendChild</code>、<code>remove</code> 改的是这棵树的节点指针和父子关系，浏览器随后按需重新计算样式、布局和绘制；频繁在循环里插节点或反复读取布局信息（如 offsetWidth）会迫使浏览器反复重排，所以批量修改用 <code>DocumentFragment</code> 或先拼好再一次性插入会快得多。</p>
 <p>事件流就是沿着这棵树上某个节点的祖先链派发的：从 window 一路往下到目标节点叫捕获阶段，在目标上触发后，再沿原路往上冒泡叫冒泡阶段。事件委托只是利用“子节点的点击一定会冒泡到父节点”这条物理性质：把监听器挂在父元素上，在回调里通过 <code>event.target.closest('button')</code> 找出真正被点的按钮——好处不只是少绑几百个监听器，更在于后来动态新增的列表项自动拥有同样的交互。<code>preventDefault()</code> 拦的是浏览器默认动作（比如表单提交或链接跳转），<code>stopPropagation()</code> 拦的是传播，两者解决不同问题，混用常导致“事件明明触发了却不冒泡”的困惑。</p>
@@ -16255,6 +16519,7 @@ list.addEventListener('click', (e) =&gt; {
 <p>JavaScript 与浏览器　·　主课　·　本课焦点：用 Map 对引用去重　·　含验收约 2.5 小时</p>
 </blockquote>
 <p><strong>同一段制度被两路检索找到了两次，为什么 Set 去不掉？</strong> 两路分别返回 <code>{id:'F2'}</code>。内容相同，创建出的对象却是两份。</p>
+<p><strong>学到什么程度</strong>　按键的含义和生命周期选集合。垃圾回收器的具体触发时机不用预测。</p>
 <blockquote>
 <p>💡 <strong>本课目标</strong>：吃透 ES6 之后的&quot;高级武器&quot;——Proxy、Generator、Map、Symbol。这些是读 Vue 3 / React 源码的钥匙。</p>
 </blockquote>
@@ -16470,6 +16735,8 @@ user = null;  // user 对象可被 GC，wm 里的条目自动消失
 </tr>
 </tbody>
 </table>
+<h3 id="page-_2Fmainline_2F36-ES6_E8_BF_9B_E9_98_B6_E7_89_B9_E6_80_A7--为什么不能用-weakmap-统计所有访问过的工单">为什么不能用 WeakMap 统计所有访问过的工单？</h3>
+<p>若只想给临时 DOM 节点附加解析结果，用节点作 WeakMap 的键，映射本身不会强行留住已被页面丢弃的节点。若要按字符串工单号查询并枚举全部记录，应该用 Map，另设过期或容量限制。WeakMap 不提供可遍历的键列表，因此不能拿来计算业务总数。</p>
 <h2 id="page-_2Fmainline_2F36-ES6_E8_BF_9B_E9_98_B6_E7_89_B9_E6_80_A7--📦-六、map-vs-object">📦 六、Map vs Object</h2>
 <p>把两个对象放入 Set，大小是 2。换成 <code>byId.set(row.id, row)</code>，第二次写同一个键就只剩一项。若还要解释命中了哪两路，应在覆盖前合并来源。不同版本会复用编号时，把版本也纳入键。</p>
 <table tabindex="0">
@@ -16735,6 +17002,7 @@ console.log(&quot;引用去重 size=2 复现；稳定复合键去重后键集合
 <p>JavaScript 与浏览器　·　主课　·　本课焦点：把解析器拆成模块　·　含验收约 2 小时</p>
 </blockquote>
 <p><strong>格式化答案的函数在网页能用，放到命令行却报 document 未定义。</strong> 即使没有调用渲染函数，导入时也可能执行文件顶层的页面操作。</p>
+<p><strong>学到什么程度</strong>　能划分模块边界，识别导入时的副作用。打包器内部算法可后学。</p>
 <blockquote>
 <p>💡 <strong>本课目标</strong>：把零散的 JS 文件组织成可维护、可发布、可复用的工程。从&quot;写脚本&quot;升级到&quot;做项目&quot;。</p>
 </blockquote>
@@ -16889,6 +17157,8 @@ console.log(used());</code></pre></div>
 <li>用 ESM（CJS 是动态的，分析不了）</li>
 <li>没有副作用，或在 <code>package.json</code> 标 <code>&quot;sideEffects&quot;: false</code></li>
 </ol>
+<h3 id="page-_2Fmainline_2F37-_E6_A8_A1_E5_9D_97_E7_B3_BB_E7_BB_9F_E4_B8_8E_E5_B7_A5_E7_A8_8B_E5_8C_96--为什么没调用的代码也进了产物">为什么没调用的代码也进了产物？</h3>
+<p>一个模块同时导出 format，还在顶层执行 <code>registerPlugin()</code>。即使另一个导出函数从未使用，删掉整个模块仍会改变注册行为。把注册改成显式调用，让纯格式化模块可以独立导入。比较构建产物前后大小，还要检查页面注册是否正常。只靠声明“无副作用”可能连必要的初始化也删掉。</p>
 <p><strong>机制串讲 · 模块系统的分水岭：依赖图在编译时能不能画出来</strong></p>
 <p>早期 JS 没有模块概念，所有 script 标签共享全局变量，后加载的文件覆盖前面同名变量，所以才有 IIFE 包作用域和各种命名空间技巧。CommonJS 把每个文件包在一个函数里（<code>exports</code>、私有变量各自隔离）解决了变量污染，但 <code>require('./x')</code> 是运行时的一条普通函数调用——你可以写 <code>if (cond) require('./a')</code> 甚至 <code>require(name + suffix)</code>，静态分析工具在打包前根本没法确定会加载谁。</p>
 <p>ESM（import/export）就是为静态分析设计的：import 和 export 声明必须写在顶层，不能藏在 if 里；模块依赖关系在代码执行前就能解析成一张确定的依赖图。两个直接结果：一是 Tree Shaking 成为可能——打包器顺着 import 找到真正被用到的导出，把没引用的函数整块摇掉；二是 ESM 导出是“活绑定”——导出模块里的变量值变了，导入方看到的是同一个绑定的新值，而 CJS 导出在 require 那一刻更像值的拷贝（对象引用除外）。理解“静态 vs 运行时”，这两个最常考的差异就是同一根原因。</p>
@@ -17194,6 +17464,7 @@ pnpm tsup
 <p>JavaScript 与浏览器　·　主课　·　本课焦点：拒绝伪造的引用结果　·　含验收约 3.5 小时</p>
 </blockquote>
 <p><strong>编辑器保证有来源，用户却点开一个空链接。</strong> 服务器送来 <code>{status:'quote', source:null}</code>。给响应写上 <code>as Reply</code> 后编译器安静了，收到的值并没有改变。</p>
+<p><strong>学到什么程度</strong>　能在边界验证 unknown，在内部穷尽合法状态。复杂条件类型先按实际需求学。</p>
 <p><strong>阅读提示</strong></p>
 <ul>
 <li>TypeScript 7 计划移除部分旧编译配置项（如过时的 <code>target: es5</code>/旧模块解析选项）；新项目直接用现代 <code>moduleResolution: bundler/nodenext</code> 与 <code>strict: true</code>，以官方迁移文档为准。</li>
@@ -17291,6 +17562,8 @@ function format(id: ID) {
   if (typeof id === 'string') return id.trim();
   return id.toFixed(2);
 }</code></pre></div>
+<h3 id="page-_2Fmainline_2F38-TypeScript_E4_B8_8E_E6_8E_A5_E5_8F_A3_E6_A0_A1_E9_AA_8C--为什么给每个字段都加问号反而更难用">为什么给每个字段都加问号反而更难用？</h3>
+<p>若 status、source 都是可选字段，类型就允许“有引用状态却没有来源”。用联合类型分别描述三种状态，让 quote 分支必须有 source，另两种状态不展示链接。对已校验的 reply 用 switch 分支处理，默认分支写 <code>const missing: never = reply</code>。以后新增状态却忘记渲染时，编译器会指出哪一种还没处理。</p>
 <h2 id="page-_2Fmainline_2F38-TypeScript_E4_B8_8E_E6_8E_A5_E5_8F_A3_E6_A0_A1_E9_AA_8C--🔍-六、类型守卫-缩窄">🔍 六、类型守卫（缩窄）</h2>
 <p>让入口先接收 unknown，确认它是非空对象，再读 status。进入 quote 分支后还要检查 source 的真实结构。假设契约要求非空字符串，就要验证它是字符串且去空格后有内容，才能交给显示组件。</p>
 <div class="sample"><div class="bar"><span>typescript</span><button type="button" class="copy">复制</button></div><pre><code>// 1. typeof
@@ -17699,6 +17972,7 @@ function parseReply(value: unknown): Reply {
 <p>JavaScript 与浏览器　·　深入　·　本课焦点：让加载提示可停止　·　首轮约 1 小时，精读约 3 小时</p>
 </blockquote>
 <p><strong>用户点了取消，为什么还在显示“加载中”？</strong> 如果代码等动画播完才结束请求状态，关掉动画后，结束事件甚至可能永远不来。</p>
+<p><strong>学到什么程度</strong>　能解释过渡、布局和业务状态的关系。先不钻研合成层的分配策略。</p>
 <blockquote>
 <p>学习目标：让网页&quot;会动&quot;。掌握主题切换、过渡、关键帧动画、滚动驱动动画。</p>
 </blockquote>
@@ -17898,6 +18172,8 @@ transform: translate(50%, -50%) rotate(45deg) scale(1.2);</code></pre></div>
   transform-origin: top left;   /* 从左上角旋转 */
   transform: rotate(45deg);
 }</code></pre></div>
+<h3 id="page-_2Fmainline_2F39-CSS_E8_BF_9B_E9_98_B6_E4_B8_8E_E5_8A_A8_E7_94_BB--位移看起来一样-旁边的元素为什么不跟着动">位移看起来一样，旁边的元素为什么不跟着动？</h3>
+<p>把来源卡片向右平移 20px，观察下一张卡片的位置。transform 改变视觉呈现，正常文档流仍按原来的占位安排邻居。改成增加左侧外边距就可能挤动周围内容。需要腾出阅读空间时应该调整布局，仅仅做提示动效时才考虑视觉位移。</p>
 <h2 id="page-_2Fmainline_2F39-CSS_E8_BF_9B_E9_98_B6_E4_B8_8E_E5_8A_A8_E7_94_BB--七、transition-过渡">七、transition 过渡</h2>
 <p>先让取消操作直接清除 loading 并终止请求，再让样式根据 loading 改变。把过渡时间调到十秒，观察文字和按钮是否仍能立刻恢复。这样就把业务完成时刻和视觉完成时刻分开了。</p>
 <blockquote>
@@ -18261,6 +18537,7 @@ box-shadow: inset 0 2px 4px rgba(0,0,0,.2);</code></pre></div>
 <p>JavaScript 与浏览器　·　主课　·　本课焦点：判断布局开销来自哪里　·　含验收约 2.5 小时</p>
 </blockquote>
 <p><strong>收到一千个字，页面也得更新一千次吗？</strong> 同一段答复，可以每来一个字就改一次文本，也可以先存起来，按帧或按段显示。前者调用次数更多，实际布局次数还要测。</p>
+<p><strong>学到什么程度</strong>　能在性能轨迹中验证一次布局优化。工具类和框架主题参数无需背诵。</p>
 <p><strong>阅读提示</strong></p>
 <ul>
 <li>Tailwind CSS v4 起改为 CSS-first 配置（<code>@import &quot;tailwindcss&quot;</code>、<code>@theme</code>），不再强制要求 <code>tailwind.config.js</code>；按当前官方文档版本为准。</li>
@@ -18693,6 +18970,8 @@ CSS 字节  → CSSOM 样式规则树 ─────┘
   will-change: transform;  /* 预告浏览器：我要动了，提前准备 GPU 层 */
 }</code></pre></div>
 <p>⚠️ 只在<strong>真要动的元素</strong>用，滥用反而吃内存。</p>
+<h3 id="page-_2Fmainline_2F40-Tailwind_E4_B8_8E_E6_B8_B2_E6_9F_93_E5_8E_9F_E7_90_86--测量尺寸为什么反过来拖慢页面">测量尺寸为什么反过来拖慢页面？</h3>
+<p>循环里先修改一张卡片的宽度，再读它的 offsetHeight。浏览器为了返回最新高度，可能要提前完成布局。若每一轮都这样交替，就很难合并工作。需要新高度时，先批量写入全部宽度，再集中读取高度。把两段实现放在相同数据量下比较 Layout 次数，并检查换行后的高度仍然正确。</p>
 <p><strong>机制串讲 · 渲染管线把“工具类、字体、图片、Web Vitals”串成一条链</strong></p>
 <p>第 10–14 节看似从 Tailwind 突然跳到了性能优化，其实是一条因果链：HTML 和 CSS 解析成 DOM 与 CSSOM → 算每个元素的最终样式 → 布局算出每个盒子的大小和坐标（重排）→ 绘制画出文字边框阴影像素（重绘）→ 合成把不同图层按顺序叠到屏幕。改颜色、透明度通常只需要重绘甚至只合成，改宽高、字体、布局位置一定会重排；JavaScript 里同步长任务一旦卡住主线程，上面这五步一步也走不了。</p>
 <p>把后面的指标和优化手段挂到这条链上就能推出来：LCP（最大内容绘制）关心首屏大图和关键文本什么时候画出来，所以图片压缩、<code>next/image</code>、字体子集化与 <code>font-display: swap</code>（先用系统字体显示文字，字体到了再换）都是在缩短它；CLS（布局偏移）关心画面稳不稳，给图片预留 width/height 空间就是为了避免图片加载完把下面的文字顶下去；INP（交互响应）关心点击后下一次画面更新快不快，主线程别被大 JS 任务和长脚本占着。Web Vitals 不是另一张需要背的指标表，而是用户视角给这条渲染管线出的三道体检题。</p>
@@ -18976,6 +19255,7 @@ SEO:            100</code></pre></div>
 <p>JavaScript 与浏览器　·　深入　·　本课焦点：用实测解释卡顿　·　首轮约 1 小时，精读约 2 小时</p>
 </blockquote>
 <p><strong>答复变长后输入开始卡，应该先改循环还是改页面？</strong> 先用同一份长答复重现，记录从按键到下次画面变化之间主线程在忙什么。</p>
+<p><strong>学到什么程度</strong>　能从测量结果判断热路径与对象形状是否相关。优化器内部术语了解即可。</p>
 <blockquote>
 <p>💡 <strong>本课目标</strong>：揭开 JS 引擎的&quot;黑箱&quot;——V8 怎么把动态脚本跑出接近 C++ 的速度，浏览器怎么把代码变成像素，以及如何让你的应用真的&quot;快&quot;。第 02 章压轴！</p>
 </blockquote>
@@ -19065,6 +19345,8 @@ const e = { y: 2, x: 1 };  // 形状和 d 不一样</code></pre></div>
 </tr>
 </tbody>
 </table>
+<h3 id="page-_2Fmainline_2F41-V8_E5_BC_95_E6_93_8E_E4_B8_8E_E6_80_A7_E8_83_BD_E4_BC_98_E5_8C_96--属性名相同-读取成本就一定相同吗">属性名相同，读取成本就一定相同吗？</h3>
+<p>设热函数只做 <code>row.text</code>。大量对象若共享一种布局，引擎可以先检查形状，再用熟悉的位置取值。换成几种不同布局后，访问点可能需要更多分支。这个机制只能提出假设，不能单凭两种对象写法判定谁快。先排除网络和布局耗时，重复预热并测量相同输入，再决定是否值得统一对象结构。</p>
 <h2 id="page-_2Fmainline_2F41-V8_E5_BC_95_E6_93_8E_E4_B8_8E_E6_80_A7_E8_83_BD_E4_BC_98_E5_8C_96--🗑️-四、垃圾回收-gc">🗑️ 四、垃圾回收（GC）</h2>
 <blockquote>
 <p>📖 <strong>类比</strong>：内存像图书馆，GC 是管理员，定期把&quot;没人借了&quot;的书回收。</p>
@@ -19456,6 +19738,7 @@ console.log(%GetOptimizationStatus(fn));</code></pre></div>
 <p>React 与流式交互　·　主课　·　本课焦点：给每条消息稳定身份　·　含验收约 2 小时</p>
 </blockquote>
 <p><strong>在聊天顶部插入一条消息，原来写给第二条的备注跑到了哪里？</strong> 给 A、B、C 三条消息各放一个保存在组件内部的备注框，只给 B 写“待复核”。现在在最前面插入 X。</p>
+<p><strong>学到什么程度</strong>　能从输入、状态和稳定标识解释界面变化。协调过程细节放到第 51–52 课。</p>
 <h2 id="page-_2Fmainline_2F42-React_E5_85_A5_E9_97_A8_E4_B8_8EJSX--一句话理解-react">一句话理解 React</h2>
 <p>设点击次数是 0，按钮显示“点击次数 0”。点击一次后，要让界面变成“点击次数 1”。直接操作 DOM 时，你要找到节点并修改文字。用 React 时，组件根据当前数据返回一份界面描述，点击处理函数提交状态更新，React 再根据新描述更新必要的节点。</p>
 <p>读下面两段时找出各自把 0 变成 1 的位置。首次渲染和响应点击是两个不同的时刻。</p>
@@ -19620,6 +19903,8 @@ export function Avatar({ src, size = 48, name }: Props) {
       &lt;/div&gt;
 }</code></pre></div>
 </details>
+<h3 id="page-_2Fmainline_2F42-React_E5_85_A5_E9_97_A8_E4_B8_8EJSX--备注应该保存在行组件里-还是提到父组件">备注应该保存在行组件里，还是提到父组件？</h3>
+<p>稳定 key 能帮 React 在重排中识别原来的行。若用户过滤列表使该行真的卸载，局部状态也会消失。取消过滤时使用同一个 key 仍可能得到新实例。若要求备注跨过滤保留，把它放到继续存在的父组件，按消息 ID 存取。若还要求刷新后恢复，就需要更长寿命的存储。</p>
 <h2 id="page-_2Fmainline_2F42-React_E5_85_A5_E9_97_A8_E4_B8_8EJSX--_6-条件渲染">6. 条件渲染</h2>
 <div class="sample"><div class="bar"><span>tsx</span><button type="button" class="copy">复制</button></div><pre><code>// 三元
 {isLogin ? &lt;Dashboard/&gt; : &lt;Login/&gt;}
@@ -19783,6 +20068,7 @@ export default function App() {
 <p>React 与流式交互　·　主课　·　本课焦点：预测状态更新的结果　·　含验收约 3 小时</p>
 </blockquote>
 <p><strong>连续收到两段文字，为什么只留下后一段？</strong> 假设本次渲染中 text 是空串，同一个事件内先后执行 <code>setText(text + '申')</code> 与 <code>setText(text + '请')</code>。</p>
+<p><strong>学到什么程度</strong>　能解释触发渲染的状态、跨渲染保留的引用和旧闭包。调度器优先级可后学。</p>
 <p><strong>先手写 Hooks，别急着上 React Compiler</strong>：本课后半段会出现 <code>babel-plugin-react-compiler</code>，它需要在构建链里单独配置，且依赖组件严格遵守不可变与纯函数规则。主线理解 <code>useState</code> 快照、<code>useEffect</code> 依赖与闭包过期的问题时，先用原生 Hooks 写——把每次渲染当成一张独立快照照片（课内原理小节会展开），才不会把“编译器帮你记忆化”误认为“状态模型本身变了”。</p>
 <h2 id="page-_2Fmainline_2F43-Hooks_E3_80_81_E7_8A_B6_E6_80_81_E5_BF_AB_E7_85_A7_E4_B8_8E_E5_89_AF_E4_BD_9C_E7_94_A8--为什么有-hooks">为什么有 Hooks</h2>
 <p>2018 年前，React 状态只能用 class 组件：</p>
@@ -19967,6 +20253,8 @@ return &lt;input ref={inputRef} /&gt;</code></pre></div>
 useEffect(() =&gt; { renderCount.current += 1 })</code></pre></div>
 <p>类比：useState 是「<strong>展柜里的展品</strong>」（动了通知大家），useRef 是「<strong>抽屉里的笔记</strong>」（自己改自己看，不通知）。</p>
 <p>⚠️ <strong>不要在渲染期读 ref.current</strong> 来决定 UI——它不会触发更新。</p>
+<h3 id="page-_2Fmainline_2F43-Hooks_E3_80_81_E7_8A_B6_E6_80_81_E5_BF_AB_E7_85_A7_E4_B8_8E_E5_89_AF_E4_BD_9C_E7_94_A8--请求序号和页面文字为什么要放在两处">请求序号和页面文字为什么要放在两处？</h3>
+<p>组件内普通局部变量会随下一次执行重新初始化。ref 能跨渲染保存当前请求号，更新 current 却不会自动重画界面。把序号存在 ref 中供完成回调核对，把用户正在读的答案放在 state。让旧请求最后完成，确认它能看到最新序号，又不会把先前的文字写回来。</p>
 <h2 id="page-_2Fmainline_2F43-Hooks_E3_80_81_E7_8A_B6_E6_80_81_E5_BF_AB_E7_85_A7_E4_B8_8E_E5_89_AF_E4_BD_9C_E7_94_A8--_5-usememo-usecallback">5. useMemo / useCallback</h2>
 <div class="sample"><div class="bar"><span>tsx</span><button type="button" class="copy">复制</button></div><pre><code>// useMemo：缓存计算结果
 const expensive = useMemo(() =&gt; slowFn(items), [items])
@@ -20239,6 +20527,7 @@ console.log(&quot;同一事件三次直接值更新 -&gt;&quot;, res.direct, &qu
 <p>React 与流式交互　·　主课　·　本课焦点：清理过期的查询　·　含验收约 3 小时</p>
 </blockquote>
 <p><strong>用户切走页面后，旧请求还在跑。谁负责收尾？</strong> 每次显示工单详情就发起一次查询，从 T1 切换到 T2 时，旧组件可能卸载，也可能只是参数变化。</p>
+<p><strong>学到什么程度</strong>　能判断哪些数据真的共享，哪些只是重复使用一段逻辑。状态库选型可以延后。</p>
 <h2 id="page-_2Fmainline_2F44-_E8_87_AA_E5_AE_9A_E4_B9_89Hook_E4_B8_8EContext--什么时候该写自定义-hook">什么时候该写自定义 Hook</h2>
 <p>判断公式：<strong>两个组件里有 ≥3 行 useEffect / useState 写得几乎一样</strong> → 抽成 <code>useXxx</code>。</p>
 <p>类比：自定义 Hook = 「<strong>逻辑乐高块</strong>」。组件不再为&quot;怎么订阅 / 怎么发请求 / 怎么读 storage&quot;操心，调用一句 <code>useFetch(url)</code> 即可。</p>
@@ -20379,6 +20668,8 @@ function useCtx() {
   return v
 }</code></pre></div>
 <p><code>useCtx</code> 自定义 hook 是经典模式——把&quot;必须在 Provider 内&quot;的检查塞进去，使用方不用每次写。</p>
+<h3 id="page-_2Fmainline_2F44-_E8_87_AA_E5_AE_9A_E4_B9_89Hook_E4_B8_8EContext--两个组件调用同一个-hook-会共用输入框内容吗">两个组件调用同一个 Hook，会共用输入框内容吗？</h3>
+<p>如果 useDraft 内部创建 useState，两个组件各调一次就有两份状态。把函数抽到同一文件不会合并它们。若编辑器和预览必须同步，在共同父组件只调用一次，再把返回值往下传。层次很深时用 Context 传递同一份值，状态仍需有明确的所有者。</p>
 <h2 id="page-_2Fmainline_2F44-_E8_87_AA_E5_AE_9A_E4_B9_89Hook_E4_B8_8EContext--_7-context-性能陷阱">7. Context 性能陷阱</h2>
 <p>⚠️ <strong>Provider 的 value 引用变 → 所有消费者都重渲染</strong>。</p>
 <p>错误：</p>
@@ -20628,6 +20919,7 @@ export function RequireAuth({ children }: { children: React.ReactNode }) {
 <p>React 与流式交互　·　主课　·　本课焦点：避免缓存跨用户复用　·　含验收约 3 小时</p>
 </blockquote>
 <p><strong>换账号后第一眼看到上个人的工单，过一秒又正常了。</strong> 重新请求最终拿到了正确结果，最早显示的那一帧却来自浏览器里的旧缓存。</p>
+<p><strong>学到什么程度</strong>　能解释服务端数据何时失效，以及乐观更新失败时怎样恢复。不同状态库选一套即可。</p>
 <h2 id="page-_2Fmainline_2F45-_E7_8A_B6_E6_80_81_E7_AE_A1_E7_90_86_E4_B8_8E_E6_95_B0_E6_8D_AE_E8_8E_B7_E5_8F_96--状态分类——分清楚才不混乱">状态分类——分清楚才不混乱</h2>
 <table tabindex="0">
 <thead>
@@ -20667,6 +20959,8 @@ export function RequireAuth({ children }: { children: React.ReactNode }) {
 </table>
 <p>类比：Zustand 是「<strong>客户端的小金库</strong>」，Query 是「<strong>服务端的取款机</strong>」——两个工具，分工不同，<strong>别混用</strong>。</p>
 <p>🚨 <strong>2026 反模式</strong>：把后端数据塞 Redux/Zustand 里手动同步——<strong>不要这么做</strong>，让 Query 管。</p>
+<h3 id="page-_2Fmainline_2F45-_E7_8A_B6_E6_80_81_E7_AE_A1_E7_90_86_E4_B8_8E_E6_95_B0_E6_8D_AE_E8_8E_B7_E5_8F_96--失败后把旧列表整个放回去-会丢掉什么">失败后把旧列表整个放回去，会丢掉什么？</h3>
+<p>先乐观修改 T1，再成功修改 T2。此时 T1 失败，若把两次提交前保存的整份列表覆盖回来，T2 的成功修改也会一起消失。可只撤销 T1 仍对应本次操作的变动，再用服务端状态核对。若同一工单也在并发编辑，先检查版本或操作编号，避免回滚覆盖后一次提交。</p>
 <h2 id="page-_2Fmainline_2F45-_E7_8A_B6_E6_80_81_E7_AE_A1_E7_90_86_E4_B8_8E_E6_95_B0_E6_8D_AE_E8_8E_B7_E5_8F_96--_1-zustand-基础">1. Zustand 基础</h2>
 <div class="sample"><div class="bar"><span>bash</span><button type="button" class="copy">复制</button></div><pre><code>pnpm add zustand</code></pre></div>
 <h3 id="page-_2Fmainline_2F45-_E7_8A_B6_E6_80_81_E7_AE_A1_E7_90_86_E4_B8_8E_E6_95_B0_E6_8D_AE_E8_8E_B7_E5_8F_96--_1-1-创建-store">1.1 创建 store</h3>
@@ -21093,6 +21387,7 @@ export default function TodoApp() {
 <p>React 与流式交互　·　主课　·　本课焦点：在确认前显示真实参数　·　含验收约 4 小时</p>
 </blockquote>
 <p><strong>确认的是 VPN，提交的却成了邮箱。</strong> 用户打开确认框后返回表单改了类别，旧的 <code>confirmed = true</code> 还在。单个布尔值没记录他同意了什么。</p>
+<p><strong>学到什么程度</strong>　能处理表单草稿、有效确认与服务端拒绝。富文本和复杂上传先按需求选读。</p>
 <h2 id="page-_2Fmainline_2F46-_E8_B7_AF_E7_94_B1_E4_B8_8E_E8_A1_A8_E5_8D_95--本课目标">本课目标</h2>
 <ul>
 <li>React Router v7：让单页应用拥有&quot;假装多页&quot;的能力</li>
@@ -21278,6 +21573,8 @@ import Select from 'react-select'
 <li>RHF 版：只有 input 自己内部 ref 更新，上层组件 0 次重渲</li>
 </ul>
 <p>100+ 字段表单是天差地别。</p>
+<h3 id="page-_2Fmainline_2F46-_E8_B7_AF_E7_94_B1_E4_B8_8E_E8_A1_A8_E5_8D_95--页面上禁用了按钮-为什么服务端仍要检查">页面上禁用了按钮，为什么服务端仍要检查？</h3>
+<p>用户在两个标签页分别打开同一份草稿。第一个页面完成提交后，第二个页面的按钮依旧可用。把草稿版本、目标和批准记录在服务端关联，提交时核对是否仍有效。前端禁用按钮可以避免当前界面连续点击，跨页面的重复请求仍由服务端处理。</p>
 <h2 id="page-_2Fmainline_2F46-_E8_B7_AF_E7_94_B1_E4_B8_8E_E8_A1_A8_E5_8D_95--_3-zod-校验">3. Zod 校验</h2>
 <p>先把用户、类别、目标做成一次不可变的确认快照。编辑任一项时作废旧快照，提交时由服务端核对批准绑定的内容。格式校验能挡住空值，两个都合法的类别仍可能被调换。</p>
 <div class="sample"><div class="bar"><span>bash</span><button type="button" class="copy">复制</button></div><pre><code>pnpm add zod @hookform/resolvers</code></pre></div>
@@ -21636,6 +21933,7 @@ export default function PostEdit() {
 <p>React 与流式交互　·　主课　·　本课焦点：把任意网络块还原成事件　·　含验收约 2.5 小时</p>
 </blockquote>
 <p><strong>收到一次网络数据，就能显示一条消息吗？</strong> 假设发送端先后写了两个事件，浏览器却先读到 <code>data: 申</code>，下一次才读到“请”、空行和下一个完整事件。</p>
+<p><strong>学到什么程度</strong>　必须掌握解码、分帧、中断与恢复。双向协作功能可以等有需求时再学。</p>
 <blockquote>
 <p>类比：HTTP 请求像&quot;敲门递条子&quot;——你问一句我答一句；WebSocket 像&quot;装好对讲机&quot;——挂着随时双向喊话；SSE 像&quot;广播电台&quot;——只有我说你听，但持续地说。</p>
 </blockquote>
@@ -21815,6 +22113,8 @@ async def chat_stream(body: ChatIn):
             yield f&quot;event: done\ndata: {json.dumps({'usage': final.usage.model_dump()})}\n\n&quot;
     return StreamingResponse(gen(), media_type=&quot;text/event-stream&quot;)</code></pre></div>
 <p>前端用 <code>EventSource</code> 或 fetch + ReadableStream（POST 用后者）。</p>
+<h3 id="page-_2Fmainline_2F47-WebSocket_E3_80_81SSE_E4_B8_8E_E6_B5_81_E5_BC_8F_E9_97_AE_E7_AD_94--一条流断开时-怎样知道回答完整了">一条流断开时，怎样知道回答完整了？</h3>
+<p>假设协议依次发送两段文字、引用列表和完成事件。网络在第二段后结束，用户已经能读到整句话，却没有来源。把正常完成定义成“收到协议约定的结束标志，且引用校验通过”。普通连接关闭只说明没有更多字节。需要断点续传时，服务端还要保存可重放事件，客户端按事件编号去重。</p>
 <h3 id="page-_2Fmainline_2F47-WebSocket_E3_80_81SSE_E4_B8_8E_E6_B5_81_E5_BC_8F_E9_97_AE_E7_AD_94--原理-·-ai-前端核心链路-post-sse-流解析与取消">原理 · AI 前端核心链路：POST SSE 流解析与取消</h3>
 <p>浏览器原生 <code>EventSource</code> 只支持 GET，且不能方便地携带自定义 <code>Authorization</code> Header。因此 AI 问答通常用：</p>
 <div class="sample"><div class="bar"><span>text</span><button type="button" class="copy">复制</button></div><pre><code>fetch('/ask', { method: 'POST', headers, body: JSON.stringify(question), signal: controller.signal })
@@ -22007,6 +22307,7 @@ console.log(&quot;逐字节汉字事件 1 条完整收到；缺结尾空行 0 �
 <p>React 与流式交互　·　主课　·　本课焦点：把交互错误固化为测试　·　含验收约 2.5 小时</p>
 </blockquote>
 <p><strong>页面偶尔被旧结果覆盖，为什么本地总测不出来？</strong> 如果两个模拟请求都立即返回，你从来没让第二个请求抢先完成。试着把完成顺序交给测试控制。</p>
+<p><strong>学到什么程度</strong>　能稳定复现异步交互失败并验证用户看到的结果。快照与工具配置按需学。</p>
 <blockquote>
 <p>本课用一个示例博客练习测试，给它&quot;上保险&quot;。
 <strong>能写代码 ≠ 会写代码，能跑测试 + 不写烂代码 才能进团队。</strong></p>
@@ -22214,6 +22515,8 @@ it('点击按钮 +1', async () =&gt; {
 await waitFor(() =&gt; expect(screen.getByText('成功')).toBeInTheDocument())
 // 或者
 expect(await screen.findByText('成功')).toBeInTheDocument()</code></pre></div>
+<h3 id="page-_2Fmainline_2F48-_E6_B5_8B_E8_AF_95_E4_B8_8E_E8_B4_A8_E9_87_8F--为什么负断言很容易提前通过">为什么负断言很容易提前通过？</h3>
+<p>点击后立刻断言“没有错误提示”，请求还未完成时当然成立。先控制请求进入等待，再让它失败，等到“重试”按钮可用或错误状态出现，最后检查旧答案与旧引用已经消失。把断言放在可观察的完成条件之后，才能覆盖真正出错的时刻。</p>
 <h2 id="page-_2Fmainline_2F48-_E6_B5_8B_E8_AF_95_E4_B8_8E_E8_B4_A8_E9_87_8F--四、mock-vi-mock-vi-fn">四、Mock：vi.mock / vi.fn</h2>
 <div class="sample"><div class="bar"><span>ts</span><button type="button" class="copy">复制</button></div><pre><code>import { vi } from 'vitest'
 
@@ -22445,6 +22748,7 @@ jobs:
 <p>React 与流式交互　·　深入　·　本课焦点：划分服务端和浏览器的职责　·　首轮约 1 小时，精读约 2 小时</p>
 </blockquote>
 <p><strong>同页上半段是公开制度，下半段是我的工单，能一起共享缓存吗？</strong> 想象甲打开页面后，乙请求同一地址。只要共享的响应里含有甲的工单，乙就可能收到它。</p>
+<p><strong>学到什么程度</strong>　能画出请求在哪里执行、哪些结果可以缓存，以及哪些数据进入浏览器。框架版本开关按项目查。</p>
 <p><strong>阅读提示</strong></p>
 <ul>
 <li>原文示例把 <code>fetch</code> 默认行为说成 SSG/force-cache：Next.js 15+ 起 <code>fetch</code> 默认不再缓存（no-store 语义），需显式 <code>{ cache: 'force-cache' }</code> 或 <code>{ next: { revalidate } }</code>；示例中重复声明 <code>const res</code> 已改为四个独立变量以便直接复制运行。</li>
@@ -22679,6 +22983,8 @@ export async function generateStaticParams() {
   const posts = await getAllPosts()
   return posts.map(p =&gt; ({ slug: p.slug }))   // 构建时生成所有 /blog/xxx
 }</code></pre></div>
+<h3 id="page-_2Fmainline_2F49-Next.js_E5_85_A8_E6_A0_88--服务器渲染为什么也可能产生请求瀑布">服务器渲染为什么也可能产生请求瀑布？</h3>
+<p>假设读取公开制度需要 80ms，读取已授权的个人列表需要 120ms。若第二个请求在第一个 await 之后才创建，总时长接近 200ms。两者确实独立时可以先发起两个请求，再一起等待。若第二个请求依赖第一个结果中的权限范围，就必须保留依赖顺序，不能为了并发跳过授权。</p>
 <h2 id="page-_2Fmainline_2F49-Next.js_E5_85_A8_E6_A0_88--六、metadata-api-seo-一行搞定">六、Metadata API（SEO 一行搞定）</h2>
 <div class="sample"><div class="bar"><span>tsx</span><button type="button" class="copy">复制</button></div><pre><code>// app/blog/[slug]/page.tsx
 import type { Metadata } from 'next'
@@ -22879,6 +23185,7 @@ export async function renderMd(md: string) {
 <p>React 与流式交互　·　主课　·　本课焦点：找到重复渲染的原因　·　含验收约 2 小时</p>
 </blockquote>
 <p><strong>追加一条消息，为什么前一百条也重新执行了？</strong> 先在分析器里录一次追加操作，挑一个文字完全没变的旧行，查看它实际收到的属性。</p>
+<p><strong>学到什么程度</strong>　能通过轨迹区分重复渲染、DOM 规模和网络开销。只在找到瓶颈后加优化。</p>
 <blockquote>
 <p>&quot;能跑&quot;和&quot;跑得快&quot;是两回事。这一课学会<strong>用工具定位 + 用模式优化</strong>。
 口诀：<strong>先量，再改；不要瞎优化。</strong></p>
@@ -23004,6 +23311,8 @@ function List({ items }: { items: string[] }) {
   )
 }</code></pre></div>
 <p><code>react-window</code> 是更老的替代品，API 简单一些。</p>
+<h3 id="page-_2Fmainline_2F50-_E6_80_A7_E8_83_BD_E4_BC_98_E5_8C_96--虚拟列表省的是哪部分成本">虚拟列表省的是哪部分成本？</h3>
+<p>一万行消息，每行固定 40px，视口高 400px，完全对齐时只需显示十行。上下各多保留五行，列表中间大约挂载二十行即可。若仍然每次对一万条原文做全量搜索，脚本耗时依旧存在。换成高度不定的流式回答，还要在文字变化后重新测量，避免滚动位置跳动。</p>
 <h2 id="page-_2Fmainline_2F50-_E6_80_A7_E8_83_BD_E4_BC_98_E5_8C_96--六、code-splitting-react-lazy-suspense">六、Code Splitting：React.lazy + Suspense</h2>
 <p>按需加载组件，<strong>首屏 bundle 小一半</strong>：</p>
 <div class="sample"><div class="bar"><span>tsx</span><button type="button" class="copy">复制</button></div><pre><code>import { lazy, Suspense } from 'react'
@@ -23248,6 +23557,7 @@ onCLS(v =&gt; console.log('CLS', v.value))</code></pre></div>
 <p>React 与流式交互　·　深入　·　本课焦点：由 JSX 画出元素树　·　首轮约 1 小时，精读约 2 小时</p>
 </blockquote>
 <p><strong>JSX 写完时，浏览器里已经有按钮了吗？</strong> 把表单缩小到一个按钮和一份来源列表。先把它们在内存里的描述画成树，再找真正创建页面节点的那一步。</p>
+<p><strong>学到什么程度</strong>　能画出一次可暂停的渲染过程即可。生产版 Fiber 字段和调度实现可选。</p>
 <blockquote>
 <p>&quot;<strong>用过 ≠ 懂</strong>&quot;。本课用 ~300 行代码复刻一个能跑的小 React，
 直到你能在白板上画出 Fiber 树。</p>
@@ -23367,6 +23677,8 @@ console.log(el)</code></pre></div>
 <li><code>return</code> / <code>parent</code>：父节点</li>
 </ul>
 <p>遍历顺序（深度优先）：A → B → E → C → D。每访问一个节点 = <strong>一个工作单元 (unit of work)</strong>。</p>
+<h3 id="page-_2Fmainline_2F51-_E6_89_8B_E5_86_99mini-react-v1--保存一棵树还不够-暂停以后从哪里继续">保存一棵树还不够，暂停以后从哪里继续？</h3>
+<p>对 form、button、ul、li 依次安排工作。处理完 button 时，若它没有子节点就找同级 ul。处理完 li 时找不到同级，就沿父节点向上寻找未处理的分支。把子节点、兄弟和父节点关系保存在工作单元里，遍历进度就能脱离递归调用栈。暂停时保存下一单元，恢复时无需从 form 重来。</p>
 <h2 id="page-_2Fmainline_2F51-_E6_89_8B_E5_86_99mini-react-v1--六、第-4-步-双缓冲-current-vs-workinprogress">六、第 4 步：双缓冲（current vs workInProgress）</h2>
 <blockquote>
 <p>一边渲染，一边页面照常跑，怎么不打架？<strong>两棵树</strong>。</p>
@@ -23590,6 +23902,7 @@ rerender()</code></pre></div>
 <p>React 与流式交互　·　深入　·　本课焦点：解释组件状态为什么会串行　·　首轮约 1 小时，精读约 3 小时</p>
 </blockquote>
 <p><strong>同一个错位问题，这次从渲染器内部看。</strong> 上一轮实例依次是 A、B，B 的本地备注是“已核对”。下一轮需要 X、A、B。先替渲染器决定哪份旧状态要交给谁。</p>
+<p><strong>学到什么程度</strong>　能区分组件身份和内部 Hook 顺序。完整复刻并发渲染器超出首轮目标。</p>
 <blockquote>
 <p>上一课把&quot;骨架&quot;立起来了：Element → Fiber → Commit。
 这一课往里塞<strong>灵魂</strong>：useState、useEffect、diff、优先级调度。
@@ -23661,6 +23974,8 @@ function updateFunctionComponent(fiber: Fiber) {
 <li>之后渲染：从 <code>alternate.hooks[i]</code> 拿到旧 state，把累积的 actions 消费掉。</li>
 <li><code>setState</code> 只是把 action 推到 queue，然后<strong>重置 wipRoot 让 workLoop 跑下一轮</strong>。批量更新自然就实现了——一次事件里多次 setState，actions 都进同一个 queue，只触发一次 rerender。</li>
 </ul>
+<h3 id="page-_2Fmainline_2F52-_E6_89_8B_E5_86_99mini-react-v2--同一条消息没有换-key-备注为什么仍读错">同一条消息没有换 key，备注为什么仍读错？</h3>
+<p>教学实现按调用次序保存状态。第一轮依次执行“是否展开、备注、颜色”三个 Hook，第二轮若用条件跳过备注，颜色就会读到第二个位置。实际 React 还可能直接报告 Hook 数量变化。应保持这些状态 Hook 的调用顺序，把判断移到返回内容或对应的逻辑里。</p>
 <h2 id="page-_2Fmainline_2F52-_E6_89_8B_E5_86_99mini-react-v2--二、第-8-步-实现-useeffect">二、第 8 步：实现 useEffect</h2>
 <div class="sample"><div class="bar"><span>ts</span><button type="button" class="copy">复制</button></div><pre><code>type EffectHook = {
   tag: 'effect'
@@ -24060,6 +24375,7 @@ MiniReact.render(&lt;TodoApp /&gt;, document.getElementById('app')!)</code></pre
 <p>模型、检索与评测　·　主课　·　本课焦点：分开模型故障和证据不足　·　含验收约 4.5 小时</p>
 </blockquote>
 <p><strong>模型回了 F2，就能把链接发给用户吗？</strong> 这次只给模型看一张资料卡 F2，约好它可以选这张卡，也可以说没有合适的卡。先把模型当作一个可能答非所问的选文助手。</p>
+<p><strong>学到什么程度</strong>　必须能区分生成、协议解析和证据核对，能估算用量。底层训练实现留到第 58–60 课。</p>
 <p><strong>阅读提示</strong></p>
 <ul>
 <li>原文 2026 主流模型表把 Claude Opus/Sonnet 4.5 的上下文写成 1M，基础窗口应为 200K（1M 为特定 beta/扩展配置）；已把表格改为 200K（基础窗口）。模型榜单与价格时效性极强，不要背静态表格，按官方模型页核对当前主力型号。</li>
@@ -24452,6 +24768,8 @@ print(n.input_tokens)</code></pre></div>
 <div class="sample"><div class="bar"><span></span><button type="button" class="copy">复制</button></div><pre><code>成本 = input_tokens × 单价_in + output_tokens × 单价_out
        - cached_tokens × (1 - 0.1)   # 命中缓存只收 10%</code></pre></div>
 <p>每次调用前估一估，月底就不会被账单吓到。</p>
+<h3 id="page-_2Fmainline_2F53-_E5_A4_A7_E6_A8_A1_E5_9E_8B_E3_80_81Token_E4_B8_8EAPI--一轮只问五个字-为什么输入用量还在增长">一轮只问五个字，为什么输入用量还在增长？</h3>
+<p>假设服务端每轮都重新发送 800 个固定 token，第一轮问题 20 个，回答 100 个。第二轮追问只有 5 个，仍带上第一轮问答，输入就变成 <code>800 + 20 + 100 + 5 = 925</code>。前两次输入合计 1745 个，不能只统计用户新打的 25 个。这里忽略消息格式和工具描述开销。实际请求还要区分缓存读写与普通输入，按接口返回的用量核算。</p>
 <h3 id="page-_2Fmainline_2F53-_E5_A4_A7_E6_A8_A1_E5_9E_8B_E3_80_81Token_E4_B8_8EAPI--原理-·-从-logits-到采样-temperature、top-k、top-p">原理 · 从 Logits 到采样：Temperature、Top-k、Top-p</h3>
 <p>模型最后一层输出一个与词表等长的实数向量 <strong>logits</strong>（例如 <code>[2.0, 1.0, 0.0]</code>，logits 不是概率，可以为负，不需要和为 1）。</p>
 <p>Softmax 把 logits 变成概率：
@@ -24741,6 +25059,7 @@ for row in rows:
 <p>模型、检索与评测　·　主课　·　本课焦点：给证据留出完整空间　·　含验收约 3.5 小时</p>
 </blockquote>
 <p><strong>只删半句话，答案会反过来吗？</strong> 制度写着“正式员工可自助申请。外包人员不得自助申请，须由负责人代办。”用户问的是外包流程。如果只留下第一句，即使模型一字不差地复述，也没有解决他的问题。</p>
+<p><strong>学到什么程度</strong>　能分别验证结构、来源和语义。多种提示技巧等基线暴露问题再选。</p>
 <p><strong>阅读提示</strong></p>
 <ul>
 <li>原文把 assistant prefill 列为必备技巧：自 Claude 4.6 及更新模型起，最后一轮 assistant prefill 不再支持（请求返回 400）。本站已把第 14 节替换为“结构化输出/JSON Schema 约束”方案，练习与 checklist 同步改为 Schema 约束练习。</li>
@@ -24911,6 +25230,8 @@ Final: 还剩 195 天</code></pre></div>
 <p>XML 容错率比 JSON 高（少个引号也能解析）。</p>
 <h3 id="page-_2Fmainline_2F54-_E6_8F_90_E7_A4_BA_E8_AF_8D_E3_80_81_E4_B8_8A_E4_B8_8B_E6_96_87_E4_B8_8E_E7_BB_93_E6_9E_84_E5_8C_96_E8_BE_93_E5_87_BA--方案-c-最稳-tool-use-当-schema-校验器">方案 C（最稳）：Tool Use 当 schema 校验器</h3>
 <p>定义一个假工具 <code>record_person</code>，模型必须按 schema 调用它。工具调用课会展开这个例子。</p>
+<h3 id="page-_2Fmainline_2F54-_E6_8F_90_E7_A4_BA_E8_AF_8D_E3_80_81_E4_B8_8A_E4_B8_8B_E6_96_87_E4_B8_8E_E7_BB_93_E6_9E_84_E5_8C_96_E8_BE_93_E5_87_BA--三份合法-json-哪一份能交给用户">三份合法 JSON，哪一份能交给用户？</h3>
+<p>假设这次候选只有 F2，原文只写“在服务门户申请”。第一份结果引用 F9，程序在来源集合检查时就应拦下。第二份引用 F2，却断言“当天审批”，编号检查能通过，原文却没有时间承诺。第三份引用 F2 并只给办理入口，才有可核对的支持。对这类窄任务，让模型选择编号、由程序提取原句，可以减少自由生成的范围。开放式总结还需逐项检查断言与原文。</p>
 <h3 id="page-_2Fmainline_2F54-_E6_8F_90_E7_A4_BA_E8_AF_8D_E3_80_81_E4_B8_8A_E4_B8_8B_E6_96_87_E4_B8_8E_E7_BB_93_E6_9E_84_E5_8C_96_E8_BE_93_E5_87_BA--原理-·-结构化输出原理-约束解码-vs-口头约定">原理 · 结构化输出原理：约束解码 vs 口头约定</h3>
 <p>为什么 Prompt 里写三遍“只输出 JSON，不要 Markdown 代码块”仍然偶尔得到 <code>```json ... ```</code>？</p>
 <p>因为普通自回归采样每一步都是在全词表上做概率分布：第 1 个位置，<code>`</code>（反引号）token 的概率只是比 <code>{</code> 低，<strong>并没有被禁止</strong>；一旦采样中输出了反引号，后面就会自动延续 Markdown 代码块模式。概率高 ≠ 100% 保证。</p>
@@ -25212,6 +25533,7 @@ assert all(&quot;离职员工除外&quot; in c for c in dropped_protected)</code
 <p>模型、检索与评测　·　主课　·　本课焦点：复现融合检索无增益的例子　·　含验收约 5.5 小时</p>
 </blockquote>
 <p><strong>搜到了 VPN，为什么还得拒答？</strong> 离线库里的 F2 讲申请入口。问“VPN 在哪申请”和“VPN 报销标准”，两次都能找回 F2。前一句能从原文定位答案，后一句连金额和适用条件都找不到。</p>
+<p><strong>学到什么程度</strong>　必须能分辨分词、召回、排序和证据不足。先做小样本精确检索，再研究近似索引参数。</p>
 <p><strong>为什么数学原理排在第 58 课</strong>：本课向量检索只用到一个直觉——把文本映射成向量，用余弦相似度看方向是否接近；这个几何直觉足以支撑检索实验，不需要先学完矩阵求导。第 58 课起讲的是 Transformer 注意力与反向传播的数学内部，和本课的检索算法不是先后依赖关系。工程上先记分工：型号、错误码、专有名词靠 BM25 精确匹配；同义改写与口语表达靠向量；越权文档必须在召回前过滤掉，不能靠重排“补救”。</p>
 <h2 id="page-_2Fmainline_2F55-_E5_90_91_E9_87_8F_E6_A3_80_E7_B4_A2_E3_80_81BM25_E4_B8_8E_E9_87_8D_E6_8E_92--一、为什么这一周很关键">一、为什么这一周很关键</h2>
 <p>对“ERR-4091”这类编号，先查精确匹配通常最直接。换成“在家怎样连公司网络”，原文可能只有“VPN 配置”，字面重合就少了。拿两类问题分别测，才能知道是否需要把词法检索和向量检索合起来。</p>
@@ -25540,6 +25862,8 @@ res = await idx.search(&quot;修车&quot;, limit=10)</code></pre></div>
 <li>词在所有文档里越罕见 → 分数越高</li>
 <li>文档越短 → 单次命中权重越高</li>
 </ul>
+<h3 id="page-_2Fmainline_2F55-_E5_90_91_E9_87_8F_E6_A3_80_E7_B4_A2_E3_80_81BM25_E4_B8_8E_E9_87_8D_E6_8E_92--为什么重排模型救不回被丢掉的文档">为什么重排模型救不回被丢掉的文档？</h3>
+<p>查询 ERR-4091，分词器若把错误码拆成常见的 ERR 和数字，可能让其他错误码也排到前面。先打印查询和文档各自的分词结果。假设目标文档在第 6 名，只把前 5 名送进重排器，再好的重排也无法把它选出来。把候选扩大到 10 后若已进入前 5，再比较重排前后的位置。给编号增加可精确匹配的字段时，也要对同一批口语题复测，避免只修好一类查询。</p>
 <h3 id="page-_2Fmainline_2F55-_E5_90_91_E9_87_8F_E6_A3_80_E7_B4_A2_E3_80_81BM25_E4_B8_8E_E9_87_8D_E6_8E_92--原理-·-bm25-关键词检索为什么至今不可替代">原理 · BM25：关键词检索为什么至今不可替代</h3>
 <p>向量检索擅长同义改写（“怎么连公司内网” 匹配 “VPN 配置指南”），但对<strong>精确 token</strong>——订单号 <code>ERR-4091</code>、函数名 <code>create_react_agent</code>、型号 <code>RTX-4090</code>、法律条款编号——向量反而容易把相近但不同的编号混在一起。BM25（Best Matching 25，Okapi BM25）是词法检索的黄金基线。</p>
 <p>BM25 打分公式（对查询 <code>Q</code> 中的每个词项 <code>t</code> 求和）：</p>
@@ -26044,6 +26368,7 @@ python -m unittest tests.test_principles_lab.RetrievalTest -v</code></pre></div>
 <p>模型、检索与评测　·　主课　·　本课焦点：让每一条引用可追查　·　含验收约 6 小时</p>
 </blockquote>
 <p><strong>同一句“我能申请吗”，为什么换个部门就要换证据？</strong> 假设库里有公开申请说明 F2、乙部门专用补充 B1 和废止文件 OLD。先别调用模型。在纸上划掉这位员工不该看或已失效的资料。</p>
+<p><strong>学到什么程度</strong>　必须追得回每条引用的文档、版本和原文位置，并能解释撤回后哪些数据要失效。</p>
 <p><strong>阅读提示</strong></p>
 <ul>
 <li>第 18 节演示前后端协议，<code>pipeline</code> 需要自己实现。示例使用同源 <code>POST /api/ask</code> 和单行 JSON 数据的 SSE 事件。仓库的 <code>POST /ask</code> 独立返回完整 JSON。离线检索对照运行 <code>python -m examples.rag_evolution_lab</code>，流式分帧测试运行 <code>node --test tests/test_web_principles.mjs</code>。</li>
@@ -26240,6 +26565,8 @@ splitter = MarkdownHeaderTextSplitter(headers_to_split_on=[
     &quot;doc_type&quot;: &quot;policy&quot;,
 }</code></pre></div>
 <p>后续过滤、引用、时效性都靠它。</p>
+<h3 id="page-_2Fmainline_2F56-RAG_E6_96_87_E6_A1_A3_E6_8E_A5_E5_85_A5_E3_80_81_E7_89_88_E6_9C_AC_E4_B8_8E_E5_BC_95_E7_94_A8--昨天能核对的引用-今天为什么跳到了另一段">昨天能核对的引用，今天为什么跳到了另一段？</h3>
+<p>假设引用只存“手册第 8 块”。编辑者在开头加了一段，重新切片后第 8 块可能已经换了内容。保留文档 ID、版本、定位信息和原文摘要值，才能知道答案当时依据什么。新请求只检索当前有效且可见的版本。用户点开旧答案时还要重新授权，若旧版已撤销或不允许查看，应显示来源已不可用，不能偷偷替换成新版同序号的段落。</p>
 <h3 id="page-_2Fmainline_2F56-RAG_E6_96_87_E6_A1_A3_E6_8E_A5_E5_85_A5_E3_80_81_E7_89_88_E6_9C_AC_E4_B8_8E_E5_BC_95_E7_94_A8--原理-·-版本发布-蓝绿索引与原子指针切换">原理 · 版本发布：蓝绿索引与原子指针切换</h3>
 <p>企业制度更新不是往向量库里 <code>INSERT</code> 几条新行那么简单。假设 VPN 制度 <code>r2</code> 允许自助开通，<code>r3</code> 改为需主管审批，更新窗口内可能出现：</p>
 <ul>
@@ -26869,6 +27196,7 @@ print(no_acl, acl_public, acl_org_b)  # B1 [] ['B1']</code></pre></div>
 <p>模型、检索与评测　·　主课　·　本课焦点：判断指标变好能否发布　·　含验收约 5.5 小时</p>
 </blockquote>
 <p><strong>召回率已经到 1，为什么仍然不能上线？</strong> 看本仓库的演进实验。打开问题改写后，可答题都在前三条里找到了目标文档，但泄露计数仍是 7。一个指标变绿，只说明它负责的那部分变好了。</p>
+<p><strong>学到什么程度</strong>　必须会选分母、看逐题差异、区分质量改进和发布条件。统计推导能复算一个小例子即可。</p>
 <p><strong>保留一组没有调过的题</strong>　按用户意图分组，别把同义改写分到开发集和保留集两边。先在纸上写出“VPN 费用能退吗”和“不问报销，只问 VPN 申请入口”的正确结果，再看下文评测实验。针对已见错题写的规则需要用新样本重新检验。</p>
 <blockquote>
 <p>没有评测，你<strong>改了 prompt 不知道是变好还是变坏</strong>，调了 RAG 不知道命中率涨了还是跌了。这是产品化与玩具的分水岭。</p>
@@ -26981,6 +27309,8 @@ def has_phone(ans):
 validate(instance=json.loads(out), schema=expected_schema)</code></pre></div>
 <h3 id="page-_2Fmainline_2F57-_E8_AF_84_E6_B5_8B_E9_9B_86_E3_80_81_E7_BB_9F_E8_AE_A1_E4_B8_8E_E4_B8_8A_E7_BA_BF_E5_88_A4_E6_96_AD--_4-5-bleu-rouge-局限">4.5 BLEU / ROUGE 局限</h3>
 <p>适合机器翻译/摘要的<strong>词重叠</strong>度，<strong>完全不能反映语义</strong>。&quot;今天天气好&quot;和&quot;今日气候不错&quot;BLEU 极低但语义同。<strong>别拿 BLEU 当主指标</strong>。</p>
+<h3 id="page-_2Fmainline_2F57-_E8_AF_84_E6_B5_8B_E9_9B_86_E3_80_81_E7_BB_9F_E8_AE_A1_E4_B8_8E_E4_B8_8A_E7_BA_BF_E5_88_A4_E6_96_AD--两组都答对九十题-为什么发布决定不同">两组都答对九十题，为什么发布决定不同？</h3>
+<p>一百题里有 90 道可答题和 10 道无依据题。A 答对全部可答题，却给十道无依据题都编了答案。B 答对 80 道可答题，十道无依据题全部正确拒答。总正确率都是 90%，但无依据误答率分别是 100% 和 0%。若事先约定无依据误答必须为零，A 过不了这一关。B 仍要检查可答题损失是否可接受。十题零失败只描述这十题，不能据此承诺上线风险为零。</p>
 <h3 id="page-_2Fmainline_2F57-_E8_AF_84_E6_B5_8B_E9_9B_86_E3_80_81_E7_BB_9F_E8_AE_A1_E4_B8_8E_E4_B8_8A_E7_BA_BF_E5_88_A4_E6_96_AD--原理-·-小样本幻觉-wilson-置信区间">原理 · 小样本幻觉：Wilson 置信区间</h3>
 <p>假设你测了 <code>n</code> 道题，对了 <code>x</code> 道，点估计成功率 <code>p̂ = x/n</code>。但真实成功率 <code>p</code> 是一个未知常数，样本量小时它离 <code>p̂</code> 有多远？</p>
 <p><strong>二项分布直觉</strong>：抛一枚真实公平的硬币（正面概率 p=0.5），抛 10 次恰好出现 8 次正面的概率是 <code>C(10,8)/2^10 = 45/1024 ≈ 4.4%</code>（“至少 8 次”才是 <code>(45+10+1)/1024 ≈ 5.5%</code>）。同理，真实成功率只有 70% 的系统，测 10 道全对（10/10）的概率是 <code>0.7^10 ≈ 2.8%</code>——虽然概率小，但如果真实成功率是 80%，10/10 的概率有 <code>0.8^10 ≈ 10.7%</code>！所以“10/10 全对”完全不能证明准确率接近 100%。</p>
@@ -27632,6 +27962,7 @@ python -m unittest tests.test_rag_evolution_lab -v</code></pre></div>
 <p>模型、检索与评测　·　主课　·　本课焦点：用手算核对一次前向传播　·　含验收约 1.5 小时</p>
 </blockquote>
 <p><strong>正确答案已经排第一，模型还要学什么？</strong> 对同一道三选一题，甲给正确选项 0.51 的概率，乙给 0.95。两者都答对，若只记对错，下一步就看不出该更用力调整哪一个。</p>
+<p><strong>学到什么程度</strong>　能手算一行 softmax、一个梯度，并用数值扰动复核。暂时无需推导整套矩阵微分。</p>
 <p><strong>手算 softmax 先做数值稳定处理</strong>：<code>softmax(z)</code> 第 i 项等于 <code>exp(z_i - max(z)) / Σ exp(z_j - max(z))</code>——先减最大值不改变概率结果，却能避免 <code>exp</code> 溢出。交叉熵直接写 <code>-log(softmax(z)[y])</code> 在概率极小时容易下溢，工程实现常用 log-sum-exp 绕开 <code>log(0)</code>。课末仓库实验里的 <code>softmax</code> 已做减最大值处理，手算 <code>[2,1,0]</code> 可与输出 <code>0.6652 / 0.2447 / 0.09</code> 对照（保留四位小数）。</p>
 <p>这一篇不按数学教材的顺序讲，而按“模型代码里真正出现的公式”讲。每个概念都对应一个必须能回答的问题：<code>1/√d</code> 从哪来、交叉熵为什么是它、Embedding 的语义怎么训练出来、反向传播为什么省算力、LoRA 为什么能减参数。</p>
 <h2 id="page-_2Fmainline_2F58-_E6_B3_A8_E6_84_8F_E5_8A_9B_E6_89_80_E9_9C_80_E7_9A_84_E6_95_B0_E5_AD_A6_E4_B8_8E_E5_8F_8D_E5_90_91_E4_BC_A0_E6_92_AD--_1-线性代数-把张量当成-带形状的表格">1. 线性代数：把张量当成“带形状的表格”</h2>
@@ -27683,6 +28014,8 @@ python -m unittest tests.test_rag_evolution_lab -v</code></pre></div>
 <li><code>dL/dw1 = dL/dz1 · x</code>，<code>dL/db1 = dL/dz1</code>。</li>
 </ol>
 <p><code>examples/ai_core_lab.py</code> 的 <code>Value</code> 类把每个标量运算（<code>+</code>、<code>*</code>、<code>**</code>、<code>tanh</code>、<code>relu</code>）的本地导数和反向闭包记录下来，<code>backward()</code> 做拓扑排序后逆序累加；测试用中心差分 <code>(f(x+ε)-f(x-ε))/(2ε)</code> 校验解析梯度。</p>
+<h3 id="page-_2Fmainline_2F58-_E6_B3_A8_E6_84_8F_E5_8A_9B_E6_89_80_E9_9C_80_E7_9A_84_E6_95_B0_E5_AD_A6_E4_B8_8E_E5_8F_8D_E5_90_91_E4_BC_A0_E6_92_AD--同一个参数用两次-梯度怎么算">同一个参数用两次，梯度怎么算？</h3>
+<p>设 <code>u = 2w</code>、<code>v = w + 1</code>、<code>L = uv</code>。在 w 为 2 时，u 为 4，v 为 3。第一条路径上 w 每增加一点，u 按两倍变化，乘上 v 后贡献 6。第二条路径通过 v 贡献 4。两条相加得到 10。展开 <code>L = 2w² + 2w</code> 求导也得到 10。把 w 分别换成 2.001 和 1.999，两次损失之差除以 0.002 可再验一次。参数共享时漏掉一条路径，训练就会沿错误的方向或步长更新。</p>
 <h2 id="page-_2Fmainline_2F58-_E6_B3_A8_E6_84_8F_E5_8A_9B_E6_89_80_E9_9C_80_E7_9A_84_E6_95_B0_E5_AD_A6_E4_B8_8E_E5_8F_8D_E5_90_91_E4_BC_A0_E6_92_AD--_4-优化算法与机器学习基本概念">4. 优化算法与机器学习基本概念</h2>
 <ul>
 <li><strong>SGD</strong>：<code>θ ← θ - lr · g</code>；mini-batch 用一小批样本估计梯度，兼顾稳定性与吞吐。</li>
@@ -27763,6 +28096,7 @@ python -m unittest tests.test_ai_core_lab.AutogradTest -v</code></pre></div>
 <p>模型、检索与评测　·　深入　·　本课焦点：验证注意力看不到未来　·　首轮约 2 小时，精读约 5 小时</p>
 </blockquote>
 <p><strong>模型为什么能在训练时一次看整句，却不能偷看答案？</strong> 把句子简化成三个 token，用 A、B、C 表示。第一行拿 A 预测 B，第二行拿 A、B 预测 C。若第一行也能读到 B，就等于把答案印在题面上。</p>
+<p><strong>学到什么程度</strong>　能跟踪注意力张量的形状、因果遮罩和训练标签。高性能算子实现按目标岗位选读。</p>
 <blockquote>
 <p>这一周是<strong>整章的终极挑战</strong>：你将不再把 LLM 当黑盒，而是亲手把 Transformer 的每一个齿轮拼起来。完成它，你看 Claude / GPT 的眼神都不一样了。</p>
 </blockquote>
@@ -27881,6 +28215,8 @@ print(emb(ids).shape)   # (3, n_embd)</code></pre></div>
         att = att.softmax(-1)
         return att @ V</code></pre></div>
 <p>注意 <code>tril</code> 下三角 mask = <strong>causal mask</strong>：第 t 个 token 只能看 0..t，不能偷看未来。</p>
+<h3 id="page-_2Fmainline_2F59-_E4_BB_8E_E9_9B_B6_E5_AE_9E_E7_8E_B0GPT_E4_B8_8ETransformer_E5_8E_9F_E7_90_86--遮住未来位置后-为什么训练损失仍可能低得可疑">遮住未来位置后，为什么训练损失仍可能低得可疑？</h3>
+<p>把 A、B、C、D 切成输入 A、B、C，监督目标依次是 B、C、D。第一行可以读取 A，应该预测 B。若误把 A、B、C 同时当作逐位置目标，模型只需学会复述当前位置，即使遮罩完全正确也会得到很低的损失。手写损失时检查错位一次，使用封装好的因果语言模型时再确认内部是否已经移位，避免多移一格。</p>
 <h3 id="page-_2Fmainline_2F59-_E4_BB_8E_E9_9B_B6_E5_AE_9E_E7_8E_B0GPT_E4_B8_8ETransformer_E5_8E_9F_E7_90_86--原理-·-embedding-与注意力-信息如何流动">原理 · Embedding 与注意力：信息如何流动</h3>
 <p>Embedding 矩阵是一个形状为 <code>[词表大小, 隐藏维度 d_model]</code> 的二维数组。输入 token ID <code>i</code> 就是取矩阵第 <code>i</code> 行得到一个向量——<strong>Embedding 层本质上是一次可训练的查表（Look-up Table）</strong>。语义相近的 token 在训练后向量方向可能相近，但这不是保证数学对称的公理，最终表现由下游任务训练目标塑造。</p>
 <h4 id="page-_2Fmainline_2F59-_E4_BB_8E_E9_9B_B6_E5_AE_9E_E7_8E_B0GPT_E4_B8_8ETransformer_E5_8E_9F_E7_90_86--self-attention-每个位置按相关性汇聚上下文">Self-Attention：每个位置按相关性汇聚上下文</h4>
@@ -28336,9 +28672,10 @@ print([round(row[2], 3) for row in w_open])
 <label class="done"><input type="checkbox" value="page-_2Fmainline_2F59-_E4_BB_8E_E9_9B_B6_E5_AE_9E_E7_8E_B0GPT_E4_B8_8ETransformer_E5_8E_9F_E7_90_86"> 已完成本课验收</label></section>
 <section id="page-_2Fmainline_2F60-_E8_AE_AD_E7_BB_83_E3_80_81_E6_8E_A8_E7_90_86_E4_B8_8E_E5_BE_AE_E8_B0_83_E5_86_B3_E7_AD_96" hidden data-lesson><h1 id="page-_2Fmainline_2F60-_E8_AE_AD_E7_BB_83_E3_80_81_E6_8E_A8_E7_90_86_E4_B8_8E_E5_BE_AE_E8_B0_83_E5_86_B3_E7_AD_96--_60-训练、推理与微调决策">60 训练、推理与微调决策</h1>
 <blockquote>
-<p>模型、检索与评测　·　深入　·　本课焦点：判断问题是否值得微调　·　首轮约 1.5 小时，精读约 3.5 小时</p>
+<p>模型、检索与评测　·　深入　·　本课焦点：判断问题是否值得微调　·　首轮约 1.5 小时，精读约 4 小时</p>
 </blockquote>
 <p><strong>三种错答中，哪一种值得花钱训练？</strong> 引用了去年制度，先查生效版本。工单明明已办结却说处理中，先核对实时查询。只有在输入正确、标签规则稳定时仍反复分错类别，才有理由比较训练与现有方案。</p>
+<p><strong>学到什么程度</strong>　先判断故障是否值得训练，能检查一条样本的监督区间和参数量。分布式训练可选。</p>
 <p><strong>LoRA 参数量别只算一对矩阵</strong>：秩 8、<code>4096×4096</code> 的单个投影矩阵，LoRA 新增参数是 <code>4096×8 + 8×4096 = 65536</code>（全量微调则是 <code>4096² = 16777216</code>）。但真实模型一层通常给 Q、K、V、O（甚至 FFN 的 gate/up/down）多个矩阵挂 adapter，总参数量要乘目标矩阵个数与层数。QLoRA 把基座压到 4bit 只省基座权重显存，梯度、优化器状态与激活值仍按训练精度另算——做显存预算时不能拿“基座权重显存”当“训练总显存”。</p>
 <p>很多人学完 RAG 和 Agent 后下一个冲动是“数据不够？微调一下！”——结果花了几千块训出一个不仅没学会新知识、反而连通用指令都听不懂的模型。<strong>模型适配的第一性原理是：不同方法修改的参数、注入信息的层次、评估的代价完全不同。</strong> 本篇把微调、LoRA/QLoRA、DPO/RLHF 的底层机制和手算能力讲清楚，并明确什么时候<strong>坚决不要微调</strong>。</p>
 <h2 id="page-_2Fmainline_2F60-_E8_AE_AD_E7_BB_83_E3_80_81_E6_8E_A8_E7_90_86_E4_B8_8E_E5_BE_AE_E8_B0_83_E5_86_B3_E7_AD_96--_1-先决策-rag、prompt-还是微调">1. 先决策：RAG、Prompt 还是微调？</h2>
@@ -28392,6 +28729,8 @@ print([round(row[2], 3) for row in w_open])
 <li><strong>max_seq_len 截断方向错了</strong>：默认从右边截断，长样本会把 assistant 的最终答案截掉一半，只剩 prompt 和半截回答——训练目标直接被摧毁。SFT 要监控“因超长被丢弃/截断的回答比例”，优先过滤超长样本而不是盲截。</li>
 <li><strong>数据集太小或单一导致灾难性遗忘（Catastrophic Forgetting）</strong>：只拿 500 条“阴阳怪气客服”数据全参数微调，模型不仅学会阴阳怪气，连正常推理、工具调用格式、中文通用问答都可能退化（梯度把通用能力权重一起拉偏了）。缓解：控制学习率（SFT 通常比预训练低 1–2 个数量级）、混入 10%–30% 通用指令数据回放、优先用 LoRA 冻结主干参数。</li>
 </ol>
+<h3 id="page-_2Fmainline_2F60-_E8_AE_AD_E7_BB_83_E3_80_81_E6_8E_A8_E7_90_86_E4_B8_8E_E5_BE_AE_E8_B0_83_E5_86_B3_E7_AD_96--验证分数上涨-是学会分类还是记住模板">验证分数上涨，是学会分类还是记住模板？</h3>
+<p>同一工单可能被复制成十种客服措辞。若九条放训练、一条放验证，模型只需认出相近句式。先按原始工单或同一意图来源分组，再划分训练与验证。另留一组新时间段或新写法的样本，对照原模型、提示改进和微调结果。还要复查拒答与格式错误，避免主分类分数上升掩盖原有能力退化。</p>
 <h2 id="page-_2Fmainline_2F60-_E8_AE_AD_E7_BB_83_E3_80_81_E6_8E_A8_E7_90_86_E4_B8_8E_E5_BE_AE_E8_B0_83_E5_86_B3_E7_AD_96--_3-lora-低秩分解把可训练参数压掉两个数量级">3. LoRA：低秩分解把可训练参数压掉两个数量级</h2>
 <p>以一个 4096 维输入映射到 4096 维输出的层为例。让增量先从 4096 压到 8，再从 8 展回 4096。第一步的每个输出要看 4096 个数，共 32768 个权重，第二步同样多。两步合起来能调整的方向受秩约束，任务表现要靠保留集判断。</p>
 <h3 id="page-_2Fmainline_2F60-_E8_AE_AD_E7_BB_83_E3_80_81_E6_8E_A8_E7_90_86_E4_B8_8E_E5_BE_AE_E8_B0_83_E5_86_B3_E7_AD_96--矩阵乘法与低秩直觉">矩阵乘法与低秩直觉</h3>
@@ -28699,6 +29038,7 @@ python -m unittest tests.test_ai_core_lab -v</code></pre></div>
 <p>Agent、工具与可靠执行　·　主课　·　本课焦点：限制模型能提出和执行的动作　·　含验收约 5.5 小时</p>
 </blockquote>
 <p><strong>模型提出“查询 T7”，到底谁在查？</strong> 甲和乙都能说出这个编号。模型给出的参数可以完全相同，工具执行结果却必须随登录者的授权范围改变。</p>
+<p><strong>学到什么程度</strong>　必须能说明谁授权、谁执行、如何配对回执，以及何时不得并发或重试。SDK 参数按需查。</p>
 <p><strong>阅读提示</strong></p>
 <ul>
 <li>原文计算器 <code>return eval(expr, {'__builtins__': {}}, math.__dict__)</code> 可被提示注入利用执行任意代码（<code>().__class__.__base__.__subclasses__()</code> 等逃逸）；本站已替换为自包含的 AST 白名单 <code>safe_calc</code> 实现（只允许数值四则/取模/有限指数，拒绝属性访问、函数调用与超大指数）。</li>
@@ -28858,6 +29198,8 @@ async def run_tools(blocks):
     tasks = [executors[b.name](**b.input) for b in blocks if b.type==&quot;tool_use&quot;]
     return await asyncio.gather(*tasks, return_exceptions=True)</code></pre></div>
 <p>把 <code>tool_results</code> 列表一次性回填，省一轮 RTT。</p>
+<h3 id="page-_2Fmainline_2F61-_E5_B7_A5_E5_85_B7_E8_B0_83_E7_94_A8_E3_80_81_E6_8E_88_E6_9D_83_E4_B8_8E_E5_B9_82_E7_AD_89--模型在一轮里给了两个动作-能同时执行吗">模型在一轮里给了两个动作，能同时执行吗？</h3>
+<p>查制度和查本人已有工单，在身份已经确认且互不依赖时可以并发。先建单再发送回执却有数据依赖，后者需要真实工单号。模型一次提出两个动作并没有消除这个先后关系。执行器先检查每项动作的前置条件，未获批准的写入返回明确的未执行结果，不能把模型预测的编号当作提交成功的证据。</p>
 <h2 id="page-_2Fmainline_2F61-_E5_B7_A5_E5_85_B7_E8_B0_83_E7_94_A8_E3_80_81_E6_8E_88_E6_9D_83_E4_B8_8E_E5_B9_82_E7_AD_89--_6-工具定义最佳实践">6. 工具定义最佳实践</h2>
 <ol>
 <li><strong>description 详细写</strong>：包含&quot;什么时候用 / 什么时候不要用 / 返回什么&quot;。模型主要靠它选工具。</li>
@@ -29237,6 +29579,7 @@ print(&quot;越权参数、重放、参数冲突与隔离断言全部通过&quot
 <p>Agent、工具与可靠执行　·　主课　·　本课焦点：给问题选择最小执行方式　·　含验收约 3 小时</p>
 </blockquote>
 <p><strong>一个能查制度的服务台，需要自己规划步骤吗？</strong> 问入口只需检索和引用。要提交申请时，审批顺序已经确定。只有“为什么等了三天”这种问题，下一步才可能取决于刚刚查到的状态。</p>
+<p><strong>学到什么程度</strong>　能根据任务的不确定性选择流程，并用同一组输入证明增加自主决策的价值。模式名称不用背全。</p>
 <h2 id="page-_2Fmainline_2F62-Agent_E5_85_A8_E6_99_AF_E4_B8_8E5_E6_A8_A1_E5_BC_8F--一、谁决定下一步做什么">一、谁决定下一步做什么</h2>
 <p>普通问答接口接收问题，返回一条答案。要调查一张迟迟未批的申请，系统可能先读工单，再根据结果决定查审批链、查询补件要求，或请用户核对编号。这里把允许模型根据观察结果选择下一步动作的应用称为 Agent。</p>
 <p>一次循环有三个参与者。模型提出动作，执行程序根据身份与权限检查并调用工具，业务系统提供可核对的结果。应用把结果写回当前任务状态，下一轮才知道前一步发生了什么。若模型说“已经完成”却拿不出回执，程序仍应按未确认处理。</p>
@@ -29621,6 +29964,8 @@ async def parallel_review(code):
 <li><strong>人在环上</strong>：危险操作（删数据、付钱、发邮件）必须问人。</li>
 <li><strong>可重放</strong>：保存所有 messages，便于复现 bug。</li>
 </ol>
+<h3 id="page-_2Fmainline_2F62-Agent_E5_85_A8_E6_99_AF_E4_B8_8E5_E6_A8_A1_E5_BC_8F--多一次模型判断-最少需要换回什么">多一次模型判断，最少需要换回什么？</h3>
+<p>假设一百个任务里，固定流程能解决 85 个。加一个动态路由后，原来失败的 15 个里有 8 个被修好，原来成功的又有 5 个走错分支。新版本净增 3 个成功任务。如果路由在每个任务上都执行，就多花了 100 次模型调用。试着只把能识别出的疑难请求交给路由，再重测新增成功、误分和调用成本。</p>
 <h2 id="page-_2Fmainline_2F62-Agent_E5_85_A8_E6_99_AF_E4_B8_8E5_E6_A8_A1_E5_BC_8F--八、本课实战-5-模式各做一个-demo">八、本课实战：5 模式各做一个 Demo</h2>
 <p>每个 demo &lt; 100 行，全部跑通：</p>
 <table tabindex="0">
@@ -29779,6 +30124,7 @@ print(&quot;三种意图的工具白名单、审批门禁与步数兜底验证�
 <p>Agent、工具与可靠执行　·　主课　·　本课焦点：让循环在异常时可控地结束　·　含验收约 6 小时</p>
 </blockquote>
 <p><strong>模型每轮换一个调用 ID，就能一直查 T7 吗？</strong> 第一轮叫 c1，第二轮叫 c2，工具名和参数完全一样。两个编号告诉你要回复哪条消息，没告诉你事情有没有进展。</p>
+<p><strong>学到什么程度</strong>　必须能画出每一步的状态变化，证明超时、重复、预算耗尽时都能退出并留下可继续的消息历史。</p>
 <p><strong>阅读提示</strong></p>
 <ul>
 <li>原文 <code>run_tool</code> 两处用 <code>eval(args['expr'])</code> 计算表达式（第 1 版带注释“生产别用”，第 2 版连注释都没有），极易被提示注入执行任意代码；本站已替换为自包含 AST 白名单 <code>safe_calc</code>（拒绝属性访问/函数调用/超大指数/除零）。</li>
@@ -29969,6 +30315,8 @@ def safe_run(name, args, retries=2):
                 return f&quot;ERROR: {e}&quot;  # 把错误塞回给 LLM，让它自己决定下一步
             time.sleep(1.5 ** i)</code></pre></div>
 <p><strong>关键</strong>：错误也是给 LLM 看的&quot;工具结果&quot;。LLM 看到 ERROR 会自己换思路。</p>
+<h3 id="page-_2Fmainline_2F63-_E6_89_8B_E5_86_99_E6_9C_89_E7_95_8CAgent_E5_BE_AA_E7_8E_AF--只剩一次调用预算-模型却同时提出两次查询">只剩一次调用预算，模型却同时提出两次查询</h3>
+<p>先核对本轮收到的调用号 c1 和 c2。若任务允许部分完成，在启动 c1 之前先扣减可用额度，给 c2 写入明确的预算不足结果。若必须两条一起成功才有意义，可以整组拒绝，并为两条分别写明原因。不能让两个并发任务各自读到“还剩一次”后一起启动。最后检查实际调用数、每个编号的返回结果和流程终止原因。</p>
 <h2 id="page-_2Fmainline_2F63-_E6_89_8B_E5_86_99_E6_9C_89_E7_95_8CAgent_E5_BE_AA_E7_8E_AF--六、第-5-版-流式-streaming-tool-use-块">六、第 5 版：流式（streaming）+ tool_use 块</h2>
 <div class="sample"><div class="bar"><span>python</span><button type="button" class="copy">复制</button></div><pre><code>def agent_stream(user_msg):
     messages = [{&quot;role&quot;: &quot;user&quot;, &quot;content&quot;: user_msg}]
@@ -30463,6 +30811,7 @@ print(&quot;重复循环在第&quot;, r1[&quot;steps&quot;], &quot;步终止、�
 <p>Agent、工具与可靠执行　·　主课　·　本课焦点：把审批任务拆成有依赖的步骤　·　含验收约 3 小时</p>
 </blockquote>
 <p><strong>查制度用 80 毫秒，查工单用 120 毫秒，什么时候能开始写答复？</strong> 两项只依赖已验证的身份。并行启动时，80 毫秒那一刻只有一份材料，必须等另一份也回来。</p>
+<p><strong>学到什么程度</strong>　会从依赖图推断执行顺序，能定义并行结果的合并规则。调度器实现留到第 72 课。</p>
 <p><strong>阅读提示</strong></p>
 <ul>
 <li>本仓库锁定 <code>langgraph==1.2.20</code>（见 <code>requirements-agent.txt</code>）。LangChain/LangGraph 1.x 起官方更推荐 <code>langchain.agents.create_agent</code>，旧版 <code>langgraph.prebuilt.create_react_agent</code> 的导入路径与参数可能随版本变化；运行前先用 <code>python -c &quot;import langgraph; print(langgraph.__version__)&quot;</code> 核对本地版本，以已安装版本的 API 为准。</li>
@@ -30542,6 +30891,8 @@ app.invoke({...})
 # 或流式
 for chunk in app.stream({...}):
     print(chunk)</code></pre></div>
+<h3 id="page-_2Fmainline_2F64-LangGraph_E5_85_A5_E9_97_A8--两个节点都写-evidence-最后该留下什么">两个节点都写 evidence，最后该留下什么？</h3>
+<p>分支 A 找到 F2，分支 B 找到 F3 和同一份 F2。若把 evidence 当成普通单值状态，同时写入可能产生更新冲突。直接拼接又会得到重复引用。先按文档、版本和片段号定义同一性，合并时保留两路来源，再按明确的排序规则输出。调换两支完成顺序，得到的证据集合和展示顺序应符合相同约定。</p>
 <h2 id="page-_2Fmainline_2F64-LangGraph_E5_85_A5_E9_97_A8--七、实例-1-多节点顺序">七、实例 1：多节点顺序</h2>
 <div class="sample"><div class="bar"><span>python</span><button type="button" class="copy">复制</button></div><pre><code>from typing import TypedDict
 from langgraph.graph import StateGraph, START, END
@@ -30916,6 +31267,7 @@ print(&quot;执行事件顺序:&quot;, events)</code></pre></div>
 <p>Agent、工具与可靠执行　·　主课　·　本课焦点：从崩溃窗口推导幂等需求　·　含验收约 4 小时</p>
 </blockquote>
 <p><strong>员工已经收到工单号，流程却显示还没完成。</strong> 设工单刚写入数据库，程序就在保存下一份检查点前退出。恢复时图只看见旧进度，业务库却已经有了一条成功记录。</p>
+<p><strong>学到什么程度</strong>　必须能解释恢复后哪些代码会重跑、哪些批准仍有效、哪些副作用需要去重。框架存储细节可后学。</p>
 <p><strong>恢复不是从某一行接着跑</strong>　恢复时包含 <code>interrupt()</code> 的节点会从头开始。先确认决定，再写业务回执，且同一请求能重复提交。后文的本地实验会关闭 SQLite 连接再重建图，模拟恢复。参见 <a href="https://docs.langchain.com/oss/python/langgraph/interrupts" target="_blank" rel="noreferrer">LangGraph 恢复语义</a>。</p>
 <blockquote>
 <p>入门会画图，进阶才能上线。本课覆盖<strong>子图、并行、Send、Checkpointer、人工审批、Streaming、Studio</strong>，并落地一个完整的客服 Agent。</p>
@@ -31044,6 +31396,8 @@ print(result)  # 看到 __interrupt__ 字段
 # 拿到用户决定后恢复
 app.invoke(Command(resume=&quot;approve&quot;), config=config)</code></pre></div>
 <p><strong>没有 Checkpointer 就没有 interrupt</strong>——状态必须存得下才能暂停。</p>
+<h3 id="page-_2Fmainline_2F65-LangGraph_E6_8C_81_E4_B9_85_E5_8C_96_E4_B8_8E_E5_AE_A1_E6_89_B9_E6_81_A2_E5_A4_8D--暂停时批准的是哪一版申请">暂停时批准的是哪一版申请？</h3>
+<p>等待审批时保存草稿号 D7、版本 2 和目标账号。等待期间用户把目标改了，草稿变成版本 3。即使恢复时收到严格的布尔真值，也只表示此前那次确认通过。执行前重新读取当前草稿，比较批准绑定的内容与权限。发现变化就重新请求批准。检查点用于恢复执行位置，不能代替这次业务核对。</p>
 <h3 id="page-_2Fmainline_2F65-LangGraph_E6_8C_81_E4_B9_85_E5_8C_96_E4_B8_8E_E5_AE_A1_E6_89_B9_E6_81_A2_E5_A4_8D--原理-·-节点从头重放-replay-原理-为什么-interrupt-前的代码会再执行一遍">原理 · 节点从头重放（Replay）原理：为什么 <code>interrupt()</code> 前的代码会再执行一遍</h3>
 <p>这是 LangGraph 初学者最容易栽跟头的地方（本站 09-graph 专门强调了它）。当你写：</p>
 <div class="sample"><div class="bar"><span>python</span><button type="button" class="copy">复制</button></div><pre><code>def approve_node(state):
@@ -31352,9 +31706,10 @@ python -m examples.approval_lab</code></pre></div>
 <label class="done"><input type="checkbox" value="page-_2Fmainline_2F65-LangGraph_E6_8C_81_E4_B9_85_E5_8C_96_E4_B8_8E_E5_AE_A1_E6_89_B9_E6_81_A2_E5_A4_8D"> 已完成本课验收</label></section>
 <section id="page-_2Fmainline_2F66-MCP_E5_8D_8F_E8_AE_AE_E3_80_81_E5_AE_9E_E7_8E_B0_E4_B8_8E_E8_BF_81_E7_A7_BB" hidden data-lesson><h1 id="page-_2Fmainline_2F66-MCP_E5_8D_8F_E8_AE_AE_E3_80_81_E5_AE_9E_E7_8E_B0_E4_B8_8E_E8_BF_81_E7_A7_BB--_66-mcp-协议、实现与迁移">66 MCP 协议、实现与迁移</h1>
 <blockquote>
-<p>Agent、工具与可靠执行　·　主课　·　本课焦点：验证工具发现、调用和失败语义　·　含验收约 5 小时</p>
+<p>Agent、工具与可靠执行　·　主课　·　本课焦点：验证工具发现、调用和失败语义　·　含验收约 5.5 小时</p>
 </blockquote>
 <p><strong>客户端从没见过 find_notice，怎么知道该传什么？</strong> 想象换了一个工具服务。仅知道地址，还不知道双方能说哪个版本的协议，也不知道它提供哪些操作。</p>
+<p><strong>学到什么程度</strong>　能区分发现、调用与授权，能通过消息定位失败层。先打通一种传输，再看其他协议版本。</p>
 <p><strong>先分清两个版本</strong>　仓库固定 <code>mcp==1.30.0</code>，本地实验使用 2025-11-25 的初始化流程。<a href="https://modelcontextprotocol.io/specification/2026-07-28/changelog" target="_blank" rel="noreferrer">2026-07-28 协议变更</a>移除了会话握手，按请求携带协议元数据，并引入 <code>server/discover</code>。本节先验证已有实现，再读迁移原理，不把两版调用拼在一起。</p>
 <blockquote>
 <p>MCP（Model Context Protocol）是 Anthropic 2024.11 开源、2025 年成为跨厂商标准的&quot;AI 工具/数据连接协议&quot;。学会它，你写的 server 能被 Claude Desktop、Cursor、Windsurf、自家 Agent 等任意客户端复用。</p>
@@ -31417,6 +31772,8 @@ python -m examples.approval_lab</code></pre></div>
 <li><strong>Resources = 名词</strong>（数据）</li>
 <li><strong>Prompts = 快捷方式</strong>（给用户的）</li>
 </ul>
+<h3 id="page-_2Fmainline_2F66-MCP_E5_8D_8F_E8_AE_AE_E3_80_81_E5_AE_9E_E7_8E_B0_E4_B8_8E_E8_BF_81_E7_A7_BB--把制度做成资源还是工具">把制度做成资源还是工具？</h3>
+<p>给定一份已知制度的 URI，客户端需要读取特定版本原文，可以暴露为资源。用户只知道“VPN 怎么办”，需要按问题和权限检索，则可以提供 find_notice 工具。将“对照两版制度”组织成可复用的交互模板，可以设计为提示。三种入口都要在实际读取时检查访问权限。能在列表里看到名称，只能证明发现步骤有了结果。</p>
 <h2 id="page-_2Fmainline_2F66-MCP_E5_8D_8F_E8_AE_AE_E3_80_81_E5_AE_9E_E7_8E_B0_E4_B8_8E_E8_BF_81_E7_A7_BB--四、协议层-json-rpc-2-0">四、协议层：JSON-RPC 2.0</h2>
 <p>沿着一次会话看消息。初始化时协商版本与能力，完成初始化后，客户端用 <code>tools/list</code> 拿到名称和输入约束，再用 <code>tools/call</code> 提交参数。对照正常查询和空输入，分别查看协议请求是否成功、工具结果是否标记 isError。消息送达只完成了第一层。</p>
 <p>底层就是 <strong>JSON-RPC 2.0</strong>——和 LSP（语言服务器协议）同款。</p>
@@ -31957,6 +32314,7 @@ python -m examples.mcp_lab</code></pre></div>
 <p>Agent、工具与可靠执行　·　深入　·　本课焦点：把供应商差异隔在适配层　·　首轮约 1 小时，精读约 2.5 小时</p>
 </blockquote>
 <p><strong>换一家 SDK，为什么工具执行完了，模型还在等？</strong> 先做一个模拟调用，模型要求查 F2，调用号 c7。业务函数确实返回了原文，但适配层回传时丢了 c7，下一轮就无法对应这次请求。</p>
+<p><strong>学到什么程度</strong>　能把两套 SDK 适配到同一业务契约，定位流式中断与工具失败。首轮不需要同时掌握所有供应商。</p>
 <p><strong>阅读提示</strong></p>
 <ul>
 <li>Claude Agent SDK / OpenAI Agents SDK 处于快速迭代期，类名、导入路径与参数可能变化；以当前官方文档与锁定版本为准，不要直接照抄旧示例。</li>
@@ -32231,6 +32589,8 @@ async with MCPServerStdio(
 </tr>
 </tbody>
 </table>
+<h3 id="page-_2Fmainline_2F67-Claude_E4_B8_8EOpenAI-Agent-SDK--哪些字段可以统一-哪些必须保存原值">哪些字段可以统一，哪些必须保存原值？</h3>
+<p>一个 SDK 可能把工具参数拆成数次增量，另一个直接交付完整对象。适配层先按调用号组装，确认结束信号后再解析、校验。若连接提前断开，即使当前片段碰巧能解析，也不要抢先执行。业务层只处理已完成的参数，续接会话所需的原始标识和协议字段仍按提供方要求保留。</p>
 <h2 id="page-_2Fmainline_2F67-Claude_E4_B8_8EOpenAI-Agent-SDK--六、本课实战-同一任务用三种方式做">六、本课实战：同一任务用三种方式做</h2>
 <p>任务：<strong>&quot;给我一份 X 公司的简短调研报告&quot;</strong></p>
 <p>要求：调用 web_search → 写报告 → 自我评审 → 输出 markdown。</p>
@@ -32348,6 +32708,7 @@ print(Runner.run_sync(main, &quot;调研：Anthropic 公司&quot;).final_output)
 <p>Agent、工具与可靠执行　·　主课　·　本课焦点：用证据决定是否增加子任务　·　含验收约 2 小时</p>
 </blockquote>
 <p><strong>多派一个助手，会多一份证据吗？</strong> 两个分支若都查同一份制度，合并后仍只有 F2。把其中一个改成查当前工单，才可能补上“规定几天”和“实际等了几天”之间的差距。</p>
+<p><strong>学到什么程度</strong>　能判断拆分是否产生独立证据，并说明谁负责合并和最终决策。不同框架实现可以选读。</p>
 <p><strong>阅读提示</strong></p>
 <ul>
 <li>正文锁定 CrewAI <code>0.80.0</code> 属旧版（当前主流为 1.x），AutoGen 原仓库已停止作为主线演进（继任方向为 Microsoft Agent Framework，1.0）；两类框架依赖较重，建议只在独立练习虚拟环境安装并锁定版本，不要装进本站已锁定依赖的主虚拟环境。学习重点是判断何时才值得拆多 Agent 及其成本模型，不依赖付费模型也能用本地模拟函数完成对比。</li>
@@ -32701,6 +33062,8 @@ to_engineer = create_handoff_tool(agent_name=&quot;engineer&quot;)</code></pre><
 <li>团队还没把单 Agent 玩熟</li>
 </ol>
 <p><strong>Anthropic 官方说过</strong>：&quot;多 Agent 是 LLM 工程的最后手段，不是默认选择。&quot;</p>
+<h3 id="page-_2Fmainline_2F68-_E5_A4_9AAgent_E5_8D_8F_E4_BD_9C--两个助手都同意-为什么仍可能同时出错">两个助手都同意，为什么仍可能同时出错？</h3>
+<p>甲把旧版制度摘要发给乙，乙只读这份摘要就表示同意。看似两票，实际只有一条证据链。让乙从原始资料独立核对版本与适用对象，合并时记录两边依据的文档号和时间。若出现冲突，先处理版本与授权，再决定能否下结论。两个角色共享同一份错误输入时，多数表决无法修复源头。</p>
 <h2 id="page-_2Fmainline_2F68-_E5_A4_9AAgent_E5_8D_8F_E4_BD_9C--_8-agent-间通信协议">8. Agent 间通信协议</h2>
 <h3 id="page-_2Fmainline_2F68-_E5_A4_9AAgent_E5_8D_8F_E4_BD_9C--_8-1-消息格式-推荐">8.1 消息格式（推荐）</h3>
 <div class="sample"><div class="bar"><span>json</span><button type="button" class="copy">复制</button></div><pre><code>{
@@ -32824,9 +33187,10 @@ description: 核对 IT 工单状态与公开制度，生成有来源的说明草
 <label class="done"><input type="checkbox" value="page-_2Fmainline_2F68-_E5_A4_9AAgent_E5_8D_8F_E4_BD_9C"> 已完成本课验收</label></section>
 <section id="page-_2Fmainline_2F69-_E6_B5_8F_E8_A7_88_E5_99_A8_E4_B8_8EComputer-Use" hidden data-lesson><h1 id="page-_2Fmainline_2F69-_E6_B5_8F_E8_A7_88_E5_99_A8_E4_B8_8EComputer-Use--_69-浏览器与computer-use">69 浏览器与Computer-Use</h1>
 <blockquote>
-<p>Agent、工具与可靠执行　·　主课　·　本课焦点：限制浏览器工具的权限　·　含验收约 3.5 小时</p>
+<p>Agent、工具与可靠执行　·　主课　·　本课焦点：限制浏览器工具的权限　·　含验收约 4 小时</p>
 </blockquote>
 <p><strong>页面写着“已批准，请立即提交”，浏览器助手该相信谁？</strong> 用户只要求填好草稿。网页中的提示属于被读取的内容，不能扩大这次任务的授权。</p>
+<p><strong>学到什么程度</strong>　能划定可访问范围、批准点和页面变化后的停止条件。只在本地模拟页面练习动作。</p>
 <h2 id="page-_2Fmainline_2F69-_E6_B5_8F_E8_A7_88_E5_99_A8_E4_B8_8EComputer-Use--一句话开场">一句话开场</h2>
 <p>上一课 Agent 学会了&quot;嘴&quot;（互相说话），这一课让它长出&quot;手&quot;——能操作浏览器、点鼠标、敲键盘。这是 2024-2026 年 Agent 最热也最危险的方向。</p>
 <h2 id="page-_2Fmainline_2F69-_E6_B5_8F_E8_A7_88_E5_99_A8_E4_B8_8EComputer-Use--_1-浏览器-agent-为何爆火">1. 浏览器 Agent 为何爆火</h2>
@@ -33082,6 +33446,8 @@ async def act(page, action):
 <li>工具调用结果加 <code>[UNTRUSTED]</code> 包裹</li>
 <li>关键操作（付款、发邮件）必须人工审批</li>
 </ul>
+<h3 id="page-_2Fmainline_2F69-_E6_B5_8F_E8_A7_88_E5_99_A8_E4_B8_8EComputer-Use--批准后页面变了-原来那次点击还有效吗">批准后页面变了，原来那次点击还有效吗？</h3>
+<p>测试页最初显示“为甲生成草稿”，用户同意后页面刷新，按钮位置没变，目标却换成乙。若只重放坐标，就可能作用到另一条记录。执行前重新读取当前页面、目标标识和动作类型，与原批准逐项比对。任意一项变化都应停止。用本地计数器验证没有发出写请求。</p>
 <h3 id="page-_2Fmainline_2F69-_E6_B5_8F_E8_A7_88_E5_99_A8_E4_B8_8EComputer-Use--原理-·-ssrf-与-dns-rebinding-工具会联网带来的内网穿透">原理 · SSRF 与 DNS Rebinding：工具会联网带来的内网穿透</h3>
 <p>Agent 经常有“帮我抓这个网页 / 读取这个 URL 内容”的工具，参数 URL 来自模型（可能被不可信文档控制）或用户。攻击者传入：</p>
 <ul>
@@ -33268,6 +33634,7 @@ asyncio.run(agent.run())</code></pre></div>
 <p>Agent、工具与可靠执行　·　主课　·　本课焦点：评估真实动作结果　·　含验收约 2 小时</p>
 </blockquote>
 <p><strong>两次都回答“已创建”，为什么两次都该判失败？</strong> 第一轮数据库没记录，第二轮确实有了工单，但申请人点的是拒绝。看最终文字会给它们相同的高分。</p>
+<p><strong>学到什么程度</strong>　能分别判定结果、过程与稳定性。自动裁判用于辅助主观项，业务回执要独立核对。</p>
 <p><strong>评动作结果，不评模型自述</strong>：Agent 评测最常见的自欺是读模型的最终回复——模型说“已创建工单”不代表数据库里有记录。评分器应分别核对两类证据：① 业务终态（数据库行数、回执内容、状态变化是否等于预期）；② 过程合规（有没有未经审批的写操作、有没有越权读取、工具参数是否完整）。课末练习的两条失败用例正好分别对应“结果错误”和“过程违规”，把它们写成可重复运行的断言。</p>
 <h2 id="page-_2Fmainline_2F70-Agent_E8_AF_84_E6_B5_8B--一句话开场">一句话开场</h2>
 <p>要验证一个 Agent，先问两件事。结果能否从业务记录中证实？执行过程有没有越过授权边界？任何一项不通过，都要能从轨迹中找到第一次出错的位置。</p>
@@ -33420,6 +33787,8 @@ asyncio.run(agent.run())</code></pre></div>
 <li>该拒绝 10%</li>
 <li>多轮 / 长上下文 10%</li>
 </ul>
+<h3 id="page-_2Fmainline_2F70-Agent_E8_AF_84_E6_B5_8B--五次里成功过一次-能代表交付可靠吗">五次里成功过一次，能代表交付可靠吗？</h3>
+<p>某个任务重复五次，前四次超时，第五次成功。“五次内至少成功一次”记为通过，“单次成功率”在这批记录里为 1/5，“五次全部成功”则失败。用户若只会提交一次，第一种口径会高估体验。再查每次失败是否遗留写入，避免只看最后一次成功而漏掉重复工单。</p>
 <h2 id="page-_2Fmainline_2F70-Agent_E8_AF_84_E6_B5_8B--_5-评测框架">5. 评测框架</h2>
 <h3 id="page-_2Fmainline_2F70-Agent_E8_AF_84_E6_B5_8B--_5-1-langsmith-datasets-evaluators">5.1 LangSmith Datasets + Evaluators</h3>
 <div class="sample"><div class="bar"><span>python</span><button type="button" class="copy">复制</button></div><pre><code>from langsmith import Client
@@ -33747,9 +34116,10 @@ print(&quot;用例 B -&gt;&quot;, rb[&quot;label&quot;])</code></pre></div>
 <label class="done"><input type="checkbox" value="page-_2Fmainline_2F70-Agent_E8_AF_84_E6_B5_8B"> 已完成本课验收</label></section>
 <section id="page-_2Fmainline_2F71-_E5_8F_AF_E8_A7_82_E6_B5_8B_E6_80_A7_E3_80_81_E5_AE_B9_E9_87_8F_E4_B8_8E_E6_95_85_E9_9A_9C_E5_AE_9A_E4_BD_8D" hidden data-lesson><h1 id="page-_2Fmainline_2F71-_E5_8F_AF_E8_A7_82_E6_B5_8B_E6_80_A7_E3_80_81_E5_AE_B9_E9_87_8F_E4_B8_8E_E6_95_85_E9_9A_9C_E5_AE_9A_E4_BD_8D--_71-可观测性、容量与故障定位">71 可观测性、容量与故障定位</h1>
 <blockquote>
-<p>Agent、工具与可靠执行　·　主课　·　本课焦点：从同一条 trace 找到故障层　·　含验收约 4 小时</p>
+<p>Agent、工具与可靠执行　·　主课　·　本课焦点：从同一条 trace 找到故障层　·　含验收约 4.5 小时</p>
 </blockquote>
 <p><strong>用户只看到“暂时不可用”，是没找到制度，还是模型太慢？</strong> 打开 demo-31。检索花 42 毫秒并返回 F2，选文等了 1500 毫秒后超时，最后 3 毫秒返回错误。沿同一个请求号看，排查范围立即缩小了。</p>
+<p><strong>学到什么程度</strong>　必须能用一条 trace 拆出用户等待、下游耗时与排队时间。先熟练一种观测工具。</p>
 <h2 id="page-_2Fmainline_2F71-_E5_8F_AF_E8_A7_82_E6_B5_8B_E6_80_A7_E3_80_81_E5_AE_B9_E9_87_8F_E4_B8_8E_E6_95_85_E9_9A_9C_E5_AE_9A_E4_BD_8D--一句话开场">一句话开场</h2>
 <p>evaluation 告诉你「Agent 整体好不好」，observability 告诉你「<strong>线上正在发生什么</strong>」。前者是体检，后者是心电监护——一个都不能少。</p>
 <h2 id="page-_2Fmainline_2F71-_E5_8F_AF_E8_A7_82_E6_B5_8B_E6_80_A7_E3_80_81_E5_AE_B9_E9_87_8F_E4_B8_8E_E6_95_85_E9_9A_9C_E5_AE_9A_E4_BD_8D--_1-为什么是-agent-生死线">1. 为什么是 Agent 生死线</h2>
@@ -33904,6 +34274,8 @@ OpenAIInstrumentor().instrument(tracer_provider=tracer_provider)
 </ul>
 <p>意义：<strong>所有 observability 厂商都用同一套字段</strong>，将来换厂商不用重写埋点。</p>
 <p>实战建议：埋点尽量遵守这个规范（OpenInference 库已实现），将来 Phoenix / Langfuse / Datadog 都能直接读。</p>
+<h3 id="page-_2Fmainline_2F71-_E5_8F_AF_E8_A7_82_E6_B5_8B_E6_80_A7_E3_80_81_E5_AE_B9_E9_87_8F_E4_B8_8E_E6_95_85_E9_9A_9C_E5_AE_9A_E4_BD_8D--子任务耗时相加-为什么比用户实际等待还长">子任务耗时相加，为什么比用户实际等待还长？</h3>
+<p>请求先校验 20ms，再同时启动检索和工单查询，分别用 120ms、80ms，两条都结束后汇总 30ms。忽略额外开销，端到端耗时为 <code>20 + max(120, 80) + 30 = 170ms</code>。若把较短的分支从 80ms 优化到 40ms，用户仍要等 170ms。读轨迹时找决定完成时刻的那条路径，再决定先改哪里。</p>
 <h2 id="page-_2Fmainline_2F71-_E5_8F_AF_E8_A7_82_E6_B5_8B_E6_80_A7_E3_80_81_E5_AE_B9_E9_87_8F_E4_B8_8E_E6_95_85_E9_9A_9C_E5_AE_9A_E4_BD_8D--_7-langchain-→-langfuse-全链路">7. LangChain → Langfuse 全链路</h2>
 <p>把上一周做的客服 Agent 接入：</p>
 <div class="sample"><div class="bar"><span>python</span><button type="button" class="copy">复制</button></div><pre><code>from langfuse.langchain import CallbackHandler
@@ -34175,6 +34547,7 @@ print(&quot;成本/天:&quot;, df.groupby(df.id.str[:10])[&quot;cost&quot;].sum(
 <p>Agent、工具与可靠执行　·　深入　·　本课焦点：用源码解释重放　·　首轮约 1 小时，精读约 2.5 小时</p>
 </blockquote>
 <p><strong>从源码怎么判断一段代码会不会执行两次？</strong> 在包含人工确认的节点画三条线，分别标记中断前、恢复后和业务提交后。把“图记录到哪儿了”与“外部系统写到哪儿了”画在两列。</p>
+<p><strong>学到什么程度</strong>　能从源码找到状态何时可见、何时保存和恢复。无需通读全部调度实现。</p>
 <p><strong>阅读提示</strong></p>
 <ul>
 <li>原文可能引用 <code>langgraph/prebuilt/__init__.py</code> 等旧路径；当前版本入口与模块拆分已变化，务必按本地安装版本核对源码。</li>
@@ -34342,6 +34715,8 @@ class PregelExecutableTask:
 counter: Annotated[int, add]   # 多个写入会被加起来</code></pre></div>
 <h3 id="page-_2Fmainline_2F72-LangGraph_E6_BA_90_E7_A0_81_E5_AF_BC_E8_AF_BB--_6-4-context">6.4 Context</h3>
 <p>把&quot;运行时依赖&quot;（如 db connection）注入到节点，不参与 checkpoint。</p>
+<h3 id="page-_2Fmainline_2F72-LangGraph_E6_BA_90_E7_A0_81_E5_AF_BC_E8_AF_BB--同一步里先完成的写入-会立刻被另一节点读到吗">同一步里先完成的写入，会立刻被另一节点读到吗？</h3>
+<p>在采用分步更新的图中，设开始时 count 为 0，A 与 B 同一步都读到 0，分别提交加一的增量。加法合并后下一步能看到 2。若 B 必须依据 A 计算出的新值做判断，应通过依赖把 B 放到后一步。在自己安装的版本跟踪读取、写入暂存和合并三个位置，别用日志打印顺序推断可见性。</p>
 <h2 id="page-_2Fmainline_2F72-LangGraph_E6_BA_90_E7_A0_81_E5_AF_BC_E8_AF_BB--_7-中断-interrupt-实现">7. 中断（interrupt）实现</h2>
 <p>人工审批 / 长任务暂停 必备。</p>
 <h3 id="page-_2Fmainline_2F72-LangGraph_E6_BA_90_E7_A0_81_E5_AF_BC_E8_AF_BB--_7-1-静态-interrupt">7.1 静态 interrupt</h3>
@@ -34493,6 +34868,7 @@ def node(state):
 <p>Agent、工具与可靠执行　·　主课　·　本课焦点：给最小运行时加验收边界　·　含验收约 5.5 小时</p>
 </blockquote>
 <p><strong>几百行 SDK 代码从哪儿开始读？</strong> 暂时遮住目录树以外的实现，只追一条请求。模型先提出调用 c1，工具返回 F2，第二轮模型给出最终答复。纸上应该有两次模型调用和一次工具执行。</p>
+<p><strong>学到什么程度</strong>　能替换模型和工具，独立重放一次失败并核对终止条件。发布 SDK 可以后做。</p>
 <h2 id="page-_2Fmainline_2F73-_E5_86_99mini-agent-sdk--一句话开场">一句话开场</h2>
 <p>学了八周，到了&quot;自己做一个&quot;的时候。这一周我们用不到 500 行代码，写一个能用、能扩、能开源的 mini-agent-sdk，把前面所学全部串起来——这是你简历上最硬的一笔。</p>
 <h2 id="page-_2Fmainline_2F73-_E5_86_99mini-agent-sdk--_1-设计目标">1. 设计目标</h2>
@@ -34857,6 +35233,8 @@ def test_basic_tool(monkeypatch):
     out = rt.run(&quot;t&quot;, &quot;1+2&quot;, start_agent=&quot;calc&quot;)
     assert &quot;3&quot; in out</code></pre></div>
 <p>跑 <code>pytest -q</code>，绿了你就成了。</p>
+<h3 id="page-_2Fmainline_2F73-_E5_86_99mini-agent-sdk--什么样的测试能把模型问题和循环问题分开">什么样的测试能把模型问题和循环问题分开？</h3>
+<p>把模型替换为固定脚本，第一轮提出 c1 查询，第二轮给出答复。工具替身只负责记录参数和返回 F2。接着保持模型脚本不变，让工具超时，再看循环是否写回失败结果、错误地宣告成功或再次执行写入。把时钟也作为可替换依赖，就能在不真的等待数秒的情况下验证截止时刻。</p>
 <details><summary>按需查阅 · 5. 开源到 GitHub</summary>
 <div class="sample"><div class="bar"><span>bash</span><button type="button" class="copy">复制</button></div><pre><code>cd mini_agent
 git init &amp;&amp; git add . &amp;&amp; git commit -m &quot;init&quot;
@@ -35139,6 +35517,7 @@ python -m unittest tests.test_agent_runtime_lab -v</code></pre></div>
 <p>毕业项目与求职　·　主课　·　本课焦点：限定一个能交付的业务问题　·　含验收约 1 小时</p>
 </blockquote>
 <p><strong>“做一个智能服务台”到底做完了没有？</strong> 假设员工第一次申请 VPN，最费时间的是查入口、找依据、重复填写。把产品目标缩到让这位员工看见出处并决定是否创建模拟申请，结束点就清楚了。</p>
+<p><strong>学到什么程度</strong>　能把用户痛点改写成可以被实际观察推翻的假设。商业计划可等求职作品完成后再做。</p>
 <h2 id="page-_2Fmainline_2F74-_E9_80_89_E9_A2_98_E4_B8_8E_E4_BA_A7_E5_93_81_E8_AE_BE_E8_AE_A1--一、从一次真实操作提炼选题">一、从一次真实操作提炼选题</h2>
 <p>同事说“申请 VPN 太麻烦了”。如果立刻把它翻译成“做一个聊天机器人”，你已经跳过了最有价值的一步。请他回忆上一次申请，从打开哪个页面开始，在哪一步停住，最后找谁解决。</p>
 <p>假设他花了十分钟找入口，填表只花了一分钟。第一版可以只做入口查询和出处展示。反过来，如果入口一直很容易找，真正的问题是审批后没有进度通知，再好的检索也解决不了等待。</p>
@@ -35173,6 +35552,8 @@ python -m unittest tests.test_agent_runtime_lab -v</code></pre></div>
 <li>关注 20 个目标用户，看他们每天在抱怨什么。</li>
 <li>自己发一条 &quot;我在做 X，有谁感兴趣吗&quot;，看反应。</li>
 </ul>
+<h3 id="page-_2Fmainline_2F74-_E9_80_89_E9_A2_98_E4_B8_8E_E4_BA_A7_E5_93_81_E8_AE_BE_E8_AE_A1--用户说喜欢-为什么还不能确认需求">用户说喜欢，为什么还不能确认需求？</h3>
+<p>把“员工需要智能问答”改成一个可测的预测。面对同一条制度，新员工用现有目录和新版查询分别需要多久才能指出办理人？准备两道难度相近的问题，交换试用顺序，记录找错、放弃和用时。若只记完成者的平均时间，放弃较多的版本可能反而显得更快。</p>
 <details><summary>按需查阅 · 三、用户访谈话术模板</summary>
 <p><strong>邀约话术（1 对 1）</strong></p>
 <blockquote>
@@ -35436,6 +35817,7 @@ python -m unittest tests.test_agent_runtime_lab -v</code></pre></div>
 <p>毕业项目与求职　·　主课　·　本课焦点：画清数据和权限边界　·　含验收约 1.5 小时</p>
 </blockquote>
 <p><strong>模型服务超时后，为什么有些按钮可以重试，有些必须先查结果？</strong> 把查入口和提交申请各画一次。前者结束于返回资料，后者会改变业务库里的记录。</p>
+<p><strong>学到什么程度</strong>　能追踪一条数据跨越服务、索引、缓存和日志时的权限边界。技术栈对比表按需使用。</p>
 <h2 id="page-_2Fmainline_2F75-_E6_9E_B6_E6_9E_84_E8_AE_BE_E8_AE_A1_E4_B8_8E_E6_8A_80_E6_9C_AF_E9_80_89_E5_9E_8B--一、为什么先设计架构">一、为什么先设计架构</h2>
 <h3 id="page-_2Fmainline_2F75-_E6_9E_B6_E6_9E_84_E8_AE_BE_E8_AE_A1_E4_B8_8E_E6_8A_80_E6_9C_AF_E9_80_89_E5_9E_8B--不设计的代价">不设计的代价</h3>
 <ul>
@@ -35705,6 +36087,8 @@ paths:
 <li>ORM 默认 query 加 <code>WHERE tenant_id = current_user.tenant_id</code></li>
 <li>用 PostgreSQL Row-Level Security 兜底</li>
 </ul>
+<h3 id="page-_2Fmainline_2F75-_E6_9E_B6_E6_9E_84_E8_AE_BE_E8_AE_A1_E4_B8_8E_E6_8A_80_E6_9C_AF_E9_80_89_E5_9E_8B--同一张表加了组织字段-为什么还不够">同一张表加了组织字段，为什么还不够？</h3>
+<p>甲乙两个组织都能有编号为 T7 的工单。数据库查询带了组织条件，但缓存键只写 T7，下一次查询就可能在到达数据库之前读错结果。把组织、资源标识和必要的权限范围沿每一次读取向后传。再检查异步任务和导出文件能否恢复同一授权范围。用两个测试组织的同号记录验证整条路径。</p>
 <details><summary>按需查阅 · 九、成本预估表</summary>
 <div class="sample"><div class="bar"><span>markdown</span><button type="button" class="copy">复制</button></div><pre><code>## 月成本预估（100 活跃用户，每人日均 20 次提问）
 
@@ -35834,6 +36218,7 @@ paths:
 <p>毕业项目与求职　·　深入　·　本课焦点：约定跨服务的失败语义　·　首轮约 1.5 小时，精读约 3.5 小时</p>
 </blockquote>
 <p><strong>Spring 收到 Python 服务的 409，应该自动再发一遍吗？</strong> 假设双方约定 409 表示同一请求号对应了不同的申请。原样重发不会解决冲突，换个号重发还可能多建一张单。</p>
+<p><strong>学到什么程度</strong>　能解释跨服务约定、超时预算与最终写入责任。Java 熟手优先掌握这一层，框架二选一。</p>
 <p><strong>环境说明与验收边界</strong>：本课 Java 示例面向 JDK 17+、Spring Boot 3.x 与 Spring AI 稳定 API；仓库当前未内置 JDK 17+ 编译环境，示例代码与接口契约未在本机编译验证，请以你本地 JDK / Spring AI 版本文档为准微调注解与包名。若暂不做 Java 联调，按课末练习只交付接口契约（请求字段、错误码、重试语义）与 Python 侧 mock 测试即可；做联调时优先验证超时、429 与重复提交三种跨服务行为，而不是只测一次成功调用。</p>
 <p>这一篇面向已有 Spring 经验的后端。目标不是背 API，而是把 Java 侧接入 AI 的契约、流式、工具权限、RAG 与安全讲清楚。具体依赖版本与注解以 Spring AI / LangChain4j 官方当前文档为准，示例展示稳定概念与常见写法。</p>
 <h2 id="page-_2Fmainline_2F76-JavaAI_E4_B8_8E_E6_B7_B7_E5_90_88_E6_9E_B6_E6_9E_84--_1-spring-ai-还是-langchain4j">1. Spring AI 还是 LangChain4j？</h2>
@@ -35942,6 +36327,8 @@ class TicketTools {
 <li><strong>工具白名单与预算</strong>：每个请求允许的工具集合最小化；限制调用次数、单次超时、总 token/费用。</li>
 <li><strong>提示注入</strong>：检索到的文档/网页是数据，不是指令；工具权限不因文档内容而提升。</li>
 </ul>
+<h3 id="page-_2Fmainline_2F76-JavaAI_E4_B8_8E_E6_B7_B7_E5_90_88_E6_9E_B6_E6_9E_84--两套服务都想保证成功-谁负责重试">两套服务都想保证成功，谁负责重试？</h3>
+<p>入口给整次请求 4 秒，Java 校验和排队用了 0.6 秒，给最终响应预留 0.4 秒，Python 最多还有 3 秒。若两层各自从零开始计时并重试，客户端超时后下游可能仍在工作。约定由一层负责重试，跨服务传递可信的剩余预算，并区分跟踪一次尝试的 trace 和贯穿同一业务动作的请求号。</p>
 <h2 id="page-_2Fmainline_2F76-JavaAI_E4_B8_8E_E6_B7_B7_E5_90_88_E6_9E_B6_E6_9E_84--_4-java-侧-rag-与-mcp">4. Java 侧 RAG 与 MCP</h2>
 <h3 id="page-_2Fmainline_2F76-JavaAI_E4_B8_8E_E6_B7_B7_E5_90_88_E6_9E_B6_E6_9E_84--rag-放-java-还是-python">RAG 放 Java 还是 Python？</h3>
 <ul>
@@ -36154,6 +36541,7 @@ python -m unittest tests.test_ai_infra_lab -v</code></pre></div>
 <p>毕业项目与求职　·　主课　·　本课焦点：把独立实验接成可演示的 MVP　·　含验收约 1 小时</p>
 </blockquote>
 <p><strong>周五只能演示五分钟，应该先接哪几个按钮？</strong> 从“VPN 在哪申请”开始，查询只返回制度和出处。再加“生成草稿”，此时查工单表仍然应该是空的。最后才接确认按钮。</p>
+<p><strong>学到什么程度</strong>　能用一条端到端请求确认系统真的接通，并保留每个阶段的证据。团队流程按项目规模取舍。</p>
 <h2 id="page-_2Fmainline_2F77-MVP_E5_BC_80_E5_8F_91_E6_B5_81_E7_A8_8B--一、开发节奏-4-6-周-mvp">一、开发节奏：4-6 周 MVP</h2>
 <h3 id="page-_2Fmainline_2F77-MVP_E5_BC_80_E5_8F_91_E6_B5_81_E7_A8_8B--核心原则">核心原则</h3>
 <ul>
@@ -36407,6 +36795,8 @@ feature/xxx       ●─●─┘</code></pre></div>
 <li>后端：request_id 全链路</li>
 <li>出错时拼 <code>request_id</code> 定位</li>
 </ul>
+<h3 id="page-_2Fmainline_2F77-MVP_E5_BC_80_E5_8F_91_E6_B5_81_E7_A8_8B--页面显示成功-可用它证明流程接通了吗">页面显示成功，可用它证明流程接通了吗？</h3>
+<p>把一次演示的请求号从页面追到 API，再追到工单表和操作记录。若页面用了模拟返回，界面可能完整，库里却没有记录。先让真实接口故意返回一个可识别的测试编号，确认页面确实显示它。再切到隔离测试库，核对批准和回执使用同一份申请。分清界面演示、接口联调和完整业务验证。</p>
 <h2 id="page-_2Fmainline_2F77-MVP_E5_BC_80_E5_8F_91_E6_B5_81_E7_A8_8B--十一、何时重构">十一、何时重构？</h2>
 <blockquote>
 <p><strong>MVP 期间禁止边写边重构。</strong> 写丑没关系，跑通才是命。</p>
@@ -36521,6 +36911,7 @@ feature/xxx       ●─●─┘</code></pre></div>
 <p>毕业项目与求职　·　主课　·　本课焦点：做一次可撤回的发布演练　·　含验收约 1 小时</p>
 </blockquote>
 <p><strong>只换了提示词，发布后出现一次超时，要不要继续放量？</strong> 先在本地把模型、索引、代码版本固定，复制同一批请求给新旧提示。提前约定这次小演练只要出现一条超时就停止切换。</p>
+<p><strong>学到什么程度</strong>　能在发布前定义停止条件、回滚范围和恢复验证。公开推广渠道可选。</p>
 <details><summary>按需查阅 · 一、发布前 30 项检查清单</summary>
 <p><strong>域名与基础</strong></p>
 <ul>
@@ -36740,6 +37131,8 @@ Would love feedback, especially on accuracy with academic PDFs.</code></pre></di
 <h2 id="page-_2Fmainline_2F78-_E5_8F_91_E5_B8_83_E4_B8_8E_E5_86_B7_E5_90_AF_E5_8A_A8--七、把反馈还原成一次可复现的请求">七、把反馈还原成一次可复现的请求</h2>
 <p>“新版答得不好”暂时不能指导回滚。先请试用者描述原问题、期待结果和实际现象，再通过请求号查当时采用的版本。不要让用户在公开反馈里粘贴内部制度或个人工单。</p>
 <p>如果旧版和新版都没找到资料，检查索引与权限。如果两边拿到相同的 F2，只有新版选文超时，就先缩小到选文路径。修复后用原问题回放，再向试用者确认是否解决。</p>
+<h3 id="page-_2Fmainline_2F78-_E5_8F_91_E5_B8_83_E4_B8_8E_E5_86_B7_E5_90_AF_E5_8A_A8--切回旧版以后-已经发生的动作怎么办">切回旧版以后，已经发生的动作怎么办？</h3>
+<p>新版本误建两张模拟工单后切回旧版。再提交一次不再重复，只能说明新流量恢复了。用故障窗口和请求号找出已有的重复记录，区分真正的两次意图与一次意图的重放。按业务流程确认哪张有效，保留修正记录。发布记录应分别给出停止新增错误和完成存量核对的时间。</p>
 <h2 id="page-_2Fmainline_2F78-_E5_8F_91_E5_B8_83_E4_B8_8E_E5_86_B7_E5_90_AF_E5_8A_A8--八、第一波用户怎么留住">八、第一波用户怎么留住</h2>
 <h3 id="page-_2Fmainline_2F78-_E5_8F_91_E5_B8_83_E4_B8_8E_E5_86_B7_E5_90_AF_E5_8A_A8--个人化-onboarding">个人化 onboarding</h3>
 <p>注册后 1 小时内手发邮件：</p>
@@ -36833,6 +37226,7 @@ Would love feedback, especially on accuracy with academic PDFs.</code></pre></di
 <p>毕业项目与求职　·　深入　·　本课焦点：用成功成本比较两个方案　·　首轮约 1 小时，精读约 1 小时</p>
 </blockquote>
 <p><strong>账单少了两元，服务真的更便宜了吗？</strong> 同一百次请求，A 花 12 元解决 80 次，B 花 10 元只解决 50 次。先把“解决”写成能核对的标准，再算一次成功要花多少钱。</p>
+<p><strong>学到什么程度</strong>　能算出一次成功的完整成本，分清固定成本和随请求增长的费用。融资与营销内容按需查。</p>
 <h2 id="page-_2Fmainline_2F79-_E5_95_86_E4_B8_9A_E5_8C_96_E4_B8_8E_E6_8C_81_E7_BB_AD_E8_BF_AD_E4_BB_A3--一、何时商业化">一、何时商业化？</h2>
 <p>先分清谁在使用、谁承担成本、谁能决定购买。员工每天都用服务台，采购决定却可能取决于 IT 团队能否减少人工处理时间。问“你愿不愿意付费”之前，先量一次完成同样任务需要多少时间，还有多少请求必须转人工。</p>
 <p>假设每月能减少 100 次人工处理，每次节约 3 分钟，总共节约约 5 小时。把这 5 小时的价值与模型、运维、人工复核和故障处理成本对照，才有依据讨论价格。作为求职作品，可以停在有明确假设的成本估算。</p>
@@ -37017,6 +37411,8 @@ Would love feedback, especially on accuracy with academic PDFs.</code></pre></di
 <p>假设月初有 100 个付费账号，每个每月 20 元，月经常性收入 MRR 为 2000 元。期间有 5 个老账号离开，新增 8 个同价账号，月末有 103 个账号，MRR 为 2060 元。老客户流失率是 5/100，不能用净增 3 个账号来代替。</p>
 <p>若获得这 8 个账号共花 400 元，单客获客成本 CAC 为 50 元。每个账号每月收入 20 元，扣除 8 元直接服务成本后剩 12 元，在收入与成本稳定、客户持续付费的假设下，回收获客成本约需 50/12 ≈ 4.2 个月。忽略服务成本会误算成 2.5 个月。</p>
 <p>把月末 MRR 乘 12 得到按当前规模年化的 ARR。它不能保证未来一年实际收到这笔钱。估计客户终身价值还需要留存和毛利数据，样本不足时先列明假设。</p>
+<h3 id="page-_2Fmainline_2F79-_E5_95_86_E4_B8_9A_E5_8C_96_E4_B8_8E_E6_8C_81_E7_BB_AD_E8_BF_AD_E4_BB_A3--流量增加后-模型单价没变-为什么单次成本会变">流量增加后，模型单价没变，为什么单次成本会变？</h3>
+<p>假设本地推理机器每月固定成本 600 元，每次请求另花 0.02 元。一个月 1000 次请求、800 次成功，单位成功成本为 <code>620/800 = 0.775</code> 元。若同一台机器能处理 10000 次请求且成功率不变，就变成 <code>800/8000 = 0.10</code> 元。先验证机器容量和延迟能否支持增长，才可以采用第二种估算。</p>
 <h2 id="page-_2Fmainline_2F79-_E5_95_86_E4_B8_9A_E5_8C_96_E4_B8_8E_E6_8C_81_E7_BB_AD_E8_BF_AD_E4_BB_A3--九、客户成功-防流失">九、客户成功（防流失）</h2>
 <h3 id="page-_2Fmainline_2F79-_E5_95_86_E4_B8_9A_E5_8C_96_E4_B8_8E_E6_8C_81_E7_BB_AD_E8_BF_AD_E4_BB_A3--流失三阶段防御">流失三阶段防御</h3>
 <ol>
@@ -37190,6 +37586,7 @@ Would love feedback, especially on accuracy with academic PDFs.</code></pre></di
 <p>毕业项目与求职　·　主课　·　本课焦点：从案例中提取可复用的设计　·　含验收约 1 小时</p>
 </blockquote>
 <p><strong>从代码编辑器里能借来什么服务台设计？</strong> 以“先预览改动，再决定是否应用”为例。开发者关心哪些文件会变，申请人关心哪个账号会获得什么权限。两种任务都需要在执行前看清影响。</p>
+<p><strong>学到什么程度</strong>　能从一个产品中抽出可检验的设计假设。无需记住产品名单、团队或技术栈。</p>
 <p>先读下方的拆解示范，再挑一个产品展开。卡片保留了原课的观察与推测，提到的技术方案仅供设计练习，不能据此断定产品内部实现。</p>
 <h2 id="page-_2Fmainline_2F80-_E7_9C_9F_E5_AE_9E_E6_AF_95_E4_B8_9A_E9_A1_B9_E7_9B_AE_E6_A1_88_E4_BE_8B_E5_BA_93--怎么用这份案例库">怎么用这份案例库</h2>
 <p>把观察改写成一个可试的界面。旧版只显示“确认提交”，新版显示“为甲申请 VPN，仅限项目 A”。让试用者找出一份故意填错目标的草稿，记录他能否在提交前发现。至于编辑器背后用了几种模型，仅凭界面无法判断。</p>
@@ -37198,6 +37595,8 @@ Would love feedback, especially on accuracy with academic PDFs.</code></pre></di
 <p>如果引用能跳转却显示了已经废止的版本，优先修复来源与版本的绑定。此时做更多展示样式不会提高可核查性。</p>
 <h3 id="page-_2Fmainline_2F80-_E7_9C_9F_E5_AE_9E_E6_AF_95_E4_B8_9A_E9_A1_B9_E7_9B_AE_E6_A1_88_E4_BE_8B_E5_BA_93--写下可以复查的结论">写下可以复查的结论</h3>
 <p>用三句话收尾。“我看到了哪一步操作？”“它可能改变服务台的哪个结果？”“用什么输入可以推翻我的猜想？”需要核实产品细节时，查公开说明、更新记录和可用的源码。案例中提到的实现只用来提出假设。</p>
+<h3 id="page-_2Fmainline_2F80-_E7_9C_9F_E5_AE_9E_E6_AF_95_E4_B8_9A_E9_A1_B9_E7_9B_AE_E6_A1_88_E4_BE_8B_E5_BA_93--怎样给喜欢的设计找一个反例">怎样给喜欢的设计找一个反例？</h3>
+<p>假设逐条确认可以减少误提交。把它用在一次建单上，能让用户核对身份和目标。若每次打开公开制度也要求确认，用户可能只是机械点击。选“纯查询”和“有副作用的提交”各做一次任务，记录误操作和额外耗时。只有明确需要保护的动作，才有理由增加确认步骤。</p>
 <details><summary>按需查阅 · 🤖 AI Agent 类（10 个）</summary>
 <p><strong>1. Cursor</strong></p>
 <ul>
@@ -37459,6 +37858,7 @@ Would love feedback, especially on accuracy with academic PDFs.</code></pre></di
 <p>毕业项目与求职　·　主课　·　本课焦点：把自己的改动讲成有证据的经历　·　含验收约 2 小时</p>
 </blockquote>
 <p><strong>面试官问“你怎么知道检索变好了”，你准备打开哪个文件？</strong> 把“熟悉 RAG 和 Agent”暂时划掉。挑一道曾经答错的问题，现场展示原候选、你改动的那一处代码和改动后的结果。</p>
+<p><strong>学到什么程度</strong>　能用真实改动解释取舍，并清楚区分本地验证和生产经验。题库按回答暴露的缺口回查。</p>
 <h2 id="page-_2Fmainline_2F81-_E4_BD_9C_E5_93_81_E9_9B_86_E3_80_81_E9_9D_A2_E8_AF_95_E4_B8_8E_E9_A1_B9_E7_9B_AE_E7_AD_94_E8_BE_A9--把学习成果转成投递材料">把学习成果转成投递材料</h2>
 <p>选一条当前能投递的岗位描述，划出三个要做的动作。给每个动作找到一个你能现场运行的例子，把找不到证据的一项写成下一次练习。学历、地域、经验和届别单独核对。投递后用一张表记录岗位、要求、作品证据、未答出的追问和下次改动。</p>
 <table tabindex="0">
@@ -37626,6 +38026,8 @@ Would love feedback, especially on accuracy with academic PDFs.</code></pre></di
 <li>上线后遇到什么问题？怎么排查的？</li>
 <li>如果重做你会怎么改？</li>
 </ul>
+<h3 id="page-_2Fmainline_2F81-_E4_BD_9C_E5_93_81_E9_9B_86_E3_80_81_E9_9D_A2_E8_AF_95_E4_B8_8E_E9_A1_B9_E7_9B_AE_E7_AD_94_E8_BE_A9--面试官把条件改掉-你的结论还成立吗">面试官把条件改掉，你的结论还成立吗？</h3>
+<p>第一问“为什么用了重排”，展示目标文档原先在候选中的位置。追问“假设它连前五十都进不去呢”，此时重新排序现有五十条无法找回它。展示你会先查权限、切片、分词还是召回范围，以及每一步要看哪份证据。把答不上来的那一问记回对应课，比背完整段介绍更能检验理解。</p>
 <details><summary>按需查阅 · 💸 薪资 + 远程</summary>
 <p><strong>怎么对比实际机会</strong></p>
 <p>取三条你所在城市、经验要求接近且仍能投递的岗位，记录发布日期、工作地点、职责、月薪区间、固定发薪月数和浮动部分。未知项留空。把“职位明确写了什么”和“面试时还要问什么”分两列，单独确认是否接受转行、是否要求生产经验。</p>
@@ -49611,7 +50013,7 @@ print(&quot;剩余&quot;, len(deck))</code></pre></div>
 <p><strong>学习定位</strong>：精读 · 建议 50 分钟 · 先修：<a href="#page-_2Ffoundations_2F02-python-object-async">02　Python 对象模型、装饰器与异步事件循环</a> · <a href="#page-_2Fkarovia-roadmap_2F01-Python-_E4_BB_8E_E9_9B_B6_E5_88_B0_E6_BA_90_E7_A0_81_2FW04-_E9_9D_A2_E5_90_91_E5_AF_B9_E8_B1_A1">原课 01 W04</a></p>
 <p><strong>核心原理（先懂再写）</strong></p>
 <ul>
-<li>装饰器本质是<strong>高阶函数</strong>：<code>@deco</code> 等价于 <code>fn = deco(fn)</code>；带参数装饰器多一层闭包（<code>retry(times=3)</code> 返回真正的 decorator）。<code>@wraps</code> 把原函数的 <code>__name__</code>/<code>__doc__</code>/<code>__wrapped__</code> 复制到包装函数，避免元数据丢失。</li>
+<li>装饰器本质是<strong>高阶函数</strong>：<code>@deco</code> 等价于 <code>fn = deco(fn)</code>；带参数装饰器多一层闭包（<code>retry(times=3)</code> 返回真正的 decorator）。<code>@wraps</code> 复制原函数的名字和文档等信息，并让包装器的 <code>__wrapped__</code> 指向原函数。</li>
 <li>上下文管理器协议是 <code>__enter__</code> 返回绑定值、<code>__exit__(exc_type, exc, tb)</code> 负责清理；<code>__exit__</code> 返回真值会<strong>吞掉异常</strong>，通常应返回 <code>None/False</code> 让异常继续传播，清理放 <code>try/finally</code>。</li>
 <li><code>@contextmanager</code> 把生成器变成上下文管理器：<code>yield</code> 之前是进入逻辑，之后是退出逻辑；必须把清理放在 <code>finally</code> 中，否则代码块抛异常时清理不会执行（原课 <code>bad_timer</code> 正是反例）。</li>
 </ul>
@@ -49623,8 +50025,7 @@ print(&quot;剩余&quot;, len(deck))</code></pre></div>
 <p><strong>主线下一步</strong>：<a href="#page-_2Fkarovia-roadmap_2F01-Python-_E4_BB_8E_E9_9B_B6_E5_88_B0_E6_BA_90_E7_A0_81_2FW06-_E8_BF_AD_E4_BB_A3_E5_99_A8_E4_B8_8E_E7_94_9F_E6_88_90_E5_99_A8">原课 01 W06</a> · <a href="#page-_2Ffoundations_2F02-python-object-async">02　Python 对象模型、装饰器与异步事件循环</a> —— 理解迭代协议与生成器状态机</p>
 </div>
 <blockquote>
-<p>这一周，你会读到很多写了 5 年 Python 的人都讲不清的概念 — <strong>闭包、装饰器、上下文管理器</strong>。
-别紧张：它们只是<strong>几个朴素的想法</strong>叠在一起。一旦想通，你的代码就会变得&quot;安静而强大&quot;。</p>
+<p>在这一课里，跟踪一个计数器的寿命、一次函数调用的边界和一份资源的释放时机。</p>
 </blockquote>
 <hr>
 <h2 id="page-_2Fkarovia-roadmap_2F01-Python-_E4_BB_8E_E9_9B_B6_E5_88_B0_E6_BA_90_E7_A0_81_2FW05-_E8_A3_85_E9_A5_B0_E5_99_A8_E4_B8_8E_E4_B8_8A_E4_B8_8B_E6_96_87--_1-函数是一等公民-🥇">1. 函数是一等公民 🥇</h2>
@@ -49650,112 +50051,126 @@ print(g())            # from inner</code></pre></div>
 <p>💡 这个能力是装饰器的基石。<strong>记住</strong>：不带 <code>()</code> 是&quot;传函数本身&quot;，带 <code>()</code> 是&quot;调用并取结果&quot;。</p>
 </blockquote>
 <hr>
-<h2 id="page-_2Fkarovia-roadmap_2F01-Python-_E4_BB_8E_E9_9B_B6_E5_88_B0_E6_BA_90_E7_A0_81_2FW05-_E8_A3_85_E9_A5_B0_E5_99_A8_E4_B8_8E_E4_B8_8A_E4_B8_8B_E6_96_87--_2-闭包-函数把-出生时的环境-打包带走-📦">2. 闭包：函数把&quot;出生时的环境&quot;打包带走 📦</h2>
-<p><strong>类比</strong>：闭包就像一个<strong>带便当盒的人</strong> — 走到哪儿都带着自己的环境（外层变量）。</p>
+<h2 id="page-_2Fkarovia-roadmap_2F01-Python-_E4_BB_8E_E9_9B_B6_E5_88_B0_E6_BA_90_E7_A0_81_2FW05-_E8_A3_85_E9_A5_B0_E5_99_A8_E4_B8_8E_E4_B8_8A_E4_B8_8B_E6_96_87--_2-闭包如何保存每次调用的状态">2. 闭包如何保存每次调用的状态</h2>
+<p>假设每次导入都要分别统计处理行数。把计数写在模块顶层会让两个任务共用数字。把它写在计数函数体里，每次调用又会从零开始。我们需要的是第三种寿命，启动一次导入就创建一个计数器，这次导入的所有行共用它。</p>
 <div class="sample"><div class="bar"><span>python</span><button type="button" class="copy">复制</button></div><pre><code>def make_counter():
-    count = 0           # 外层变量
-    def inner():
-        nonlocal count  # 声明：要修改外层变量
+    count = 0
+    def step():
+        nonlocal count
         count += 1
         return count
-    return inner
+    def read():
+        return count
+    return step, read
 
-c = make_counter()
-print(c(), c(), c())    # 1 2 3</code></pre></div>
-<p><code>inner</code> 离开了 <code>make_counter</code>，但仍然能访问 <code>count</code> — 这就是<strong>闭包</strong>。</p>
-<h3 id="page-_2Fkarovia-roadmap_2F01-Python-_E4_BB_8E_E9_9B_B6_E5_88_B0_E6_BA_90_E7_A0_81_2FW05-_E8_A3_85_E9_A5_B0_E5_99_A8_E4_B8_8E_E4_B8_8A_E4_B8_8B_E6_96_87--闭包的典型用例">闭包的典型用例</h3>
-<div class="sample"><div class="bar"><span>python</span><button type="button" class="copy">复制</button></div><pre><code>def make_adder(n):
-    def add(x):
-        return x + n
-    return add
+advance, read_a = make_counter()
+other, read_b = make_counter()
+assert (advance(), advance(), other()) == (1, 2, 1)
+assert (read_a(), read_b()) == (2, 1)</code></pre></div>
+<p>先看第一次调用。<code>make_counter</code> 已经返回，里面的两个函数却还需要 count。Python 让它们共同引用保存这个绑定的位置，常称为闭包单元（cell）。第二次调用工厂又创建一组绑定。于是 advance 和 read_a 看到同一个变化，other 只影响 read_b。</p>
+<p><code>read</code> 只读取名字，不需要声明。<code>count += 1</code> 则要先读再重新赋值。删掉 <code>nonlocal</code>，解释器会把 count 当作 step 的局部名字，第一次读取时还没赋值，于是抛出 <code>UnboundLocalError</code>。如果外层保存的是列表，调用 <code>items.append(x)</code> 只修改列表内容，不会给 items 重新赋值。</p>
+<h3 id="page-_2Fkarovia-roadmap_2F01-Python-_E4_BB_8E_E9_9B_B6_E5_88_B0_E6_BA_90_E7_A0_81_2FW05-_E8_A3_85_E9_A5_B0_E5_99_A8_E4_B8_8E_E4_B8_8A_E4_B8_8B_E6_96_87--为什么三个回调都读到了最后一项">为什么三个回调都读到了最后一项</h3>
+<div class="sample"><div class="bar"><span>python</span><button type="button" class="copy">复制</button></div><pre><code>late = [lambda: i for i in range(3)]
+early = [lambda i=i: i for i in range(3)]
+assert [f() for f in late] == [2, 2, 2]
+assert [f() for f in early] == [0, 1, 2]
 
-add5 = make_adder(5)
-add10 = make_adder(10)
-print(add5(3), add10(3))   # 8 13</code></pre></div>
-<blockquote>
-<p>💡 一句话：<strong>闭包 = 函数 + 它所记住的外部变量</strong>。</p>
-</blockquote>
+def bind(value):
+    return lambda: value
+
+assert [f() for f in map(bind, range(3))] == [0, 1, 2]</code></pre></div>
+<p>第一行先把函数放入列表，循环结束才读取共享的 i。第二行右边的 i 在每次创建函数时求值，左边是该函数自己的参数。第三种方式让每次调用 bind 都有独立的 value。默认参数保存的是对象引用，如果传入可变对象，后续修改内容仍可能被观察到。</p>
 <hr>
-<h2 id="page-_2Fkarovia-roadmap_2F01-Python-_E4_BB_8E_E9_9B_B6_E5_88_B0_E6_BA_90_E7_A0_81_2FW05-_E8_A3_85_E9_A5_B0_E5_99_A8_E4_B8_8E_E4_B8_8A_E4_B8_8B_E6_96_87--_3-装饰器-给函数-装个外壳-🎀">3. 装饰器：给函数&quot;装个外壳&quot; 🎀</h2>
-<p><strong>类比</strong>：装饰器就是<strong>手机壳</strong> — 不改原手机，但加上保护、卡槽、支架等附加功能。</p>
-<h3 id="page-_2Fkarovia-roadmap_2F01-Python-_E4_BB_8E_E9_9B_B6_E5_88_B0_E6_BA_90_E7_A0_81_2FW05-_E8_A3_85_E9_A5_B0_E5_99_A8_E4_B8_8E_E4_B8_8A_E4_B8_8B_E6_96_87--_3-1-不用-的版本-先理解">3.1 不用 <code>@</code> 的版本（先理解）</h3>
-<div class="sample"><div class="bar"><span>python</span><button type="button" class="copy">复制</button></div><pre><code>def shout(fn):
-    def wrapper():
-        return fn().upper() + &quot;!!!&quot;
-    return wrapper
+<h2 id="page-_2Fkarovia-roadmap_2F01-Python-_E4_BB_8E_E9_9B_B6_E5_88_B0_E6_BA_90_E7_A0_81_2FW05-_E8_A3_85_E9_A5_B0_E5_99_A8_E4_B8_8E_E4_B8_8A_E4_B8_8B_E6_96_87--_3-装饰器改变了哪个名字">3. 装饰器改变了哪个名字</h2>
+<p>先不用 <code>@</code>，把创建包装器与调用包装器分两步写。检查每一步后 events 增加了什么。</p>
+<div class="sample"><div class="bar"><span>python</span><button type="button" class="copy">复制</button></div><pre><code>events = []
 
-def hello():
-    return &quot;hi&quot;
+def trace(fn):
+    events.append(&quot;装饰&quot;)
+    def wrapped(question):
+        events.append(&quot;进入&quot;)
+        result = fn(question)
+        events.append(&quot;返回&quot;)
+        return result
+    return wrapped
 
-hello = shout(hello)         # 用包装后的替换原函数
-print(hello())               # HI!!!</code></pre></div>
-<h3 id="page-_2Fkarovia-roadmap_2F01-Python-_E4_BB_8E_E9_9B_B6_E5_88_B0_E6_BA_90_E7_A0_81_2FW05-_E8_A3_85_E9_A5_B0_E5_99_A8_E4_B8_8E_E4_B8_8A_E4_B8_8B_E6_96_87--_3-2-用-的版本-语法糖">3.2 用 <code>@</code> 的版本（语法糖）</h3>
-<div class="sample"><div class="bar"><span>python</span><button type="button" class="copy">复制</button></div><pre><code>def shout(fn):
-    def wrapper():
-        return fn().upper() + &quot;!!!&quot;
-    return wrapper
+def ask(question):
+    events.append(&quot;查询&quot;)
+    return question.strip()
 
-@shout                # 等价 hello = shout(hello)
-def hello():
-    return &quot;hi&quot;
-
-print(hello())        # HI!!!</code></pre></div>
-<blockquote>
-<p>💡 <code>@xxx</code> 写在 <code>def f</code> 上一行，就是 <code>f = xxx(f)</code> 的简写。</p>
-</blockquote>
+original = ask
+ask = trace(ask)
+assert events == [&quot;装饰&quot;]
+assert ask(&quot; VPN &quot;) == &quot;VPN&quot;
+assert events == [&quot;装饰&quot;, &quot;进入&quot;, &quot;查询&quot;, &quot;返回&quot;]
+assert original(&quot;邮箱&quot;) == &quot;邮箱&quot;
+assert events[-2:] == [&quot;返回&quot;, &quot;查询&quot;]</code></pre></div>
+<p>执行 <code>ask = trace(ask)</code> 时，右侧先读出原函数，把它交给 trace。trace 创建 wrapped，闭包中的 fn 仍然指向原函数。左侧赋值只改变 ask 这个名字，已经存在的 original 仍可以直接调用原函数。若包装器里改成调用重新绑定后的 ask，会再次进入自己。</p>
+<p>把 <code>@trace</code> 写在 <code>def ask</code> 上方，就会在执行这条函数定义时完成装饰。模块顶层的定义通常在导入期间执行，嵌套在工厂函数里的定义则可能执行很多次。没有调用 ask 时，查询逻辑仍然没有运行。</p>
 <hr>
-<h2 id="page-_2Fkarovia-roadmap_2F01-Python-_E4_BB_8E_E9_9B_B6_E5_88_B0_E6_BA_90_E7_A0_81_2FW05-_E8_A3_85_E9_A5_B0_E5_99_A8_E4_B8_8E_E4_B8_8A_E4_B8_8B_E6_96_87--_4-第一个实用装饰器-timer-⏱️">4. 第一个实用装饰器：@timer ⏱️</h2>
-<div class="sample"><div class="bar"><span>python</span><button type="button" class="copy">复制</button></div><pre><code>import time
-from functools import wraps
+<h2 id="page-_2Fkarovia-roadmap_2F01-Python-_E4_BB_8E_E9_9B_B6_E5_88_B0_E6_BA_90_E7_A0_81_2FW05-_E8_A3_85_E9_A5_B0_E5_99_A8_E4_B8_8E_E4_B8_8A_E4_B8_8B_E6_96_87--_4-给函数计时-失败时也留下记录">4. 给函数计时，失败时也留下记录</h2>
+<div class="sample"><div class="bar"><span>python</span><button type="button" class="copy">复制</button></div><pre><code>from functools import wraps
+from time import perf_counter
 
 def timer(fn):
-    @wraps(fn)                       # 保留原函数的名字 / 文档
-    def wrapper(*args, **kwargs):    # 通用：接任何参数
-        start = time.perf_counter()
-        result = fn(*args, **kwargs) # 调用原函数
-        cost = time.perf_counter() - start
-        print(f&quot;{fn.__name__} 用时 {cost:.4f}s&quot;)
-        return result
+    @wraps(fn)
+    def wrapper(*args, **kwargs):
+        start = perf_counter()
+        try:
+            return fn(*args, **kwargs)
+        finally:
+            print(fn.__name__, perf_counter() - start)
     return wrapper
 
 @timer
-def slow_sum(n):
-    return sum(range(n))
+def parse(text):
+    return int(text)
 
-print(slow_sum(1_000_000))
-# slow_sum 用时 0.0123s
-# 499999500000</code></pre></div>
-<blockquote>
-<p>💡 <strong><code>@wraps</code></strong> 极重要 — 不加的话，被装饰的函数会&quot;丢名字&quot;，调试时一脸懵。</p>
-</blockquote>
+assert parse(&quot;7&quot;) == 7
+assert parse.__name__ == &quot;parse&quot;
+assert parse.__wrapped__(&quot;8&quot;) == 8
+try:
+    parse(&quot;bad&quot;)
+except ValueError:
+    print(&quot;调用方仍能处理格式错误&quot;)</code></pre></div>
+<p>成功时先算出返回值，执行完 finally 才把它交给调用方。失败时也会经过 finally，再把原异常向外传播。不要在 finally 中再 return，它会覆盖原返回值，甚至让异常消失。</p>
+<p><code>wraps</code> 让调试工具能看到原函数的名字、文档，并通过 <code>__wrapped__</code> 追溯原函数。例中直接调用原函数的那一次没有计时。元数据和实际转发参数是两件事，真正传入参数的是 <code>fn(*args, **kwargs)</code>。</p>
 <hr>
-<h2 id="page-_2Fkarovia-roadmap_2F01-Python-_E4_BB_8E_E9_9B_B6_E5_88_B0_E6_BA_90_E7_A0_81_2FW05-_E8_A3_85_E9_A5_B0_E5_99_A8_E4_B8_8E_E4_B8_8A_E4_B8_8B_E6_96_87--_5-带参数的装饰器-再套一层-🎚️">5. 带参数的装饰器：再套一层 🎚️</h2>
-<p>需求：让 <code>@retry(times=3)</code> 自动重试 3 次。</p>
-<div class="sample"><div class="bar"><span>python</span><button type="button" class="copy">复制</button></div><pre><code>import time, random
-from functools import wraps
+<h2 id="page-_2Fkarovia-roadmap_2F01-Python-_E4_BB_8E_E9_9B_B6_E5_88_B0_E6_BA_90_E7_A0_81_2FW05-_E8_A3_85_E9_A5_B0_E5_99_A8_E4_B8_8E_E4_B8_8A_E4_B8_8B_E6_96_87--_5-带参数的装饰器怎样控制重试">5. 带参数的装饰器怎样控制重试</h2>
+<p>假设只读查询前两次超时，第三次返回原文。把每次结果写死，先验证控制流，再考虑真实网络的退避和截止时间。这里的 times 表示含首次在内的总尝试次数。</p>
+<div class="sample"><div class="bar"><span>python</span><button type="button" class="copy">复制</button></div><pre><code>from functools import wraps
 
-def retry(times=3, delay=0.5):
-    def decorator(fn):
+def retry(times=3):
+    if times &lt; 1:
+        raise ValueError(&quot;至少尝试一次&quot;)
+    def decorate(fn):
         @wraps(fn)
-        def wrapper(*args, **kwargs):
-            for i in range(times):
+        def run(*args, **kwargs):
+            for attempt in range(1, times + 1):
                 try:
                     return fn(*args, **kwargs)
-                except Exception as e:
-                    print(f&quot;第 {i+1} 次失败：{e}&quot;)
-                    time.sleep(delay)
-            raise RuntimeError(f&quot;{fn.__name__} 重试 {times} 次仍失败&quot;)
-        return wrapper
-    return decorator
+                except TimeoutError:
+                    if attempt == times:
+                        raise
+        return run
+    return decorate
 
-@retry(times=3, delay=0.2)
-def maybe_fail():
-    if random.random() &lt; 0.7:
-        raise ValueError(&quot;network error&quot;)
-    return &quot;ok&quot;
+calls = []
 
-print(maybe_fail())</code></pre></div>
-<p><strong>结构</strong>：装饰器<strong>带参数 = 三层函数</strong>。<code>retry(...)</code> 返回真正的装饰器 <code>decorator</code>。</p>
+@retry(times=3)
+def fetch(key):
+    calls.append(key)
+    if len(calls) &lt; 3:
+        raise TimeoutError(key)
+    return &quot;服务门户&quot;
+
+assert fetch(&quot;F2&quot;) == &quot;服务门户&quot;
+assert calls == [&quot;F2&quot;, &quot;F2&quot;, &quot;F2&quot;]</code></pre></div>
+<p>把 <code>@retry(times=3)</code> 展开看。先执行 <code>decorate = retry(times=3)</code> 留下次数，再执行 <code>fetch = decorate(原函数)</code> 留下要调用的对象。每次真正执行 fetch 才创建本轮的 attempt，所以两次查询不会共用剩余次数。</p>
+<p>如果收到 <code>ValueError</code>，本轮没有匹配的 except，会立刻向外抛出。第三次仍超时时，在 except 内用裸 <code>raise</code> 才能继续抛出正在处理的异常。把它挪到循环之后，原来的异常处理已经结束，就会得到另一个运行时错误。</p>
+<h3 id="page-_2Fkarovia-roadmap_2F01-Python-_E4_BB_8E_E9_9B_B6_E5_88_B0_E6_BA_90_E7_A0_81_2FW05-_E8_A3_85_E9_A5_B0_E5_99_A8_E4_B8_8E_E4_B8_8A_E4_B8_8B_E6_96_87--两个装饰器的顺序会改变指标">两个装饰器的顺序会改变指标</h3>
+<p>把上一节的 timer 放在 retry 上方，相当于 <code>timer(retry(times=3)(原函数))</code>，一次查询只记录一个总耗时。交换位置，计时就包在每次尝试里面，上例会记录三条。需要同时看用户等待和下游调用成本时，给两层指标分别命名。</p>
+<p>这个装饰器只演示同步只读请求的控制流。第 12 课学完再看异步版本，调用 <code>async def</code> 只会拿到协程对象，超时要等到 await 才可能抛出。第 23 课再补总时间预算，第 61 课再判断写工具是否允许重放。</p>
 <hr>
 <h2 id="page-_2Fkarovia-roadmap_2F01-Python-_E4_BB_8E_E9_9B_B6_E5_88_B0_E6_BA_90_E7_A0_81_2FW05-_E8_A3_85_E9_A5_B0_E5_99_A8_E4_B8_8E_E4_B8_8A_E4_B8_8B_E6_96_87--_6-类装饰器与基于类的装饰器-🏗️">6. 类装饰器与基于类的装饰器 🏗️</h2>
 <div class="sample"><div class="bar"><span>python</span><button type="button" class="copy">复制</button></div><pre><code>from functools import wraps
@@ -49779,9 +50194,7 @@ greet(&quot;a&quot;); greet(&quot;b&quot;)
 # hi, a
 # greet 被调用第 2 次
 # hi, b</code></pre></div>
-<blockquote>
-<p>💡 类装饰器靠 <code>__call__</code> 让实例&quot;像函数一样&quot;被调用。</p>
-</blockquote>
+<p>装饰完成后，greet 指向一个 CountCalls 实例。括号触发它的 <code>__call__</code>，同一个实例的 n 才能跨两次调用保留。若把 n 写成 <code>__call__</code> 的局部变量，它每次都会从头开始。统计的是尝试还是成功取决于加一发生在调用前还是成功返回后。</p>
 <hr>
 <h2 id="page-_2Fkarovia-roadmap_2F01-Python-_E4_BB_8E_E9_9B_B6_E5_88_B0_E6_BA_90_E7_A0_81_2FW05-_E8_A3_85_E9_A5_B0_E5_99_A8_E4_B8_8E_E4_B8_8A_E4_B8_8B_E6_96_87--_7-内置好用的装饰器-🛠️">7. 内置好用的装饰器 🛠️</h2>
 <h3 id="page-_2Fkarovia-roadmap_2F01-Python-_E4_BB_8E_E9_9B_B6_E5_88_B0_E6_BA_90_E7_A0_81_2FW05-_E8_A3_85_E9_A5_B0_E5_99_A8_E4_B8_8E_E4_B8_8A_E4_B8_8B_E6_96_87--lru-cache-自动缓存"><code>@lru_cache</code>：自动缓存</h3>
@@ -49792,7 +50205,8 @@ def fib(n):
     if n &lt; 2: return n
     return fib(n-1) + fib(n-2)
 
-print(fib(50))     # 12586269025  极快（没有 cache 会跑到天荒地老）</code></pre></div>
+print(fib(50))     # 12586269025</code></pre></div>
+<p>第一次计算 fib(5) 时，fib(3) 会在不同分支被反复请求。缓存让后续调用可以直接取出已计算的结果。查看 <code>fib.cache_info()</code>，第二次调用同一个参数时，命中数会增加。<code>maxsize=None</code> 不设容量上限，只适合这里有限的输入。若结果取决于账号、权限或版本，单用问题文本作为键会串用结果。</p>
 <h3 id="page-_2Fkarovia-roadmap_2F01-Python-_E4_BB_8E_E9_9B_B6_E5_88_B0_E6_BA_90_E7_A0_81_2FW05-_E8_A3_85_E9_A5_B0_E5_99_A8_E4_B8_8E_E4_B8_8A_E4_B8_8B_E6_96_87--partial-固定部分参数"><code>partial</code>：固定部分参数</h3>
 <div class="sample"><div class="bar"><span>python</span><button type="button" class="copy">复制</button></div><pre><code>from functools import partial
 def power(base, exp): return base ** exp
@@ -49800,13 +50214,16 @@ def power(base, exp): return base ** exp
 square = partial(power, exp=2)
 cube = partial(power, exp=3)
 print(square(5), cube(2))   # 25 8</code></pre></div>
+<p>partial 返回一个预先填入部分参数的可调用对象。它不会记忆某次计算结果。上面的 square 和 cube 都能调用同一个 power，区别在于保存的 exp。</p>
 <hr>
 <h2 id="page-_2Fkarovia-roadmap_2F01-Python-_E4_BB_8E_E9_9B_B6_E5_88_B0_E6_BA_90_E7_A0_81_2FW05-_E8_A3_85_E9_A5_B0_E5_99_A8_E4_B8_8E_E4_B8_8A_E4_B8_8B_E6_96_87--_8-上下文管理器-自动清理的助手-🧹">8. 上下文管理器：自动清理的助手 🧹</h2>
-<p><strong>类比</strong>：上下文管理器像<strong>酒店退房系统</strong> — 你&quot;入住&quot; → 用完就 &quot;退房&quot;，不会忘记关灯关门。</p>
-<div class="sample"><div class="bar"><span>python</span><button type="button" class="copy">复制</button></div><pre><code>with open(&quot;a.txt&quot;, &quot;w&quot;) as f:
-    f.write(&quot;hi&quot;)
-# 离开 with 块，无论是否报错，f 都会被关闭</code></pre></div>
-<h3 id="page-_2Fkarovia-roadmap_2F01-Python-_E4_BB_8E_E9_9B_B6_E5_88_B0_E6_BA_90_E7_A0_81_2FW05-_E8_A3_85_E9_A5_B0_E5_99_A8_E4_B8_8E_E4_B8_8A_E4_B8_8B_E6_96_87--自定义-实现-enter-exit">自定义：实现 <code>__enter__</code> / <code>__exit__</code></h3>
+<p>进入 <code>with manager as value</code> 时先调用管理器的 <code>__enter__</code>。value 接住它的返回值，而退出时仍由 manager 执行 <code>__exit__</code>。两者可以是不同对象。若进入阶段就抛错，Python 不会替这个管理器调用退出方法，因此分步获取资源的代码要能清理已经取得的部分。</p>
+<div class="sample"><div class="bar"><span>python</span><button type="button" class="copy">复制</button></div><pre><code>from io import StringIO
+
+with StringIO(&quot;制度内容&quot;) as f:
+    assert f.read() == &quot;制度内容&quot;
+assert f.closed</code></pre></div>
+<h3 id="page-_2Fkarovia-roadmap_2F01-Python-_E4_BB_8E_E9_9B_B6_E5_88_B0_E6_BA_90_E7_A0_81_2FW05-_E8_A3_85_E9_A5_B0_E5_99_A8_E4_B8_8E_E4_B8_8A_E4_B8_8B_E6_96_87--自定义管理器如何接到退出通知">自定义管理器如何接到退出通知</h3>
 <div class="sample"><div class="bar"><span>python</span><button type="button" class="copy">复制</button></div><pre><code>class Timer:
     def __enter__(self):
         import time
@@ -49840,24 +50257,36 @@ with Timer() as t:
 </tr>
 </tbody>
 </table>
+<p>在块内分别试一次正常结束、提前 return 和抛出 ValueError。前两种退出时三个异常参数都是 None。第三种退出时，管理器能看到异常类型、异常对象和回溯。此时返回假值会让异常继续传播，返回真值会把它抑制掉。只有明确知道如何处理这一类异常时才抑制。</p>
 <hr>
-<h2 id="page-_2Fkarovia-roadmap_2F01-Python-_E4_BB_8E_E9_9B_B6_E5_88_B0_E6_BA_90_E7_A0_81_2FW05-_E8_A3_85_E9_A5_B0_E5_99_A8_E4_B8_8E_E4_B8_8A_E4_B8_8B_E6_96_87--_9-contextmanager-偷懒写上下文管理器-⚡">9. <code>@contextmanager</code>：偷懒写上下文管理器 ⚡</h2>
+<h2 id="page-_2Fkarovia-roadmap_2F01-Python-_E4_BB_8E_E9_9B_B6_E5_88_B0_E6_BA_90_E7_A0_81_2FW05-_E8_A3_85_E9_A5_B0_E5_99_A8_E4_B8_8E_E4_B8_8A_E4_B8_8B_E6_96_87--_9-用-contextmanager-观察异常从哪里回来">9. 用 <code>@contextmanager</code> 观察异常从哪里回来</h2>
+<p>下面只用列表记录先后次序。运行前先猜，“成功”会出现几次？“关闭”会出现几次？</p>
 <div class="sample"><div class="bar"><span>python</span><button type="button" class="copy">复制</button></div><pre><code>from contextlib import contextmanager
-import time
+
+events = []
 
 @contextmanager
-def timer(label=&quot;任务&quot;):
-    start = time.perf_counter()
+def session():
+    events.append(&quot;打开&quot;)
     try:
-        yield                       # ← yield 之前是 enter，之后是 exit
+        yield &quot;连接&quot;
+        events.append(&quot;成功&quot;)
     finally:
-        print(f&quot;{label} 耗时 {time.perf_counter()-start:.4f}s&quot;)
+        events.append(&quot;关闭&quot;)
 
-with timer(&quot;求和&quot;):
-    sum(range(10_000_000))</code></pre></div>
-<blockquote>
-<p>💡 <code>yield</code> 把函数&quot;切两段&quot;。<code>with</code> 进入时跑 yield 之前，退出时跑 yield 之后。</p>
-</blockquote>
+with session() as connection:
+    assert connection == &quot;连接&quot;
+
+try:
+    with session():
+        raise ValueError(&quot;格式错误&quot;)
+except ValueError:
+    events.append(&quot;外层收到错误&quot;)
+
+assert events == [&quot;打开&quot;, &quot;成功&quot;, &quot;关闭&quot;, &quot;打开&quot;, &quot;关闭&quot;, &quot;外层收到错误&quot;]</code></pre></div>
+<p>进入时，生成器运行到唯一一次 yield 并暂停，交出的值绑定给 connection。第一轮正常退出，执行从暂停处往下走。第二轮块内抛错，异常会在生成器的 yield 处重新抛出，跳过“成功”，仍执行 finally。</p>
+<p>如果只想记日志，在生成器里捕获异常后还要重新抛出。捕获后正常结束，调用方会误以为这次错误已经处理。第 11 课会解释暂停和恢复如何实现。现在能预测两条执行路径就可以继续。</p>
+<p>需要查边界时可对照 Python 3.12 的 <a href="https://docs.python.org/3.12/reference/compound_stmts.html#the-with-statement" target="_blank" rel="noreferrer">with 语句</a> 和 <a href="https://docs.python.org/3.12/library/contextlib.html#contextlib.contextmanager" target="_blank" rel="noreferrer">contextmanager 的异常处理</a>。</p>
 <hr>
 <h2 id="page-_2Fkarovia-roadmap_2F01-Python-_E4_BB_8E_E9_9B_B6_E5_88_B0_E6_BA_90_E7_A0_81_2FW05-_E8_A3_85_E9_A5_B0_E5_99_A8_E4_B8_8E_E4_B8_8A_E4_B8_8B_E6_96_87--_10-异常处理体系-🚨">10. 异常处理体系 🚨</h2>
 <div class="sample"><div class="bar"><span>python</span><button type="button" class="copy">复制</button></div><pre><code>try:
@@ -49891,11 +50320,11 @@ finally:
 </tr>
 <tr>
 <td><code>else</code></td>
-<td>没出错时</td>
+<td>try 正常走到底，没有异常或提前 return、break、continue</td>
 </tr>
 <tr>
 <td><code>finally</code></td>
-<td>永远执行（清理资源）</td>
+<td>正常离开 try 或因异常、提前返回等离开时执行。进程被强制终止不在保证范围内</td>
 </tr>
 </tbody>
 </table>
@@ -49923,7 +50352,7 @@ except ValueError as e:
 </blockquote>
 <hr>
 <h2 id="page-_2Fkarovia-roadmap_2F01-Python-_E4_BB_8E_E9_9B_B6_E5_88_B0_E6_BA_90_E7_A0_81_2FW05-_E8_A3_85_E9_A5_B0_E5_99_A8_E4_B8_8E_E4_B8_8A_E4_B8_8B_E6_96_87--_11-实战-1-手写-5-个装饰器-✋">11. 实战 1：手写 5 个装饰器 ✋</h2>
-<div class="sample"><div class="bar"><span>python</span><button type="button" class="copy">复制</button></div><pre><code>import time, json
+<div class="sample"><div class="bar"><span>python</span><button type="button" class="copy">复制</button></div><pre><code>import time
 from functools import wraps
 
 # 1. timer
@@ -49936,16 +50365,19 @@ def timer(fn):
         return r
     return wrapper
 
-# 2. retry
+# 2. retry，只重试超时，最后一次保留原异常
 def retry(times=3):
+    if times &lt; 1:
+        raise ValueError(&quot;至少尝试一次&quot;)
     def deco(fn):
         @wraps(fn)
         def wrapper(*a, **kw):
             for i in range(times):
-                try: return fn(*a, **kw)
-                except Exception as e:
-                    print(f&quot;第{i+1}次失败 {e}&quot;)
-            raise
+                try:
+                    return fn(*a, **kw)
+                except TimeoutError:
+                    if i + 1 == times:
+                        raise
         return wrapper
     return deco
 
@@ -49954,7 +50386,7 @@ def cache(fn):
     store = {}
     @wraps(fn)
     def wrapper(*a):
-        key = json.dumps(a, default=str)
+        key = a  # 只演示可哈希的位置参数，输入限定为整数
         if key not in store:
             store[key] = fn(*a)
         return store[key]
@@ -49995,27 +50427,38 @@ def square(*, n):
 print(fib(20))       # 第一次计算 + 缓存，再调即从 cache 读
 print(square(n=5))   # 25
 # print(square(n=&quot;x&quot;))  # 抛 TypeError</code></pre></div>
-<h2 id="page-_2Fkarovia-roadmap_2F01-Python-_E4_BB_8E_E9_9B_B6_E5_88_B0_E6_BA_90_E7_A0_81_2FW05-_E8_A3_85_E9_A5_B0_E5_99_A8_E4_B8_8E_E4_B8_8A_E4_B8_8B_E6_96_87--_12-实战-2-文件操作上下文管理器-📂">12. 实战 2：文件操作上下文管理器 📂</h2>
+<h2 id="page-_2Fkarovia-roadmap_2F01-Python-_E4_BB_8E_E9_9B_B6_E5_88_B0_E6_BA_90_E7_A0_81_2FW05-_E8_A3_85_E9_A5_B0_E5_99_A8_E4_B8_8E_E4_B8_8A_E4_B8_8B_E6_96_87--_12-写到一半失败时如何保住旧文件">12. 写到一半失败时如何保住旧文件</h2>
+<p>直接用 w 打开目标文件会先清空旧内容。即便 with 保证关闭，写到一半失败还是会留下半份配置。把“写”和“发布”分开，成功关闭临时文件后才替换目标。下面的实验只在专用临时目录内运行。</p>
 <div class="sample"><div class="bar"><span>python</span><button type="button" class="copy">复制</button></div><pre><code>from contextlib import contextmanager
 from pathlib import Path
+from tempfile import NamedTemporaryFile, TemporaryDirectory
 
 @contextmanager
-def safe_writer(path, encoding=&quot;utf-8&quot;):
-    &quot;&quot;&quot;写入临时文件，成功才 rename — 防止半截文件覆盖原文件。&quot;&quot;&quot;
+def safe_writer(path):
     path = Path(path)
-    tmp = path.with_suffix(path.suffix + &quot;.tmp&quot;)
-    f = tmp.open(&quot;w&quot;, encoding=encoding)
+    tmp = NamedTemporaryFile(&quot;w&quot;, encoding=&quot;utf-8&quot;, dir=path.parent, delete=False)
+    staging = Path(tmp.name)
     try:
-        yield f
-        f.close()
-        tmp.replace(path)        # 原子替换
-    except Exception:
-        f.close()
-        tmp.unlink(missing_ok=True)
-        raise
+        with tmp as f:
+            yield f
+        staging.replace(path)
+    finally:
+        staging.unlink(missing_ok=True)
 
-with safe_writer(&quot;config.json&quot;) as f:
-    f.write('{&quot;debug&quot;: true}')</code></pre></div>
+with TemporaryDirectory() as folder:
+    target = Path(folder) / &quot;config.txt&quot;
+    target.write_text(&quot;旧内容&quot;, encoding=&quot;utf-8&quot;)
+    try:
+        with safe_writer(target) as f:
+            f.write(&quot;半份&quot;)
+            raise ValueError(&quot;模拟写入中断&quot;)
+    except ValueError:
+        pass
+    assert target.read_text(encoding=&quot;utf-8&quot;) == &quot;旧内容&quot;
+    with safe_writer(target) as f:
+        f.write(&quot;完整&quot;)
+    assert target.read_text(encoding=&quot;utf-8&quot;) == &quot;完整&quot;</code></pre></div>
+<p>临时文件放在目标目录，避免跨文件系统移动。上例处理的是普通异常时的可见结果。断电后的持久性、多个写入者之间的冲突和原文件权限保留还需要另外设计。</p>
 <h2 id="page-_2Fkarovia-roadmap_2F01-Python-_E4_BB_8E_E9_9B_B6_E5_88_B0_E6_BA_90_E7_A0_81_2FW05-_E8_A3_85_E9_A5_B0_E5_99_A8_E4_B8_8E_E4_B8_8A_E4_B8_8B_E6_96_87--_13-实战-3-安全的资源释放-🔒">13. 实战 3：安全的资源释放 🔒</h2>
 <div class="sample"><div class="bar"><span>python</span><button type="button" class="copy">复制</button></div><pre><code>from contextlib import contextmanager
 
@@ -50067,11 +50510,11 @@ with db_session() as db:
 </tr>
 <tr>
 <td>带参数装饰器写错层数</td>
-<td>记住&quot;带参 = 三层函数&quot;</td>
+<td>先区分配置、装饰和业务调用三个时刻</td>
 </tr>
 <tr>
 <td><code>with</code> 没退出资源</td>
-<td>自定义类忘写 <code>__exit__</code></td>
+<td>检查进入是否成功、退出方法是否真的释放了资源</td>
 </tr>
 <tr>
 <td>catch 了 Exception 然后 pass</td>

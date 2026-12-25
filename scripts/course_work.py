@@ -10,7 +10,7 @@ EXERCISES = {
     "01.02": ("选对数据结构，解释引用共享", "按顺序处理 `[('F2', 1), ('F1', 1), ('F2', 1), ('F2', 2)]`。用集合判断是否见过，用列表保留顺序。输出三项，最后一项是 F2 的第 2 版。若只用编号作键，会误丢哪一项？"),
     "01.03": ("让清洗函数可复用", "把去空白、检查非空、限制长度拆成函数。放进单独模块，直接运行有演示，导入时无输出。用空串、上限长度和超长一位验证行为。"),
     "01.04": ("让每份草稿拥有独立状态", "写一个有 `tags` 的工单草稿类。给第一个实例加标签，断言第二个仍是空列表。再解释把列表写成类属性会发生什么。"),
-    "01.05": ("区分重试与清理", "模拟两次超时后成功，确认调用三次并保留原返回值。换成格式错误，确认只调用一次。再让 `with` 内部报错，外部应能捕获原异常。"),
+    "01.05": ("区分重试与清理", "先合上示例，画出两次超时后成功的打开与关闭顺序。自己写一个最多尝试三次的只读函数，确认成功时保留返回值、格式错误时只调用一次、连续超时时最后一次清理后仍能捕获原异常。"),
     "01.06": ("按行读取大文件", "写一个 JSONL 生成器。第 1、4 行正文合法，第 2 行 JSON 损坏，第 3 行正文为空。预期产出两条、报告两个行号。消费第二遍应为空，说明为何要重新打开文件。"),
     "01.07": ("控制在途请求与取消", "给 12 条记录分别模拟 100 毫秒等待，信号量设为 3。记录开始、结束和同时在跑的任务数。峰值应不超过 3，取消后活动数回到零。"),
     "01.08": ("分清缺字段、零和字符串", "用严格非负整数验证剩余额度。分别传入 `0`、`'0'`、`True`、`-1` 和缺字段。只接受第一个，给另外四个各留一条测试。"),
@@ -268,7 +268,7 @@ python -m examples.helpdesk
 只需看到“离线规则”、基线 9/10、加入报销规则后 10/10。那一行“失败”是故意保留的错答。以后在同一环境、同一根目录运行实验。前端原理实验只用 Node，阅读教程无需安装网站构建工具。""",
     "01.01": """**第一次写代码**　把一段示例保存成 `demo.py`，在它所在的目录运行 `python demo.py`。示例里的 `python3` 在激活的 Windows 虚拟环境中用 `python` 即可。下面先练输入、分支和循环，暂时用不到数据库、模型或异步。""",
     "01.02": """**带着一个反例读**　试试 `a = {"tags": ["VPN"]}`，再执行 `b = a.copy()` 和 `b["tags"].append("草稿")`。先猜 a 的内容。学完可变对象再解释为什么复制了外层仍会共享内层，以及何时只需要按需复制标签列表。""",
-    "01.05": """**两个容易混淆的返回值**　装饰阶段的 `return wrapper` 决定函数名以后指向谁。调用阶段的 `return fn(*args, **kwargs)` 决定业务结果能否交给调用者。给包装器加日志时，把这两次返回分开画。""",
+    "01.05": """**动手时**　把第 5 节的 retry 留在同一个练习文件里，第 13 节会把它和资源管理器组合起来。第 11 节的五个装饰器可另存一份，避免同名示例相互覆盖。""",
     "06.02": """**验证方法**　准备两个连接 A、B。A 修改一张工单后暂不提交，B 先试更新另一行，再试同一行。比较等待情况，最后回滚测试改动。查询计划说明怎么找行，两个连接的行为说明谁在等锁。只使用独立测试库。""",
     "05.02": """**实验边界**　配套应用已实现 `POST /ask`。在终端启动服务后，在浏览器访问 `http://127.0.0.1:8000/docs`。创建工单、登录和健康检查是要自己增加的项目功能。原课的 Conduit 示例另用一套数据模型，可用同样的接口设计方法练习。""",
     "07.01": """**版本与费用**　原课的型号和价格是历史示例。第一轮使用离线规则和受控响应。准备接真实模型时，先用目标账户核对可用型号、输出限制、费用与数据范围，留存模型 ID、SDK 版本和一次最小调用结果。换模型时用同一组问题复测。""",
@@ -371,54 +371,27 @@ assert b2.tags == ["vpn"]  # 第二个草稿被污染了
 ```
 
 `b1.tags.append(...)` 没有触发属性赋值，而是直接修改类属性指向的列表；如果写 `b1.tags = ["x"]` 则是新建实例属性遮蔽类属性，两者行为不同。""",
-    "01.05": """重试只捕获可恢复的超时异常，最后一次失败要把原异常抛出去；`with` 内抛出的业务异常不要在上下文管理器里吞掉。
+    "01.05": """用第 5 节的 retry 和第 13 节的 make_importer 验证同一份实现。把下面的代码接在两段定义之后。先把三种输入各自的事件顺序写出来，再运行核对。
 
 ```python
-def retry(call, times=3):
-    for attempt in range(1, times + 1):
-        try:
-            return call()
-        except TimeoutError:
-            if attempt == times:
-                raise
+read, history = make_importer()
+assert read(iter([TimeoutError(), TimeoutError(), "F2"])) == "F2"
+assert history == ["打开", "TimeoutError", "关闭"] * 2 + ["打开", "F2", "关闭"]
 
-calls = []
-def flaky():
-    calls.append(1)
-    if len(calls) < 3:
-        raise TimeoutError("timeout")
-    return "ok"
-
-assert retry(flaky) == "ok" and len(calls) == 3
-
-fmt_calls = []
-def bad_format():
-    fmt_calls.append(1)
-    raise ValueError("bad format")
-
-try:
-    retry(bad_format)
-except ValueError:
-    pass
-assert len(fmt_calls) == 1  # 格式错误不重试，只调用一次
-
-from contextlib import contextmanager
-
-@contextmanager
-def managed():
+for error, count in [(ValueError("格式"), 1), (TimeoutError("超时"), 3)]:
+    read, history = make_importer()
     try:
-        yield
-    finally:
-        pass  # 清理工作放 finally，不要在这里写 return True 或捕获后 pass
-
-try:
-    with managed():
-        raise RuntimeError("inside")
-except RuntimeError as exc:
-    assert str(exc) == "inside"
+        read(iter([error] * count))
+    except (ValueError, TimeoutError) as received:
+        assert received is error
+    else:
+        raise AssertionError("应该向外抛出原异常")
+    assert history == ["打开", type(error).__name__, "关闭"] * count
 ```
 
-若在 `@contextmanager` 生成器里把 `try ... except Exception: pass` 包住 `yield`，原异常就会被吞掉，调用方以为成功。""",
+第一条断言核对包装器是否把原函数的结果交给调用方。第二组测试还要验证异常确实向外传播，不能只在 except 里断言。否则错误被吞掉时，程序根本不会进入 except，测试反而可能通过。
+
+能回答这个变式就可以继续学第 11 课。若把重试次数从 3 改成 2，原来的“超时、超时、成功”会在第二次关闭后抛出 TimeoutError，根本不会读取第三项。""",
     "01.06": """逐行生成而不是一次 `readlines()`：内存占用只与单行大小成正比。注意生成器消费完就耗尽，第二遍必须新建生成器。
 
 ```python

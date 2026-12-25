@@ -8,6 +8,7 @@ import re
 from course_work import COMMANDS, EXERCISES, GUIDES, INTERVIEWS, SOLUTIONS
 from course_concepts import CONCEPTS
 from course_cases import CASES, REFERENCE_EXTRAS, REPLACED_INTROS
+from course_depth import DEPTH
 from course_mechanisms import MAPS, MECHANISMS, REFERENCE_H2, REFERENCE_H3
 from course_plan import COMPANIONS, DEEP, PRINCIPLES, STAGES, SUPPLEMENTS, TITLES
 from learning_overlays import DOCS, OVERLAY_START, strip_overlay
@@ -417,7 +418,12 @@ def render(key):
     if len(anchors) != 1 or anchors[0] in ref_h2 or fold_kind(anchors[0]):
         raise ValueError(f"{key} 案例需要一个可见小节，实际匹配 {anchors}")
     anchor = anchors[0]
-    chunks = [f"# {number(key)} {title(key)}", subtitle, case.opening]
+    depth = DEPTH[key]
+    topics = [h for h, _ in sections[1:] if depth.anchor in h]
+    if len(topics) != 1 or topics[0] in ref_h2 or fold_kind(topics[0]):
+        raise ValueError(f"{key} 原理推演需要一个可见小节，实际匹配 {topics}")
+    chunks = [f"# {number(key)} {title(key)}", subtitle, case.opening,
+              "**学到什么程度**　" + depth.target]
     if key == "09.06":
         chunks.append("先读下方的拆解示范，再挑一个产品展开。卡片保留了原课的观察与推测，提到的技术方案仅供设计练习，不能据此断定产品内部实现。")
     notes = intro_note(key, "勘误与版本边界")
@@ -461,6 +467,8 @@ def render(key):
         if h == anchor:
             chunks.append(case.walkthrough)
         chunks.append(body)
+        if h == topics[0]:
+            chunks += ["### " + depth.question, depth.explanation]
         chunks.extend(attach.get(h, []))
         chunks.extend(mech_attach.get(h, []))
 
@@ -501,6 +509,8 @@ def render(key):
     text = "\n\n".join(s for s in chunks if s).rstrip() + "\n"
     if text.count(case.walkthrough) != 1 or text.index(case.walkthrough) > text.index("## 本课验收"):
         raise ValueError(f"{key} 案例推演缺失、重复或位置有误")
+    if text.count(depth.explanation) != 1 or text.index(depth.explanation) > text.index("## 本课验收"):
+        raise ValueError(f"{key} 原理推演缺失、重复或位置有误")
     size = readable_size(text)
     full = est_hours(size)
     pace = (f"首轮约 {first_pass_hours(size, True):g} 小时，精读约 {full:g} 小时"
@@ -513,12 +523,12 @@ def contents():
     first_total = sum(first_pass_hours(readable_size(render(k)), k in DEEP) for k in KEYS)
     chunks = ["# 学习主线 · 从 Python 到 AI 应用与 Agent 开发",
               f"**{link(KEYS[0], '从第 01 课开始 →')}**　全书 {len(KEYS)} 课。你会从清洗一份制度文件开始，逐步做出能给原文、会拒答、经批准才能建单的 IT 服务台。",
-              "拿“VPN 在哪申请”和“VPN 报销标准”试一遍。前者应该有出处，后者在示例资料中没有依据。配好第 02 课的环境后，在仓库根目录运行 `python -m examples.retrieval_lab` 观察候选，再运行 `python -m examples.helpdesk` 看服务台怎么回答。两项演示都可离线运行。",
+              "拿“VPN 在哪申请”和“VPN 报销标准”试一遍。前者应该有出处，后者在示例资料中没有依据。配好第 02 课的环境后，在仓库根目录运行 `python -m examples.retrieval_lab` 观察候选，再运行 `python -m examples.helpdesk` 比较增加报销规则前后的结果。两项演示都可离线运行。",
               "**选一条起步路线**",
               f"- **第一次写程序**　从第 01 课顺读。先练会导入制度，再把查询做成接口，到 {link('05.02', '第 20 课')} 交付第一个只读版本。\n"
-              f"- **已有 Java 或 Web 后端经验**　先用第 07、12、13 课检查 Python 引用、并发和校验。用第 16–27 课的验收检查接口、事务与权限，能独立完成就进 {link('07.01', '第 53 课')}。前端按下面两阶段的建议选读，做跨语言接入时回到 {link('java', '第 76 课')}。\n"
+              f"- **已有 Java 或 Web 后端经验**　先用第 07、10、12、13 课检查 Python 引用、重试与清理、并发和校验。用第 16–27 课的验收检查接口、事务与权限，能独立完成就进 {link('07.01', '第 53 课')}。前端按下面两阶段的建议选读，做跨语言接入时回到 {link('java', '第 76 课')}。\n"
               f"- **已有可用的问答接口**　从 {link('06.05', '第 55 课')} 对照检索结果。能解释拒答和越权后，再到 {link('07.03', '第 61 课')} 让模型调用工具。",
-              "每课先试着回答开头的问题，读到案例推演时只改一个条件，最后独立完成「本课验收」再展开参考。遇到「工程实践」「核心进阶」要动手做。标记「深入」的整课首轮可以先看案例和验收，速查、加练和选做实战留到需要时。",
+              "先看课首的「学到什么程度」。合上答案，预测一个改变条件后的结果，再用代码或事实核对。能解释原因、独立完成「本课验收」，就可以进入下一课。各阶段末尾可展开逐课对照。遇到「工程实践」「核心进阶」要动手做。标记「深入」的整课首轮可以先看案例和验收，速查、加练和选做实战留到需要时。",
               f"按每周 12 小时安排，深入课略读时约 **{first_total:g} 小时**（{round(first_total / 12):g} 周），全量精读与验收约 **{full_total:g} 小时**（{round(full_total / 12):g} 周）。估算按展开正文计算，不含折叠资料和独立项目耗时。",
               "每个项目版本留下一条失败输入、修复前后对比和复现命令。记录中分开写清仓库提供了什么、你独立实现了什么、还有什么没验证。"]
     for name, keys, goal in STAGES:
@@ -534,6 +544,9 @@ def contents():
         if name == "React 与流式交互":
             rows.append("先做 42–43 的消息列表和 47 的流式显示，再用 44–46、48 检查取消、换账号和重复提交。49–52 可以等遇到服务端渲染或性能问题时再回来。")
         rows.append("\n".join(f"- {link(k)}{'　深入' if k in DEEP else ''}　{EXERCISES[k][0]}" for k in klist))
+        targets = "\n".join(f"- **{number(k)} {title(k)}**　{DEPTH[k].target}" for k in klist)
+        rows.append("<details>\n<summary>本阶段逐课对照 · 哪些原理现在就要掌握</summary>\n\n"
+                    + targets + "\n\n</details>")
         chunks.extend(rows)
     repo_rows = ["<details>\n<summary>精选练手与源码阅读仓库（按课号配好用法，可跳过）</summary>",
                  "原课 10 篇 GitHub 项目精选与 5 篇资源库里的高价值条目，按主线课号重编成“何时读、怎么用”。仓库 star 数会变，这里不抄数字；每个仓库只在对应课学完后按需翻，不要当教程从头读。"]
@@ -552,7 +565,7 @@ def validate():
     actual = [source(key) for key in KEYS]
     assert expected == {p for p in actual if p.name.startswith("W")}, "原课周次缺失"
     assert len(set(actual)) == len(actual) == len(EXERCISES) and set(KEYS) == set(EXERCISES)
-    assert set(CONCEPTS) == set(CASES) == set(KEYS), "每课都必须有案例和难点复盘"
+    assert set(CONCEPTS) == set(CASES) == set(DEPTH) == set(KEYS), "每课都必须有案例、学习边界和难点复盘"
     assert {k for k, c in CASES.items() if not c.check} == set(SOLUTIONS), "每课保留一份验收参考"
     assert set(MAPS) == set(MECHANISMS) and not set(MAPS).difference(KEYS), "机制串讲课号不匹配"
     for key, pats in REFERENCE_H3.items():

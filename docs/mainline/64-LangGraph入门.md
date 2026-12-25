@@ -4,6 +4,8 @@
 
 **查制度用 80 毫秒，查工单用 120 毫秒，什么时候能开始写答复？** 两项只依赖已验证的身份。并行启动时，80 毫秒那一刻只有一份材料，必须等另一份也回来。
 
+**学到什么程度**　会从依赖图推断执行顺序，能定义并行结果的合并规则。调度器实现留到第 72 课。
+
 **阅读提示**
 
 - 本仓库锁定 `langgraph==1.2.20`（见 `requirements-agent.txt`）。LangChain/LangGraph 1.x 起官方更推荐 `langchain.agents.create_agent`，旧版 `langgraph.prebuilt.create_react_agent` 的导入路径与参数可能随版本变化；运行前先用 `python -c "import langgraph; print(langgraph.__version__)"` 核对本地版本，以已安装版本的 API 为准。
@@ -114,6 +116,10 @@ app.invoke({...})
 for chunk in app.stream({...}):
     print(chunk)
 ```
+
+### 两个节点都写 evidence，最后该留下什么？
+
+分支 A 找到 F2，分支 B 找到 F3 和同一份 F2。若把 evidence 当成普通单值状态，同时写入可能产生更新冲突。直接拼接又会得到重复引用。先按文档、版本和片段号定义同一性，合并时保留两路来源，再按明确的排序规则输出。调换两支完成顺序，得到的证据集合和展示顺序应符合相同约定。
 
 ## 七、实例 1：多节点顺序
 

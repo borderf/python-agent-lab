@@ -4,6 +4,8 @@
 
 **同一个错位问题，这次从渲染器内部看。** 上一轮实例依次是 A、B，B 的本地备注是“已核对”。下一轮需要 X、A、B。先替渲染器决定哪份旧状态要交给谁。
 
+**学到什么程度**　能区分组件身份和内部 Hook 顺序。完整复刻并发渲染器超出首轮目标。
+
 > 上一课把"骨架"立起来了：Element → Fiber → Commit。
 > 这一课往里塞**灵魂**：useState、useEffect、diff、优先级调度。
 > 写完你不仅会用 React，还能讲源码。
@@ -84,6 +86,10 @@ export function useState<T>(initial: T): [T, (a: T | ((p: T) => T)) => void] {
 - 第一次渲染：`oldHook` 不存在 → 用 `initial`。
 - 之后渲染：从 `alternate.hooks[i]` 拿到旧 state，把累积的 actions 消费掉。
 - `setState` 只是把 action 推到 queue，然后**重置 wipRoot 让 workLoop 跑下一轮**。批量更新自然就实现了——一次事件里多次 setState，actions 都进同一个 queue，只触发一次 rerender。
+
+### 同一条消息没有换 key，备注为什么仍读错？
+
+教学实现按调用次序保存状态。第一轮依次执行“是否展开、备注、颜色”三个 Hook，第二轮若用条件跳过备注，颜色就会读到第二个位置。实际 React 还可能直接报告 Hook 数量变化。应保持这些状态 Hook 的调用顺序，把判断移到返回内容或对应的逻辑里。
 
 ## 二、第 8 步：实现 useEffect
 

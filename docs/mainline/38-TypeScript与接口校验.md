@@ -4,6 +4,8 @@
 
 **编辑器保证有来源，用户却点开一个空链接。** 服务器送来 `{status:'quote', source:null}`。给响应写上 `as Reply` 后编译器安静了，收到的值并没有改变。
 
+**学到什么程度**　能在边界验证 unknown，在内部穷尽合法状态。复杂条件类型先按实际需求学。
+
 **阅读提示**
 
 - TypeScript 7 计划移除部分旧编译配置项（如过时的 `target: es5`/旧模块解析选项）；新项目直接用现代 `moduleResolution: bundler/nodenext` 与 `strict: true`，以官方迁移文档为准。
@@ -128,6 +130,10 @@ function format(id: ID) {
   return id.toFixed(2);
 }
 ```
+
+### 为什么给每个字段都加问号反而更难用？
+
+若 status、source 都是可选字段，类型就允许“有引用状态却没有来源”。用联合类型分别描述三种状态，让 quote 分支必须有 source，另两种状态不展示链接。对已校验的 reply 用 switch 分支处理，默认分支写 `const missing: never = reply`。以后新增状态却忘记渲染时，编译器会指出哪一种还没处理。
 
 ## 🔍 六、类型守卫（缩窄）
 
