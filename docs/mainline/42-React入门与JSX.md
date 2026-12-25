@@ -1,33 +1,38 @@
 # 42 React入门与JSX
 
-> React 与流式交互　·　主课　·　本课焦点：给每条消息稳定身份
+> React 与流式交互　·　主课　·　本课焦点：给每条消息稳定身份　·　含验收约 2 小时
 
-**建议节奏**：约 2 小时（含本课验收与原理复盘）。「工程实践 / 核心进阶」是主线要求掌握的实践与进阶知识，不要当作可选项跳过；「加练 / 选做实战」与折叠的「补充阅读 / 原课自测清单 / 阶段小结存档」可留到第二轮。
+**在聊天顶部插入一条消息，原来写给第二条的备注跑到了哪里？** 给 A、B、C 三条消息各放一个保存在组件内部的备注框，只给 B 写“待复核”。现在在最前面插入 X。
 
 ## 一句话理解 React
 
-> React = "**用 JS 描述 UI**" 的库。
+设点击次数是 0，按钮显示“点击次数 0”。点击一次后，要让界面变成“点击次数 1”。直接操作 DOM 时，你要找到节点并修改文字。用 React 时，组件根据当前数据返回一份界面描述，点击处理函数提交状态更新，React 再根据新描述更新必要的节点。
 
-类比：以前写网页是「**手动操作 DOM**」——
-拿到 div，改 textContent，再 appendChild 一个 button，再 addEventListener……像在工地搬砖。
-
-React 是「**声明式 UI 模板引擎**」——
-你只描述「**当数据是这样时，UI 应该长什么样**」，剩下的「**怎么把旧 UI 变成新 UI**」交给 React。
+读下面两段时找出各自把 0 变成 1 的位置。首次渲染和响应点击是两个不同的时刻。
 
 ```js
-// 命令式（旧）：你告诉浏览器一步一步怎么做
-const div = document.createElement('div')
-div.textContent = '点击次数: 0'
-document.body.appendChild(div)
+// 在普通网页上运行
+const button = document.createElement('button')
+let n = 0
+button.textContent = '点击次数: 0'
+button.addEventListener('click', () => {
+  n += 1
+  button.textContent = '点击次数: ' + n
+})
+document.body.appendChild(button)
+```
 
-// 声明式（React）：你告诉 React UI 长什么样
-function Counter() {
+```jsx
+// 在 React 项目中渲染 <Counter />
+import { useState } from 'react'
+
+export default function Counter() {
   const [n, setN] = useState(0)
-  return <div onClick={() => setN(n + 1)}>点击次数: {n}</div>
+  return <button onClick={() => setN(n + 1)}>点击次数: {n}</button>
 }
 ```
 
-记住这句：**UI = f(state)**。状态变了，UI 自动跟着变。
+组件每次执行都读到这一轮的状态快照。第一次 n 为 0，点击时 `setN(n + 1)` 请求把下一轮的值设为 1。旧回调里的 n 仍然是 0。下一课会用连续两次更新说明为什么这一点很重要。
 
 ## 1. React 18 / 19 / Server Components 现状
 
@@ -241,6 +246,8 @@ function User({ user }: { user: User | null }) {
 
 ## 7. 列表渲染 + key
 
+用位置作 key 时，原来第 2 个组件仍在第 2 个位置，显示的消息却成了 A。改用消息 ID 作 key，React 可以在同级列表中找到原来那个 B，即使它已经移到第三位。
+
 ```tsx
 const todos = [
   { id: 1, text: '学 React' },
@@ -388,9 +395,33 @@ export default function App() {
 - 渲染是**声明式**的：你只描述“状态为 X 时 UI 长什么样”，React 负责比较新旧元素树并更新真实 DOM（协调/Reconciliation）；不要手动操作 DOM 节点来“配合”React。
 - 列表渲染必须给稳定 `key`（用业务 id，不要用数组下标）：key 是 React 判断组件身份的依据，下标 key 在插入/删除/排序时会导致状态错位到错误项。
 
+<details>
+<summary>难点复盘 · 试着解释案例中发生了什么</summary>
+
+**难点 1 · 为什么列表要 key**
+
+- 直觉：同层 diff 用 key 判断新旧元素是不是同一个；没有 key 或 key 用下标，插入和排序时会错配 DOM 与状态。
+- 卡点：用数组下标当 key，删除中间项后输入框内容串位。
+- 自测：在列表头部插入一项，用 index 做 key 会发生什么？
+
+**难点 2 · 为什么不能直接改 state**
+
+- 直觉：React 靠引用比较判断是否变化，直接改对象再传回同一个引用不会触发渲染；每次渲染是一次函数执行，state 是那次渲染的快照。
+- 卡点：`user.name = 'x'; setUser(user)` 不生效；要产生新对象。
+- 自测：解释为什么 `setCount(count + 1)` 连写三次只加一。
+
+</details>
+
 ## 本课验收
 
 用 JSX 渲染三条消息，每条有可编辑备注。在列表开头插入新消息，确认旧备注仍跟着原来的消息编号。
+
+<details>
+<summary>先自己做，再展开核对过程与结果</summary>
+
+插入后检查 B 仍显示“待复核”，X 和 A 都为空。再删除 A 复查一次。若每次渲染都生成随机 key，原来的备注会跟着组件一同丢失。
+
+</details>
 
 ---
 

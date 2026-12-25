@@ -1,8 +1,8 @@
 # 49 Next.js全栈
 
-> React 与流式交互　·　深入　·　本课焦点：划分服务端和浏览器的职责
+> React 与流式交互　·　深入　·　本课焦点：划分服务端和浏览器的职责　·　首轮约 1 小时，精读约 2 小时
 
-**建议节奏**：首轮精简约 1 小时（读本课开头与本课验收，选读原理复盘，跳过加练与长代码逐行推导）；全量精读约 2.5 小时。
+**同页上半段是公开制度，下半段是我的工单，能一起共享缓存吗？** 想象甲打开页面后，乙请求同一地址。只要共享的响应里含有甲的工单，乙就可能收到它。
 
 **阅读提示**
 
@@ -57,7 +57,8 @@ my-blog/
 └─ package.json
 ```
 
-## 三、文件路由约定（背下来）
+<details>
+<summary>按需查阅 · 三、文件路由约定（背下来）</summary>
 
 App Router 用**约定文件名**生成路由：
 
@@ -100,7 +101,11 @@ export default async function Page({ params }: Props) {
 }
 ```
 
+</details>
+
 ## 四、Server Components vs Client Components（重点）
+
+把两段数据分别取回。公开正文按制度版本复用，个人工单在服务端验证会话后按授权范围读取，避免放入共享响应。服务端组件交给客户端组件的属性也会传到浏览器，只传显示所需字段。
 
 **默认所有组件都是 Server Component**（在服务端渲染，不发 JS 到浏览器）。
 要用 `useState` / `useEffect` / 浏览器 API，必须在文件**第一行**写：
@@ -350,9 +355,33 @@ export async function renderMd(md: string) {
 - 服务端渲染/静态生成/增量再生成（ISR）与请求时缓存是不同层级的缓存：CDN、路由缓存、fetch 缓存、React 缓存各管一段，排查“数据不更新”要逐层确认。
 - Server Actions 在服务端执行写操作，必须在函数内重新鉴权与校验，不能信任客户端传来的用户/租户信息。
 
+<details>
+<summary>难点复盘 · 试着解释案例中发生了什么</summary>
+
+**难点 1 · Server Component 和 Client Component 的边界**
+
+- 直觉：Server Component 在服务器渲染，不进客户端 bundle，不能有 useState 和 useEffect；需要交互就加 "use client"。
+- 卡点：Client Component 不能直接 import Server Component，但可以把 Server Component 作为 children 传进去。
+- 自测：一个页面需要服务端查库又要按钮点击，应该怎么划分两种组件？
+
+**难点 2 · SSR、SSG、ISR、CSR 的区别**
+
+- 直觉：SSR 每次请求在服务端生成 HTML；SSG 构建时生成；ISR 构建后按时间或请求再生成；CSR 由浏览器渲染。
+- 卡点：把"服务端渲染"当成"没有客户端 JS"；数据缓存策略决定页面新鲜度。
+- 自测：一个每天更新一次的榜单页，用 SSG、ISR 还是 SSR？为什么？
+
+</details>
+
 ## 本课验收
 
 给制度正文与个人工单各写一条缓存策略，标明身份校验发生在哪里。检查浏览器收到的内容中没有服务端凭证。
+
+<details>
+<summary>先自己做，再展开核对过程与结果</summary>
+
+用两个测试账号交替访问同一地址。检查返回的 HTML、后续数据响应和客户端属性，确认看不到另一人的工单或服务端凭证，更新制度版本后旧正文不再出现。
+
+</details>
 
 ---
 

@@ -1,8 +1,8 @@
 # 68 多Agent协作
 
-> Agent、工具与可靠执行　·　主课　·　本课焦点：用证据决定是否增加子任务
+> Agent、工具与可靠执行　·　主课　·　本课焦点：用证据决定是否增加子任务　·　含验收约 2 小时
 
-**建议节奏**：约 3 小时（含本课验收与原理复盘）。「工程实践 / 核心进阶」是主线要求掌握的实践与进阶知识，不要当作可选项跳过；「加练 / 选做实战」与折叠的「补充阅读 / 原课自测清单 / 阶段小结存档」可留到第二轮。
+**多派一个助手，会多一份证据吗？** 两个分支若都查同一份制度，合并后仍只有 F2。把其中一个改成查当前工单，才可能补上“规定几天”和“实际等了几天”之间的差距。
 
 **阅读提示**
 
@@ -10,7 +10,7 @@
 
 ## 一句话开场
 
-单 Agent 像一个全能的人，什么都做但什么都不精。多 Agent 像一家公司，老板分活，每个员工只干自己擅长的，效率反而更高——这一周我们就来组建你的"AI 公司"。
+把同一任务拆给两个执行者，会多出分发、传递背景和合并结果三项工作。只有分工能带来独立证据、权限隔离或有价值的并行，额外开销才可能值得。
 
 ## 1. 为什么要多 Agent
 
@@ -41,6 +41,8 @@
 **判断准则**：单 Agent 能解决就别上多 Agent，但当任务跨领域、需要"审视自己产出"时，多 Agent 收益明显。
 
 ## 2. 多 Agent 三种拓扑
+
+先用一个固定流程调用同样的两个工具，再让两个分支独立处理。比较最终引用是否齐全、两个时间口径是否一致。第二条支路超时时，合并者只能说明规定时限，不能断言当前单已逾期。
 
 ### 2.1 Supervisor（中心调度）
 
@@ -91,29 +93,35 @@
 
 | 拓扑 | 适用 | 复杂度 |
 | --- | --- | --- |
-| Supervisor | 90% 业务场景 | 低 |
+| Supervisor | 需要一个调度者汇总不同角色结果 | 取决于分支与重试 |
 | Hierarchical | 大型任务、组织模拟 | 中 |
 | Swarm | 创意、不确定路径 | 高 |
 
-**新手建议**：90% 情况用 Supervisor，剩下 10% 再考虑别的。
+先写清楚谁有资格决定下一步，谁能结束任务。若一个调度者就能明确分工并核对结果，先采用集中调度。分工固定时还可以用普通程序直接调用各分支。
 
-## 3. CrewAI 入门
+<details>
+<summary>按需查阅 · 3. CrewAI 入门</summary>
 
-### 3.1 安装
+**3.1 安装**
+
 
 ```bash
 pip install 'crewai[tools]'==0.80.0
 export OPENAI_API_KEY=sk-xxx
 ```
 
-### 3.2 四大核心概念
+
+**3.2 四大核心概念**
+
 
 - **Agent**：扮演角色的 LLM（role / goal / backstory）
 - **Task**：要完成的具体任务（description / expected_output / agent）
 - **Crew**：把 Agent 和 Task 组合起来的"团队"
 - **Process**：sequential（串行）/ hierarchical（带 manager）
 
-### 3.3 完整代码：模拟内容工作室
+
+**3.3 完整代码：模拟内容工作室**
+
 
 ```python
 from crewai import Agent, Task, Crew, Process
@@ -191,7 +199,9 @@ result = crew.kickoff()
 print(result)
 ```
 
-### 3.4 sequential vs hierarchical
+
+**3.4 sequential vs hierarchical**
+
 
 - `sequential`：按 task 顺序，谁的 context 就拿前面 task 的输出
 - `hierarchical`：必须传 `manager_llm`，由一个 manager Agent 决定派谁干
@@ -205,9 +215,13 @@ crew = Crew(
 )
 ```
 
-## 4. AutoGen v0.4 入门
+</details>
 
-### 4.1 背景
+<details>
+<summary>按需查阅 · 4. AutoGen v0.4 入门</summary>
+
+**4.1 背景**
+
 
 AutoGen 在 2025 年初做了重写，从同步 API 改为异步 + actor 模型，老代码（v0.2）大幅不兼容。本章基于 v0.4。
 
@@ -215,14 +229,18 @@ AutoGen 在 2025 年初做了重写，从同步 API 改为异步 + actor 模型�
 pip install "autogen-agentchat>=0.4" "autogen-ext[openai]>=0.4"
 ```
 
-### 4.2 核心概念
+
+**4.2 核心概念**
+
 
 - **AssistantAgent**：能调工具的 LLM Agent
 - **UserProxyAgent**：代表"人"，可执行代码
 - **GroupChat / RoundRobinGroupChat / SelectorGroupChat**：群聊容器
 - **Termination**：停止条件（如关键词出现 / 轮数到）
 
-### 4.3 完整代码：模拟产品需求评审会
+
+**4.3 完整代码：模拟产品需求评审会**
+
 
 ```python
 import asyncio
@@ -268,7 +286,9 @@ async def main():
 asyncio.run(main())
 ```
 
-### 4.4 Code Execution Agent
+
+**4.4 Code Execution Agent**
+
 
 AutoGen 自带本地 / Docker 沙箱执行：
 
@@ -278,6 +298,8 @@ executor = DockerCommandLineCodeExecutor(image="python:3.12-slim")
 ```
 
 让 Engineer Agent 真的把代码跑起来再回答可行性。
+
+</details>
 
 ## 5. LangGraph 多 Agent 模式
 
@@ -478,9 +500,31 @@ description: 核对 IT 工单状态与公开制度，生成有来源的说明草
 
 **过关**　准备十个固定任务，分别运行单工具工作流、单 Agent、多 Agent。比较正确完成数、总调用、重复操作、用时和费用。若增加复杂度没有带来可复现的收益，就在设计记录里保留简单方案。
 
+<details>
+<summary>难点复盘 · 试着解释案例中发生了什么</summary>
+
+**难点 1 · 多 Agent 的成本**
+
+- 直觉：每次交接都要传上下文、多一轮模型调用，延迟和费用上升，信息还可能丢失或失真。
+- 卡点：为了架构好看上多 Agent；先问单 Agent 加工具加清晰状态是否够用。
+- 自测：一个"查资料、写报告"任务，什么情况下才值得拆成两个 Agent？
+
+**难点 2 · 共享状态与消息传递**
+
+- 直觉：LangGraph 多 Agent 共享 State 图；CrewAI 和 AutoGen 偏角色与消息协作；选型看可观测与调试需求。
+
+</details>
+
 ## 本课验收
 
 同一问题分别让单流程和两条独立分支处理。记录工具次数、合并后的证据、耗时和失败情况。若无收益，说明保留简单流程的理由。
+
+<details>
+<summary>先自己做，再展开核对过程与结果</summary>
+
+假设两次查询各花 100 毫秒，串行约 200，并行再花 130 毫秒协调则约 230。两者证据相同、错误相同时，保留简单流程。另测固定流程直接并发，分清并发和增加角色各自的效果。
+
+</details>
 
 ---
 

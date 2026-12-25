@@ -1,8 +1,8 @@
 # 13 类型系统与Pydantic
 
-> Python 与工程化　·　主课　·　本课焦点：分清缺字段、零和字符串
+> Python 与工程化　·　主课　·　本课焦点：分清缺字段、零和字符串　·　含验收约 2.5 小时
 
-**建议节奏**：约 2.5 小时（含本课验收与原理复盘）。「工程实践 / 核心进阶」是主线要求掌握的实践与进阶知识，不要当作可选项跳过；「加练 / 选做实战」与折叠的「补充阅读 / 原课自测清单 / 阶段小结存档」可留到第二轮。
+**没填、填了零、填了文字，后端该怎么分？** 约定重试次数缺省为 2，显式传 0 表示关闭。若只写 `value or 2`，用户明明关了重试，请求却又发了两遍。
 
 **阅读提示**
 
@@ -11,6 +11,8 @@
 **认准 Pydantic v2 写法**：仓库锁定 `pydantic==2.14.3`。本课与后面 FastAPI 代码统一用 v2 API：`model_validate()`、`model_dump()`、`field_validator`；网上常见的 `parse_obj`、`dict()`、`class Config` 属于 v1 写法，混用会得到弃用警告或直接报错。课内表格里的 `EmailStr` 需要额外安装 `pydantic[email]`（不在主仓库依赖里），本仓库练习用普通 `str` 校验即可。
 
 > 本课目标：让你的代码"自带说明书"。读 100 行别人的代码，从看 5 分钟变看 30 秒；从"运行时炸了"变"写代码时 IDE 就标红"；学会用 **Pydantic** 优雅地校验输入数据。
+
+**这一课的主线**　这一课分两截：前面六节是“给代码写契约让 mypy 看”，后面 mypy、Ruff、Pydantic 是三种不同时间点的检查者。理解静态检查（运行前）与运行时校验（进数据那一刻）的分工，typing 里的 TypeVar、Protocol、TypedDict 就不会像一堆孤立符号。
 
 ## 1. 为什么需要类型注解？📜
 
@@ -172,6 +174,12 @@ def add_one(uid: UserId) -> UserId:
     return uid + 1
 ```
 
+**机制串讲 · 前七种类型工具都在描述“数据形状”，但时间点不同**
+
+typing 模块里最该建立的心智是：注解只是写在函数和变量旁边的契约文本，Python 解释器运行时默认根本不检查它。那么泛型、Protocol、TypedDict 各自在补哪块拼图？普通注解 `def f(x: int)` 只能固定一个具体类型；当你写“传入列表装什么类型，返回元素就是什么类型”时，需要一个占位变量，这就是 TypeVar——它描述的是参数与返回值之间的类型关系，而不只是某个固定类型。Protocol 和 TypedDict 则对应两类没有继承关系的结构：前者检查“有没有实现这些方法”，后者检查“这个普通字典的键和值类型对不对”。
+
+为什么 Python 会同时有 Protocol 和继承自父类的类型检查？因为 Python 本来就是鸭子类型：一个函数调用 `items.append(x)` 时，它真正依赖的是“有 append 方法”这个行为，而不是 `items` 必须继承 `list` 这个血统。Protocol 把这份隐含的行为契约显式写出来让 mypy 检查，但又不需要像 Java 的 interface 那样强迫调用方在类定义里写 `implements`。
+
 ## 8. mypy：静态类型检查 🔍
 
 安装：
@@ -206,7 +214,8 @@ strict = true                  # 全部最严格
 disallow_untyped_defs = true   # 函数必须写注解
 ```
 
-## 9. Ruff 的代码检查与格式化
+<details>
+<summary>按需查阅 · 9. Ruff 的代码检查与格式化</summary>
 
 用 `ruff check` 发现未使用的导入等问题，用 `ruff format` 统一排版。函数声明返回整数却返回了字符串，应再用静态类型检查器验证。运行时收到的请求体还需要数据校验。
 
@@ -229,14 +238,20 @@ select = ["E", "F", "I", "UP", "B", "SIM"]  # 错误/未用/import 排序/升级
 
 > 💡 推荐 VSCode 装 "Ruff" 插件，保存自动格式化。
 
+</details>
+
 ## 10. Pydantic v2：数据校验之王 🛡️
 
-类比：dataclass 是"自动写 `__init__` 的傻瓜模式"，Pydantic 是"dataclass + 在运行时检查类型 + 自动转换 + 错误信息漂亮"。
+用 `retries: int = Field(default=2, ge=0, strict=True)` 描述这条规则。缺字段才取默认值，数字 0 原样保留，字符串 `"0"` 和 null 都会失败。去掉 strict 再送一次字符串，就能看出类型转换发生在哪一步。
+
+把年龄 `"18"` 交给一个只写了 `age: int` 的普通 dataclass，自动生成的构造函数会直接保存字符串。Pydantic 会按字段规则解析输入，默认的整数校验可以把它转成 18。若开启严格校验，字符串就会被拒绝。选哪种取决于协议是否允许客户端用文字表示数字。
+
+下例还使用了 `EmailStr`，在单独的练习环境中需要安装邮件地址校验依赖。
 
 安装：
 
 ```bash
-pip install pydantic
+python -m pip install "pydantic[email]>=2,<3"
 ```
 
 ```python
@@ -295,6 +310,12 @@ data = '{"id": 2, "name": "Bob", "age": 30, "email": "b@x.com"}'
 u2 = User.model_validate_json(data)
 print(u2)
 ```
+
+**机制串讲 · 为什么有了 mypy 还要 Pydantic：信任边界不一样**
+
+这一课最容易被看成“先学 typing 再学 Pydantic 两套库”，其实两者处理的时间点完全不同。mypy 在你还没运行程序时扫描代码，看的是函数之间传递的类型是否匹配；程序一旦上线运行，外部世界（HTTP 请求体、配置文件、大模型输出）送来的就是一个普通 dict 或 JSON 字符串，mypy 在运行时完全不在场。Pydantic 的工作就是在“数据进门的瞬间”按 BaseModel 定义的字段类型做运行时校验和转换，不合格立刻抛出结构化错误，合格的转成 Python 对象供业务代码放心使用。
+
+把这条边界想清楚，后面 FastAPI 和 Pydantic 结合的逻辑就水到渠成：路由函数签名里写 `payload: UserIn`，框架在进路由函数之前就替你完成了 Pydantic 校验，路由内部拿到的已经是合法对象；错误处理函数把 ValidationError 统一转成 422 或业务错误码。你学到的不是一个 Pydantic 语法清单，而是“静态检查管内部代码，运行时模型管外部输入”这条所有生产系统通用的架构原则。
 
 ## 11. 实战：用 Pydantic 重构 W3 的 cli-todo 🎯
 
@@ -425,6 +446,23 @@ class Task(BaseModel):
 - Python 类型注解在**运行时默认不强制**（只是元数据，供静态检查器与框架读取）；真正的运行时校验靠 Pydantic 等在边界处解析与验证。
 - Pydantic v2 用 `model_config = ConfigDict(...)`、`field_validator`/`model_validator`；`extra='forbid'` 拒绝未声明字段，`str_strip_whitespace=True`、`min_length/max_length` 在入口拦截脏数据，`model_dump()`/`model_validate()` 负责序列化与解析。
 - 边界校验不变量：来自网络/LLM 的数据先 `model_validate` 成强类型对象再使用；不要在业务代码里到处 `dict.get()` 猜字段，也不要把校验失败静默吞掉。
+
+<details>
+<summary>难点复盘 · 试着解释案例中发生了什么</summary>
+
+**难点 1 · 类型注解写错了为什么程序照样跑**
+
+- 直觉：Python 注解只是元数据，运行时默认不检查；mypy 在运行前做静态检查，Pydantic 在运行时校验并转换。
+- 卡点：把"有类型注解"当成"运行时安全"；外部 JSON 仍然需要校验。
+- 自测：说明 mypy 报错和 Pydantic 抛 ValidationError 分别发生在什么时候。
+
+**难点 2 · list[int] 为什么不能当 list[float] 用**
+
+- 直觉：可变容器不变（invariant）：若允许 list[int] 当 list[float]，往里写 1.5 就破坏了原列表的类型。
+- 卡点：函数参数写成具体 list 限制了调用方；只读场景用 Sequence 这类协变协议更宽。
+- 自测：解释 TypeVar 如何表达"输入什么类型，返回什么类型"。
+
+</details>
 
 ## 本课验收
 

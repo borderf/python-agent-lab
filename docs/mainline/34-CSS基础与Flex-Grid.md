@@ -1,10 +1,12 @@
 # 34 CSS基础与Flex-Grid
 
-> JavaScript 与浏览器　·　主课　·　本课焦点：让长引用在窄屏可读
+> JavaScript 与浏览器　·　主课　·　本课焦点：让长引用在窄屏可读　·　含验收约 3 小时
 
-**建议节奏**：约 3 小时（含本课验收与原理复盘）。「工程实践 / 核心进阶」是主线要求掌握的实践与进阶知识，不要当作可选项跳过；「加练 / 选做实战」与折叠的「补充阅读 / 原课自测清单 / 阶段小结存档」可留到第二轮。
+**两栏宽度加起来刚好，长工单号为什么还能撑出滚动条？** 先把答案换成几个短词，再粘贴一整串没有空格的编号。只改内容就能重现，说明要检查内容允许缩到多窄。
 
 > 学习目标：能不查文档写出居中、两栏、三栏、卡片网格等任意布局。
+
+**这一课的主线**　CSS 干的事只有两步：先用选择器决定“这条规则管哪些盒子”，再给这些盒子的尺寸、位置和排列赋值。盒模型定义一个盒子由哪几层组成，Flex 和 Grid 定义一盒盒子的内部怎么分配空间。把选择器、盒模型、布局三段当成“选人 → 量人 → 排座位”的过程就不乱了。
 
 ## 一、CSS 是什么？
 
@@ -41,7 +43,11 @@ HTML 给你"毛坯房"，CSS 是装修队。
 
 ## 二、选择器全集
 
-### 2.1 基础选择器
+<details>
+<summary>速查手册：2.1 基础选择器 · 用到再查，不必背</summary>
+
+**2.1 基础选择器**
+
 
 ```css
 /* 标签 */         h1     { color: red; }
@@ -51,7 +57,13 @@ HTML 给你"毛坯房"，CSS 是装修队。
 /* 通用 */         *      { box-sizing: border-box; }
 ```
 
-### 2.2 组合选择器
+</details>
+
+<details>
+<summary>速查手册：2.2 组合选择器 · 用到再查，不必背</summary>
+
+**2.2 组合选择器**
+
 
 ```css
 .parent .child     /* 后代（任意层级） */
@@ -60,7 +72,13 @@ h1 + p             /* h1 后紧跟的 p（兄弟） */
 h1 ~ p             /* h1 之后的所有 p */
 ```
 
-### 2.3 伪类（状态）
+</details>
+
+<details>
+<summary>速查手册：2.3 伪类（状态） · 用到再查，不必背</summary>
+
+**2.3 伪类（状态）**
+
 
 ```css
 a:hover            /* 鼠标悬停 */
@@ -73,7 +91,13 @@ input:checked      /* 勾选状态 */
 input:disabled
 ```
 
-### 2.4 伪元素（虚构内容）
+</details>
+
+<details>
+<summary>速查手册：2.4 伪元素（虚构内容） · 用到再查，不必背</summary>
+
+**2.4 伪元素（虚构内容）**
+
 
 ```css
 p::first-letter { font-size: 2em; }     /* 段首字母 */
@@ -82,6 +106,8 @@ p::first-line   { font-weight: bold; }  /* 段首行 */
 .btn::after     { content: " ←"; }
 ::selection     { background: yellow; } /* 选中时高亮 */
 ```
+
+</details>
 
 ### 2.5 现代选择器（必学）
 
@@ -124,7 +150,11 @@ button.btn { color: blue; } /* 0,0,1,1 ← 赢 */
 
 ## 三、颜色与单位
 
-### 3.1 颜色表示法
+<details>
+<summary>速查手册：3.1 颜色表示法 · 用到再查，不必背</summary>
+
+**3.1 颜色表示法**
+
 
 ```css
 color: red;                  /* 关键字 */
@@ -142,6 +172,8 @@ color: oklch(0.7 0.2 30);    /* 现代颜色（感知均匀） */
 | `rgba` | 需要透明度 |
 | `hsl` | 调"同色不同亮"很方便 |
 | `oklch` | 2025+ 推荐，颜色过渡更自然 |
+
+</details>
 
 ### 3.2 单位
 
@@ -201,6 +233,12 @@ html { font-size: 16px; }
 ```
 
 `border-box` 让 `width` 包含 padding 和 border，所见即所得。
+
+**机制串讲 · CSS 的两步：先决定哪条规则赢，再决定盒子怎么摆**
+
+觉得 CSS 玄学的人，往往只记样式表里的属性名，没看到浏览器在后台做的两步计算。第一步是样式计算（cascade）：一个 `<a>` 标签可能同时被 5 条选择器命中，浏览器按来源与重要性、选择器优先级、书写顺序排个序，再从父元素继承可继承属性（如 color、font-family），算出这个元素每个 CSS 属性的唯一最终值。所以优先级不是“越写越复杂”，而是仲裁冲突的规则——能用类选择器就用类选择器，尽量不用 id 和 `!important` 把优先级推死，否则后面覆盖只能不断加码。
+
+第二步是布局（layout）：算完属性后，每个元素都生成一个盒子，内容被 margin、border、padding 一层层包住；`box-sizing: border-box` 让 width 指“边框外到边框外”，否则 width 只指内容宽度，加 padding 后实际占地变大。相邻上下 margin 会合并（取较大值而不是相加），这是浏览器减少空白缝隙的设计；Flex、Grid、定位只是决定“这一堆盒子在父容器里放在哪”的不同规则——先认清单个盒子的尺寸，再看容器怎么排它们，CSS 就有了秩序。
 
 ## 五、显示模式
 
@@ -361,6 +399,8 @@ stretch (默认):       flex-start:        center:         flex-end:
 
 ## 八、Grid 完全指南
 
+在网格里试 `grid-template-columns: minmax(0, 1fr) 16rem`，让正文轨道可以收缩。接着给内容加 `overflow-wrap: anywhere`，允许长编号换行。只做前一步，格子小了，字仍可能溢出。
+
 > 二维布局神器（横+纵同时）。
 
 ### 8.1 基础
@@ -444,6 +484,12 @@ stretch (默认):       flex-start:        center:         flex-end:
 }
 ```
 
+**机制串讲 · Flex 是一维分空间，Grid 是二维画轨道**
+
+Flex 和 Grid 的属性表很多，分清一维和二维马上就能选对工具。Flex 容器只关心一条主轴：一行或一列元素在主轴方向怎么分配剩余空间（grow/shrink）和怎么对齐，交叉轴方向再做对齐；所以导航栏、按钮行、卡片内部“左图标右文字”用 Flex 最自然。`flex: 1` 这类简写背后就是 grow、shrink、basis 三个参数——理解“先按 basis 放基础尺寸，剩余空间按比例分或不够按 shrink 缩”，`flex-shrink: 0` 为什么能防止图标被挤扁就清楚了。
+
+Grid 反过来先画轨道线：容器先定义几行几列、每条轨道多宽（`1fr` 表示扣除固定尺寸后的剩余空间占比），项目再往轨道里放，需要跨格就用 grid-column/grid-area 指定跨度。所以整体页面骨架（侧栏加主区加顶栏）用 Grid 一目了然，卡片内部元素对齐用 Flex 很顺手——两者经常嵌套使用，而不是二选一。响应式只是给不同屏幕宽度下的同一套盒子规则换参数（媒体查询在窄屏改 flex-direction 或 grid-template-columns），先把移动小屏的默认样式写好，再往大屏加规则，代码量最少。
+
 ## 九、媒体查询 @media
 
 ### 9.1 移动优先（推荐）
@@ -465,7 +511,11 @@ stretch (默认):       flex-start:        center:         flex-end:
 }
 ```
 
-### 9.2 常用断点
+<details>
+<summary>速查手册：9.2 常用断点 · 用到再查，不必背</summary>
+
+**9.2 常用断点**
+
 
 | 断点 | 设备 |
 |------|------|
@@ -473,6 +523,8 @@ stretch (默认):       flex-start:        center:         flex-end:
 | 768px | md 平板 |
 | 1024px | lg 笔记本 |
 | 1280px | xl 桌面 |
+
+</details>
 
 ## 十、本课大实战
 
@@ -626,9 +678,33 @@ stretch (默认):       flex-start:        center:         flex-end:
 - 盒模型 `box-sizing: border-box` 让宽高包含 padding/border，避免布局计算失控；常规流、浮动、定位、Flex、Grid 各有适用场景，优先 Flex/Grid 而不是绝对定位堆页面。
 - Flex 是**一维**布局（主轴 `justify-content` + 交叉轴 `align-items`，子项 `flex-grow/shrink/basis`），Grid 是**二维**布局（`grid-template-columns/rows` + `fr` 单位 + `gap`）；响应式用相对单位与媒体查询/容器查询。
 
+<details>
+<summary>难点复盘 · 试着解释案例中发生了什么</summary>
+
+**难点 1 · 层叠和优先级怎么算**
+
+- 直觉：先看来源与重要性，再比选择器优先级（内联 > id > class/属性/伪类 > 元素），相同优先级后写的胜；继承来的样式优先级最低。
+- 卡点：用 !important 掩盖结构问题；误以为继承样式能覆盖直接样式。
+- 自测：比较 `.nav a`、`#nav a`、`a:hover` 的优先级，说明为什么。
+
+**难点 2 · 盒模型和 margin 塌陷**
+
+- 直觉：content-box 的 width 不含 padding 和 border，border-box 包含；相邻块级元素的上下 margin 会合并取较大值。
+- 卡点：没设 box-sizing 导致宽度溢出；父子 margin 塌陷；BFC 可以阻止。
+- 自测：`box-sizing: border-box` 下 width 100px、padding 10px 的实际内容宽度是多少？
+
+</details>
+
 ## 本课验收
 
 把提问、答案与来源区排成两栏，窄屏改为单栏。放入一条没有空格的长编号，在 360 像素宽度检查是否能完整阅读。
+
+<details>
+<summary>先自己做，再展开核对过程与结果</summary>
+
+窄屏改为 `grid-template-columns: minmax(0, 1fr)`。在 360px 宽度检查正文、来源都可读，编号能完整复制。用裁剪隐藏尾部虽然看不到滚动条，却丢了信息。
+
+</details>
 
 ---
 

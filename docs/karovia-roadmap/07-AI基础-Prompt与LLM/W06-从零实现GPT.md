@@ -169,7 +169,7 @@ print(emb(ids).shape)   # (3, n_embd)
 
 ## 6. Self-Attention 核心
 
-> 这是 Transformer 的灵魂，必懂。
+> 读下面的实现时，跟踪一个位置怎样给其他位置分配权重，再检查未来位置的权重是否始终为零。
 
 ### 6.1 直觉
 

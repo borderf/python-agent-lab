@@ -1,8 +1,8 @@
 # 72 LangGraph源码导读
 
-> Agent、工具与可靠执行　·　深入　·　本课焦点：用源码解释重放
+> Agent、工具与可靠执行　·　深入　·　本课焦点：用源码解释重放　·　首轮约 1 小时，精读约 2.5 小时
 
-**建议节奏**：首轮精简约 1 小时（读本课开头与本课验收，选读原理复盘，跳过加练与长代码逐行推导）；全量精读约 2.5 小时。
+**从源码怎么判断一段代码会不会执行两次？** 在包含人工确认的节点画三条线，分别标记中断前、恢复后和业务提交后。把“图记录到哪儿了”与“外部系统写到哪儿了”画在两列。
 
 **阅读提示**
 
@@ -119,6 +119,8 @@ def compile(self, checkpointer=None, interrupt_before=None, interrupt_after=None
 记住：**StateGraph 是搭积木，CompiledStateGraph / Pregel 才是引擎**。
 
 ## 4. Pregel 模型简介
+
+先在安装版本里找到触发中断的函数，再从调用栈追到负责保存状态和调度下一步的地方。恢复时观察节点入口日志是否重复。若写入后还没保存进度就退出，恢复点落在写入之前，业务动作就可能再次执行。
 
 Pregel 是 Google 2010 年提出的图计算模型（论文："Pregel: A System for Large-Scale Graph Processing"），核心思想叫 **BSP（Bulk Synchronous Parallel）**：
 
@@ -404,9 +406,32 @@ PR 不一定能合并（项目主语为英文），但你的注释版可以放�
 - 核心抽象：Pregel 超步（super-step）执行模型——每个超步激活一批节点并行执行，更新通道（channels）状态，再决定下一超步激活哪些节点；checkpoint 在超步边界持久化，`interrupt` 通过抛出特殊中断信号暂停。
 - 源码阅读方法：从 `StateGraph.compile()` → `Pregel.stream/invoke` → 通道与 checkpoint saver 接口，沿一条最小图执行链读；不要从目录第一行开始通读。
 
+<details>
+<summary>难点复盘 · 试着解释案例中发生了什么</summary>
+
+**难点 1 · Pregel 超步**
+
+- 直觉：每个 superstep 并行执行被激活的节点，读取上一步 channel 的值，写入更新；全部完成后进入下一步，类似 BSP 同步屏障。
+- 卡点：以为节点之间随意并发读写；同一步内的节点看到的是上一步的状态。
+- 自测：两个并行节点同时更新同一个没有 reducer 的字段，会发生什么？
+
+**难点 2 · channel 是状态容器**
+
+- 直觉：每个 State 字段对应一个 channel，类型决定合并方式：LastValue 覆盖、Topic 累积、BinaryOperator 用 reducer。
+- 卡点：把 reducer 当成函数调用；它决定的是"多份写入怎么合并"。
+
+</details>
+
 ## 本课验收
 
 在安装版本中定位中断、保存、恢复三个调用点，记录版本和函数名。画出业务提交后、检查点保存前退出时哪些代码会再执行。
+
+<details>
+<summary>先自己做，再展开核对过程与结果</summary>
+
+记录包版本、实际调用栈里的保存与恢复函数名，别照抄别的版本的行号。正确的重放证据可以是节点进入两次，同一请求号的业务记录仍只有一条。
+
+</details>
 
 **仓库对照实验**　以下命令运行配套示例或检查环境。自己的实现还要用上面的输入单独验证。
 

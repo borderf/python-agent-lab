@@ -1,10 +1,10 @@
 # 15 CPython源码导读
 
-> Python 与工程化　·　深入　·　本课焦点：把源码观察变成可验证的结论
+> Python 与工程化　·　深入　·　本课焦点：把源码观察变成可验证的结论　·　首轮约 1.5 小时，精读约 3.5 小时
 
-**建议节奏**：首轮精简约 1.5 小时（读本课开头与本课验收，选读原理复盘，跳过加练与长代码逐行推导）；全量精读约 4 小时。
+**两段代码都让列表多一项，旁观者看到的一样吗？** 先令 `x = [1]`、`y = x`。一轮执行 `x.append(2)`，另一轮从头执行 `x = x + [2]`。先打印 y，再读字节码。
 
-> 本课目标：打开 CPython 的"引擎盖"。理解 list 为什么扩容是 1.125 倍、dict 怎么保持插入顺序、GIL 的代码长什么样、引用计数 + 分代 GC 怎么协作。最终写一篇 2000 字博客，解释 list 扩容策略。
+**这一课的主线**　这门课是理解 Python“为什么这么表现”的钥匙，但不要求通读 C 源码。抓住一条主线就够了：源码先编成字节码，字节码在循环里操作对象，对象靠引用计数活着、靠扩容和哈希维持速度，而引用计数必须加锁保护——这一条链就是 GIL、内存管理和容器性能的共同根因。
 
 ## 1. CPython 是什么？🐍
 
@@ -43,6 +43,8 @@
 **类比**：CPython 就是一台**专门为 Python 设计的虚拟机**。Java 有 JVM，Python 有 CPython VM。
 
 ## 3. 用 `dis` 看字节码：理解从这里开始 🔍
+
+第一轮 y 也变成了 `[1, 2]`。第二轮加法生成新列表，赋值只把 x 指过去，y 仍指向旧列表。现在带着“有没有把结果重新存回局部名字 x”去找指令，就不用从第一条操作码开始背。
 
 ```python
 import dis
@@ -100,7 +102,14 @@ dis.dis(f2)
 留意推导式中的 `LIST_APPEND` 和显式循环中调用 `append` 的路径。字节码会随 Python 版本变化。先断言两个函数的结果相等，再用 `timeit.repeat` 比较相同输入下的耗时。单凭指令条数无法推导固定的提速比例。
 </details>
 
-## 4. 下载源码 + 目录速览 🗺️
+**机制串讲 · 读 CPython 源码的正确姿势：用工具验证现象，不通读源码**
+
+CPython 执行 Python 文件分两步：编译器先把源码编译成字节码（存进 `__pycache__` 的 `.pyc`），虚拟机里的求值循环（ceval.c）再一条条取出字节码指令执行。用 `dis.dis()` 反汇编一个函数，你会看到 `count += 1` 对应加载变量、加载常量、做加法、写回变量好几条指令——上一课说的“线程在 `+=` 中途切换导致丢更新”，以及“GIL 锁的是字节码执行循环”，在字节码层面看得一清二楚。这就是为什么读源码不必从五十万行 C 代码里硬啃，用 dis 和小实验反推结构往往更快。
+
+把视角放到内存上：CPython 里每个对象（哪怕是 int、list）外面都包一层统一的 C 结构头，里面存类型指针和引用计数，所以 Python 的整数比 C 的整数大得多、也慢得多——这叫装箱开销，也是 NumPy 这类库快的原因（数据在 C 层连续存放、循环在 C 层跑，不进 Python 求值循环）。后面 list 的底层数组、dict 的哈希表、引用计数与 GIL，全都是围绕这层“带引用计数的对象头”展开的。
+
+<details>
+<summary>按需查阅 · 4. 下载源码 + 目录速览 🗺️</summary>
 
 ```bash
 git clone --depth 1 https://github.com/python/cpython.git
@@ -118,6 +127,8 @@ cd cpython
 | `Doc/` | 文档源码 | ⭐ |
 
 > 💡 **入门最佳路线**：先读 `Objects/listobject.c` —— 里面没复杂宏，是最适合"第一次读 C 源码"的文件。
+
+</details>
 
 ## 5. PyListObject：list 在 C 里长啥样 📚
 
@@ -341,6 +352,12 @@ print(gc.get_count())        # (gen0_count, gen1, gen2)
 gc.collect()                  # 手动触发
 ```
 
+**机制串讲 · 扩容、哈希、引用计数、GIL 串成一条因果链**
+
+把第 5–10 节连起来看，它们的共同点是如何在“内存”和“速度”之间做交易。list 底层是连续指针数组，预留一些空位（扩容系数约 1.125 倍）才能让 append 摊还下来接近 O(1)——如果每加一个元素就重新申请刚好大小的内存，n 次 append 就是 O(n²) 的拷贝。dict 用开放寻址的哈希表换平均 O(1) 查找，并用额外索引数组保住插入顺序；这些结构都不可避免地消耗比理论数据更多的内存。
+
+内存回收这一头，引用计数让对象引用归零时立刻释放内存，简单且及时；但它解不开循环引用（A 引用 B、B 又引用 A，计数永远不为 0），所以再配一个定期扫描容器的分代 GC 处理循环垃圾。而这一切为什么和 GIL 绑在一起？因为引用计数是改对象头上的同一个计数变量，如果没有全局锁保证改计数不被多线程打断，对象可能被提前释放或被重复释放造成段错误——去掉 GIL 难就难在不能只删一把锁，得给所有对象换上昂贵的原子计数或新的内存管理方案。理解到这一层，GIL 就不再是“Python 作者随手加的脑残设定”。
+
 ## 11. 实战：写一篇博客《Python list 的扩容策略与时间复杂度》📝
 
 **任务**：2000 字 + 内存布局图。
@@ -551,7 +568,8 @@ graph LR
 
 **写博客是终极测试**——写不出来说明没读懂。
 
-### 四、用 IDE 读源码的技巧
+<details>
+<summary>按需查阅 · 四、用 IDE 读源码的技巧</summary>
 
 | 操作 | VS Code 快捷键 | 用途 |
 |---|---|---|
@@ -569,7 +587,10 @@ graph LR
 - **Error Lens**：错误内联显示。
 - **Better Comments**：让你的中文注释更醒目。
 
-### 五、用工具量化项目
+</details>
+
+<details>
+<summary>按需查阅 · 五、用工具量化项目</summary>
 
 ```bash
 # 装 cloc
@@ -593,7 +614,10 @@ git log -p --follow src/core/index.ts | less
 
 你会看到这个文件 3 年来怎么从 50 行长到 800 行——**这是最好的架构演进教材**。
 
-### 六、分模块读 vs 流读
+</details>
+
+<details>
+<summary>按需查阅 · 六、分模块读 vs 流读</summary>
 
 | 流读（推荐入门） | 模块读（推荐第二遍） |
 |---|---|
@@ -603,11 +627,16 @@ git log -p --follow src/core/index.ts | less
 
 **第一次流读，第二次模块读**——两遍下来项目基本通透。
 
-### 七、看 PR 学协作 / 看 Issue 学痛点
+</details>
+
+<details>
+<summary>按需查阅 · 七、看 PR 学协作 / 看 Issue 学痛点</summary>
 
 GitHub 不只是代码托管，是**完整的工程教科书**。
 
-#### 7.1 找标星 PR
+
+**7.1 找标星 PR**
+
 
 ```
 https://github.com/<owner>/<repo>/pulls?q=is:pr+sort:reactions-+1
@@ -619,7 +648,9 @@ https://github.com/<owner>/<repo>/pulls?q=is:pr+sort:reactions-+1
 - **Review 评论**：维护者怎么挑刺（学代码 review）
 - **多次提交**：作者怎么响应 review 改代码（学迭代）
 
-#### 7.2 看 Top Issue
+
+**7.2 看 Top Issue**
+
 
 按 👍 排序找痛点 issue：
 
@@ -629,7 +660,10 @@ https://github.com/<owner>/<repo>/issues?q=is:issue+sort:reactions-+1
 
 这告诉你**用户最想要什么 / 最痛苦什么**，是产品思维训练。
 
-### 八、标注阅读法
+</details>
+
+<details>
+<summary>按需查阅 · 八、标注阅读法</summary>
 
 读源码不是看小说，要做痕迹：
 
@@ -638,45 +672,62 @@ https://github.com/<owner>/<repo>/issues?q=is:issue+sort:reactions-+1
 3. **高亮关键函数**：用 `Bookmarks` 插件给关键行打书签，可在多处跳转。
 4. **画"侦探板"**：Excalidraw 上贴函数截图、画箭头，模拟侦探破案的墙。
 
-### 九、推荐 5 个适合"第一次读"的项目（按难度递增）
+</details>
 
-#### 1. karpathy/micrograd（150 行，⭐⭐）
+<details>
+<summary>按需查阅 · 九、推荐 5 个适合"第一次读"的项目（按难度递增）</summary>
+
+**1. karpathy/micrograd（150 行，⭐⭐）**
+
 
 > Andrej Karpathy 用 150 行 Python 实现了一个能跑反向传播的微型框架。
 
 读完你会理解 PyTorch 的 autograd 在干什么。配套有作者亲讲的视频。**没有比它更适合作为第一个源码项目的了。**
 
-#### 2. pmndrs/zustand（约 1k 行，⭐⭐⭐）
+
+**2. pmndrs/zustand（约 1k 行，⭐⭐⭐）**
+
 
 > 极简的 React 状态管理库，比 Redux 简单一个数量级。
 
 适合学 React 的人，能看到"hooks + 订阅模式"的优雅实现。
 
-#### 3. honojs/hono（中型，⭐⭐⭐）
+
+**3. honojs/hono（中型，⭐⭐⭐）**
+
 
 > 跑在 Edge / Bun / Deno / Node 的超快 Web 框架。
 
 适合学过 Express 的人，看现代 Web 框架怎么写——TypeScript 类型体操、Trie 路由、中间件流式组合。
 
-#### 4. encode/starlette（中型，⭐⭐⭐⭐）
+
+**4. encode/starlette（中型，⭐⭐⭐⭐）**
+
 
 > FastAPI 的底层 ASGI 框架，作者也是 Django REST Framework 的 Tom Christie。
 
 读完会理解 FastAPI 的 "魔法" 是怎么变出来的，对 Python async / 协议层有质的飞跃。
 
-#### 5. simonw/datasette（中型偏大，⭐⭐⭐⭐）
+
+**5. simonw/datasette（中型偏大，⭐⭐⭐⭐）**
+
 
 > Simon Willison（Django 联合创建者）的个人项目：把任何 SQLite 一键变成可探索的 Web 应用。
 
 适合作为"目标项目"——独立开发者代码组织、插件系统、文档写作的全方位教材。可以一直读半年。
 
-### 十、推荐工具
+</details>
+
+<details>
+<summary>按需查阅 · 十、推荐工具</summary>
 
 - **[sourcegraph.com](https://sourcegraph.com)**：浏览器里全功能阅读 GitHub 代码（跳转、引用、跨仓库搜索）。
 - **GitHub Copilot Chat**：选中一段代码 → "解释这段代码"，AI 当陪读。
 - **Cursor**：把整个项目当作 context 提问 "这个项目是怎么处理鉴权的？"
 - **[gitingest.com](https://gitingest.com)**：把整个 repo 打包成单文件文本，扔给 LLM。
 - **DeepWiki**：自动给 GitHub 项目生成 wiki，先看 wiki 再读源码。
+
+</details>
 
 ### 十一、本月实战
 
@@ -691,7 +742,8 @@ https://github.com/<owner>/<repo>/issues?q=is:issue+sort:reactions-+1
 
 **完成后的副作用**：你会发现自己写代码时开始有"组织感"——知道怎么分文件、怎么命名、什么时候抽象。这是教程教不出来的。
 
-### 模板：源码阅读笔记 (source-reading-template.md)
+<details>
+<summary>按需查阅 · 模板：源码阅读笔记 (source-reading-template.md)</summary>
 
 ```markdown
 ---
@@ -732,9 +784,35 @@ star 数:
 -
 ```
 
+</details>
+
+<details>
+<summary>难点复盘 · 试着解释案例中发生了什么</summary>
+
+**难点 1 · 为什么 dict 查找平均 O(1)**
+
+- 直觉：哈希函数把键映射到桶下标，冲突时按探测序列找下一个空位；装载因子过高会扩容重排。
+- 卡点：最坏情况仍可能 O(n)；自定义对象做键时 hash 不稳定会找不到。
+- 自测：为什么 Python 3.7 起 dict 能保持插入顺序，而它仍然不是按顺序查找？
+
+**难点 2 · int 不是 C 的 int**
+
+- 直觉：PyLongObject 用多个数字位存任意精度整数；小整数 [-5, 256] 在启动时缓存复用。
+- 卡点：用 `is` 比较整数在小整数上碰巧成立；大整数每次新建对象。
+- 自测：解释为什么 `a = 256; b = 256; a is b` 为 True，而 257 的结果不保证。
+
+</details>
+
 ## 本课验收
 
 用 `dis.dis` 比较列表追加与重新绑定。写清解释器版本、观察到的差异和不能跨版本推断的部分。再跑一次六个基础练习的测试。
+
+<details>
+<summary>先自己做，再展开核对过程与结果</summary>
+
+分别定义 `def f(x): x.append(2)` 和 `def g(x): x = x + [2]`，执行 `import sys, dis; print(sys.version); dis.dis(f); dis.dis(g)`。在常见 CPython 版本中，后一段能看到写回 x 的 STORE_FAST。别用指令条数推断耗时。
+
+</details>
 
 **仓库对照实验**　以下命令运行配套示例或检查环境。自己的实现还要用上面的输入单独验证。
 

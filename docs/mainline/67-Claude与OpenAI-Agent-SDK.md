@@ -1,8 +1,8 @@
 # 67 Claude与OpenAI-Agent-SDK
 
-> Agent、工具与可靠执行　·　深入　·　本课焦点：把供应商差异隔在适配层
+> Agent、工具与可靠执行　·　深入　·　本课焦点：把供应商差异隔在适配层　·　首轮约 1 小时，精读约 2.5 小时
 
-**建议节奏**：首轮精简约 1 小时（读本课开头与本课验收，选读原理复盘，跳过加练与长代码逐行推导）；全量精读约 2.5 小时。
+**换一家 SDK，为什么工具执行完了，模型还在等？** 先做一个模拟调用，模型要求查 F2，调用号 c7。业务函数确实返回了原文，但适配层回传时丢了 c7，下一轮就无法对应这次请求。
 
 **阅读提示**
 
@@ -243,6 +243,8 @@ async with MCPServerStdio(
 
 ## 四、两家对比表
 
+先画统一的内部记录 `{id:'c7', name:'find_notice', args:{…}}`。一种响应直接携带参数对象，另一种可能给出 JSON 文本。各自在边界解析并校验，再调用同一个业务函数。返回时按各自协议把结果关联到 c7，最后才检查是否还要继续。
+
 | 维度 | Claude Agent SDK | OpenAI Agents SDK |
 |---|---|---|
 | 核心抽象 | `query` + tools + hooks | `Agent` + `Runner` + `handoff` |
@@ -373,9 +375,31 @@ print(Runner.run_sync(main, "调研：Anthropic 公司").final_output)
 - 官方 Agent SDK 把循环、工具注册、会话管理、子 Agent、权限回调（permission hook）封装起来；核心仍是：工具权限控制、预算/步数限制、人工审批与可观测性。
 - SDK 的差异主要在工具定义方式、消息格式与钩子机制；理解了手写 Agent 循环与 MCP 协议后，用任何 SDK 都是映射关系，不要只背某个 SDK 的 API。
 
+<details>
+<summary>难点复盘 · 试着解释案例中发生了什么</summary>
+
+**难点 1 · 官方 SDK 封装了什么**
+
+- 直觉：把 Agent 循环、工具分发、会话状态、追踪和重试封装起来；先手写循环再看 SDK，才知道黑盒里发生了什么。
+- 卡点：只会调 SDK 不会排查循环为什么停、为什么重复调工具。
+- 自测：说出 SDK 里至少两个你在第 63 课手写过的部分。
+
+**难点 2 · handoff 不是普通函数调用**
+
+- 直觉：handoff 是把控制权连同上下文交给另一个 Agent，由它继续完成对话；普通函数调用只是取一个返回值。
+
+</details>
+
 ## 本课验收
 
 固定同一份只读工具描述，对两种 SDK 列出工具参数、调用 ID、结束信号和失败状态。使用模拟响应做对照，不要求注册付费服务。
+
+<details>
+<summary>先自己做，再展开核对过程与结果</summary>
+
+可用两组假数据对照。Anthropic 的 tool_use.id 对应 tool_result.tool_use_id，OpenAI Responses 的 function_call.call_id 对应 function_call_output.call_id。再各测坏参数、工具失败和正常终止，失败不能当成空答案。
+
+</details>
 
 ---
 

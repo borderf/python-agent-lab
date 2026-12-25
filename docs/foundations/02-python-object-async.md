@@ -91,6 +91,32 @@ assert bound("F2") == worker.label("F2") == fn(worker, "F2")
 
 ## 5. asyncio 事件循环：单线程里的协作式多任务
 
+**在纸上调度两次任务**
+
+下面的例子用一个尚未就绪的事件模拟等待。先自己写出打印顺序，再执行。
+
+```python
+import asyncio
+
+async def read_notice(ready):
+    print("A 开始")
+    await ready.wait()
+    print("A 继续")
+
+async def main():
+    ready = asyncio.Event()
+    task = asyncio.create_task(read_notice(ready))
+    await asyncio.sleep(0)
+    print("B 发信号")
+    ready.set()
+    print("B 继续")
+    await task
+
+asyncio.run(main())
+```
+
+在默认调度下，A 先开始并等待。B 发出信号后会先打印“B 继续”，到 `await task` 才把运行机会交出去。唤醒任务让它有资格继续，当前协程仍然要先让出控制。再把 `ready.set()` 移到创建任务之前，A 读到已置位的事件时就能直接继续。
+
 先用三个部分理解事件循环。就绪队列保存可以运行的回调，定时器记录到期时间，I/O 通知让等待网络的任务重新就绪。`Task` 包装协程，事件循环每次推进一个任务，直到它挂起、完成或抛出异常。
 
 `await` 等待一个可等待对象的结果。**能否切换任务，取决于等待时是否真的挂起。** 已经完成的 Future 可以立即返回。`asyncio.sleep(0)` 则会主动让出执行机会。可以先预测下面三行的顺序，再去掉 `sleep(0)` 做对照。

@@ -1,14 +1,16 @@
 # 38 TypeScript 与接口校验
 
-> JavaScript 与浏览器　·　主课　·　本课焦点：拒绝伪造的引用结果
+> JavaScript 与浏览器　·　主课　·　本课焦点：拒绝伪造的引用结果　·　含验收约 3.5 小时
 
-**建议节奏**：约 3.5 小时（含本课验收与原理复盘）。「工程实践 / 核心进阶」是主线要求掌握的实践与进阶知识，不要当作可选项跳过；「加练 / 选做实战」与折叠的「补充阅读 / 原课自测清单 / 阶段小结存档」可留到第二轮。
+**编辑器保证有来源，用户却点开一个空链接。** 服务器送来 `{status:'quote', source:null}`。给响应写上 `as Reply` 后编译器安静了，收到的值并没有改变。
 
 **阅读提示**
 
 - TypeScript 7 计划移除部分旧编译配置项（如过时的 `target: es5`/旧模块解析选项）；新项目直接用现代 `moduleResolution: bundler/nodenext` 与 `strict: true`，以官方迁移文档为准。
 
 > 💡 **本课目标**：从"会写 JS"升级到"写有类型的 JS"。让 IDE 当你的副驾驶，编译期发现 90% 的 bug。
+
+**这一课的主线**　TS 的类型系统可以理解为“在编译期跑的另一种程序”：联合类型是数据可能取值，类型守卫是在分支里缩小范围，泛型是带参数的函数，条件类型与 infer 是类型层的 if 与变量解构。把握“类型在运行时被完全擦掉”这条底线，所有高级类型都有共同的用途。
 
 ## ❓ 一、为什么需要 TypeScript？
 
@@ -129,6 +131,8 @@ function format(id: ID) {
 
 ## 🔍 六、类型守卫（缩窄）
 
+让入口先接收 unknown，确认它是非空对象，再读 status。进入 quote 分支后还要检查 source 的真实结构。假设契约要求非空字符串，就要验证它是字符串且去空格后有内容，才能交给显示组件。
+
 ```typescript
 // 1. typeof
 if (typeof x === 'string') { /* x: string */ }
@@ -139,7 +143,7 @@ if (err instanceof Error) { err.message; }
 // 3. in
 if ('age' in user) { user.age; }
 
-// 4. 自定义守卫（最强大）
+// 4. 自定义守卫，检查外部数据
 function isCat(a: Cat | Dog): a is Cat {
   return (a as Cat).meow !== undefined;
 }
@@ -149,7 +153,9 @@ function isCat(a: Cat | Dog): a is Cat {
 
 #### 类型擦除：运行时没有 `interface`
 
-TypeScript 源码编译成 JS 后，`interface`、`type`、`type` 断言 `as`、泛型参数 `<T>` **全部被擦除，一个字节都不剩**。唯一在运行时留下代码的是 `enum`（生成双向映射对象）、`class` 和普通 JS 运行逻辑。
+先把 `const reply = raw as Reply` 手动改写成执行时的 `const reply = raw`。右边仍是同一个对象，没有构造函数检查字段，也没有把 null 转成字符串。`interface`、类型别名、类型断言和泛型参数在生成 JavaScript 时会被擦除，实际检查必须写成能执行的判断。
+
+也有语法会产生运行时代码。例如类可以被实例化，普通数字枚举通常会生成从名字到数字、从数字到名字的双向映射，而字符串枚举没有这种反向映射。可对照 [TypeScript 手册中的枚举示例](https://www.typescriptlang.org/docs/handbook/enums.html#reverse-mappings)。
 
 所以下面代码编译通过，运行照样炸：
 
@@ -264,6 +270,12 @@ e.emit('login', { user: 1 });              // ❌ 类型错
 e.emit('xxx', null);                       // ❌ 不存在的事件
 ```
 
+**机制串讲 · 联合、收窄、泛型是“描述可能性”到“保留精确性”的过程**
+
+TS 基础类型那一节（string、number、enum、interface/type）都在做一件事：描述一个位置可能装什么形状的数据。联合类型 `A | B` 用“或”描述可能性；交叉类型 `A & B` 用“且”把结构叠在一起；类型守卫则利用控制流分析——编译器追踪你在 if 分支里做过哪些判断，从而缩小该变量在这个分支里的类型，这和你写普通 JS 逻辑完全一致，只是编译器在替你做证明。这就是为什么 `any` 危险：它等于告诉编译器放弃跟踪，`unknown` 才安全，因为它强制你先收窄再使用。
+
+泛型解决的是另一个常见问题：一个函数的返回值类型取决于传入参数的类型。`function first<T>(arr: T[]): T` 里的 `<T>` 像函数的“类型参数”，调用 `first([1, 2])` 时 T 被推断为 number，返回就是 number；如果只写 `unknown[]` 返回类型就退化成 unknown，丢失了信息。interface 和 type 大多数时候可以互换（interface 适合可扩展的对象/类契约、支持声明合并，type 能写联合和映射类型），记住它们都是编译期的结构约束，不是运行时的类。
+
 ## 📞 九、函数重载
 
 ```typescript
@@ -330,7 +342,7 @@ type MyPartial<T> = { [K in keyof T]?: T[K] };
 type MyReadonly<T> = { readonly [K in keyof T]: T[K] };
 ```
 
-### 内置必背
+### 用内置工具类型表达字段变化
 
 | 工具 | 作用 |
 |---|---|
@@ -353,7 +365,14 @@ type PublicUser = Omit<User, 'pwd'>;
 type UserMap = Record<string, User>;
 ```
 
-## 🎀 十三、装饰器（实验性 → Stage 3）
+**机制串讲 · 条件类型、infer、Mapped Types 是类型世界的函数式编程**
+
+看到条件类型 `T extends U ? X : Y` 和 infer，很多人以为要学一套全新的魔法符号，其实它们和 JS 代码里的三元表达式、解构赋值一一对应：`extends ? :` 就是 if 判断，用来检查类型形状是否符合条件；`infer R` 就是解构赋值里“把匹配到的这个部分起个名字存成变量”——比如从函数类型里把返回值部分提取出来命名 R。Mapped Types 里的 `[K in keyof T]` 则是对对象类型的每个键做遍历映射，`Partial<T>`、`Pick<T, K>`、`Readonly<T>` 全是用这几块积木拼出来的普通小函数。
+
+把它们当成编程而不是背模板，`内置必背` 那几行就不需要死记：知道 Partial 的意思是“把每个属性值都包成 `原类型 | undefined`（对属性而言就是可选）”，ReturnType 的意思是“infer 出函数类型的返回值部分”，工具类型一推就写出来。最后仍要守住那条底线：这些类型在编译后被完全擦掉，运行时接口返回什么、表单提交什么，都要靠 Zod 之类的运行时 schema 校验兜底——TS 类型保证代码自洽，schema 保证外部数据可信，两者缺一不可。
+
+<details>
+<summary>按需查阅 · 🎀 十三、装饰器（实验性 → Stage 3）</summary>
 
 ```typescript
 function log(target: any, key: string, desc: PropertyDescriptor) {
@@ -371,6 +390,8 @@ class Api {
 ```
 
 > ⚠️ 旧装饰器需要 `experimentalDecorators: true`；TS 5+ 的新版规范不需要，但语法略有差异。
+
+</details>
 
 ## 🏋️ 十四、综合实战
 
@@ -483,9 +504,33 @@ function parseReply(value: unknown): Reply {
 
 为什么 `as Reply` 不够？它不会检查实际字节。试传 `{status:"quote",source:null}`。如果误显示“无资料”，接口故障就被统计成知识缺口，运营会去补一份已经存在的文档。
 
+<details>
+<summary>难点复盘 · 试着解释案例中发生了什么</summary>
+
+**难点 1 · 类型检查通过为什么运行时还会崩**
+
+- 直觉：TS 类型在编译后被擦除，运行时不存在；它只检查代码内部一致性，不检查外部数据真实形状。
+- 卡点：把 API 响应当成已校验；用 as 断言掩盖不确定。
+- 自测：为什么接口返回的 JSON 需要用 Zod 等做运行时校验，而不能只写 interface？
+
+**难点 2 · 联合类型怎么收窄**
+
+- 直觉：typeof、instanceof、in、判别联合（共同的 kind 字段）能让编译器在分支里确定具体类型。
+- 卡点：`as` 只是告诉编译器"相信我"，不做运行时检查；自定义类型守卫返回类型谓词。
+- 自测：写出一个带 kind 字段的判别联合，并说明 switch 为什么能自动收窄。
+
+</details>
+
 ## 本课验收
 
 把 `{status:'quote',source:null}` 交给校验器，应报协议错误。另测 `unknown` 和 `unavailable`，两个状态应有不同提示。
+
+<details>
+<summary>先自己做，再展开核对过程与结果</summary>
+
+引用缺失应报告协议错误。合法的 unknown 表示确实没有资料，unavailable 表示本次服务不可用。三个输入分别渲染，避免把坏响应解释成“没有制度”。
+
+</details>
 
 **仓库对照实验**　以下命令运行配套示例或检查环境。自己的实现还要用上面的输入单独验证。
 

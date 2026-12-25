@@ -31,27 +31,19 @@
 
 ## 0. 为什么要 RAG
 
-LLM 三大痛：
-1. 知识截止，不知公司私域
-2. 容易幻觉，胡编人名/数字
-3. 上下文虽长，但**全塞进去贵且糊涂**
+周一制度写“通过邮件申请”，周二改成“在内网提交”。即使模型参数一个都没变，只要查询时能取到周二的有效版本，就有机会按新规回答。这是检索增强生成（RAG）的出发点。
 
-RAG 让模型在回答前**先去你的资料库查相关片段**，再"开卷答题"。事实正确率立刻起飞。
+把它拆成两个能单独检查的问题。先暂时关闭生成，只看返回的原文有没有周二的条款。接着把正确原文直接交给生成步骤，看它能否准确引用。如果第一步拿到过期材料，就查索引和版本。若已经拿到新规却仍回答邮件申请，再检查提示、裁剪和生成。这两次实验能把一句“模型答错了”缩小到具体环节。
 
 ---
 
-## 1. RAG vs Fine-tune
+## 1. RAG vs Fine-tuning，怎么决定先改哪里
 
-| 维度 | RAG | Fine-tune |
-|---|---|---|
-| 改了什么 | 上下文 | 模型权重 |
-| 上线速度 | 分钟 | 几小时-几天 |
-| 知识更新 | 改文档即可 | 重训 |
-| 适合 | 事实/私域知识 | 风格、特定指令格式 |
-| 成本 | 低 | 中-高 |
-| 可解释 | 高（有引用） | 低 |
+制度每周更新时，先把有效内容、适用人群和版本管好，更新资料后重建受影响的索引并验证旧片段已经退出。需要知道“这张申请现在到哪一步”时，查的是交易系统里的当前状态，应调用有权限控制的查询接口。
 
-经验：**先做 RAG，撞墙再 fine-tune，几乎所有问题都不用 fine-tune**。
+只有在信息已经正确提供、任务定义稳定，输出仍持续偏离要求时，再考虑训练。例如手头有大量已核验的工单分类样本，提示与少量示例始终分不清两个相邻类别，可以拿相同的保留题比较微调前后效果。
+
+两种方法还可以组合。用检索提供随时间变化的事实，用经过训练的分类器决定问题属于哪类。比较方案时要把索引维护、推理和训练分别计入成本。
 
 ---
 
@@ -212,7 +204,7 @@ splitter = MarkdownHeaderTextSplitter(headers_to_split_on=[
 | **voyage-3** (Anthropic 推荐) | 1024 | 通用强 |
 | **text-embedding-3-large** (OpenAI) | 3072 | 通用 |
 | **bge-m3** (BAAI) | 1024 | 多语言 + 开源 |
-| **Qwen3-Embedding** | 1024 | 中文最强 |
+| **Qwen3-Embedding** | 按具体模型和输出配置确定 | 用中文业务题做对照 |
 
 ```python
 import voyageai
@@ -405,7 +397,9 @@ def rewrite(history, q):
 
 ## 18. 实战：对接 RAG 检索与流式界面
 
-这是接口骨架。需要自己提供 `pipeline`、配置模型客户端，并将同源 `/api/ask` 代理到 FastAPI。下文用单行 JSON 和 LF 换行发送 SSE 事件。仓库可直接运行的 `examples.helpdesk` 另有只读 `/ask` 接口，返回普通 JSON。
+先沿着一条请求读完下面两个文件。前端把问题放入 JSON，后端选出 top，流中先发送答复片段，再发送来源列表。注意最后的 citations 包含全部入选候选，尚未证明每条都支持回答。把返回的编号与候选和原文逐一核对，才能展示为已核验的引用。
+
+这是接口骨架，仅适合用公开的模拟材料演示传输。上传、检索和返回来源前还需自行实现身份校验、文件限制与资料授权。需要自己提供 `pipeline`、配置模型客户端，并将同源 `/api/ask` 代理到 FastAPI。下文用单行 JSON 和 LF 换行发送 SSE 事件。仓库可直接运行的 `examples.helpdesk` 另有只读 `/ask` 接口，返回普通 JSON。
 
 ### 18.1 后端 FastAPI
 
@@ -413,7 +407,7 @@ def rewrite(history, q):
 # app.py
 from fastapi import FastAPI, UploadFile
 from fastapi.responses import StreamingResponse
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 import anthropic
 import json
 from pipeline import parse, chunk, embed, store, retrieve, rerank
@@ -430,6 +424,7 @@ def upload(file: UploadFile):
     return {"ok": True, "chunks": len(chunks)}
 
 class Query(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True, extra="forbid")
     q: str = Field(min_length=1, max_length=200)
 
 @app.post("/api/ask")

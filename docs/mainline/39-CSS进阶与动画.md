@@ -1,10 +1,12 @@
 # 39 CSS进阶与动画
 
-> JavaScript 与浏览器　·　深入　·　本课焦点：让加载提示可停止
+> JavaScript 与浏览器　·　深入　·　本课焦点：让加载提示可停止　·　首轮约 1 小时，精读约 3 小时
 
-**建议节奏**：首轮精简约 1 小时（读本课开头与本课验收，选读原理复盘，跳过加练与长代码逐行推导）；全量精读约 3 小时。
+**用户点了取消，为什么还在显示“加载中”？** 如果代码等动画播完才结束请求状态，关掉动画后，结束事件甚至可能永远不来。
 
 > 学习目标：让网页"会动"。掌握主题切换、过渡、关键帧动画、滚动驱动动画。
+
+**这一课的主线**　这一课前半段讲“让样式随状态变”：CSS 变量负责把变化集中到一个源头，选择器决定状态落到哪些元素上；后半段讲“让属性随时间变”：transform 改变外观不动布局，transition 与 keyframes 是两种给属性随时间赋值的方式。渐变、阴影、滤镜只是补充的视觉效果。
 
 ## 一、CSS 变量 var(--name)
 
@@ -126,6 +128,12 @@ body {
 </body>
 </html>
 ```
+
+**机制串讲 · CSS 变量不是变量，是沿 DOM 树继承的自定义属性**
+
+CSS 自定义属性 `var(--color)` 之所以做主题切换这么顺，是因为它遵循普通 CSS 属性的所有规则：声明在 `:root`（html 元素）上的变量会沿 DOM 树向下继承给所有子元素，局部元素可以用同名变量覆盖局部作用域（比如某个卡片里换一套强调色），同样的优先级规则也适用。所以你给 `<html data-theme="dark">` 只改一个属性，匹配 `[data-theme="dark"]` 的那组变量重新声明后，整棵树里引用 `var(--color-bg)` 的节点全部一起换色——变化只有一个源头。
+
+把它和第 34 课的选择器优先级、继承连起来，就明白暗黑模式实现的本质只是“换一组类或属性选择器下的变量定义”，根本不需要给每个元素写两套深色样式。逻辑属性（margin-inline、padding-block）和容器查询也是同一类现代化改进：逻辑属性按阅读方向书写（适应不同文字排版方向），容器查询按父组件宽度而不是视口宽度响应——当组件被放进宽窄不同的侧栏时，只看视口宽度的媒体查询会误判，容器查询判断的是组件自己所在的盒子。
 
 ## 三、选择器进阶
 
@@ -251,6 +259,8 @@ transform: translate(50%, -50%) rotate(45deg) scale(1.2);
 
 ## 七、transition 过渡
 
+先让取消操作直接清除 loading 并终止请求，再让样式根据 loading 改变。把过渡时间调到十秒，观察文字和按钮是否仍能立刻恢复。这样就把业务完成时刻和视觉完成时刻分开了。
+
 > 当一个属性"改变"时，让它"花点时间"过渡，而不是瞬间变。
 
 ```css
@@ -354,9 +364,17 @@ animation: bounce 1s ease 0s infinite alternate forwards;
 }
 ```
 
-## 九、滤镜 filter
+**机制串讲 · transform 改外观不改盒子，transition 和 keyframes 只是两种时间驱动器**
 
-### 9.1 基础滤镜
+先把 transform 为什么和动画放在一起讲清楚：修改元素普通的 width、top、left，会改变它在文档流里占据的几何位置，浏览器必须重新算布局（重排），旁边的元素可能被挤动；`transform: translate(...)` 只改变元素画出来时的视觉变换，不动它在布局里的位置和其他元素的位置，计算主要交给合成层，所以动画首选 transform 和 opacity。这不是背口诀，而是渲染管线的直接推论——第 40 课会看到完整的管线图。
+
+transition 和 keyframes 的差别则纯粹是“谁决定时间点”：transition 在你改变一个可过渡属性时自动从旧值补间到新值（比如鼠标移上去 hover 触发的状态变化），它本身没有循环概念；`@keyframes` 是自己写好整条时间轴（0% 怎样、50% 怎样、100% 怎样），由 animation 属性控制持续时间和循环次数——所以呼吸灯、加载转圈这类没有触发条件的循环效果用 keyframes，按钮悬停、面板展开收起用 transition 更顺手。滤镜、渐变、阴影那些视觉效果只是让静止画面更好看，原理上仍然只是普通的 CSS 属性。
+
+<details>
+<summary>按需查阅 · 九、滤镜 filter</summary>
+
+**9.1 基础滤镜**
+
 
 ```css
 filter: blur(5px);              /* 模糊 */
@@ -370,7 +388,9 @@ filter: drop-shadow(0 4px 8px #0008);
 filter: blur(2px) brightness(0.8);
 ```
 
-### 9.2 backdrop-filter（毛玻璃）
+
+**9.2 backdrop-filter（毛玻璃）**
+
 
 ```css
 .glass {
@@ -383,7 +403,10 @@ filter: blur(2px) brightness(0.8);
 
 iOS 风格毛玻璃效果一行搞定。
 
-## 十、渐变
+</details>
+
+<details>
+<summary>按需查阅 · 十、渐变</summary>
 
 ```css
 /* 线性 */
@@ -401,9 +424,13 @@ background: linear-gradient(to right, red 0%, yellow 50%, green 100%);
 
 可视化生成：https://cssgradient.io
 
-## 十一、阴影
+</details>
 
-### 11.1 box-shadow
+<details>
+<summary>按需查阅 · 十一、阴影</summary>
+
+**11.1 box-shadow**
+
 
 ```css
 /* x偏移  y偏移  模糊  扩散  颜色 */
@@ -419,7 +446,9 @@ box-shadow:
 box-shadow: inset 0 2px 4px rgba(0,0,0,.2);
 ```
 
-### 11.2 text-shadow
+
+**11.2 text-shadow**
+
 
 ```css
 text-shadow:
@@ -428,9 +457,13 @@ text-shadow:
   0 5px 10px rgba(0,0,0,.3);
 ```
 
-## 十二、其他黑科技
+</details>
 
-### 12.1 clip-path 剪切
+<details>
+<summary>按需查阅 · 十二、其他黑科技</summary>
+
+**12.1 clip-path 剪切**
+
 
 ```css
 .triangle { clip-path: polygon(50% 0, 100% 100%, 0 100%); }
@@ -440,7 +473,9 @@ text-shadow:
 
 可视化：https://bennettfeely.com/clippy
 
-### 12.2 mix-blend-mode
+
+**12.2 mix-blend-mode**
+
 
 ```css
 .text-overlay {
@@ -449,7 +484,9 @@ text-shadow:
 }
 ```
 
-### 12.3 scroll-snap
+
+**12.3 scroll-snap**
+
 
 ```css
 .container {
@@ -464,6 +501,8 @@ text-shadow:
 ```
 
 像滑屏 App 一样按页吸附。
+
+</details>
 
 ## 十三、本课大实战
 
@@ -600,9 +639,33 @@ text-shadow:
 - CSS 变量（自定义属性）支持主题切换与设计 token；层叠上下文由 `position + z-index`、`transform`、`opacity`、`filter` 等创建，弹窗被遮挡常是层叠上下文问题而不是 `z-index` 不够大。
 - 动画性能：`transform`/`opacity` 只触发合成，`width/height/top/left` 触发重排重绘；使用 `@media (prefers-reduced-motion: reduce)` 尊重用户减少动画偏好。
 
+<details>
+<summary>难点复盘 · 试着解释案例中发生了什么</summary>
+
+**难点 1 · 为什么 transform 动画更流畅**
+
+- 直觉：改 left、top、width 触发布局（重排）再重绘；transform 和 opacity 通常只需合成，开销小。
+- 卡点：动画里改布局属性；滥用 will-change 占用显存。
+- 自测：要实现一个滑入动画，为什么优先用 transform: translateX 而不是 left？
+
+**难点 2 · transition 和 animation 的分工**
+
+- 直觉：transition 是状态 A 到 B 的补间，需要属性变化触发；animation 用 keyframes 定义多阶段，可循环、可自动播放。
+- 卡点：display 不能过渡；transition 需要明确起止值；animation-fill-mode 控制结束后状态。
+- 自测：一个需要循环呼吸效果的按钮，用 transition 还是 animation？为什么？
+
+</details>
+
 ## 本课验收
 
 给加载状态加过渡，在减少动态效果时关闭动画。用户取消后即使动画未完成也必须立即停止显示加载中。
+
+<details>
+<summary>先自己做，再展开核对过程与结果</summary>
+
+在 `@media (prefers-reduced-motion: reduce)` 下给加载元素设置 `animation: none; transition: none`。开关各试一次，取消后应同样可以立即重新提问。
+
+</details>
 
 ---
 

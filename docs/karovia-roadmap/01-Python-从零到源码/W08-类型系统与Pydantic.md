@@ -265,12 +265,14 @@ select = ["E", "F", "I", "UP", "B", "SIM"]  # 错误/未用/import 排序/升级
 
 ## 10. Pydantic v2：数据校验之王 🛡️
 
-类比：dataclass 是"自动写 `__init__` 的傻瓜模式"，Pydantic 是"dataclass + 在运行时检查类型 + 自动转换 + 错误信息漂亮"。
+把年龄 `"18"` 交给一个只写了 `age: int` 的普通 dataclass，自动生成的构造函数会直接保存字符串。Pydantic 会按字段规则解析输入，默认的整数校验可以把它转成 18。若开启严格校验，字符串就会被拒绝。选哪种取决于协议是否允许客户端用文字表示数字。
+
+下例还使用了 `EmailStr`，在单独的练习环境中需要安装邮件地址校验依赖。
 
 安装：
 
 ```bash
-pip install pydantic
+python -m pip install "pydantic[email]>=2,<3"
 ```
 
 ```python

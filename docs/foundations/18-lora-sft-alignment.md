@@ -23,11 +23,11 @@
 
 $$\mathcal{L} = -\sum_{t} \log P_\theta(y_t \mid y_{<t})$$
 
-但**指令微调（SFT）时，如果给 prompt 部分也计算 Loss，会发生什么？** 模型会学着去“续写用户的问题、编造用户指令、替用户自问自答”，而不是只学会“作为助手回答用户”。
+先看一段两轮对话。第一轮用户问“去哪申请”，助手回答“内网”。第二轮用户追问“谁审批”，助手回答“主管”。如果只想训练最后一次回答，哪些词应该计入损失？
 
-因此**对话式 SFT 的主流做法**是 **Completion-Only / Assistant-Only Loss（只对回答 token 计算损失）**：把 system/user 以及模板控制 token 的标签设为 `-100`。PyTorch 的 `nn.CrossEntropyLoss(ignore_index=-100)`（HuggingFace 默认也是 `-100`）遇到 `-100` 的标签会跳过该项损失，梯度只来自 assistant 回答部分。
+假设把前三条消息放入 prompt，最后一条放入 completion。按 `completion_only_loss` 划分，只监督最后的“主管”。若把四条消息作为一段会话，用支持助手区间标记的模板并启用 `assistant_only_loss`，两轮助手回答都可以成为监督目标。两种筛选依据不同，单轮数据上范围可能恰好相同。
 
-但要注意：**这不是所有 SFT 的统一定义**。预训练/纯文本续写通常是全序列 loss；对话 SFT 是否启用 completion-only 取决于数据格式（是否提供 `prompt`/`completion` 字段或带 assistant 标记的 chat template）与训练器配置（例如 TRL `SFTTrainer` 的 `completion_only_loss` 开关以及模板如何生成 mask）。不同框架/模板的默认值不一样，训练前要实际检查送入模型的 `labels`：确认哪些位置是 `-100`、assistant 起止边界是否与 token 对齐、第一个答案 token 有没有被偏移丢掉。
+在 PyTorch 交叉熵中，`ignore_index=-100` 会跳过对应目标。提示词仍作为条件参与前向计算。训练前把一条样本的 token 和 labels 并排打印，确认“主管”的首个 token 没被跳过，用户提问也没有被误标为目标。模板控制位是否计入取决于具体掩码。可对照 [TRL 的 SFTTrainer 文档](https://huggingface.co/docs/trl/en/sft_trainer) 检查数据格式和配置。
 
 还有一个关键错位：**预测第 `t` 个位置的标签，是用第 `t-1` 个位置的隐藏状态输出的 logits 来算的**（右移一位：`logits[:, :-1]` 对齐 `labels[:, 1:]`）。所以标签掩码如果按字符串切分长度数错了 token 边界，或没考虑偏移一位，就会漏算第一个答案 token 的 loss（很多模型第一个 token 恰恰是 `"{"` 或回答起手式，最不该漏）。
 
@@ -73,7 +73,7 @@ $$P_{\text{LoRA}} = r \times (d_{\text{in}} + d_{\text{out}})$$
 
 ### QLoRA：4-bit 量化底座 + FP16 LoRA
 
-显存装不下全量冻结权重怎么办？QLoRA 把冻结的底座权重 `W` 量化成 **NF4（NormalFloat 4，约 0.5 字节/参数）** 存储，只在反向传播计算梯度时临时反量化回 BF16/FP16 参与矩阵乘；LoRA 小矩阵 `A, B` 本身保持 BF16/FP16 精度训练，优化器状态（AdamW 的一阶/二阶动量）也只为这 0.1% 的小矩阵分配。
+**QLoRA 如何在保留底座的同时省显存？** 先把存储精度和计算精度分开。以 NF4 为例，冻结的底座权重每个值用 4 位编码，另外还需存放分组缩放信息。前向计算 `Wx` 时就需要按块恢复到计算精度，例如 BF16。反向传播也要借助冻结权重把梯度传给较早的可训练层，但无需为冻结权重维护优化器状态。若只训练 LoRA，优化器只更新 A 和 B。可对照 [QLoRA 论文第 3 节](https://arxiv.org/pdf/2305.14314) 的存储与计算示例。
 
 **省显存的账要算全**：模型权重只是显存的一部分，训练时还要算**激活值（Activation）显存**（和 batch size、序列长度平方/线性相关）和反向传播梯度缓冲。7B 模型 NF4 权重约 `7B × 0.5B ≈ 3.5 GB`（加量化缩放常数实际约 4–5 GB），但 24GB 消费级显卡跑 7B QLoRA 时依然常被长序列激活值撑爆，需要开 **gradient checkpointing（梯度检查点，用重算换显存）**、限制 `cutoff_len`、用 `gradient_accumulation_steps` 模拟大 batch。
 

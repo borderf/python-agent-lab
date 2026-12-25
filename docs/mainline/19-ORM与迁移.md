@@ -1,8 +1,8 @@
 # 19 ORM与迁移
 
-> 后端、数据库与部署　·　主课　·　本课焦点：识别隐藏的查询成本
+> 后端、数据库与部署　·　主课　·　本课焦点：识别隐藏的查询成本　·　含验收约 2.5 小时
 
-**建议节奏**：约 3 小时（含本课验收与原理复盘）。「工程实践 / 核心进阶」是主线要求掌握的实践与进阶知识，不要当作可选项跳过；「加练 / 选做实战」与折叠的「补充阅读 / 原课自测清单 / 阶段小结存档」可留到第二轮。
+**工单页只打开一次，数据库为什么忙了十一回？** 列表先取十张单，模板逐行读申请人姓名。假定十位申请人不同，当前会话一个都没加载。
 
 ## 一、ORM 是什么
 
@@ -167,6 +167,8 @@ rows = await session.execute(text("SELECT * FROM users WHERE email = :e"), {"e":
 
 ## 四、N+1 问题诊断与解决
 
+在循环外画一条列表查询，循环里每次访问懒加载关系再画一条。把十个申请人 ID 收集起来，一次用 IN 查询，第二排十条就合成了一条。
+
 **问题代码**：
 
 ```python
@@ -260,7 +262,8 @@ class RoutedSession(AsyncSession):
 - `pool_pre_ping=True`：防"中间网络断了"
 - `pool_recycle=1800`：30 分钟回收一次
 
-## 七、Drizzle ORM（Node 现代选择）
+<details>
+<summary>按需查阅 · 七、Drizzle ORM（Node 现代选择）</summary>
 
 ```ts
 import { drizzle } from "drizzle-orm/node-postgres";
@@ -278,7 +281,10 @@ const list = await db.select().from(users).where(eq(users.email, "a@x.com")).lim
 
 特点：TypeScript 一等公民、SQL-like API、零运行时反射、支持 edge runtime。
 
-## 八、ORM 对比表
+</details>
+
+<details>
+<summary>按需查阅 · 八、ORM 对比表</summary>
 
 | 工具 | 语言 | 特点 |
 |---|---|---|
@@ -290,6 +296,8 @@ const list = await db.select().from(users).where(eq(users.email, "a@x.com")).lim
 | **TypeORM** | TS | 老牌，问题不少 |
 | **GORM** | Go | 生态最全 |
 | **sqlx / sqlc** | Go/Rust | 写 SQL + 生成类型，反 ORM 派 |
+
+</details>
 
 ## 九、本课实战：用 SQLAlchemy 2.0 + Alembic 重写 Conduit 模型层
 
@@ -344,9 +352,33 @@ ON CONFLICT (tenant_id, request_id) DO NOTHING;
 4. 读事务读自己的快照可见版本，写事务修改生成新版本并持行锁到提交；互不覆盖旧版本。旧版本由 autovacuum 在没有活跃快照引用后回收（长事务会拖住回收造成表膨胀）。
 5. 长事务长期占用连接池连接（连接耗尽），持有未提交锁阻塞其他请求，且外部 API 失败与 DB 回滚无法天然统一成原子操作。外部调用应在事务外完成，DB 事务只包住原子状态变更。
 
+<details>
+<summary>难点复盘 · 试着解释案例中发生了什么</summary>
+
+**难点 1 · N+1 是怎么发生的**
+
+- 直觉：查列表 1 条 SQL，循环里访问每行的关联属性又各发 1 条，共 N+1 条；用预加载（selectinload、joinedload）合并。
+- 卡点：功能正确但没人数 SQL 条数；异步 ORM 里懒加载还会直接报错。
+- 自测：说出至少两种预加载方式，以及怎么在测试里断言 SQL 次数不随行数增长。
+
+**难点 2 · 改了模型为什么数据库没变**
+
+- 直觉：Python 类只是映射描述，数据库 schema 不会自动跟着改；要生成并执行迁移脚本，且迁移要有回滚路径。
+- 卡点：开发时用 create_all 建表，生产改字段却没迁移；迁移脚本进了版本库才可复现。
+- 自测：新增一个非空列时，为什么需要默认值或分步迁移？
+
+</details>
+
 ## 本课验收
 
 先查十张工单，再逐张加载申请人，记录 SQL 数量。改为一次关联或一次批量加载，核对返回的工单编号集合不变。
+
+<details>
+<summary>先自己做，再展开核对过程与结果</summary>
+
+在新会话里比较 SQL 日志。这个例子中懒加载通常为 11 条，批量加载为 2 条，关联加载可为 1 条。再比较工单 ID 和申请人姓名。多人复用同一申请人时，缓存会让第一次的数量变少。
+
+</details>
 
 ---
 

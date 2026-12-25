@@ -1,8 +1,8 @@
 # 04 Git与GitHub入门
 
-> 入门与开发环境　·　主课　·　本课焦点：用提交记录一次改动
+> 入门与开发环境　·　主课　·　本课焦点：用提交记录一次改动　·　含验收约 1 小时
 
-**建议节奏**：约 1.5 小时（含本课验收与原理复盘）。「工程实践 / 核心进阶」是主线要求掌握的实践与进阶知识，不要当作可选项跳过；「加练 / 选做实战」与折叠的「补充阅读 / 原课自测清单 / 阶段小结存档」可留到第二轮。
+**同一份文件能同时显示已暂存和未暂存吗？** 在练习分支先加上“有资料要给出处”，暂存，再补一行“无资料要明确说明”。先猜现在提交会收进去几行。
 
 > 不会 Git 的程序员就像不会保存文件的作家——所有努力都可能瞬间归零。
 
@@ -51,6 +51,8 @@ git config --list
 ```
 
 ## 三、四大区域模型（必须看懂）🗺️
+
+把上次提交、暂存区和工作目录写成三列，新增行数依次是 0、1、2。`git diff` 比较后两列，只显示第二行。`git diff --cached` 比较前两列，只显示第一行。暂存保存的是执行 add 时的内容。
 
 ```
 ┌─────────────┐  git add   ┌──────────┐  git commit  ┌──────────┐  git push   ┌──────────┐
@@ -166,13 +168,17 @@ git log
 
 看到一条提交记录就成功了。
 
-## 五、GitHub 注册 + SSH key 配置 🔐
+<details>
+<summary>按需查阅 · 五、GitHub 注册 + SSH key 配置 🔐</summary>
 
-### 1. 注册 GitHub
+**1. 注册 GitHub**
+
 
 去 [github.com](https://github.com) 注册，邮箱用之前 git config 设的那个。
 
-### 2. 生成 SSH key
+
+**2. 生成 SSH key**
+
 
 **什么是 SSH key？** 一对密钥（公钥 + 私钥）。把公钥告诉 GitHub，以后传代码就不用每次输密码了。
 
@@ -182,7 +188,9 @@ ssh-keygen -t ed25519 -C "你的邮箱@example.com"
 
 一路回车（密码留空就行）。
 
-### 3. 上传公钥到 GitHub
+
+**3. 上传公钥到 GitHub**
+
 
 ```bash
 cat ~/.ssh/id_ed25519.pub
@@ -192,7 +200,9 @@ cat ~/.ssh/id_ed25519.pub
 
 打开 GitHub → Settings → SSH and GPG keys → New SSH key → 粘贴 → Save。
 
-### 4. 测试
+
+**4. 测试**
+
 
 ```bash
 ssh -T git@github.com
@@ -200,7 +210,9 @@ ssh -T git@github.com
 
 看到 `Hi xxx! You've successfully authenticated.` 就成功了。
 
-### 5. 装 gh CLI（GitHub 官方命令行）
+
+**5. 装 gh CLI（GitHub 官方命令行）**
+
 
 ```bash
 # macOS
@@ -215,17 +227,24 @@ gh auth login
 
 之后可以 `gh repo create`、`gh pr create` 等。
 
-## 六、第一个 PR 实战 🎯
+</details>
+
+<details>
+<summary>按需查阅 · 六、第一个 PR 实战 🎯</summary>
 
 PR = Pull Request = "请把我的改动合并到你的项目里"。开源协作的标准动作。
 
-### 流程
+
+**流程**
+
 
 ```
 你 fork → 你 clone → 改代码 → 你 push → 在 GitHub 上发起 PR → 项目作者审核合并
 ```
 
-### 步骤
+
+**步骤**
+
 
 1. 在 GitHub 找一个项目，点右上角 **Fork**（复制一份到你账号下）
 2. clone 你 fork 后的仓库：
@@ -251,7 +270,10 @@ PR = Pull Request = "请把我的改动合并到你的项目里"。开源协作�
 
 🎉 你已经迈出了开源贡献第一步！
 
-## 七、约定式提交规范 ✍️
+</details>
+
+<details>
+<summary>按需查阅 · 七、约定式提交规范 ✍️</summary>
 
 让你的提交信息一眼能看懂：
 
@@ -270,6 +292,8 @@ PR = Pull Request = "请把我的改动合并到你的项目里"。开源协作�
 | refactor | 重构 | `refactor: 抽取工具函数` |
 | test | 测试 | `test: 添加登录用例` |
 | chore | 杂项 | `chore: 升级依赖` |
+
+</details>
 
 ## 八、常见报错解决方案 🚨
 
@@ -340,9 +364,33 @@ git push origin main
 - Git 的核心模型是**提交快照的有向无环图 + 分支指针**：提交不可变，分支只是可移动指针；理解这个模型后 rebase/merge/reset 就不再是背命令。
 - 回滚安全原则：不要对已共享的历史做 `push --force`；用新提交 revert 而不是改写历史；提交前看 `git diff --staged`，不把密钥与临时文件提交进仓库。
 
+<details>
+<summary>难点复盘 · 试着解释案例中发生了什么</summary>
+
+**难点 1 · 四个区域与"我明明改了"**
+
+- 直觉：工作区（改文件）到暂存区（git add）到本地仓库（git commit）到远程（git push）；commit 是整棵项目树的一个快照，不是一条 diff。
+- 卡点：add 了没 commit、commit 了没 push、push 前没拉，任何一步漏掉都会出现"改了却看不到"。
+- 自测：用 `git status` 和 `git log --oneline` 判断一次修改停在了哪一步。
+
+**难点 2 · 分支为什么很轻，冲突又是怎么来的**
+
+- 直觉：分支只是指向某个提交的可移动指针，HEAD 指向当前分支；创建分支几乎零成本。
+- 卡点：两个分支从同一祖先分叉后改了同一文件的同一区域，Git 无法替你猜保留哪边，只能标记冲突让人决定。
+- 自测：为什么"先 pull 再 push"能减少冲突，却不能消除语义冲突？
+
+</details>
+
 ## 本课验收
 
 在自己的练习仓库新建分支，把两道验收题改成表格。先看未暂存差异，再看暂存区差异。用一条提交说明改动目的，本地即可。
+
+<details>
+<summary>先自己做，再展开核对过程与结果</summary>
+
+用 `git switch -c practice/acceptance` 建分支。两行都准备好后再对该文件执行一次 `git add`，用 `git diff --cached` 核对两行都在，提交后用 `git show --stat` 核对文件范围。
+
+</details>
 
 ---
 

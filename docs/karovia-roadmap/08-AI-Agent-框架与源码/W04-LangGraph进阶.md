@@ -153,7 +153,7 @@ target = list(app.get_state_history(config))[3]
 app.invoke(None, config=target.config)  # 从那一步重跑
 ```
 
-**这是 Agent 调试神器**——bug 不用复现，直接回到出问题前一步重跑。
+恢复检查点能重建已保存的图状态。它无法把数据库、时钟或外部模型一起倒回去。调试时固定输入并回放保存的工具响应，写操作改用隔离的测试环境，同时记录哪些步骤再次执行。
 
 ---
 

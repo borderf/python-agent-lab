@@ -1,8 +1,8 @@
 # 44 自定义Hook与Context
 
-> React 与流式交互　·　主课　·　本课焦点：清理过期的查询
+> React 与流式交互　·　主课　·　本课焦点：清理过期的查询　·　含验收约 3 小时
 
-**建议节奏**：约 3 小时（含本课验收与原理复盘）。「工程实践 / 核心进阶」是主线要求掌握的实践与进阶知识，不要当作可选项跳过；「加练 / 选做实战」与折叠的「补充阅读 / 原课自测清单 / 阶段小结存档」可留到第二轮。
+**用户切走页面后，旧请求还在跑。谁负责收尾？** 每次显示工单详情就发起一次查询，从 T1 切换到 T2 时，旧组件可能卸载，也可能只是参数变化。
 
 ## 什么时候该写自定义 Hook
 
@@ -74,6 +74,8 @@ useEffect(() => { /* 用 dq 发请求 */ }, [dq])
 ```
 
 ## 3. useFetch（loading / error / abort）
+
+让每次 effect 创建自己的 AbortController 和局部有效标记。清理时先把这一次标为失效，再发出取消。即使某个异步步骤不理会取消，写入前也能看见标记。
 
 ```tsx
 // src/hooks/useFetch.ts
@@ -478,9 +480,33 @@ export function RequireAuth({ children }: { children: React.ReactNode }) {
 - Context 解决跨层级传值，但每次 Provider 的 `value` 引用变化会让所有消费者重渲染：用稳定引用（`useMemo`）或拆分 Context；高频变化的状态不适合放 Context，考虑专门状态库。
 - 跨组件共享异步数据应交给服务端状态库（如 TanStack Query）处理缓存、重试、失效与乐观更新，不要手写 `useEffect + fetch` 大杂烩。
 
+<details>
+<summary>难点复盘 · 试着解释案例中发生了什么</summary>
+
+**难点 1 · 自定义 Hook 不共享状态**
+
+- 直觉：自定义 Hook 只是把逻辑抽出来复用，每个组件调用都有自己独立的一份 state。
+- 卡点：以为两个组件用同一个 useFetch 就共享数据；共享要提升状态或放 Context 与 store。
+- 自测：两个组件都调用 useLocalStorage('theme')，修改一个另一个会立刻变吗？为什么？
+
+**难点 2 · Context 为什么会引起多余渲染**
+
+- 直觉：Provider 的 value 引用变化会通知所有消费者重渲染；每次父组件渲染都新建对象就会一直变。
+- 卡点：把频繁变化的值和稳定值放同一个 Context；用 memo 稳定 value 或拆分 Context。
+- 自测：Context 里放 `{user, setUser}` 对象、每次渲染都新建，会发生什么？怎么优化？
+
+</details>
+
 ## 本课验收
 
 把请求状态封装成 Hook。让组件先卸载、请求再完成，确认取消和清理生效，用户不会看到多余错误。
+
+<details>
+<summary>先自己做，再展开核对过程与结果</summary>
+
+请求挂起时换工单，再完成旧请求。新页应保留 T2，取消不显示网络错误。卸载场景还要检查传入请求的 signal 已经 aborted，光看页面消失无法证明清理生效。
+
+</details>
 
 ---
 

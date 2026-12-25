@@ -55,7 +55,9 @@ Promise 的两个本质特征：
 
 ### 类型擦除：运行时没有 `interface`
 
-TypeScript 源码编译成 JS 后，`interface`、`type`、`type` 断言 `as`、泛型参数 `<T>` **全部被擦除，一个字节都不剩**。唯一在运行时留下代码的是 `enum`（生成双向映射对象）、`class` 和普通 JS 运行逻辑。
+先把 `const reply = raw as Reply` 手动改写成执行时的 `const reply = raw`。右边仍是同一个对象，没有构造函数检查字段，也没有把 null 转成字符串。`interface`、类型别名、类型断言和泛型参数在生成 JavaScript 时会被擦除，实际检查必须写成能执行的判断。
+
+也有语法会产生运行时代码。例如类可以被实例化，普通数字枚举通常会生成从名字到数字、从数字到名字的双向映射，而字符串枚举没有这种反向映射。可对照 [TypeScript 手册中的枚举示例](https://www.typescriptlang.org/docs/handbook/enums.html#reverse-mappings)。
 
 所以下面代码编译通过，运行照样炸：
 

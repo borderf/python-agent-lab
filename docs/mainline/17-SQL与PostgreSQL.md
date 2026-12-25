@@ -1,8 +1,8 @@
 # 17 SQL与PostgreSQL
 
-> 后端、数据库与部署　·　主课　·　本课焦点：用 SQL 保存工单
+> 后端、数据库与部署　·　主课　·　本课焦点：用 SQL 保存工单　·　含验收约 2 小时
 
-**建议节奏**：约 2 小时（含本课验收与原理复盘）。「工程实践 / 核心进阶」是主线要求掌握的实践与进阶知识，不要当作可选项跳过；「加练 / 选做实战」与折叠的「补充阅读 / 原课自测清单 / 阶段小结存档」可留到第二轮。
+**为什么报表说建了三张单，列表里却只有两张？** T1 有两条处理记录，T2 还没人接手。要显示每张单的进展，先想清楚结果里一行代表什么。
 
 ## 一、为什么这一部分很重要
 
@@ -66,7 +66,8 @@ docker exec -it pg psql -U dev -d playground
 
 **图形客户端**：DBeaver（免费，全能）、TablePlus（颜值高，付费）、pgAdmin（官方）。
 
-## 四、数据类型速查
+<details>
+<summary>按需查阅 · 四、数据类型速查</summary>
 
 | 类型 | 说明 | 示例 |
 |---|---|---|
@@ -87,6 +88,8 @@ docker exec -it pg psql -U dev -d playground
 - 钱**永远不用 float**，用 `numeric`
 - 时间统一存 `timestamptz`，应用层显示再转时区
 - 字符串别写死 `varchar(20)`，业务一改就崩，用 `text` 配 CHECK 约束
+
+</details>
 
 ## 五、DDL：建表改表
 
@@ -213,16 +216,15 @@ ORDER BY day;
 
 ## 九、JOIN：多表的灵魂
 
-```
-A = {1,2,3}     B = {2,3,4}
+从工单出发做左连接，纸上会出现 `(T1,记录甲)`、`(T1,记录乙)` 和 `(T2,NULL)`。`COUNT(*)` 得到 3，按工单主键去重得到 2。若要统计各单的处理次数，按工单分组后数非空的记录主键，才会得到 2 和 0。
 
-INNER JOIN  ：交集 → {2,3}
-LEFT  JOIN  ：A 全留，B 没的填 NULL → {1,2,3} + B 填空
-RIGHT JOIN  ：B 全留 → {2,3,4} + A 填空
-FULL  JOIN  ：并集 → {1,2,3,4}
-CROSS JOIN  ：笛卡儿积 → 9 行
-SELF  JOIN  ：自己 join 自己（树形结构、上下级）
-```
+### 先按条件配对，再处理没有匹配的行
+
+把上面的工单换成用户和文章。用户 1 没有文章，用户 2 有文章 P 和 Q。按作者编号做 INNER JOIN，得到 `(2,P)` 与 `(2,Q)` 两行。相同的用户编号可以出现多次，因为每一对满足条件的行都会产生一行结果。
+
+以用户为左表做 LEFT JOIN，保留这两行，再为用户 1 补出 `(1,NULL)`。此时若把 `p.status = 'published'` 写在 WHERE 中，补出来的行也会被过滤掉。要保留没有已发布文章的用户，把发布条件放进 ON，先限定哪些文章可以匹配，再由左连接补空行。
+
+RIGHT JOIN 反过来保留右表，FULL JOIN 保留两侧未匹配的行。CROSS JOIN 不要求匹配条件，2 位用户和 2 篇文章就会产生 4 对。SELF JOIN 说明同一张表以两个别名参与查询，例如员工与直属上级，它也可以使用左连接。
 
 ```sql
 -- INNER：只要双方都有
@@ -354,6 +356,23 @@ REFRESH MATERIALIZED VIEW CONCURRENTLY mv_daily_stats;
 - [ ] 窗口函数能解决"组内 Top N"
 - [ ] jsonb 至少会 3 种查询写法
 - [ ] LeetCode SQL 通过 ≥ 30 道
+
+</details>
+
+<details>
+<summary>难点复盘 · 试着解释案例中发生了什么</summary>
+
+**难点 1 · 为什么 NULL = NULL 不成立**
+
+- 直觉：NULL 表示未知，任何与未知的比较结果还是未知，只能用 IS NULL 判断。
+- 卡点：`NOT IN (子查询)` 里只要有一行 NULL，整个条件就可能永不成立；用 NOT EXISTS 更稳。
+- 自测：解释 `WHERE status != 'closed'` 为什么漏掉 status 为 NULL 的行。
+
+**难点 2 · LEFT JOIN 后加 WHERE 为什么变成了 INNER JOIN**
+
+- 直觉：LEFT JOIN 保留左表所有行，右表没匹配的列补 NULL；随后 WHERE 对右表列要求非空，就把这些行滤掉了。
+- 卡点：把右表的过滤条件写在 WHERE 而不是 ON 里。
+- 自测：要保留所有用户并只统计已支付订单，过滤条件应放 ON 还是 WHERE？
 
 </details>
 

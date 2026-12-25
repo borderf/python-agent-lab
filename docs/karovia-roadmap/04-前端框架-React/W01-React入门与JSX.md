@@ -23,28 +23,33 @@
 
 ## 0. 一句话理解 React
 
-> React = "**用 JS 描述 UI**" 的库。
+设点击次数是 0，按钮显示“点击次数 0”。点击一次后，要让界面变成“点击次数 1”。直接操作 DOM 时，你要找到节点并修改文字。用 React 时，组件根据当前数据返回一份界面描述，点击处理函数提交状态更新，React 再根据新描述更新必要的节点。
 
-类比：以前写网页是「**手动操作 DOM**」——
-拿到 div，改 textContent，再 appendChild 一个 button，再 addEventListener……像在工地搬砖。
-
-React 是「**声明式 UI 模板引擎**」——
-你只描述「**当数据是这样时，UI 应该长什么样**」，剩下的「**怎么把旧 UI 变成新 UI**」交给 React。
+读下面两段时找出各自把 0 变成 1 的位置。首次渲染和响应点击是两个不同的时刻。
 
 ```js
-// 命令式（旧）：你告诉浏览器一步一步怎么做
-const div = document.createElement('div')
-div.textContent = '点击次数: 0'
-document.body.appendChild(div)
+// 在普通网页上运行
+const button = document.createElement('button')
+let n = 0
+button.textContent = '点击次数: 0'
+button.addEventListener('click', () => {
+  n += 1
+  button.textContent = '点击次数: ' + n
+})
+document.body.appendChild(button)
+```
 
-// 声明式（React）：你告诉 React UI 长什么样
-function Counter() {
+```jsx
+// 在 React 项目中渲染 <Counter />
+import { useState } from 'react'
+
+export default function Counter() {
   const [n, setN] = useState(0)
-  return <div onClick={() => setN(n + 1)}>点击次数: {n}</div>
+  return <button onClick={() => setN(n + 1)}>点击次数: {n}</button>
 }
 ```
 
-记住这句：**UI = f(state)**。状态变了，UI 自动跟着变。
+组件每次执行都读到这一轮的状态快照。第一次 n 为 0，点击时 `setN(n + 1)` 请求把下一轮的值设为 1。旧回调里的 n 仍然是 0。下一课会用连续两次更新说明为什么这一点很重要。
 
 ---
 

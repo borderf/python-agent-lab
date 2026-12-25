@@ -168,7 +168,7 @@ if (err instanceof Error) { err.message; }
 // 3. in
 if ('age' in user) { user.age; }
 
-// 4. 自定义守卫（最强大）
+// 4. 自定义守卫，检查外部数据
 function isCat(a: Cat | Dog): a is Cat {
   return (a as Cat).meow !== undefined;
 }
@@ -320,7 +320,7 @@ type MyPartial<T> = { [K in keyof T]?: T[K] };
 type MyReadonly<T> = { readonly [K in keyof T]: T[K] };
 ```
 
-### 内置必背
+### 用内置工具类型表达字段变化
 
 | 工具 | 作用 |
 |---|---|
