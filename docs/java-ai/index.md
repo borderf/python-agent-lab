@@ -9,6 +9,8 @@
 | [01　Spring AI 与 LangChain4j 工程实践](./01-spring-ai-langchain4j.md) | Spring Boot 调模型、结构化输出、SSE/WebFlux、Function Calling、Java RAG、MCP Client/Server、Spring Security 与 AI 权限 | Java 侧怎么接模型、怎么流式、怎么把工具权限管住？ |
 | [02　混合架构与生产交付](./02-hybrid-production.md) | Spring Boot 业务系统 + Python AI 服务、API 网关、认证透传、事务/Outbox/MQ、模型网关、限流/成本、推理部署、可观测、安全、灰度回滚 | 如何设计一个能上线、能压测、能降级、能回滚的企业 AI 系统？ |
 
+**已合编位置**：01（Spring AI 与 LangChain4j）作为底稿、02（混合架构）作为「核心进阶」均已并入主线[第 76 课](../mainline/76-JavaAI与混合架构.md)。按主线顺序学习时直接读该课即可；代码面向 JDK 17+ / Spring Boot 3 编写，未在本机编译验证。
+
 ## 二、推荐的目标架构
 
 ```text

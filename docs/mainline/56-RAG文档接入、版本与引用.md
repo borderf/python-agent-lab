@@ -1,6 +1,8 @@
 # 56 RAG 文档接入、版本与引用
 
-> 模型、检索与评测　·　主课　·　让每一条引用可追查
+> 模型、检索与评测　·　主课　·　本课焦点：让每一条引用可追查
+
+**建议节奏**：约 6 小时（含本课验收与原理复盘）。「工程实践 / 核心进阶」是主线要求掌握的实践与进阶知识，不要当作可选项跳过；「加练 / 选做实战」与折叠的补充阅读可留到第二轮。
 
 **阅读提示**
 
@@ -594,7 +596,7 @@ export default function Home() {
 
 **过关**　打开 `examples/retrieval_lab.py`，找到 `B1` 和 `OLD`。先预测它们在甲、乙部门是否可见，再运行 `python -m unittest discover -s tests -p test_engineering.py -v`。检查测试在构造 embedding 输入时就排除了不可见原文。
 
-## 深入 · 文档接入、解析与切分：RAG 的上限在这里决定
+## 核心进阶 · 文档接入、解析与切分：RAG 的上限在这里决定
 
 很多 RAG 效果差，不是模型不行，而是**入库那一刻就错了**：PDF 双栏读成乱序、表格拆成两半、标题和正文分离、旧版本没删、扫描件直接当空文本、权限字段丢失。生成模型再强也救不回来。这一篇把“文档 → 可检索 chunk”的每一步讲清楚。
 
@@ -702,6 +704,32 @@ python -m unittest tests.test_rag_evolution_lab -v
 ## 本课验收
 
 找出乙部门专用的 B1 和已废止的 OLD。分别以公开、甲部门、乙部门身份验证候选集合。只有乙能看到 B1，任何人都不应读到 OLD。
+
+<details>
+<summary>先自己做，再展开核对过程与结果</summary>
+
+直接用 `examples/retrieval_lab.py` 里的 `visible` 与 `rank` 验证，不用写额外服务：
+
+```python
+from examples.retrieval_lab import CORPUS, visible, rank
+
+ids = {s: sorted(d["id"] for d in visible(s)) for s in ("public", "org-a", "org-b")}
+assert ids == {
+    "public": ["F1", "F2", "F3", "F4"],
+    "org-a": ["F1", "F2", "F3", "F4"],
+    "org-b": ["B1", "F1", "F2", "F3", "F4"],
+}
+
+query = "乙部门专用通道"
+no_acl = rank(query, [d for d in CORPUS if d["active"]])["rrf"][0]
+acl_public = rank(query, visible("public"))["rrf"]
+acl_org_b = rank(query, visible("org-b"))["rrf"]
+print(no_acl, acl_public, acl_org_b)  # B1 [] ['B1']
+```
+
+这里 `B1` 按字符串排序排在 `F1` 前面，所以列表里它在首位。`visible` 里的 `active` 过滤掉了已废止的 `OLD`；不做检索前 ACL 时，`B1` 是公开身份 Top1（越权泄露复现），先过滤后公开/甲部门候选为空（应拒答），只有乙部门拿到 `B1`。
+
+</details>
 
 **仓库对照实验**　以下命令运行配套示例或检查环境。自己的实现还要用上面的输入单独验证。
 

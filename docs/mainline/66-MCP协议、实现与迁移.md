@@ -1,6 +1,8 @@
 # 66 MCP 协议、实现与迁移
 
-> Agent、工具与可靠执行　·　主课　·　验证工具发现、调用和失败语义
+> Agent、工具与可靠执行　·　主课　·　本课焦点：验证工具发现、调用和失败语义
+
+**建议节奏**：约 5.5 小时（含本课验收与原理复盘）。「工程实践 / 核心进阶」是主线要求掌握的实践与进阶知识，不要当作可选项跳过；「加练 / 选做实战」与折叠的补充阅读可留到第二轮。
 
 **先分清两个版本**　仓库固定 `mcp==1.30.0`，本地实验使用 2025-11-25 的初始化流程。[2026-07-28 协议变更](https://modelcontextprotocol.io/specification/2026-07-28/changelog)移除了会话握手，按请求携带协议元数据，并引入 `server/discover`。本节先验证已有实现，再读迁移原理，不把两版调用拼在一起。
 
@@ -290,7 +292,7 @@ async def use_mcp():
             print(r)
 ```
 
-把 `tools` 适配成 Anthropic API 的 tool 格式，就把 MCP 接进了你 W02 的 mini-agent。
+把 `tools` 适配成 Anthropic API 的 tool 格式，就把 MCP 接进了你 第 63 课 的 mini-agent。
 
 ## 十、生态：现成的 MCP Server
 
@@ -515,10 +517,25 @@ python -m examples.mcp_lab
 - **验收**：未知工具/错误参数返回正确 JSON-RPC error；越权工具被 Host 拒绝；`aud` 不匹配拒绝；多 Agent 成本/误差受控。
 - **故障分析**：工具投毒（工具描述里藏指令）；混淆代理人（token 拿去调别的服务）；stdout 日志破坏协议。
 - **练习**：用 Python/Java 各写一个 MCP Client 调同一 Server，验证协议兼容与权限一致。
+- **里程碑顺序说明**：本里程碑在第 66 课做首次验收时，主线第 68 课的 Skills 讲义尚未学到。因此第 66 课先完成 MCP Server、Host 白名单/审批与权限验收即可；**Skills 按需加载与子智能体部分在主线第 68 课学完后再补齐验收**，补齐前不要给 V1.1 打 tag。
 
 ## 本课验收
 
 记录当前 SDK、协商版本、工具列表和空输入结果。预期找到 find_notice，返回 F2，空输入 isError 为真。解释升级协议为何需要成对测试。
+
+<details>
+<summary>先自己做，再展开核对过程与结果</summary>
+
+先在主仓库根目录激活 Python 3.12 虚拟环境，再运行 `python -m examples.mcp_lab`。离线协议实验的标准输出关键行如下（MCP 库本身打到 stderr 的 `Processing request of type ...` 日志属正常通信记录）：
+
+```text
+2025-11-25 ['find_notice']
+{'result': ['F2']} 空输入报错 True
+```
+
+对照验收三点核对：① 协商出的协议版本是 `2025-11-25`，与仓库锁定的 `mcp==1.30.0` 一致；② 工具列表找到 `find_notice`；③ 正常入参返回 `F2`，空输入时业务结果 `isError` 为 `True`（注意区分 MCP 协议层 error 与业务结果里的 `isError: true`）。`requirements-agent.txt` 已锁版本，切勿为了跑 v2 教程把主环境升级成 mcp 2.x。
+
+</details>
 
 **仓库对照实验**　以下命令运行配套示例或检查环境。自己的实现还要用上面的输入单独验证。
 

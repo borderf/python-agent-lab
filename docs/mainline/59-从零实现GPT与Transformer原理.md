@@ -1,6 +1,8 @@
 # 59 从零实现 GPT 与 Transformer 原理
 
-> 模型、检索与评测　·　深入　·　验证注意力看不到未来
+> 模型、检索与评测　·　深入　·　本课焦点：验证注意力看不到未来
+
+**建议节奏**：首轮精简约 2 小时（读本课开头与本课验收，选读原理复盘，跳过加练与长代码逐行推导）；全量精读约 5.5 小时。
 
 > 这一周是**整章的终极挑战**：你将不再把 LLM 当黑盒，而是亲手把 Transformer 的每一个齿轮拼起来。完成它，你看 Claude / GPT 的眼神都不一样了。
 
@@ -437,16 +439,19 @@ llama.cpp + GGUF 让 70B 模型在你笔记本上跑成为可能。
 - [ ] 推理优化 5 个名词能解释
 - [ ] 5000 字博客发布
 
-## 18. 第 07 章总结
+<details>
+<summary>原课阶段小结存档（课序已按主线重排，此处仅供回看，可跳过）</summary>
 
 到这里，你已经：
 
-- **W01** 知道 LLM 是什么、市场上有什么、怎么调 API
-- **W02** 能用 prompt 精确控制模型
-- **W03** 让模型动手做事（Tool Use）
-- **W04** 给模型外接知识库（RAG）
-- **W05** 能科学地评测 LLM 应用
-- **W06** 从零实现了 Transformer，建立了终极心智模型
+- **第 53 课** 知道 LLM 是什么、市场上有什么、怎么调 API
+- **第 54 课** 能用 prompt 精确控制模型
+- **第 61 课** 让模型动手做事（Tool Use）
+- **第 56 课** 给模型外接知识库（RAG）
+- **第 57 课** 能科学地评测 LLM 应用
+- **第 59 课** 从零实现了 Transformer，建立了终极心智模型
+
+</details>
 
 ## 原理复盘
 
@@ -582,6 +587,33 @@ python -m unittest tests.test_ai_core_lab -v
 ## 本课验收
 
 做一个三位置的注意力矩阵，标出哪些格子必须为零。更换最后一个 token，检查前面位置的输出。保留手算和程序结果。
+
+<details>
+<summary>先自己做，再展开核对过程与结果</summary>
+
+用 `examples/ai_core_lab.py` 里的 `attention` 直接做“修改未来 token 不影响过去位置”的实验：
+
+```python
+from examples.ai_core_lab import attention
+
+q = [[1.0, 0.0], [0.0, 1.0], [1.0, 1.0]]
+k = [row[:] for row in q]
+v1 = [[1.0, 0.0], [0.0, 1.0], [2.0, 2.0]]
+v2 = [[1.0, 0.0], [0.0, 1.0], [99.0, 99.0]]  # 只改最后一个位置的 value
+
+_, causal_1 = attention(q, k, v1, causal=True)
+_, causal_2 = attention(q, k, v2, causal=True)
+assert causal_1[0] == causal_2[0] and causal_1[1] == causal_2[1]
+assert causal_1[2] != causal_2[2]
+
+w_open, _ = attention(q, k, v1, causal=False)
+print([round(row[2], 3) for row in w_open])
+# 约 [0.401, 0.401, 0.503]：不加掩码时，前两行也分配了约 40% 权重给未来位置
+```
+
+因果掩码的本质是把 `j > i` 的打分设成 `-inf`，`softmax` 后精确为 0。这也是为什么训练时可以把整段序列并行喂进去算（Prefill），而推理时一个 token 不能看到它后面的内容。
+
+</details>
 
 **仓库对照实验**　以下命令运行配套示例或检查环境。自己的实现还要用上面的输入单独验证。
 

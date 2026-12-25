@@ -1,12 +1,14 @@
 # 38 TypeScript 与接口校验
 
-> JavaScript 与浏览器　·　主课　·　拒绝伪造的引用结果
+> JavaScript 与浏览器　·　主课　·　本课焦点：拒绝伪造的引用结果
+
+**建议节奏**：约 3.5 小时（含本课验收与原理复盘）。「工程实践 / 核心进阶」是主线要求掌握的实践与进阶知识，不要当作可选项跳过；「加练 / 选做实战」与折叠的补充阅读可留到第二轮。
 
 **阅读提示**
 
 - TypeScript 7 计划移除部分旧编译配置项（如过时的 `target: es5`/旧模块解析选项）；新项目直接用现代 `moduleResolution: bundler/nodenext` 与 `strict: true`，以官方迁移文档为准。
 
-> 💡 **本周目标**：从"会写 JS"升级到"写有类型的 JS"。让 IDE 当你的副驾驶，编译期发现 90% 的 bug。
+> 💡 **本课目标**：从"会写 JS"升级到"写有类型的 JS"。让 IDE 当你的副驾驶，编译期发现 90% 的 bug。
 
 ## ❓ 一、为什么需要 TypeScript？
 
@@ -427,6 +429,31 @@ type DeepReadonly<T> = {
 - [Total TypeScript](https://www.totaltypescript.com/)（Matt Pocock）
 - [type-challenges](https://github.com/type-challenges/type-challenges)
 - 《Effective TypeScript》62 条建议
+
+## 原理复盘
+
+### JavaScript 运行时与 TypeScript 类型边界 · 动手实验
+
+```bash
+node examples/principles_web.mjs
+node --test tests/test_web_principles.mjs
+```
+
+打开 `examples/principles_web.mjs`，找到状态批处理模拟：同一个批次里连续三次 `setCount(1)` 和三次 `setCount(c => c + 1)` 结果为什么不同？用“每次渲染都看到一份状态快照”解释。
+
+### JavaScript 运行时与 TypeScript 类型边界 · 闭卷自测
+
+1. 执行 `Promise.resolve().then(() => console.log(1)); console.log(2)`，输出顺序是什么？如果在 `then` 里再排入一个 `then`，第二个 `then` 会等下一个宏任务吗？
+2. React 组件里 `setTimeout(() => setText(input), 1000)` 有什么坑？为什么 `input` 可能是旧值？
+3. 后端接口字段已经从 `string` 改成了 `number`，前端写 `const r = raw as Reply` 能发现问题吗？TypeScript 为什么拦不住？
+4. 为什么用 `AbortController.abort()` 后，最好仍保留请求序号或忽略过期响应的保护？
+
+### JavaScript 运行时与 TypeScript 类型边界 · 自测参考
+
+1. 先输出 2 后输出 1；微任务在执行期间新加入的微任务会在当前轮继续排空，不等下一个宏任务。
+2. 定时器回调闭包捕获的是创建那次渲染时的 `input` 变量绑定快照（1 秒后的新渲染不会改写这次渲染的旧作用域变量）。应在依赖里响应 `input` 变化并清理旧定时器，或从 ref 读最新值。
+3. 不能；`as` 编译后完全擦除，没有运行时检查代码。只有运行时类型守卫或 schema 校验库能拦住脏数据。
+4. 因为 abort 只是发出取消信号：若响应在 abort 前已经完成解析或底层请求没有响应 signal，旧的异步流程仍可能继续执行到 `setState`；序号门保证无论请求何时完成都不会覆盖更新的状态。
 
 ## 项目练习 · 把协议错误和业务结果分开
 

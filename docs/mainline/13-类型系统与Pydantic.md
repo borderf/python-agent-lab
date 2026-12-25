@@ -1,12 +1,16 @@
 # 13 类型系统与Pydantic
 
-> Python 与工程化　·　主课　·　分清缺字段、零和字符串
+> Python 与工程化　·　主课　·　本课焦点：分清缺字段、零和字符串
+
+**建议节奏**：约 3 小时（含本课验收与原理复盘）。「工程实践 / 核心进阶」是主线要求掌握的实践与进阶知识，不要当作可选项跳过；「加练 / 选做实战」与折叠的补充阅读可留到第二轮。
 
 **阅读提示**
 
 - Pydantic v1 的 `@validator`/`class Config` 写法已过时；本仓库锁定 `pydantic==2.14.3`，统一用 v2 的 `model_config`/`field_validator`。
 
-> 本周目标：让你的代码"自带说明书"。读 100 行别人的代码，从看 5 分钟变看 30 秒；从"运行时炸了"变"写代码时 IDE 就标红"；学会用 **Pydantic** 优雅地校验输入数据。
+**认准 Pydantic v2 写法**：仓库锁定 `pydantic==2.14.3`。本课与后面 FastAPI 代码统一用 v2 API：`model_validate()`、`model_dump()`、`field_validator`；网上常见的 `parse_obj`、`dict()`、`class Config` 属于 v1 写法，混用会得到弃用警告或直接报错。课内表格里的 `EmailStr` 需要额外安装 `pydantic[email]`（不在主仓库依赖里），本仓库练习用普通 `str` 校验即可。
+
+> 本课目标：让你的代码"自带说明书"。读 100 行别人的代码，从看 5 分钟变看 30 秒；从"运行时炸了"变"写代码时 IDE 就标红"；学会用 **Pydantic** 优雅地校验输入数据。
 
 ## 1. 为什么需要类型注解？📜
 
@@ -390,7 +394,7 @@ class Task(BaseModel):
 - [ ] 写过一个 `Protocol` 接口
 - [ ] 在项目里跑过 mypy 和 ruff
 - [ ] 用 Pydantic 写过一个 `BaseModel` 并触发过校验错误
-- [ ] 把 W03 的 cli-todo 用 Pydantic 重构了
+- [ ] 把 第 8 课 的 cli-todo 用 Pydantic 重构了
 
 </details>
 

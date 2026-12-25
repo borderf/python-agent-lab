@@ -1,6 +1,8 @@
 # 47 WebSocket、SSE 与流式问答
 
-> React 与流式交互　·　主课　·　把任意网络块还原成事件
+> React 与流式交互　·　主课　·　本课焦点：把任意网络块还原成事件
+
+**建议节奏**：约 2.5 小时（含本课验收与原理复盘）。「工程实践 / 核心进阶」是主线要求掌握的实践与进阶知识，不要当作可选项跳过；「加练 / 选做实战」与折叠的补充阅读可留到第二轮。
 
 > 类比：HTTP 请求像"敲门递条子"——你问一句我答一句；WebSocket 像"装好对讲机"——挂着随时双向喊话；SSE 像"广播电台"——只有我说你听，但持续地说。
 
@@ -306,7 +308,7 @@ app.mount("/static", StaticFiles(directory="static"), name="static")
 2. `POST /chat/stream` — SSE 流式 AI 回复
 
 bonus：
-- WS 收到的消息持久化到 PostgreSQL（W02 已学）
+- WS 收到的消息持久化到 PostgreSQL（第 20 课 已学）
 - 上线时拉最近 50 条历史
 - "正在输入..." 提示（broadcast typing 事件）
 
@@ -344,32 +346,6 @@ bonus：
 3. 对上一个请求调 `AbortController.abort()`；同时给请求分配递增序号，仅最新序号响应允许更新 state。
 4. 网络 chunk 是任意字节切片：可能把一个 UTF-8 汉字切开、把半行 `data:` 切开、一次包含多条事件、包含 `: ping` 心跳注释或多行 `data` 字段；要用流式 TextDecoder + 行缓冲 + 空行事件边界解析。
 5. 取消相关在途查询 → 回滚到 mutation 前的快照数据 → 提示具体冲突原因（如“工单已被他人更新”）→ 主动重新拉取最新工单数据与版本号供用户确认后重试，而不是盲目自动重发。
-
-### 网络、HTTP 与浏览器安全边界 · 动手验证与实验落点
-
-纯函数与网络语义实验见 `examples/principles_lab.py` 中的 `TokenBucket`、`retry_with_budget` 与错误分类测试 `tests/test_helpdesk.py`（用 mock 模拟 429、403、超时、截断，不访问外网）：
-
-```bash
-python -m unittest tests.test_helpdesk tests.test_principles_lab -v
-```
-
-自测实验：用 FastAPI 写两个端点，一个 `GET /echo` 返回查询参数，一个 `POST /tickets` 不建幂等键。用 `TestClient` 并发发 5 次相同 POST 看产生几条记录，再加上数据库唯一约束看结果差异。
-
-### 网络、HTTP 与浏览器安全边界 · 闭卷自测
-
-1. 为什么客户端收到 `ReadTimeout` 不能直接断定“工单没创建”？正确补救流程是什么？
-2. 浏览器 CORS 预检失败时，目标 POST 一定执行了吗？如果是一个无自定义头的简单跨源 `POST text/plain` 呢？
-3. 为什么“清空 `__builtins__` 的 eval”或“把 JSON 解析放在 try 里”都不等于接口安全？
-4. SSE 和 WebSocket 在 AI 流式问答中怎么选？为什么不能只用原生 `EventSource` 做带复杂过滤条件的对话请求？
-5. `HttpOnly` Cookie 能防住 XSS 带来的全部危害吗？
-
-### 网络、HTTP 与浏览器安全边界 · 自测参考
-
-1. 超时只说明“客户端在截止时间内没拿到结果”，不知道服务端是否已提交。补救：带稳定 `Idempotency-Key` 重试（服务端按键去重并返回首次结果），或先按业务单号查询状态再决定是否重发。
-2. 预检 OPTIONS 失败时真正的非简单请求不会发出；但简单跨源 POST（如 `text/plain`、表单编码）**不会预检，会直接发到服务器**，只是响应可能被浏览器拦截不让 JS 读。所以防 CSRF 必须靠 SameSite、Origin/CSRF Token 校验，不能靠 CORS。
-3. 前者仍可借 Python 对象继承图绕过；后者只防语法错误，不防字段类型错误、越界候选 ID 或语义越权。
-4. 单向服务端 token/事件流优先 POST SSE（或普通 GET SSE 仅限简单查询）；`EventSource` 只支持 GET，自定义 `Authorization` 头等场景受限，且自动重连若不做幂等/恢复点设计会重复消费。
-5. 不能。`HttpOnly` 只阻止 JS 读取 Cookie 值；XSS 仍可在已登录页面上下文里直接调用接口、篡改页面或读取页面上的敏感数据。
 
 ## 本课验收
 

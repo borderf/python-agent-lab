@@ -1,6 +1,8 @@
 # 73 写mini-agent-sdk
 
-> Agent、工具与可靠执行　·　主课　·　给最小运行时加验收边界
+> Agent、工具与可靠执行　·　主课　·　本课焦点：给最小运行时加验收边界
+
+**建议节奏**：约 5.5 小时（含本课验收与原理复盘）。「工程实践 / 核心进阶」是主线要求掌握的实践与进阶知识，不要当作可选项跳过；「加练 / 选做实战」与折叠的补充阅读可留到第二轮。
 
 ## 0. 一句话开场
 
@@ -170,7 +172,7 @@ def current_trace():
     return _current.get()
 ```
 
-讲解：复刻 W10 的迷你 OTEL，足以喂给 Langfuse / 自家面板。
+讲解：复刻 第 71 课 的迷你 OTEL，足以喂给 Langfuse / 自家面板。
 
 ### 3.4 checkpoint.py（约 60 行）
 
@@ -472,7 +474,7 @@ gh repo create mini-agent --public --source=. --push
 - 持续做评测：建立你自己的"Agent 健康度"看板
 - 写作输出：博客 / 视频 / 公众号，逼自己讲清楚等于真的懂
 
-## 7. 进入毕业项目（第 09 章）的准备清单
+## 7. 进入毕业项目的准备清单
 
 - [ ] 选题：选一个你**真的会自己用**的方向（不要想象别人会用什么）
 - [ ] 用户：至少能找到 5 个真实用户（朋友、同事、自己）
@@ -496,8 +498,8 @@ gh repo create mini-agent --public --source=. --push
 - [ ] mini-agent-sdk 完整跑通 + 测试通过
 - [ ] 已 push 到 GitHub 并写 README
 - [ ] 写了一篇配套博客
-- [ ] 第 08 章笔记整理进 vault
-- [ ] 第 09 章选题已定
+- [ ] 把 Agent 部分的笔记整理好
+- [ ] 毕业选题方向初步想好
 - [ ] 至少 5 个真实用户排队等你交付
 
 ## 要点复盘
@@ -505,7 +507,7 @@ gh repo create mini-agent --public --source=. --push
 - mini Agent SDK 的最小能力集：工具注册（名称/描述/参数 Schema/执行函数/权限标签）、模型适配器（统一消息与工具调用格式）、循环执行器（预算、重复检测、tool_call_id 闭合）、持久化接口（保存/恢复状态）与事件钩子（可观测/人工审批）。
 - 设计 SDK 的关键是分离**协议适配**（不同模型 API 格式差异）与**策略执行**（权限、预算、幂等、审计），这样换模型或换框架不重写业务规则。
 
-## 深入 · Harness 与 Coding Agent：把 Runtime 组装起来
+## 核心进阶 · Harness 与 Coding Agent：把 Runtime 组装起来
 
 Harness 是“模型之外的执行外壳”：模型只负责在节点里做判断，真正保证系统不越权、不超预算、可恢复、可观测的是 Harness。理解 Harness 的设计取舍后，再看 LangGraph、Claude/OpenAI Agent SDK、MCP Host 的实现，就不会只记 API。
 

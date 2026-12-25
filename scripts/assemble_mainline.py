@@ -23,6 +23,46 @@ OLD_NAV = re.compile(
 )
 END_NAV = re.compile(r"(?:下一步(?:看|将|，)?|下一节 |继续 \[|再读 \[|接 \[|进入 \[|回到 \[|不会的部分回到 |扩展阅读 \[|接下来做 \[).*")
 UPSTREAM = re.compile(r"\[上游原文\]\((https://github\.com/[^)]+)\)")
+WEEK_MAP = {(k.split(".")[0], k.split(".")[1]): str(i + 1)
+            for i, k in enumerate(KEYS) if re.fullmatch(r"\d{2}\.\d{2}", k)}
+INLINE_OR_URL = re.compile(r"(`[^`]*`|https?://[^\s)\]>]+)")
+WEEK_RANGE = re.compile(r"(?<![\w/])W(\d{2})[–—-]W(\d{2})(?![\w-])")
+WEEK_ONE = re.compile(r"(?<![\w/])W(\d{2})(?![\w-])")
+ARCHIVE_HEADING = re.compile(r"前\s*\d+\s*周阶段小结|第\s*07\s*章总结")
+
+
+def chapter_of(key: str) -> str | None:
+    match = re.match(r"^(\d{2})-", source(key).parent.name)
+    return match.group(1) if match else None
+
+
+def map_weeks(line: str, chapter: str | None) -> str:
+    """把原课同一章里的 W 周次换算成当前主线课号；代码与网址保持原样。"""
+    if not chapter:
+        return line
+
+    def convert(text: str) -> str:
+        text = WEEK_RANGE.sub(
+            lambda m: (f"第 {WEEK_MAP[chapter, m[1]]}–{WEEK_MAP[chapter, m[2]]} 课"
+                       if (chapter, m[1]) in WEEK_MAP and (chapter, m[2]) in WEEK_MAP else m[0]),
+            text,
+        )
+        return WEEK_ONE.sub(
+            lambda m: f"第 {WEEK_MAP[chapter, m[1]]} 课" if (chapter, m[1]) in WEEK_MAP else m[0],
+            text,
+        )
+
+    return "".join(part if INLINE_OR_URL.fullmatch(part) else convert(part)
+                   for part in INLINE_OR_URL.split(line))
+
+
+def est_hours(size: int) -> float:
+    return max(1.0, min(7.0, round(size / 3800 * 2) / 2))
+
+
+def first_pass_hours(size: int, deep: bool) -> float:
+    full = est_hours(size)
+    return max(1.0, round(full * 0.4 * 2) / 2) if deep else full
 
 
 @cache
@@ -84,6 +124,13 @@ def in_context(line):
         ("MHA/GQA 见第 02 篇", "按实际的 KV 头数计算"),
         ("参考原理 13 与 ", "参考 "), ("，详见原理 18 的边界说明", ""),
         ("（原理 04、`principles_web.mjs`）", "（`examples/principles_web.mjs`）"),
+        ("本周目标", "本课目标"), ("这周我们要学的是", "这一课要学的是"),
+        ("为什么这周很重要", "为什么这一部分很重要"), ("为什么这周决定你的", "为什么这一主题决定你的"),
+        ("这周内容是", "这部分内容是"), ("本周不用，第 5 章讲 Next.js 时再深入", "本课不用，主线第 49 课（Next.js）再深入"),
+        ("第 08 章笔记整理进 vault", "把 Agent 部分的笔记整理好"), ("第 09 章选题已定", "毕业选题方向初步想好"),
+        ("进入毕业项目（第 09 章）的准备清单", "进入毕业项目的准备清单"),
+        ("接下来我们用这两周", "接下来我们用这一部分"),
+        ("理解 W02 手写循环与 MCP 协议后", "理解了手写 Agent 循环与 MCP 协议后"),
     ):
         line = line.replace(old, new)
     return line
@@ -112,14 +159,17 @@ def intro_note(key, block):
     match = re.search(r"\*\*" + re.escape(block) + r"\*\*\n(.*?)(?:\n\n|\Z)", overlay, re.S)
     if not match:
         return ""
-    return "\n".join(LOCAL_LINK.sub(r"\1", line) for line in match[1].strip().splitlines()
-                     if not re.search(r"原文末尾|下一章|下一站|原文 2026|主流模型现状|详见原理 14", line))
+    chapter = chapter_of(key)
+    return "\n".join(LOCAL_LINK.sub(r"\1", map_weeks(in_context(line), chapter))
+                     for line in match[1].strip().splitlines()
+                     if line.strip() and not re.search(r"原文末尾|^\s*-\s*(?:下一章|下一站)|详见原理 14", line))
 
 
 @cache
 def split(key):
     """只切正文二级标题；原有配套导航、定位与本课下一站由主线统一提供。"""
     raw = strip_overlay(read(key)).split("\n", 1)[1]
+    chapter = chapter_of(key)
     sections = [("", [])]
     for line, code in lines(raw):
         if not code:
@@ -129,7 +179,7 @@ def split(key):
                 if line.startswith("## 下一步"):
                     break
                 continue
-            line = in_context(line)
+            line = map_weeks(in_context(line), chapter)
             if line.startswith("## "):
                 sections.append((line[3:], []))
                 continue
@@ -157,9 +207,15 @@ def companion(spec):
     if key == "00.06":
         return "## 用自己的话讲清判断依据\n\n" + sections[1][1]
     if indexes:
-        return "\n\n".join("## 项目练习 · " + (sections[i][0] or "六个基础练习如何用于制度导入") + "\n\n" + sections[i][1]
-                            for i in map(int, indexes.split(",")))
-    label = {"ai": "工程实践", "practice": "配套实验", "interview": "面试演练"}.get(
+        parts = []
+        for i in map(int, indexes.split(",")):
+            h0, body = sections[i]
+            title = h0 or "六个基础练习如何用于制度导入"
+            prefix = "项目验收清单" if key.startswith("project/") and not re.match(r"^V\d\.\d(?:\s|$)", title) else "项目练习"
+            parts.append(f"## {prefix} · {title}\n\n{body}")
+        return "\n\n".join(parts)
+    label = {"ai": "工程实践", "practice": "配套实验", "interview": "面试演练",
+             "rag-advanced": "核心进阶", "agent-runtime": "核心进阶"}.get(
         key.partition("/")[0], "深入")
     name = heading(read(key).splitlines()[0][2:])
     chunks = [f"## {label} · {name}", nested(sections[0][1])]
@@ -168,6 +224,7 @@ def companion(spec):
     return "\n\n".join(c for c in chunks if c)
 
 
+@cache
 def render(key):
     index = KEYS.index(key)
     sections = split(key)
@@ -188,7 +245,8 @@ def render(key):
 
     kind = "深入" if key in DEEP else "主课"
     focus, task = EXERCISES[key]
-    chunks = [f"# {number(key)} {title(key)}", f"> {SECTIONS[key]}　·　{kind}　·　{focus}"]
+    subtitle = f"> {SECTIONS[key]}　·　{kind}　·　本课焦点：{focus}"
+    chunks = [f"# {number(key)} {title(key)}", subtitle]
     notes = intro_note(key, "勘误与版本边界")
     if notes:
         chunks.append("**阅读提示**\n\n" + notes)
@@ -199,6 +257,10 @@ def render(key):
     for h, body in sections[1:]:
         # 首课的环境、Git、进度要求由紧随其后的专课和本地验收替代。
         if key == "00.00" and not h.startswith(("1.", "2.", "6.")):
+            continue
+        if ARCHIVE_HEADING.search(h):
+            chunks.append("<details>\n<summary>原课阶段小结存档（课序已按主线重排，此处仅供回看，可跳过）</summary>\n\n"
+                          + body + "\n\n</details>")
             continue
         if h in {"📚 延伸阅读", "📚 推荐资源", "✅ 本周检查清单", "✅ 本周 Checklist"}:
             name = "补充阅读" if "📚" in h else "原课加练清单"
@@ -238,17 +300,39 @@ def render(key):
         following = KEYS[index + 1]
         nav.append(link(following, f"下一课 · {number(following)} {title(following)} →"))
     chunks.append("　·　".join(nav))
-    return "\n\n".join(s for s in chunks if s).rstrip() + "\n"
+    text = "\n\n".join(s for s in chunks if s).rstrip() + "\n"
+    full = est_hours(len(text))
+    if key in DEEP:
+        pace = (f"**建议节奏**：首轮精简约 {first_pass_hours(len(text), True):g} 小时（读本课开头与本课验收，"
+                f"选读原理复盘，跳过加练与长代码逐行推导）；全量精读约 {full:g} 小时。")
+    else:
+        pace = (f"**建议节奏**：约 {full:g} 小时（含本课验收与原理复盘）。「工程实践 / 核心进阶」是主线要求掌握的实践与进阶知识，"
+                "不要当作可选项跳过；「加练 / 选做实战」与折叠的补充阅读可留到第二轮。")
+    return text.replace(subtitle, subtitle + "\n\n" + pace, 1)
 
 
 def contents():
+    full_total = sum(est_hours(len(render(k))) for k in KEYS)
+    first_total = sum(first_pass_hours(len(render(k)), k in DEEP) for k in KEYS)
     chunks = ["# 学习主线 · 从 Python 到 AI 应用与 Agent 开发",
               f"**{link(KEYS[0], '从第 01 课开始 →')}**　共 {len(KEYS)} 课。按文件名前的数字顺序读，课尾只有上一课、目录和下一课。",
-              "原课的语法、代码与练习保留在正文。遇到「原理」就顺着读，接着做同页实验。每课最后的「本课验收」是本轮要交出的结果。原课的周数、其他小项目和外部资源供加练，标有「深入」的课初学时可先做课末任务。",
+              f"**总时间预算**：全量精读与验收约 **{full_total:g} 小时**（按每周 12 小时约 {round(full_total / 12):g} 周）；"
+              f"15 个深入课首轮精简时约 **{first_total:g} 小时**（约 {round(first_total / 12):g} 周）。建议每天 1.5–2 小时、每次只推进一课的一个完整段落，别追求一天扫完两三课。",
+              "原课的语法、代码与练习保留在正文。遇到「原理」就顺着读，接着做同页实验。每课最后的「本课验收」是本轮要交出的结果。",
+              "**三个标签别混淆**：① 目录里标注「深入」的 15 个**整课**，首轮可略读正文、直接做课末验收；② 课内的 `## 核心进阶`（RAG 实战、Agent Memory/规划等）与 `## 工程实践` 是**主线必学内容**，后面课程的验收和项目版本会用到；③ 折叠的「补充阅读 / 原课阶段小结存档」和 `加练` 小节供第二轮巩固。",
               "求职作品贯穿同一条业务线。先做制度导入器，再做只能查询公开资料的 IT 服务台，接着做引用、拒答、审批和恢复。每阶段保留一条失败输入、一份修复前后对比和复现命令。建议把实验记录分成『仓库已提供』『我独立实现』『尚未验证』三栏。"]
     for name, keys, goal in STAGES:
-        rows = [f"## {name}", goal]
-        rows.append("\n".join(f"- {link(k)}{'　深入' if k in DEEP else ''}　{EXERCISES[k][0]}" for k in keys.split()))
+        klist = keys.split()
+        full_h = sum(est_hours(len(render(k))) for k in klist)
+        first_h = sum(first_pass_hours(len(render(k)), k in DEEP) for k in klist)
+        budget = f"**本阶段时间预算**：全量约 {full_h:g} 小时（按每周 12 小时约 {round(full_h / 12, 1):g} 周）；首轮精简约 {first_h:g} 小时。"
+        rows = [f"## {name}", goal + "\n\n" + budget]
+        if name in ("JavaScript 与浏览器", "React 与流式交互"):
+            rows.append("**以后端 / AI 工程为求职目标的首轮取舍**：JavaScript 与浏览器部分建议精读第 28、29、30、32、33、35、38 课，"
+                        "其余课先读「本课验收」并快读代码；React 部分建议精读第 42、43、47 课（组件、Hooks 与 SSE 流式），"
+                        "第 44–46、48 课做课末交互验收，Next.js、性能深挖、手写 mini-react（第 49、50、51、52 课）首轮只读概览。"
+                        "全栈基础薄弱或以后要做前端主导的全栈岗位，则按顺序完整学。")
+        rows.append("\n".join(f"- {link(k)}{'　深入' if k in DEEP else ''}　{EXERCISES[k][0]}" for k in klist))
         chunks.extend(rows)
     chunks.append("改编自 [Karovia 全栈学习路线](https://github.com/Karovia/fullstack-ai-agent-roadmap/tree/8b32f5dea4c2d65f3ecceb331f7ce3780bfc5752)，保留各课出处，补充原理、勘误、项目与求职练习。教材采用 " + LICENSE + "。")
     return "\n\n".join(chunks) + "\n"

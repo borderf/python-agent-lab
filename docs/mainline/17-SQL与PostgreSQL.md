@@ -1,8 +1,10 @@
 # 17 SQL与PostgreSQL
 
-> 后端、数据库与部署　·　主课　·　用 SQL 保存工单
+> 后端、数据库与部署　·　主课　·　本课焦点：用 SQL 保存工单
 
-## 一、为什么这周很重要
+**建议节奏**：约 2.5 小时（含本课验收与原理复盘）。「工程实践 / 核心进阶」是主线要求掌握的实践与进阶知识，不要当作可选项跳过；「加练 / 选做实战」与折叠的补充阅读可留到第二轮。
+
+## 一、为什么这一部分很重要
 
 前 5 章你写的接口，所有数据都存在内存里或者 JSON 文件里，重启就没。**真实项目离不开数据库**：用户、订单、文章、评论，都得有个稳的地方放。这一周把 SQL 这门"40 多年没过时的语言"学透，后面 5 周才有根基。
 
@@ -355,6 +357,38 @@ REFRESH MATERIALIZED VIEW CONCURRENTLY mv_daily_stats;
 ## 本课验收
 
 建测试表，插入两名用户的三张工单。按用户聚合，结果应为 2 和 1。补一名没有工单的用户，用 LEFT JOIN 和 COUNT(工单主键) 保留计数 0。
+
+<details>
+<summary>先自己做，再展开核对过程与结果</summary>
+
+本机没装 PostgreSQL 时可用 Python 自带 SQLite 跑同一组关系语义（标准 SQL 聚合行为一致）：
+
+```python
+import sqlite3
+
+db = sqlite3.connect(":memory:")
+db.executescript('''
+CREATE TABLE users (id TEXT PRIMARY KEY);
+CREATE TABLE ticket (id INTEGER PRIMARY KEY, user_id TEXT NOT NULL);
+INSERT INTO users VALUES ('u1'), ('u2'), ('u3');
+INSERT INTO ticket(user_id) VALUES ('u1'), ('u1'), ('u2');
+''')
+rows = db.execute('''
+    SELECT u.id, COUNT(t.id) AS n
+    FROM users u LEFT JOIN ticket t ON t.user_id = u.id
+    GROUP BY u.id ORDER BY u.id''').fetchall()
+wrong = db.execute('''
+    SELECT u.id, COUNT(*)
+    FROM users u LEFT JOIN ticket t ON t.user_id = u.id
+    GROUP BY u.id ORDER BY u.id''').fetchall()
+
+assert rows == [("u1", 2), ("u2", 1), ("u3", 0)]
+assert wrong[-1] == ("u3", 1)
+```
+
+常见错误是写 `COUNT(*)`：`LEFT JOIN` 为没有工单的用户保留一行，只是 `t.*` 全是 `NULL`，`COUNT(*)` 数行数得 1，而 `COUNT(t.id)` 忽略 `NULL` 才得到 0。若把条件写到 `WHERE t.user_id IS NOT NULL` 又会把 u3 过滤掉，变回 INNER JOIN。
+
+</details>
 
 ---
 

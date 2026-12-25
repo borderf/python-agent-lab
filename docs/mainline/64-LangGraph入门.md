@@ -1,6 +1,8 @@
 # 64 LangGraph入门
 
-> Agent、工具与可靠执行　·　主课　·　把审批任务拆成有依赖的步骤
+> Agent、工具与可靠执行　·　主课　·　本课焦点：把审批任务拆成有依赖的步骤
+
+**建议节奏**：约 3 小时（含本课验收与原理复盘）。「工程实践 / 核心进阶」是主线要求掌握的实践与进阶知识，不要当作可选项跳过；「加练 / 选做实战」与折叠的补充阅读可留到第二轮。
 
 **阅读提示**
 
@@ -280,7 +282,7 @@ agent = g.compile()
 
 **这就是 ReAct 的内部实现**。看懂这张图，你就懂了 90% 的 LangGraph。
 
-## 十三、选做实战：用 LangGraph 重写 W01 的 5 模式
+## 十三、选做实战：用 LangGraph 重写 第 62 课 的 5 模式
 
 写 5 个 .py 文件，每个一张图：
 
@@ -289,10 +291,10 @@ agent = g.compile()
 | Prompt Chaining | `START → outline → write → polish → END` |
 | Routing | `START → classify → 条件边 → faq/tech/refund → END` |
 | Parallelization | START 后三条边并行到三个翻译节点，再汇合到 merge |
-| Orchestrator-Workers | orchestrator 用 `Send` API 派 N 个 worker，再 reducer 汇合（W04 详细讲）|
+| Orchestrator-Workers | orchestrator 用 `Send` API 派 N 个 worker，再 reducer 汇合（第 65 课 详细讲）|
 | Evaluator-Optimizer | `gen → eval`，eval 条件边：PASS→END，FAIL→gen |
 
-跑通后对比 W01 纯 SDK 版本的代码量和清晰度。
+跑通后对比 第 62 课 纯 SDK 版本的代码量和清晰度。
 
 ## 十四、checklist
 
@@ -309,7 +311,7 @@ agent = g.compile()
 - LangGraph 官方文档 (langchain-ai.github.io/langgraph)
 - LangGraph 教程 · *Build a chatbot*
 - LangGraph 源码 · `prebuilt/chat_agent_executor.py`
-- 本路线 W01 / W02
+- 本路线 第 62 课 / 第 63 课
 
 ## 要点复盘
 
@@ -317,7 +319,7 @@ agent = g.compile()
 - 节点函数接收 state 返回状态更新（部分字段），不要原地修改共享可变状态；循环通过条件边回到某节点实现，必须有终止条件防止无限循环。
 - 图的价值在于显式状态与可恢复执行：把“在哪一步、等什么、已完成什么”变成可检查的状态，而不是藏在一个 while 循环的局部变量里。
 
-## 深入 · Planning 与任务执行：从线性循环到可恢复的 DAG
+## 核心进阶 · Planning 与任务执行：从线性循环到可恢复的 DAG
 
 简单 Agent 是“想一步、调一个工具、再想一步”的线性循环；企业任务往往是多步、有依赖、可并行、可能失败、可能等待人工审批、可能跑几小时。Planning 要解决的不是“让模型写一份漂亮计划”，而是把计划变成**可执行、可重试、可恢复、可验证**的任务图。
 

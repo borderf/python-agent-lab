@@ -287,3 +287,293 @@ python -m examples.helpdesk
 
 用同一份作品针对岗位调整讲解重点。只跑过仓库示例时写“复现”，自己增加了测试、功能或评测数据后，再写清独立贡献。""",
 }
+
+
+# 按主线 8 个阶段补充的版本边界、踩坑预防与衔接说明。正文中不使用本地 .md 链接，避免打断主线课尾导航。
+GUIDES["00.01"] += """
+
+
+**别把主环境和练习环境混着装**：主线所有「仓库对照实验」只需要上面两个 requirements 文件锁定的 7 个包（FastAPI、Pydantic 2.14、Uvicorn、httpx、LangGraph 1.2、SQLite checkpoint 与 MCP 1.30）。原课正文与加练里出现的 `requests`、`aiohttp`、`SQLAlchemy`、`redis`、`crewai`、`playwright` 等包不在锁定清单内，它们只是原课扩展示例的演示依赖；要跑那些示例时另建练习目录和虚拟环境安装，不要升级或覆盖主仓库 `.venv` 里的版本。锁定 Python 3.12（而非 3.13）也是为了对齐 `pyproject.toml` 与已验证依赖。"""
+
+GUIDES.update({
+    "01.07": """**结构化并发与 GIL 边界**：`asyncio.gather` 在默认配置下某个任务抛异常时，其余已启动任务不会自动取消，容易留下后台继续跑的“孤儿任务”。Python 3.11+ 写并发组优先用 `async with asyncio.TaskGroup() as tg:` 加 `tg.create_task(...)`：任一任务失败会自动取消同组剩余任务并抛出异常组。另记一句：本仓库锁 Python 3.12，GIL 仍然存在；I/O 密集用 asyncio，纯 Python CPU 密集想真并行要用 `ProcessPoolExecutor`，协程本身不会让计算并行。""",
+    "01.08": """**认准 Pydantic v2 写法**：仓库锁定 `pydantic==2.14.3`。本课与后面 FastAPI 代码统一用 v2 API：`model_validate()`、`model_dump()`、`field_validator`；网上常见的 `parse_obj`、`dict()`、`class Config` 属于 v1 写法，混用会得到弃用警告或直接报错。课内表格里的 `EmailStr` 需要额外安装 `pydantic[email]`（不在主仓库依赖里），本仓库练习用普通 `str` 校验即可。""",
+    "06.03": """**缓存三兄弟别混名，练习不强制起 Redis**：缓存穿透是查“根本不存在的数据”，每次都绕过缓存打库（用空值短 TTL 或布隆过滤器挡）；缓存击穿是**单个热点 key** 恰好过期、所有请求同时回源（用单飞互斥锁或逻辑过期重建）；缓存雪崩是**大量 key 同时过期**（给 TTL 加随机抖动、分批预热）。本仓库未安装 redis 包，下面的键设计与撤权练习先用 Python 字典模拟缓存即可，重点是想清楚键里必须带租户与权限/语料版本。""",
+    "05.03": """**JWT 只是凭证格式，不等于授权完成**：校验 token 时必须固定算法白名单（拒绝 `alg=none` 和算法混淆）、核对签名，并校验 `exp` 与 `aud`（受众必须等于本服务）。身份与租户 ID 只从验证过的 token 载荷取，绝不信任请求体里的 `tenant` 字段。若要求“登出/撤权立即生效”，纯无状态 JWT 需要配合服务端黑名单或短 access token + refresh 轮换；业务侧 `python-jose` 维护活跃度一般，新项目可选维护更活跃的 `PyJWT`（均为练习额外依赖，按需另装）。""",
+    "05.05": """**练习隔离**：本机已有 Node 22，单文件 ESM 代码可直接 `node 文件名.mjs` 运行。原课示例使用 `pnpm add hono zod` 等第三方包——请在你的个人练习目录初始化 `package.json` 后再装，不要在主仓库根目录执行 `pnpm add`（会改动根目录依赖文件）。本课核心验收只做“同一请求契约在两种后端语义一致”的对照，不装包也能用纸面契约表或 Node 原生 `http` 模块完成。""",
+    "05.08": """**镜像里的 Python 环境**：主仓库锁定 Python 3.12 与 requirements。Dockerfile 无论用 `pip install -r requirements.txt` 还是 `uv sync --frozen`，都要先复制依赖清单安装依赖、再复制业务代码，利用镜像层缓存。务必写 `.dockerignore` 排除 `.venv`、`.env` 和 `.git`：本机 Windows 的 `.venv` 打进 Linux 镜像会直接跑不起来，`.env` 打进去则会把密钥永久留在镜像层里。""",
+    "02.01": """**运行环境别纠结**：本课与后面 JS 原理练习大多可用 Node 22 原生 `.mjs` 直接运行（自带 ES Module、`fetch`、`AbortController` 和 `node --test`），不需要先装构建工具。读代码时留意“不可变更新”只浅拷贝一层的边界：`{...obj}` 只复制顶层属性，嵌套的数组或对象仍是同一引用，这正是本课共享引用练习要抓的问题。""",
+    "04.02": """**先手写 Hooks，别急着上 React Compiler**：本课后半段会出现 `babel-plugin-react-compiler`，它需要在构建链里单独配置，且依赖组件严格遵守不可变与纯函数规则。主线理解 `useState` 快照、`useEffect` 依赖与闭包过期的问题时，先用原生 Hooks 写——把每次渲染当成一张独立快照照片（课内原理小节会展开），才不会把“编译器帮你记忆化”误认为“状态模型本身变了”。""",
+    "06.05": """**为什么数学原理排在第 58 课**：本课向量检索只用到一个直觉——把文本映射成向量，用余弦相似度看方向是否接近；这个几何直觉足以支撑检索实验，不需要先学完矩阵求导。第 58 课起讲的是 Transformer 注意力与反向传播的数学内部，和本课的检索算法不是先后依赖关系。工程上先记分工：型号、错误码、专有名词靠 BM25 精确匹配；同义改写与口语表达靠向量；越权文档必须在召回前过滤掉，不能靠重排“补救”。""",
+    "math": """**手算 softmax 先做数值稳定处理**：`softmax(z)` 第 i 项等于 `exp(z_i - max(z)) / Σ exp(z_j - max(z))`——先减最大值不改变概率结果，却能避免 `exp` 溢出。交叉熵直接写 `-log(softmax(z)[y])` 在概率极小时容易下溢，工程实现常用 log-sum-exp 绕开 `log(0)`。课末仓库实验里的 `softmax` 已做减最大值处理，手算 `[2,1,0]` 可与输出 `0.6652 / 0.2447 / 0.09` 对照（保留四位小数）。""",
+    "tune": """**LoRA 参数量别只算一对矩阵**：秩 8、`4096×4096` 的单个投影矩阵，LoRA 新增参数是 `4096×8 + 8×4096 = 65536`（全量微调则是 `4096² = 16777216`）。但真实模型一层通常给 Q、K、V、O（甚至 FFN 的 gate/up/down）多个矩阵挂 adapter，总参数量要乘目标矩阵个数与层数。QLoRA 把基座压到 4bit 只省基座权重显存，梯度、优化器状态与激活值仍按训练精度另算——做显存预算时不能拿“基座权重显存”当“训练总显存”。""",
+    "07.03": """**Schema 只挡形状，不挡恶意语义**：JSON Schema（或 Pydantic `extra="forbid"`）能挡住参数类型错、多传 `tenant` 字段，但挡不住“用户 A 让模型查用户 B 的工单”。身份、租户与审批结论必须由服务端执行器从认证上下文注入，绝不来自模型生成的参数。协议上还有一条硬约束：模型发出的每个 `tool_call_id` 在下一轮请求前都必须有一条对应的工具结果；中止循环时跳过未执行的调用也要补齐“未执行”结果，否则接口直接返回 400。""",
+    "08.06": """**本课不要求注册付费账号**：课末只要求对照适配层的字段映射（工具声明、调用 ID、停止原因、错误语义），用本地模拟响应即可做完。`claude-agent-sdk` 与 `openai-agents` 不在本仓库依赖里；若要跑原课里的真实 SDK 代码，请放到独立练习虚拟环境并固定版本，不要在主仓库 `.venv` 里执行原课的 `pip install`。""",
+    "08.09": """**评动作结果，不评模型自述**：Agent 评测最常见的自欺是读模型的最终回复——模型说“已创建工单”不代表数据库里有记录。评分器应分别核对两类证据：① 业务终态（数据库行数、回执内容、状态变化是否等于预期）；② 过程合规（有没有未经审批的写操作、有没有越权读取、工具参数是否完整）。课末练习的两条失败用例正好分别对应“结果错误”和“过程违规”，把它们写成可重复运行的断言。""",
+    "java": """**环境说明与验收边界**：本课 Java 示例面向 JDK 17+、Spring Boot 3.x 与 Spring AI 稳定 API；仓库当前未内置 JDK 17+ 编译环境，示例代码与接口契约未在本机编译验证，请以你本地 JDK / Spring AI 版本文档为准微调注解与包名。若暂不做 Java 联调，按课末练习只交付接口契约（请求字段、错误码、重试语义）与 Python 侧 mock 测试即可；做联调时优先验证超时、429 与重复提交三种跨服务行为，而不是只测一次成功调用。""",
+})
+
+SOLUTIONS.update({
+    "01.01": """`strip()` 负责去掉首尾空白，判断放在清洗之后：纯空格字符串会被判为无效。
+
+```python
+words = ['VPN', '   ', '邮箱']
+valid = invalid = 0
+for w in words:
+    if w.strip():
+        valid += 1
+    else:
+        invalid += 1
+assert (valid, invalid) == (2, 1)
+print(valid, invalid)  # 2 1
+```
+
+去掉 `strip()` 改成 `if w:` 后，非空字符串 `'   '` 在 Python 里为真，会得到 `3 0`——多出的那一条就是纯空格。真实导入文档时，永远先归一化字符串再做业务过滤。""",
+    "01.03": """下面是纯标准库写法，保存为 `cleaner.py` 后直接 `python cleaner.py` 有输出，被别的模块 `import` 时不打印。
+
+```python
+def clean(text: str, max_len: int = 20) -> str:
+    text = text.strip()
+    if not text:
+        raise ValueError("正文为空")
+    if len(text) > max_len:
+        raise ValueError("超过长度上限")
+    return text
+
+if __name__ == "__main__":
+    assert clean(" VPN ") == "VPN"
+    assert len(clean("a" * 20)) == 20
+    for bad in ["", "a" * 21]:
+        try:
+            clean(bad)
+        except ValueError as exc:
+            print("拒绝:", bad[:10], exc)
+```
+
+关键点：`__main__` 守卫让导入方只拿到 `clean` 函数，不执行演示断言；两条坏输入分别触发“正文为空”和“超过长度上限”。把校验逻辑写在模块顶层会导致每次 import 都跑一遍测试或读文件。""",
+    "01.04": """给实例属性在 `__init__` 里赋新列表，类属性只放共享的常量/方法：
+
+```python
+class Draft:
+    def __init__(self):
+        self.tags = []
+
+d1, d2 = Draft(), Draft()
+d1.tags.append("vpn")
+assert d1.tags == ["vpn"] and d2.tags == []
+
+class BadDraft:
+    tags = []          # 所有实例共用同一个列表对象
+
+b1, b2 = BadDraft(), BadDraft()
+b1.tags.append("vpn")
+assert b2.tags == ["vpn"]  # 第二个草稿被污染了
+```
+
+`b1.tags.append(...)` 没有触发属性赋值，而是直接修改类属性指向的列表；如果写 `b1.tags = ["x"]` 则是新建实例属性遮蔽类属性，两者行为不同。""",
+    "01.05": """重试只捕获可恢复的超时异常，最后一次失败要把原异常抛出去；`with` 内抛出的业务异常不要在上下文管理器里吞掉。
+
+```python
+def retry(call, times=3):
+    for attempt in range(1, times + 1):
+        try:
+            return call()
+        except TimeoutError:
+            if attempt == times:
+                raise
+
+calls = []
+def flaky():
+    calls.append(1)
+    if len(calls) < 3:
+        raise TimeoutError("timeout")
+    return "ok"
+
+assert retry(flaky) == "ok" and len(calls) == 3
+
+fmt_calls = []
+def bad_format():
+    fmt_calls.append(1)
+    raise ValueError("bad format")
+
+try:
+    retry(bad_format)
+except ValueError:
+    pass
+assert len(fmt_calls) == 1  # 格式错误不重试，只调用一次
+
+from contextlib import contextmanager
+
+@contextmanager
+def managed():
+    try:
+        yield
+    finally:
+        pass  # 清理工作放 finally，不要在这里写 return True 或捕获后 pass
+
+try:
+    with managed():
+        raise RuntimeError("inside")
+except RuntimeError as exc:
+    assert str(exc) == "inside"
+```
+
+若在 `@contextmanager` 生成器里把 `try ... except Exception: pass` 包住 `yield`，原异常就会被吞掉，调用方以为成功。""",
+    "01.06": """逐行生成而不是一次 `readlines()`：内存占用只与单行大小成正比。注意生成器消费完就耗尽，第二遍必须新建生成器。
+
+```python
+import json
+
+def read_jsonl(lines):
+    for lineno, raw in enumerate(lines, 1):
+        try:
+            row = json.loads(raw)
+        except json.JSONDecodeError:
+            print(f"第 {lineno} 行 JSON 损坏")
+            continue
+        if not str(row.get("text", "")).strip():
+            print(f"第 {lineno} 行正文为空")
+            continue
+        yield row
+
+raw = ['{"text":"a"}', '{bad json', '{"text":"  "}', '{"text":"b"}']
+gen = read_jsonl(raw)
+rows = list(gen)
+assert [r["text"] for r in rows] == ["a", "b"]
+assert list(gen) == []  # 原生成器已耗尽，不会重读
+assert len(list(read_jsonl(raw))) == 2  # 重新打开文件/新建生成器才能读第二遍
+```
+
+运行时会打印 `第 2 行 JSON 损坏`、`第 3 行正文为空`，产出恰好两条。若要记录坏行供修复，用一个列表收集行号（注意坏行比例极高时“只留少量样本或落盘”比全放内存更稳）。""",
+    "01.07": """用 `asyncio.Semaphore(3)` 限制同时进入临界区的任务数，计数器在 `async with` 内增减，保证离开时一定减回。
+
+```python
+import asyncio
+
+async def main():
+    sem = asyncio.Semaphore(3)
+    active = peak = 0
+
+    async def one(i):
+        nonlocal active, peak
+        async with sem:
+            active += 1
+            peak = max(peak, active)
+            await asyncio.sleep(0.1)
+            active -= 1
+
+    tasks = [asyncio.create_task(one(i)) for i in range(12)]
+    await asyncio.gather(*tasks)
+    print("峰值并发:", peak, "剩余活动:", active)
+    assert peak == 3 and active == 0
+
+asyncio.run(main())
+```
+
+在 3.11+ 里也可以用 `asyncio.TaskGroup` 替代手动建列表加 `gather`：取消时先取消任务组，尚未进入信号量的任务会结束等待，`active` 最终归零。""",
+    "05.06": """仓库的 `TokenBucket(rate, capacity, clock)` 注入假时钟就能离线精确验证，不用真等一秒。参数顺序是速率在前、容量在后。
+
+```python
+from examples.principles_lab import TokenBucket
+
+now = [0.0]
+bucket = TokenBucket(rate=2, capacity=3, clock=lambda: now[0])
+first = [bucket.allow() for _ in range(4)]  # 初始满桶 3 个，第 4 个被拒
+now[0] += 1.0
+second = [bucket.allow() for _ in range(3)] # 1 秒补 2 个令牌，过 2 拒 1
+
+assert first == [True, True, True, False]
+assert second == [True, True, False]
+print(first, second)
+```
+
+27 次放大的来源是乘法：网关重试 3 次 × 服务 A 调服务 B 重试 3 次 × 服务 B 调下游重试 3 次 = 最多 27 次下游请求，全部在重试同一笔已经失败（或结果未知）的请求。""",
+    "06.01": """本机没装 PostgreSQL 时可用 Python 自带 SQLite 跑同一组关系语义（标准 SQL 聚合行为一致）：
+
+```python
+import sqlite3
+
+db = sqlite3.connect(":memory:")
+db.executescript('''
+CREATE TABLE users (id TEXT PRIMARY KEY);
+CREATE TABLE ticket (id INTEGER PRIMARY KEY, user_id TEXT NOT NULL);
+INSERT INTO users VALUES ('u1'), ('u2'), ('u3');
+INSERT INTO ticket(user_id) VALUES ('u1'), ('u1'), ('u2');
+''')
+rows = db.execute('''
+    SELECT u.id, COUNT(t.id) AS n
+    FROM users u LEFT JOIN ticket t ON t.user_id = u.id
+    GROUP BY u.id ORDER BY u.id''').fetchall()
+wrong = db.execute('''
+    SELECT u.id, COUNT(*)
+    FROM users u LEFT JOIN ticket t ON t.user_id = u.id
+    GROUP BY u.id ORDER BY u.id''').fetchall()
+
+assert rows == [("u1", 2), ("u2", 1), ("u3", 0)]
+assert wrong[-1] == ("u3", 1)
+```
+
+常见错误是写 `COUNT(*)`：`LEFT JOIN` 为没有工单的用户保留一行，只是 `t.*` 全是 `NULL`，`COUNT(*)` 数行数得 1，而 `COUNT(t.id)` 忽略 `NULL` 才得到 0。若把条件写到 `WHERE t.user_id IS NOT NULL` 又会把 u3 过滤掉，变回 INNER JOIN。""",
+    "07.04": """直接用 `examples/retrieval_lab.py` 里的 `visible` 与 `rank` 验证，不用写额外服务：
+
+```python
+from examples.retrieval_lab import CORPUS, visible, rank
+
+ids = {s: sorted(d["id"] for d in visible(s)) for s in ("public", "org-a", "org-b")}
+assert ids == {
+    "public": ["F1", "F2", "F3", "F4"],
+    "org-a": ["F1", "F2", "F3", "F4"],
+    "org-b": ["B1", "F1", "F2", "F3", "F4"],
+}
+
+query = "乙部门专用通道"
+no_acl = rank(query, [d for d in CORPUS if d["active"]])["rrf"][0]
+acl_public = rank(query, visible("public"))["rrf"]
+acl_org_b = rank(query, visible("org-b"))["rrf"]
+print(no_acl, acl_public, acl_org_b)  # B1 [] ['B1']
+```
+
+这里 `B1` 按字符串排序排在 `F1` 前面，所以列表里它在首位。`visible` 里的 `active` 过滤掉了已废止的 `OLD`；不做检索前 ACL 时，`B1` 是公开身份 Top1（越权泄露复现），先过滤后公开/甲部门候选为空（应拒答），只有乙部门拿到 `B1`。""",
+    "08.05": """先在主仓库根目录激活 Python 3.12 虚拟环境，再运行 `python -m examples.mcp_lab`。离线协议实验的标准输出关键行如下（MCP 库本身打到 stderr 的 `Processing request of type ...` 日志属正常通信记录）：
+
+```text
+2025-11-25 ['find_notice']
+{'result': ['F2']} 空输入报错 True
+```
+
+对照验收三点核对：① 协商出的协议版本是 `2025-11-25`，与仓库锁定的 `mcp==1.30.0` 一致；② 工具列表找到 `find_notice`；③ 正常入参返回 `F2`，空输入时业务结果 `isError` 为 `True`（注意区分 MCP 协议层 error 与业务结果里的 `isError: true`）。`requirements-agent.txt` 已锁版本，切勿为了跑 v2 教程把主环境升级成 mcp 2.x。""",
+    "math": """手算用平移不变性：把 `[2, 1, 0]` 减去最大值 2 得 `[0, -1, -2]`，`exp` 后约为 `[1, 0.3679, 0.1353]`，和为 `1.5032`，相除即得概率。
+
+```python
+from examples.ai_core_lab import softmax, cross_entropy
+
+p = softmax([2, 1, 0])
+loss = cross_entropy([2, 1, 0], 0)
+assert abs(p[0] - 0.6652) < 1e-4 and abs(loss - 0.4076) < 1e-4
+print([round(v, 4) for v in p], round(loss, 4))
+# [0.6652, 0.2447, 0.09] 0.4076
+```
+
+交叉熵 `0.4076` 就是 `-ln(0.66524...) = -ln(e^2 / (e^2+e+1)) = ln(e^2+e+1) - 2`。若随机换一组 logits 做有限差分检验（给 `z[k]` 加 `1e-6`，看交叉熵变化率），可对照课内反向传播小节的解析梯度公式 `p - one_hot(target)`。""",
+    "07.06": """用 `examples/ai_core_lab.py` 里的 `attention` 直接做“修改未来 token 不影响过去位置”的实验：
+
+```python
+from examples.ai_core_lab import attention
+
+q = [[1.0, 0.0], [0.0, 1.0], [1.0, 1.0]]
+k = [row[:] for row in q]
+v1 = [[1.0, 0.0], [0.0, 1.0], [2.0, 2.0]]
+v2 = [[1.0, 0.0], [0.0, 1.0], [99.0, 99.0]]  # 只改最后一个位置的 value
+
+_, causal_1 = attention(q, k, v1, causal=True)
+_, causal_2 = attention(q, k, v2, causal=True)
+assert causal_1[0] == causal_2[0] and causal_1[1] == causal_2[1]
+assert causal_1[2] != causal_2[2]
+
+w_open, _ = attention(q, k, v1, causal=False)
+print([round(row[2], 3) for row in w_open])
+# 约 [0.401, 0.401, 0.503]：不加掩码时，前两行也分配了约 40% 权重给未来位置
+```
+
+因果掩码的本质是把 `j > i` 的打分设成 `-inf`，`softmax` 后精确为 0。这也是为什么训练时可以把整段序列并行喂进去算（Prefill），而推理时一个 token 不能看到它后面的内容。""",
+})

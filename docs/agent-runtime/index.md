@@ -29,6 +29,8 @@ Agent Runtime
 | [02　Planning 与任务执行](./02-planning.md) | ReAct、Planner–Executor、动态分解、DAG、并行、失败重规划、暂停恢复、自我检查 | 可恢复的任务编排器 | `PlanExecutor`、`plan_layers` |
 | [03　Harness 与 Coding Agent](./03-harness-coding-agent.md) | Runtime 组件实现、LangGraph/SDK 取舍、受控 Coding Agent 项目 | 迷你 Runtime 与代码修改助手 | `MiniHarness`、`MiniCodingAgent` |
 
+**已合编位置**：按顺序学主线时不必单独打开本页——01 Memory 已并入[第 63 课](../mainline/63-手写有界Agent循环.md)，02 Planning 已并入[第 64 课](../mainline/64-LangGraph入门.md)，03 Harness 与 Coding Agent 已并入[第 73 课](../mainline/73-写mini-agent-sdk.md)（均为课内「核心进阶」）。
+
 ## 三、学习顺序（约 14–18 小时）
 
 1. 先读 [01 Memory](./01-memory.md)：把“记忆”从“把聊天记录全塞上下文”升级为可治理的数据系统。

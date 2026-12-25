@@ -1,6 +1,10 @@
 # 43 Hooks、状态快照与副作用
 
-> React 与流式交互　·　主课　·　预测状态更新的结果
+> React 与流式交互　·　主课　·　本课焦点：预测状态更新的结果
+
+**建议节奏**：约 3.5 小时（含本课验收与原理复盘）。「工程实践 / 核心进阶」是主线要求掌握的实践与进阶知识，不要当作可选项跳过；「加练 / 选做实战」与折叠的补充阅读可留到第二轮。
+
+**先手写 Hooks，别急着上 React Compiler**：本课后半段会出现 `babel-plugin-react-compiler`，它需要在构建链里单独配置，且依赖组件严格遵守不可变与纯函数规则。主线理解 `useState` 快照、`useEffect` 依赖与闭包过期的问题时，先用原生 Hooks 写——把每次渲染当成一张独立快照照片（课内原理小节会展开），才不会把“编译器帮你记忆化”误认为“状态模型本身变了”。
 
 ## 0. 为什么有 Hooks
 
@@ -237,7 +241,7 @@ useEffect(() => {
 }, [])
 ```
 
-**坑**：竞态条件——快速切换 props 时，旧请求晚到会覆盖新数据。要么用 `cancelled` 标志，要么用 AbortController，要么直接上 **TanStack Query**（W04 讲，强烈推荐）。
+**坑**：竞态条件——快速切换 props 时，旧请求晚到会覆盖新数据。要么用 `cancelled` 标志，要么用 AbortController，要么直接上 **TanStack Query**（第 45 课 讲，强烈推荐）。
 
 ### 原理 · Effect 的真正定义：与外部系统同步，不是生命周期仪式
 
@@ -360,7 +364,7 @@ function Title() {
 }
 ```
 
-⚠️ **Provider 的 value 变 → 所有用 useContext 的子组件都重渲**。性能优化看 W03。
+⚠️ **Provider 的 value 变 → 所有用 useContext 的子组件都重渲**。性能优化看 第 44 课。
 
 ## 8. React 18/19 新 Hook
 
@@ -527,31 +531,6 @@ export function Modal({ open, onClose, children }: Props) {
 - React 文档"You Might Not Need an Effect"：<https://react.dev/learn/you-might-not-need-an-effect>
 - React 文档"Synchronizing with Effects"：<https://react.dev/learn/synchronizing-with-effects>
 - Dan Abramov《useEffect 完全指南》（中文版可搜）
-
-## 原理复盘
-
-### JavaScript 运行时与 TypeScript 类型边界 · 动手实验
-
-```bash
-node examples/principles_web.mjs
-node --test tests/test_web_principles.mjs
-```
-
-打开 `examples/principles_web.mjs`，找到状态批处理模拟：同一个批次里连续三次 `setCount(1)` 和三次 `setCount(c => c + 1)` 结果为什么不同？用“每次渲染都看到一份状态快照”解释。
-
-### JavaScript 运行时与 TypeScript 类型边界 · 闭卷自测
-
-1. 执行 `Promise.resolve().then(() => console.log(1)); console.log(2)`，输出顺序是什么？如果在 `then` 里再排入一个 `then`，第二个 `then` 会等下一个宏任务吗？
-2. React 组件里 `setTimeout(() => setText(input), 1000)` 有什么坑？为什么 `input` 可能是旧值？
-3. 后端接口字段已经从 `string` 改成了 `number`，前端写 `const r = raw as Reply` 能发现问题吗？TypeScript 为什么拦不住？
-4. 为什么用 `AbortController.abort()` 后，最好仍保留请求序号或忽略过期响应的保护？
-
-### JavaScript 运行时与 TypeScript 类型边界 · 自测参考
-
-1. 先输出 2 后输出 1；微任务在执行期间新加入的微任务会在当前轮继续排空，不等下一个宏任务。
-2. 定时器回调闭包捕获的是创建那次渲染时的 `input` 变量绑定快照（1 秒后的新渲染不会改写这次渲染的旧作用域变量）。应在依赖里响应 `input` 变化并清理旧定时器，或从 ref 读最新值。
-3. 不能；`as` 编译后完全擦除，没有运行时检查代码。只有运行时类型守卫或 schema 校验库能拦住脏数据。
-4. 因为 abort 只是发出取消信号：若响应在 abort 前已经完成解析或底层请求没有响应 signal，旧的异步流程仍可能继续执行到 `setState`；序号门保证无论请求何时完成都不会覆盖更新的状态。
 
 ## 项目练习 · 慢响应实验
 

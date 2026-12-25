@@ -1,6 +1,8 @@
 # 44 自定义Hook与Context
 
-> React 与流式交互　·　主课　·　清理过期的查询
+> React 与流式交互　·　主课　·　本课焦点：清理过期的查询
+
+**建议节奏**：约 3 小时（含本课验收与原理复盘）。「工程实践 / 核心进阶」是主线要求掌握的实践与进阶知识，不要当作可选项跳过；「加练 / 选做实战」与折叠的补充阅读可留到第二轮。
 
 ## 0. 什么时候该写自定义 Hook
 
@@ -106,7 +108,7 @@ export function useFetch<T>(url: string) {
 }
 ```
 
-> 真实项目优先用 W04 的 **TanStack Query**，缓存、重试、并发都帮你处理了。这个 hook 是"懂原理"用的。
+> 真实项目优先用 第 45 课 的 **TanStack Query**，缓存、重试、并发都帮你处理了。这个 hook 是"懂原理"用的。
 
 ## 4. useEventListener
 
@@ -236,7 +238,7 @@ import { useContextSelector } from 'use-context-selector'
 const theme = useContextSelector(Ctx, v => v.theme)   // 只订阅 theme
 ```
 
-判断：**Context value 字段超过 3 个 + 字段更新频率不一样** → 用 selector 或 Zustand（W04）。
+判断：**Context value 字段超过 3 个 + 字段更新频率不一样** → 用 selector 或 Zustand（第 45 课）。
 
 ## 8. Theme Context 实战（暗黑模式）
 

@@ -1,6 +1,8 @@
 # 42 React入门与JSX
 
-> React 与流式交互　·　主课　·　给每条消息稳定身份
+> React 与流式交互　·　主课　·　本课焦点：给每条消息稳定身份
+
+**建议节奏**：约 2.5 小时（含本课验收与原理复盘）。「工程实践 / 核心进阶」是主线要求掌握的实践与进阶知识，不要当作可选项跳过；「加练 / 选做实战」与折叠的补充阅读可留到第二轮。
 
 ## 0. 一句话理解 React
 
@@ -37,7 +39,7 @@ function Counter() {
 | React 19 (2024) | `use()` Hook、Actions、Server Components 稳定、表单 hook |
 | React Compiler (2024-2025) | 自动 memo，告别 useMemo/useCallback 滥用 |
 
-**Server Components (RSC)**：组件可以"在服务端渲染、不发送 JS 到客户端"。本周不用，第 5 章讲 Next.js 时再深入。
+**Server Components (RSC)**：组件可以"在服务端渲染、不发送 JS 到客户端"。本课不用，主线第 49 课（Next.js）再深入。
 
 **并发渲染**：React 可以"暂停"一个慢渲染去做更紧急的事，让界面不卡。靠 `useTransition` / `useDeferredValue` 触发。
 
@@ -287,7 +289,7 @@ const ref = useRef<HTMLInputElement>(null)
 
 类比：受控 = 「**遥控车**」，每一帧都听你的；非受控 = 「**惯性玩具车**」，自己跑。
 
-99% 用受控；表单大、性能敏感时用非受控（W05 React Hook Form 就是非受控）。
+99% 用受控；表单大、性能敏感时用非受控（第 46 课 React Hook Form 就是非受控）。
 
 ## 10. React DevTools
 

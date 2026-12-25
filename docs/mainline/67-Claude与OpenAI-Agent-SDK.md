@@ -1,12 +1,16 @@
 # 67 Claude与OpenAI-Agent-SDK
 
-> Agent、工具与可靠执行　·　深入　·　把供应商差异隔在适配层
+> Agent、工具与可靠执行　·　深入　·　本课焦点：把供应商差异隔在适配层
+
+**建议节奏**：首轮精简约 1 小时（读本课开头与本课验收，选读原理复盘，跳过加练与长代码逐行推导）；全量精读约 2.5 小时。
 
 **阅读提示**
 
 - Claude Agent SDK / OpenAI Agents SDK 处于快速迭代期，类名、导入路径与参数可能变化；以当前官方文档与锁定版本为准，不要直接照抄旧示例。
 
-> 2025 年底，Anthropic 和 OpenAI **同期推出官方 Agent SDK**。它们把 W02 你手写的"循环 + 工具 + handoff + guardrail"打磨成了开箱即用的库。本周对比学习两家。
+**本课不要求注册付费账号**：课末只要求对照适配层的字段映射（工具声明、调用 ID、停止原因、错误语义），用本地模拟响应即可做完。`claude-agent-sdk` 与 `openai-agents` 不在本仓库依赖里；若要跑原课里的真实 SDK 代码，请放到独立练习虚拟环境并固定版本，不要在主仓库 `.venv` 里执行原课的 `pip install`。
+
+> 2025 年底，Anthropic 和 OpenAI **同期推出官方 Agent SDK**。它们把 第 63 课 你手写的"循环 + 工具 + handoff + guardrail"打磨成了开箱即用的库。本周对比学习两家。
 
 ## 一、为什么有官方 SDK？
 
@@ -261,7 +265,7 @@ async with MCPServerStdio(
 | 只用 Claude，要做"编码 / 文件操作 / 终端" Agent | **Claude Agent SDK** |
 | 要灵活切换 OpenAI / 兼容模型，要 handoff | **OpenAI Agents SDK** |
 | 要图式状态机、复杂分支循环 | **LangGraph** |
-| 要极致定制、最小依赖 | **手写**（W02） |
+| 要极致定制、最小依赖 | **手写**（第 63 课） |
 | 跨厂商工具集成 | **MCP**（无关 SDK） |
 
 ## 六、选做实战：同一任务用三种方式做
@@ -336,7 +340,7 @@ print(Runner.run_sync(main, "调研：Anthropic 公司").final_output)
 
 - [ ] Claude Agent SDK Hello world
 - [ ] 自定义 tool + hook 跑通
-- [ ] Claude SDK 接 W05 的 Obsidian MCP
+- [ ] Claude SDK 接 第 66 课 的 Obsidian MCP
 - [ ] OpenAI Agents SDK Hello world
 - [ ] handoff 在 Triage 里跑通
 - [ ] guardrail 触发过一次 tripwire
@@ -349,22 +353,22 @@ print(Runner.run_sync(main, "调研：Anthropic 公司").final_output)
 - claude-agent-sdk-python 仓库
 - OpenAI Agents SDK 文档（openai.github.io/openai-agents-python）
 - openai-agents-python 仓库
-- 本路线 W02（手写） / W04（LangGraph） / W05（MCP）
+- 本路线 第 63 课（手写） / 第 65 课（LangGraph） / 第 66 课（MCP）
 
 ## 九、前六周小结
 
-走完 W01-W06：
+走完 第 62–67 课：
 
-1. **会判断**何时用 workflow / agent / 多 agent（W01）
-2. **能从零手写**一个 mini-agent（W02）
-3. **会用 LangGraph** 画状态机式 Agent，含 checkpointer / interrupt / streaming（W03+W04）
-4. **会写 MCP server** 并接到 Claude Desktop / Cursor / 自家 Agent（W05）
-5. **会用官方 SDK**（Claude / OpenAI）以最少代码搭 Agent（W06）
+1. **会判断**何时用 workflow / agent / 多 agent（第 62 课）
+2. **能从零手写**一个 mini-agent（第 63 课）
+3. **会用 LangGraph** 画状态机式 Agent，含 checkpointer / interrupt / streaming（第 64 课+第 65 课）
+4. **会写 MCP server** 并接到 Claude Desktop / Cursor / 自家 Agent（第 66 课）
+5. **会用官方 SDK**（Claude / OpenAI）以最少代码搭 Agent（第 67 课）
 
 ## 要点复盘
 
 - 官方 Agent SDK 把循环、工具注册、会话管理、子 Agent、权限回调（permission hook）封装起来；核心仍是：工具权限控制、预算/步数限制、人工审批与可观测性。
-- SDK 的差异主要在工具定义方式、消息格式与钩子机制；理解 W02 手写循环与 MCP 协议后，用任何 SDK 都是映射关系，不要只背某个 SDK 的 API。
+- SDK 的差异主要在工具定义方式、消息格式与钩子机制；理解了手写 Agent 循环与 MCP 协议后，用任何 SDK 都是映射关系，不要只背某个 SDK 的 API。
 
 ## 本课验收
 
