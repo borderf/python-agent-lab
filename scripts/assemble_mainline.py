@@ -29,6 +29,24 @@ INLINE_OR_URL = re.compile(r"(`[^`]*`|https?://[^\s)\]>]+)")
 WEEK_RANGE = re.compile(r"(?<![\w/])W(\d{2})[–—-]W(\d{2})(?![\w-])")
 WEEK_ONE = re.compile(r"(?<![\w/])W(\d{2})(?![\w-])")
 ARCHIVE_HEADING = re.compile(r"前\s*\d+\s*周阶段小结|第\s*07\s*章总结")
+HEAD_NUM_PREFIX = re.compile(r"^(?:\d+|[一二三四五六七八九十]+)[.、]\s*")
+CHECKLIST_NAME = re.compile(
+    r"(?:checklist|本周检查清单|本课检查清单|本周\s*checklist|本课\s*checklist|周末\s*checklist|周末检查|自测\s*checklist|我学完了吗？\s*✅?\s*checklist)",
+    re.IGNORECASE,
+)
+RESOURCE_HEADINGS = {"📚 延伸阅读", "📚 推荐资源", "📚 资源", "资源"}
+
+
+def fold_kind(h: str) -> str | None:
+    """把原课纯自测清单与外链资源列表折起，避免挤占主线本课验收与大纲。"""
+    if h.strip() in RESOURCE_HEADINGS:
+        return "补充阅读"
+    name = HEAD_NUM_PREFIX.sub("", h).strip()
+    if name.startswith("✅"):
+        name = name[1:].strip()
+    if CHECKLIST_NAME.fullmatch(name):
+        return "原课自测清单"
+    return None
 
 
 def chapter_of(key: str) -> str | None:
@@ -131,6 +149,9 @@ def in_context(line):
         ("进入毕业项目（第 09 章）的准备清单", "进入毕业项目的准备清单"),
         ("接下来我们用这两周", "接下来我们用这一部分"),
         ("理解 W02 手写循环与 MCP 协议后", "理解了手写 Agent 循环与 MCP 协议后"),
+        ("上周你已经能用 Vite + React + Router + Zustand 写一个 SPA", "前面几课你已经学过用 Vite + React + Router + Zustand 搭 SPA"),
+        ("和本周联动学最佳", "和当前课的 GPT 实现对照着学最佳"),
+        ("本周", "本课"), ("这周", "这一课"), ("上周", "上一课"), ("下周", "下一课"),
     ):
         line = line.replace(old, new)
     return line
@@ -262,11 +283,15 @@ def render(key):
             chunks.append("<details>\n<summary>原课阶段小结存档（课序已按主线重排，此处仅供回看，可跳过）</summary>\n\n"
                           + body + "\n\n</details>")
             continue
-        if h in {"📚 延伸阅读", "📚 推荐资源", "✅ 本周检查清单", "✅ 本周 Checklist"}:
-            name = "补充阅读" if "📚" in h else "原课加练清单"
-            chunks.append(f"<details>\n<summary>{name}（选做）</summary>\n\n{body}\n\n</details>")
+        kind_label = fold_kind(h)
+        if kind_label:
+            chunks.append(f"<details>\n<summary>{kind_label}（选做）</summary>\n\n{body}\n\n</details>")
             continue
-        display = h.replace("本周大实战", "选做实战").replace("本周实战", "选做实战").replace("本周练习", "加练")
+        display = (h.replace("本周大实战", "选做实战").replace("本周实战", "选做实战")
+                   .replace("本周练习", "加练").replace("本周常见错误", "常见错误")
+                   .replace("本周学完", "本课学完").replace("本周覆盖", "本课覆盖"))
+        if display.startswith("0. "):
+            display = display[3:]
         chunks += ["## " + (heading(h) if key == "00.00" else display), body]
         chunks.extend(attach.get(h, []))
 
@@ -307,7 +332,7 @@ def render(key):
                 f"选读原理复盘，跳过加练与长代码逐行推导）；全量精读约 {full:g} 小时。")
     else:
         pace = (f"**建议节奏**：约 {full:g} 小时（含本课验收与原理复盘）。「工程实践 / 核心进阶」是主线要求掌握的实践与进阶知识，"
-                "不要当作可选项跳过；「加练 / 选做实战」与折叠的补充阅读可留到第二轮。")
+                "不要当作可选项跳过；「加练 / 选做实战」与折叠的「补充阅读 / 原课自测清单 / 阶段小结存档」可留到第二轮。")
     return text.replace(subtitle, subtitle + "\n\n" + pace, 1)
 
 
@@ -320,6 +345,8 @@ def contents():
               f"15 个深入课首轮精简时约 **{first_total:g} 小时**（约 {round(first_total / 12):g} 周）。建议每天 1.5–2 小时、每次只推进一课的一个完整段落，别追求一天扫完两三课。",
               "原课的语法、代码与练习保留在正文。遇到「原理」就顺着读，接着做同页实验。每课最后的「本课验收」是本轮要交出的结果。",
               "**三个标签别混淆**：① 目录里标注「深入」的 15 个**整课**，首轮可略读正文、直接做课末验收；② 课内的 `## 核心进阶`（RAG 实战、Agent Memory/规划等）与 `## 工程实践` 是**主线必学内容**，后面课程的验收和项目版本会用到；③ 折叠的「补充阅读 / 原课阶段小结存档」和 `加练` 小节供第二轮巩固。",
+              "**为什么第 53 课才正式调模型 API**：不是 AI 被砍掉了，而是先修“服务台的路”——没有 Python、接口、数据库、权限与前端底座，直接调模型只能做一次性脚本。想在前两周先见一眼效果建立正反馈，配好 Python 3.12 环境后可提前运行 `python -m examples.retrieval_lab`（离线混合检索与重排对照）和 `python -m examples.helpdesk`（离线制度问答与拒答演示），都无需 GPU 和密钥；看完现象再回到当前课顺序推进，系统的模型接入与 RAG 从第 53 课开始。",
+              "**V0.1（第 20 课）到 V0.2（第 53 课）之间隔的 32 课在做什么**：它们都在给同一个服务台补生产化能力——第 21–27 课补鉴权、缓存、测试与部署，第 28–38 课补 JS/TS 与接口类型契约，第 42–47 课把问答组件与 SSE 流式管道跑通。到**第 47 课**结束时，服务台其实已经具备“前端流式界面 + 后端接口”的完整壳子，第 53 课接入模型只是给这个壳子换上 RAG 内核，所以第 53–57 课能连续交付 V0.2–V0.7。建议把第 24、38、47 课的验收产物分别记为服务台的“接口与测试”“类型契约”“流式管道”三个中间自检锚点。",
               "求职作品贯穿同一条业务线。先做制度导入器，再做只能查询公开资料的 IT 服务台，接着做引用、拒答、审批和恢复。每阶段保留一条失败输入、一份修复前后对比和复现命令。建议把实验记录分成『仓库已提供』『我独立实现』『尚未验证』三栏。"]
     for name, keys, goal in STAGES:
         klist = keys.split()

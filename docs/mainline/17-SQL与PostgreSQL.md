@@ -2,7 +2,7 @@
 
 > 后端、数据库与部署　·　主课　·　本课焦点：用 SQL 保存工单
 
-**建议节奏**：约 2.5 小时（含本课验收与原理复盘）。「工程实践 / 核心进阶」是主线要求掌握的实践与进阶知识，不要当作可选项跳过；「加练 / 选做实战」与折叠的补充阅读可留到第二轮。
+**建议节奏**：约 2.5 小时（含本课验收与原理复盘）。「工程实践 / 核心进阶」是主线要求掌握的实践与进阶知识，不要当作可选项跳过；「加练 / 选做实战」与折叠的「补充阅读 / 原课自测清单 / 阶段小结存档」可留到第二轮。
 
 ## 一、为什么这一部分很重要
 
@@ -337,14 +337,15 @@ SELECT date_trunc('day', created_at) AS d, count(*) FROM posts GROUP BY 1;
 REFRESH MATERIALIZED VIEW CONCURRENTLY mv_daily_stats;
 ```
 
-## 十三、加练
+## 十三、本课练习
 
 1. **LeetCode SQL 50 题**全做（Easy → Medium）
 2. **SQLZoo** 全部 9 关
 3. 设计博客系统 schema：`users / posts / comments / tags / post_tags`，写出建表 SQL，造 100 条假数据，写 10 条业务 SQL（最热文章、近 7 天活跃作者…）
 4. 用 jsonb 设计一个"动态表单提交"表，写 5 条查询
 
-## 十四、Checklist
+<details>
+<summary>原课自测清单（选做）</summary>
 
 - [ ] 能在 5 分钟内用 Docker 起一个 PG，并用 psql 连上
 - [ ] 默写 8 种数据类型适用场景
@@ -353,6 +354,8 @@ REFRESH MATERIALIZED VIEW CONCURRENTLY mv_daily_stats;
 - [ ] 窗口函数能解决"组内 Top N"
 - [ ] jsonb 至少会 3 种查询写法
 - [ ] LeetCode SQL 通过 ≥ 30 道
+
+</details>
 
 ## 本课验收
 

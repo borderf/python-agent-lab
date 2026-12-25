@@ -465,7 +465,7 @@ text-shadow:
 
 像滑屏 App 一样按页吸附。
 
-## 十三、选做实战
+## 十三、本课大实战
 
 ### 13.1 纯 CSS 模态框（无 JS）
 
@@ -560,7 +560,8 @@ text-shadow:
 
 无需 JS、无需 IntersectionObserver，浏览器原生支持滚动动画。
 
-## ✅ 周末 Checklist
+<details>
+<summary>原课自测清单（选做）</summary>
 
 - [ ] 用 CSS 变量替换写死的颜色
 - [ ] 实现暗黑模式 + 平滑过渡
@@ -570,7 +571,9 @@ text-shadow:
 - [ ] 实现过纯 CSS 模态框/手风琴
 - [ ] 知道毛玻璃怎么写
 
-## 🐛 本周常见错误
+</details>
+
+## 🐛 本课常见错误
 
 | 现象 | 原因 | 解决 |
 |------|------|------|
@@ -581,13 +584,16 @@ text-shadow:
 | backdrop-filter 没效果 | 父元素背景不透明 | 设半透明背景或祖先无 overflow |
 | 动画结束后回弹 | 默认 animation-fill-mode: none | 加 `forwards` |
 
-## 📚 资源
+<details>
+<summary>补充阅读（选做）</summary>
 
 - 动画灵感：https://animista.net
 - 缓动可视化：https://easings.net
 - clip-path 工具：https://bennettfeely.com/clippy
 - CSS-Tricks：https://css-tricks.com
 - 渐变生成：https://cssgradient.io
+
+</details>
 
 ## 要点复盘
 

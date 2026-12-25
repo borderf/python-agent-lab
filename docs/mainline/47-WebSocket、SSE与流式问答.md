@@ -2,7 +2,7 @@
 
 > React 与流式交互　·　主课　·　本课焦点：把任意网络块还原成事件
 
-**建议节奏**：约 2.5 小时（含本课验收与原理复盘）。「工程实践 / 核心进阶」是主线要求掌握的实践与进阶知识，不要当作可选项跳过；「加练 / 选做实战」与折叠的补充阅读可留到第二轮。
+**建议节奏**：约 3 小时（含本课验收与原理复盘）。「工程实践 / 核心进阶」是主线要求掌握的实践与进阶知识，不要当作可选项跳过；「加练 / 选做实战」与折叠的「补充阅读 / 原课自测清单 / 阶段小结存档」可留到第二轮。
 
 > 类比：HTTP 请求像"敲门递条子"——你问一句我答一句；WebSocket 像"装好对讲机"——挂着随时双向喊话；SSE 像"广播电台"——只有我说你听，但持续地说。
 
@@ -315,7 +315,7 @@ bonus：
 跑两个 uvicorn 进程（端口 8000 / 8001），前端连 8000，后端用 Redis 转发，两边都收到——这才叫"过了横向扩展这一关"。
 
 <details>
-<summary>原课加练清单（选做）</summary>
+<summary>原课自测清单（选做）</summary>
 
 - [ ] 看懂 WebSocket 握手报文
 - [ ] FastAPI 写 echo / 房间聊天
@@ -350,6 +350,72 @@ bonus：
 ## 本课验收
 
 把一条含汉字的 SSE 事件逐字节喂给解析器，应只收到一条完整消息。删掉结尾空行应收到零条。这个实验使用模拟流，原有 `/ask` 返回完整 JSON。
+
+<details>
+<summary>先自己做，再展开核对过程与结果</summary>
+
+要点有三：用 `TextDecoder` 的 `{stream: true}` 缓存跨 chunk 的半个 UTF-8 汉字；按行缓冲并处理 `\r\n` 跨界；只有遇到**空行**才派发事件，流结束仍没等到空行的半截事件直接丢弃。保存为 `sse.mjs` 用 `node sse.mjs` 运行（与 `examples/principles_web.mjs` 的 `createSseParser` 同一规范）。
+
+```javascript
+import assert from "node:assert/strict"
+
+function createMiniSse() {
+  const decoder = new TextDecoder("utf-8")
+  let buf = "", dataLines = []
+  function feed(chunk) {
+    buf += typeof chunk === "string" ? chunk : decoder.decode(chunk, { stream: true })
+    const out = []
+    let start = 0
+    const handleLine = (l) => {
+      if (l === "") {
+        if (dataLines.length) out.push(dataLines.join("\n"))
+        dataLines = []
+        return
+      }
+      if (l.startsWith(":")) return // 心跳注释
+      const c = l.indexOf(":")
+      const field = c === -1 ? l : l.slice(0, c)
+      let val = c === -1 ? "" : l.slice(c + 1)
+      if (val.startsWith(" ")) val = val.slice(1)
+      if (field === "data") dataLines.push(val)
+    }
+    for (let i = 0; i < buf.length; i++) {
+      if (buf[i] === "\n") {
+        let l = buf.slice(start, i)
+        if (l.endsWith("\r")) l = l.slice(0, -1)
+        handleLine(l); start = i + 1
+      } else if (buf[i] === "\r") {
+        if (i === buf.length - 1) break // 等下一个 chunk 看是否 \n
+        handleLine(buf.slice(start, i))
+        if (buf[i + 1] === "\n") i++
+        start = i + 1
+      }
+    }
+    buf = buf.slice(start)
+    return out
+  }
+  return { feed }
+}
+
+const full = new TextEncoder().encode('data: {"text":"你好，VPN"}\r\n\r\n')
+const p1 = createMiniSse()
+const got = []
+for (let i = 0; i < full.length; i++) got.push(...p1.feed(full.slice(i, i + 1)))
+assert.deepEqual(got, ['{"text":"你好，VPN"}'])
+assert.deepEqual(JSON.parse(got[0]), { text: "你好，VPN" })
+
+// 删掉结尾空行：只有 data 行没有派发边界，必须收到 0 条
+const cut = new TextEncoder().encode('data: {"text":"半截"}\n')
+const p2 = createMiniSse()
+const partial = []
+for (let i = 0; i < cut.length; i++) partial.push(...p2.feed(cut.slice(i, i + 1)))
+assert.equal(partial.length, 0)
+console.log("逐字节汉字事件 1 条完整收到；缺结尾空行 0 条")
+```
+
+若把汉字按字节 `String.fromCharCode` 硬转，多字节序列会被拆成乱码，这就是必须用流式 `TextDecoder` 的原因。
+
+</details>
 
 **仓库对照实验**　以下命令运行配套示例或检查环境。自己的实现还要用上面的输入单独验证。
 

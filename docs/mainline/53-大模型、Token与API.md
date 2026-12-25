@@ -2,7 +2,7 @@
 
 > 模型、检索与评测　·　主课　·　本课焦点：分开模型故障和证据不足
 
-**建议节奏**：约 5 小时（含本课验收与原理复盘）。「工程实践 / 核心进阶」是主线要求掌握的实践与进阶知识，不要当作可选项跳过；「加练 / 选做实战」与折叠的补充阅读可留到第二轮。
+**建议节奏**：约 5.5 小时（含本课验收与原理复盘）。「工程实践 / 核心进阶」是主线要求掌握的实践与进阶知识，不要当作可选项跳过；「加练 / 选做实战」与折叠的「补充阅读 / 原课自测清单 / 阶段小结存档」可留到第二轮。
 
 **阅读提示**
 
@@ -13,7 +13,7 @@
 
 > 一句话：**LLM 是一台"读完前文就猜下一个字"的超级机器**。把这个直觉刻进脑子，后面所有玄学（Prompt、RAG、Agent）都能落回到地面。
 
-## 0. 写在前面：本周学完你能做什么
+## 写在前面：本课学完你能做什么
 
 - 能向同事用大白话解释"LLM 是什么 / 怎么训出来的"
 - 知道 2026 年主流模型分别擅长什么、贵不贵、上下文多大
@@ -489,7 +489,8 @@ if __name__ == "__main__":
 4. 在 Ollama 上跑 Llama 4，让它和 Claude Haiku 回答同一个问题，肉眼对比。
 5. 用 `count_tokens` 估算一份 100 页 PDF 塞进 1M 上下文要花多少钱。
 
-## 12. Checklist
+<details>
+<summary>原课自测清单（选做）</summary>
 
 - [ ] 能说清 Pretrain / SFT / RLHF 三阶段
 - [ ] 能用同一组问题比较两种方案的完成率、延迟、费用和数据范围
@@ -503,6 +504,8 @@ if __name__ == "__main__":
 - [ ] prompt caching 能正确写 cache_control
 - [ ] Ollama 本地跑通一个开源模型
 - [ ] chat CLI 完成且支持流式 + 切模型
+
+</details>
 
 ## 工程实践 · 把已有后端经验用到 AI 项目里
 
@@ -600,6 +603,41 @@ python -m examples.helpdesk
 ## 本课验收
 
 依次模拟候选 F2、候选外的 F1、截断和 none。预期分别为引用、不可用、不可用和无资料。保存输入、实际状态和是否可重试。
+
+<details>
+<summary>先自己做，再展开核对过程与结果</summary>
+
+直接调用 `answer("VPN 申请入口", model="stub")` 并拦截底层 HTTP，四种情况逐一核对状态与 `retryable`（该问题离线检索出的候选只有 `F2`，所以模型若选 `F1` 属于候选外来源）。
+
+```python
+from unittest.mock import patch
+import httpx
+from examples.helpdesk import answer
+
+def fake_post(body):
+    return httpx.Response(200, request=httpx.Request("POST", "http://test"), json=body)
+
+cases = [
+    ("候选 F2", {"done": True, "done_reason": "stop", "message": {"content": '{"id":"F2"}'}}),
+    ("候选外 F1", {"done": True, "done_reason": "stop", "message": {"content": '{"id":"F1"}'}}),
+    ("length 截断", {"done": True, "done_reason": "length", "message": {"content": '{"id":"F2"}'}}),
+    ("选 none", {"done": True, "done_reason": "stop", "message": {"content": '{"id":"none"}'}}),
+]
+expected = [("quote", False), ("unavailable", False), ("unavailable", False), ("unknown", False)]
+rows = []
+for (label, payload), exp in zip(cases, expected):
+    with patch("examples.helpdesk.httpx.post", return_value=fake_post(payload)):
+        r = answer("VPN 申请入口", model="stub")
+    assert (r.status, r.retryable) == exp, (label, r)
+    rows.append((label, r.status, r.error_code, r.retryable))
+
+for row in rows:
+    print(f"{row[0]:10s} -> status={row[1]:11s} error={row[2]} retryable={row[3]}")
+```
+
+要点：截断（`done_reason="length"`）虽然 JSON 片段看着像对的开头，但业务上没输出完整结论，归入 `unavailable / invalid_output`；模型输出类错误重试大概率复现，所以 `retryable=False`，不像 429 限流或超时那样值得重试。
+
+</details>
 
 **仓库对照实验**　以下命令运行配套示例或检查环境。自己的实现还要用上面的输入单独验证。
 

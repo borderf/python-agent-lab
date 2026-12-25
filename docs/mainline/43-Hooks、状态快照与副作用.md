@@ -2,11 +2,11 @@
 
 > React 与流式交互　·　主课　·　本课焦点：预测状态更新的结果
 
-**建议节奏**：约 3.5 小时（含本课验收与原理复盘）。「工程实践 / 核心进阶」是主线要求掌握的实践与进阶知识，不要当作可选项跳过；「加练 / 选做实战」与折叠的补充阅读可留到第二轮。
+**建议节奏**：约 4 小时（含本课验收与原理复盘）。「工程实践 / 核心进阶」是主线要求掌握的实践与进阶知识，不要当作可选项跳过；「加练 / 选做实战」与折叠的「补充阅读 / 原课自测清单 / 阶段小结存档」可留到第二轮。
 
 **先手写 Hooks，别急着上 React Compiler**：本课后半段会出现 `babel-plugin-react-compiler`，它需要在构建链里单独配置，且依赖组件严格遵守不可变与纯函数规则。主线理解 `useState` 快照、`useEffect` 依赖与闭包过期的问题时，先用原生 Hooks 写——把每次渲染当成一张独立快照照片（课内原理小节会展开），才不会把“编译器帮你记忆化”误认为“状态模型本身变了”。
 
-## 0. 为什么有 Hooks
+## 为什么有 Hooks
 
 2018 年前，React 状态只能用 class 组件：
 
@@ -508,7 +508,8 @@ export function Modal({ open, onClose, children }: Props) {
 ```
 </details>
 
-## 周末检查
+<details>
+<summary>原课自测清单（选做）</summary>
 
 ### ✅ Checklist
 - [ ] 会用 useState 函数式更新避坑
@@ -532,6 +533,8 @@ export function Modal({ open, onClose, children }: Props) {
 - React 文档"Synchronizing with Effects"：<https://react.dev/learn/synchronizing-with-effects>
 - Dan Abramov《useEffect 完全指南》（中文版可搜）
 
+</details>
+
 ## 项目练习 · 慢响应实验
 
 在 React 组件内用 `useRef(0)` 保存序号。每次提交先 `const mine = ++seq.current`，清空旧来源，发送 JSON 请求。检查 `response.ok` 后再把 `await response.json()` 交给解析器。成功、失败和 finally 更新状态前都检查 `mine === seq.current`。卸载时取消挂起请求，取消错误不显示成系统故障。
@@ -541,6 +544,41 @@ export function Modal({ open, onClose, children }: Props) {
 ## 本课验收
 
 在一次事件中连续执行三次 `setCount(count + 1)`，再对比三次函数式更新。初始为 0 时结果应为 1 和 3。解释哪一个值来自旧快照。
+
+<details>
+<summary>先自己做，再展开核对过程与结果</summary>
+
+React 在一次事件处理函数里执行多次 `setState` 会做**批处理**：组件不会中间重渲染 3 次，函数里的 `count` 变量始终是本次渲染闭包捕获的旧快照 `0`。保存为 `batch.mjs` 运行。
+
+```javascript
+import assert from "node:assert/strict"
+
+// 模拟 React 在事件结束时统一回放更新队列
+function replayBatch(initial, updates) {
+  let state = initial
+  for (const u of updates) state = typeof u === "function" ? u(state) : u
+  return state
+}
+
+function simulateEvent(initial) {
+  const snapshotCount = initial // 本次渲染闭包里的 count，事件过程中 React 不会改这个局部变量
+  const valueQueue = [snapshotCount + 1, snapshotCount + 1, snapshotCount + 1] // setCount(count + 1) x3
+  const fnQueue = [(c) => c + 1, (c) => c + 1, (c) => c + 1]                   // setCount(c => c + 1) x3
+  return { direct: replayBatch(initial, valueQueue), functional: replayBatch(initial, fnQueue) }
+}
+
+const res = simulateEvent(0)
+assert.deepEqual(res, { direct: 1, functional: 3 })
+
+// 再验证：下一次事件拿到的新快照已是 3，叠加 3 次直接值更新只会到 4
+const nextEvent = replayBatch(res.functional, [res.functional + 1, res.functional + 1])
+assert.equal(nextEvent, 4)
+console.log("同一事件三次直接值更新 ->", res.direct, "；三次函数式更新 ->", res.functional)
+```
+
+根因：`setCount(count + 1)` 在调用那一刻就已经算出了数字 `1`，等于三次入队常量 `1`；而 `setCount(c => c + 1)` 入队的是函数，回放时第一个拿到 0 返回 1，第二个拿到 1 返回 2。快速点击、定时器回调和异步 `await` 之后更新状态时，优先写函数式更新。
+
+</details>
 
 ---
 

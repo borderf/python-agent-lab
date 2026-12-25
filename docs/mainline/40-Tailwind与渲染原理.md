@@ -2,7 +2,7 @@
 
 > JavaScript 与浏览器　·　主课　·　本课焦点：判断布局开销来自哪里
 
-**建议节奏**：约 3 小时（含本课验收与原理复盘）。「工程实践 / 核心进阶」是主线要求掌握的实践与进阶知识，不要当作可选项跳过；「加练 / 选做实战」与折叠的补充阅读可留到第二轮。
+**建议节奏**：约 3 小时（含本课验收与原理复盘）。「工程实践 / 核心进阶」是主线要求掌握的实践与进阶知识，不要当作可选项跳过；「加练 / 选做实战」与折叠的「补充阅读 / 原课自测清单 / 阶段小结存档」可留到第二轮。
 
 **阅读提示**
 
@@ -471,7 +471,7 @@ Chrome DevTools → Lighthouse → 跑分。
 - **Coverage** 面板：查看 CSS/JS 用了多少（删除未用代码）
 - **Network** 面板：看资源加载瀑布图
 
-## 十五、选做实战
+## 十五、本课大实战
 
 ### 15.1 用 Tailwind 复刻 shadcn/ui 卡片
 
@@ -532,7 +532,8 @@ Best Practices: 100
 SEO:            100
 ```
 
-## ✅ 周末 Checklist
+<details>
+<summary>原课自测清单（选做）</summary>
 
 - [ ] 能用 Tailwind 不查文档写完整页面
 - [ ] 知道响应式前缀 sm/md/lg
@@ -543,7 +544,9 @@ SEO:            100
 - [ ] 会读 Lighthouse 报告
 - [ ] Web Vitals 三大指标背得出
 
-## 🐛 本周常见错误
+</details>
+
+## 🐛 本课常见错误
 
 | 现象 | 原因 | 解决 |
 |------|------|------|
@@ -554,7 +557,8 @@ SEO:            100
 | LCP > 4s | 大图没优化 / 字体阻塞 | WebP + font-display:swap |
 | 动画掉帧 | 用 left/top 动画 | 改成 transform |
 
-## 📚 资源
+<details>
+<summary>补充阅读（选做）</summary>
 
 - Tailwind 官方：https://tailwindcss.com
 - 速查：https://nerdcave.com/tailwind-cheat-sheet
@@ -563,6 +567,8 @@ SEO:            100
 - 渲染原理：https://developer.mozilla.org/zh-CN/docs/Web/Performance/How_browsers_work
 - 图片压缩：https://squoosh.app
 - 字体优化：https://fonts.google.com（带 `&display=swap` 参数）
+
+</details>
 
 ## 🎓 第 03 章总结
 

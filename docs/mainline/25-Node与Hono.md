@@ -315,7 +315,7 @@ bun --watch src/index.ts
 3. 部署体积（FastAPI 镜像 ~150MB；Hono Node 镜像 ~80MB；CF Workers 0）
 
 <details>
-<summary>原课加练清单（选做）</summary>
+<summary>原课自测清单（选做）</summary>
 
 - [ ] 能口述 Node 事件循环六大阶段
 - [ ] 用 Stream + pipeline 处理过一个大文件

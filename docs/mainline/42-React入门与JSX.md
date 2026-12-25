@@ -2,9 +2,9 @@
 
 > React 与流式交互　·　主课　·　本课焦点：给每条消息稳定身份
 
-**建议节奏**：约 2.5 小时（含本课验收与原理复盘）。「工程实践 / 核心进阶」是主线要求掌握的实践与进阶知识，不要当作可选项跳过；「加练 / 选做实战」与折叠的补充阅读可留到第二轮。
+**建议节奏**：约 2.5 小时（含本课验收与原理复盘）。「工程实践 / 核心进阶」是主线要求掌握的实践与进阶知识，不要当作可选项跳过；「加练 / 选做实战」与折叠的「补充阅读 / 原课自测清单 / 阶段小结存档」可留到第二轮。
 
-## 0. 一句话理解 React
+## 一句话理解 React
 
 > React = "**用 JS 描述 UI**" 的库。
 
@@ -43,7 +43,7 @@ function Counter() {
 
 **并发渲染**：React 可以"暂停"一个慢渲染去做更紧急的事，让界面不卡。靠 `useTransition` / `useDeferredValue` 触发。
 
-本周只学**客户端 React + 函数组件 + Hook**——这是 90% 项目的基础。
+本课只学**客户端 React + 函数组件 + Hook**——这是 90% 项目的基础。
 
 ## 2. 创建项目（Vite + React 19 + TS）
 
@@ -356,7 +356,8 @@ export default function App() {
 新增 `const [filter, setFilter] = useState<'all'|'done'|'todo'>('all')`，渲染前 `todos.filter(...)`。
 </details>
 
-## 周末检查
+<details>
+<summary>原课自测清单（选做）</summary>
 
 ### ✅ Checklist
 - [ ] 能讲清"声明式 vs 命令式"
@@ -378,6 +379,8 @@ export default function App() {
 - 中文版：<https://zh-hans.react.dev/>
 - 《React 设计原理》关苏 - 进阶
 - StackBlitz：<https://stackblitz.com/> 在线练手
+
+</details>
 
 ## 要点复盘
 

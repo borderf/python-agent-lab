@@ -4,7 +4,7 @@
 
 **建议节奏**：首轮精简约 1 小时（读本课开头与本课验收，选读原理复盘，跳过加练与长代码逐行推导）；全量精读约 2 小时。
 
-> "**用过 ≠ 懂**"。本周用 ~300 行代码复刻一个能跑的小 React，
+> "**用过 ≠ 懂**"。本课用 ~300 行代码复刻一个能跑的小 React，
 > 直到你能在白板上画出 Fiber 树。
 
 ## 一、为什么要手写
@@ -285,7 +285,7 @@ function render(el: Element, container: HTMLElement) {
 export default { createElement, render }
 ```
 
-跑 demo（计数器先用回调写死，下周再实现 hooks）：
+跑 demo（计数器先用回调写死，下一课再实现 hooks）：
 
 ```tsx
 /** @jsx MiniReact.createElement */
@@ -323,7 +323,8 @@ rerender()
 </App>
 ```
 
-## 周末 Checklist
+<details>
+<summary>原课自测清单（选做）</summary>
 
 - [ ] 自己实现的 `createElement` 输出对的 Element Tree
 - [ ] 跑通递归版 `render`
@@ -334,6 +335,8 @@ rerender()
 - [ ] commit 阶段一次性挂载 DOM 跑通
 - [ ] 计数器 demo 能跑
 
+</details>
+
 ## 常见错误
 
 | 现象 | 原因 | 解法 |
@@ -343,12 +346,15 @@ rerender()
 | children 是字符串报错 | 没把字符串转 TEXT_ELEMENT | `createTextElement` 别忘 |
 | 死循环 | sibling/parent 链断了 | 检查 `prevSibling.sibling = newFiber` |
 
-## 资源
+<details>
+<summary>补充阅读（选做）</summary>
 
 - Build your own React (didact)：https://pomb.us/build-your-own-react/
 - big-react（卡颂手把手版）：https://github.com/BetaSu/big-react
 - React 源码导读：https://react.iamkasong.com/
 - React 团队 RFC：https://github.com/reactjs/rfcs
+
+</details>
 
 ## 要点复盘
 

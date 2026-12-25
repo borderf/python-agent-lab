@@ -2,7 +2,7 @@
 
 > 后端、数据库与部署　·　主课　·　本课焦点：识别隐藏的查询成本
 
-**建议节奏**：约 3 小时（含本课验收与原理复盘）。「工程实践 / 核心进阶」是主线要求掌握的实践与进阶知识，不要当作可选项跳过；「加练 / 选做实战」与折叠的补充阅读可留到第二轮。
+**建议节奏**：约 3 小时（含本课验收与原理复盘）。「工程实践 / 核心进阶」是主线要求掌握的实践与进阶知识，不要当作可选项跳过；「加练 / 选做实战」与折叠的「补充阅读 / 原课自测清单 / 阶段小结存档」可留到第二轮。
 
 ## 一、ORM 是什么
 
@@ -291,7 +291,7 @@ const list = await db.select().from(users).where(eq(users.email, "a@x.com")).lim
 | **GORM** | Go | 生态最全 |
 | **sqlx / sqlc** | Go/Rust | 写 SQL + 生成类型，反 ORM 派 |
 
-## 九、选做实战：用 SQLAlchemy 2.0 + Alembic 重写 Conduit 模型层
+## 九、本课实战：用 SQLAlchemy 2.0 + Alembic 重写 Conduit 模型层
 
 W3 的 Conduit（你已经用裸 SQL 或 Tortoise 写过）改造成 SQLAlchemy 2.0：
 
@@ -301,7 +301,8 @@ W3 的 Conduit（你已经用裸 SQL 或 Tortoise 写过）改造成 SQLAlchemy 
 4. 用 pytest + httpx 跑通现有测试套件
 5. 用 `echo=True` 抓出每个接口实际 SQL，写一份"SQL 审计报告"附在 README
 
-## 十、Checklist
+<details>
+<summary>原课自测清单（选做）</summary>
 
 - [ ] 用 `Mapped[]` 写得出 4 种关系
 - [ ] 知道 selectinload vs joinedload 何时选哪个
@@ -309,6 +310,8 @@ W3 的 Conduit（你已经用裸 SQL 或 Tortoise 写过）改造成 SQLAlchemy 
 - [ ] Alembic 自动迁移用过、改名场景手动改过
 - [ ] 连接池 4 个参数知道怎么调
 - [ ] Conduit 模型层用 ORM 重写跑通
+
+</details>
 
 ## 原理复盘
 

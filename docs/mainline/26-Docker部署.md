@@ -2,7 +2,7 @@
 
 > 后端、数据库与部署　·　主课　·　本课焦点：说明如何从空机器启动服务
 
-**建议节奏**：约 2.5 小时（含本课验收与原理复盘）。「工程实践 / 核心进阶」是主线要求掌握的实践与进阶知识，不要当作可选项跳过；「加练 / 选做实战」与折叠的补充阅读可留到第二轮。
+**建议节奏**：约 2.5 小时（含本课验收与原理复盘）。「工程实践 / 核心进阶」是主线要求掌握的实践与进阶知识，不要当作可选项跳过；「加练 / 选做实战」与折叠的「补充阅读 / 原课自测清单 / 阶段小结存档」可留到第二轮。
 
 **镜像里的 Python 环境**：主仓库锁定 Python 3.12 与 requirements。Dockerfile 无论用 `pip install -r requirements.txt` 还是 `uv sync --frozen`，都要先复制依赖清单安装依赖、再复制业务代码，利用镜像层缓存。务必写 `.dockerignore` 排除 `.venv`、`.env` 和 `.git`：本机 Windows 的 `.venv` 打进 Linux 镜像会直接跑不起来，`.env` 打进去则会把密钥永久留在镜像层里。
 
@@ -393,7 +393,7 @@ WebSocket、SSE 在 Fly 都原生支持。`min_machines_running=1` 防止冷启�
 6. UptimeRobot 加监控，故意停一下 Fly machine 看告警
 
 <details>
-<summary>原课加练清单（选做）</summary>
+<summary>原课自测清单（选做）</summary>
 
 - [ ] 写过多阶段 Dockerfile（API 镜像 ≤ 200MB）
 - [ ] `.dockerignore` 完整

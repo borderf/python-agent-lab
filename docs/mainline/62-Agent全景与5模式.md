@@ -2,7 +2,7 @@
 
 > Agent、工具与可靠执行　·　主课　·　本课焦点：给问题选择最小执行方式
 
-**建议节奏**：约 3 小时（含本课验收与原理复盘）。「工程实践 / 核心进阶」是主线要求掌握的实践与进阶知识，不要当作可选项跳过；「加练 / 选做实战」与折叠的补充阅读可留到第二轮。
+**建议节奏**：约 3.5 小时（含本课验收与原理复盘）。「工程实践 / 核心进阶」是主线要求掌握的实践与进阶知识，不要当作可选项跳过；「加练 / 选做实战」与折叠的「补充阅读 / 原课自测清单 / 阶段小结存档」可留到第二轮。
 
 > 这一周不写多少代码，但**这是整本路线最关键的一周**。看不懂 Agent 的本质，后面框架学得越多越乱。
 
@@ -337,7 +337,7 @@ def agent_loop(user_msg, tools):
 6. **人在环上**：危险操作（删数据、付钱、发邮件）必须问人。
 7. **可重放**：保存所有 messages，便于复现 bug。
 
-## 八、选做实战：5 模式各做一个 Demo
+## 八、本课实战：5 模式各做一个 Demo
 
 每个 demo < 100 行，全部跑通：
 
@@ -351,13 +351,16 @@ def agent_loop(user_msg, tools):
 
 把代码放到 `demos/` 目录下，每个一个文件夹，附 README。
 
-## 九、checklist
+<details>
+<summary>原课自测清单（选做）</summary>
 
 - [ ] 能用一句话讲清 Agent vs Workflow 区别
 - [ ] 5 大模式各能说出适用场景
 - [ ] 5 个 demo 都跑通
 - [ ] 读完 Anthropic《Building Effective Agents》原文
 - [ ] 看过至少 2 个生产 Agent（Claude Code / Cursor）的工作流截图
+
+</details>
 
 ## 十、参考
 
@@ -369,6 +372,70 @@ def agent_loop(user_msg, tools):
 ## 本课验收
 
 分别处理“VPN 在哪申请”“帮我提交”“三天没批，查查卡在哪”。逐个写出允许的动作和停止条件，说明哪一个需要动态选择工具。
+
+<details>
+<summary>先自己做，再展开核对过程与结果</summary>
+
+先把三个意图的动作与停止条件定下来（这也是“能用固定 workflow 就别上复杂多智能体”的实战判断）：
+
+| 用户输入 | 模式 | 允许动作（工具白名单） | 停止条件 |
+| --- | --- | --- | --- |
+| “VPN 在哪申请” | 单步检索问答（固定流程） | `retrieve_notice` | 拿到制度片段引用（或确认无资料拒答）即停，0 次写工具 |
+| “帮我提交” | 带审批的状态机 workflow | `draft_ticket` → 人工确认门 → `create_ticket` | 拿到工单回执或用户拒绝即停；未批准绝不调 `create_ticket` |
+| “三天没批，查查卡在哪” | 有界只读循环（需动态选工具） | `get_ticket`、`get_approval_history` | 定位到当前审批节点并回复即停；达到步数预算（如 6 步）兜底停 |
+
+下面代码验证三条策略路径都不会出现“未审批写入”或“超步数不停”：
+
+```python
+POLICY = {
+    "query": {"mode": "fixed_rag", "tools": {"retrieve_notice"}, "max_steps": 2},
+    "submit": {"mode": "approval_workflow", "tools": {"draft_ticket", "create_ticket"}, "max_steps": 4},
+    "trace": {"mode": "bounded_read_loop", "tools": {"get_ticket", "get_approval_history"}, "max_steps": 6},
+}
+
+def run(intent: str, approved: bool, scripted_calls: list[str]) -> dict:
+    p = POLICY[intent]
+    steps, called, stop_reason = 0, [], ""
+    for action in scripted_calls:
+        steps += 1
+        if action not in p["tools"]:
+            stop_reason = f"拒绝越权工具 {action}"
+            break
+        if action == "create_ticket" and not approved:
+            stop_reason = "审批未通过，拒绝写入"
+            break
+        called.append(action)
+        if intent == "query" and action == "retrieve_notice":
+            stop_reason = "已取得引用证据"
+            break
+        if action == "create_ticket":
+            stop_reason = "已取得工单回执"
+            break
+        if steps >= p["max_steps"]:
+            stop_reason = "达到步数预算"
+            break
+    else:
+        stop_reason = "脚本耗尽，兜底停止"
+    return {"steps": steps, "called": called, "stop": stop_reason}
+
+r1 = run("query", True, ["retrieve_notice", "create_ticket"])
+assert r1["called"] == ["retrieve_notice"] and r1["steps"] == 1
+
+# 未批准时模型试图直接建单也被拦截
+r2 = run("submit", False, ["draft_ticket", "create_ticket"])
+assert "拒绝写入" in r2["stop"] and "create_ticket" not in r2["called"]
+
+# 已批准正常建单；查询类模型想乱调 100 次也被步数预算拦住
+r3 = run("submit", True, ["draft_ticket", "create_ticket"])
+assert r3["stop"] == "已取得工单回执"
+r4 = run("trace", True, ["get_ticket"] * 20)
+assert r4["steps"] == 6 and r4["stop"] == "达到步数预算"
+print("三种意图的工具白名单、审批门禁与步数兜底验证通过")
+```
+
+“哪个需要动态选择工具”：第三条“查查卡在哪”在工单状态不同（卡在主管、卡在IT、工单不存在）时需要模型根据上一步观察决定下一步调哪个查询工具，适合有界循环；前两条路径固定，用显式代码流程更稳更便宜。
+
+</details>
 
 ---
 

@@ -10,7 +10,7 @@
 
 **本课不要求注册付费账号**：课末只要求对照适配层的字段映射（工具声明、调用 ID、停止原因、错误语义），用本地模拟响应即可做完。`claude-agent-sdk` 与 `openai-agents` 不在本仓库依赖里；若要跑原课里的真实 SDK 代码，请放到独立练习虚拟环境并固定版本，不要在主仓库 `.venv` 里执行原课的 `pip install`。
 
-> 2025 年底，Anthropic 和 OpenAI **同期推出官方 Agent SDK**。它们把 第 63 课 你手写的"循环 + 工具 + handoff + guardrail"打磨成了开箱即用的库。本周对比学习两家。
+> 2025 年底，Anthropic 和 OpenAI **同期推出官方 Agent SDK**。它们把 第 63 课 你手写的"循环 + 工具 + handoff + guardrail"打磨成了开箱即用的库。本课对比学习两家。
 
 ## 一、为什么有官方 SDK？
 
@@ -268,7 +268,7 @@ async with MCPServerStdio(
 | 要极致定制、最小依赖 | **手写**（第 63 课） |
 | 跨厂商工具集成 | **MCP**（无关 SDK） |
 
-## 六、选做实战：同一任务用三种方式做
+## 六、本课实战：同一任务用三种方式做
 
 任务：**"给我一份 X 公司的简短调研报告"**
 
@@ -336,7 +336,8 @@ print(Runner.run_sync(main, "调研：Anthropic 公司").final_output)
 - 心智差异：Claude 偏"一个 Agent 多步走"，OpenAI 偏"多个 Agent handoff"
 - 调试：OpenAI 的 Traces 页直接看图，Claude 需自加 trace
 
-## 七、checklist
+<details>
+<summary>原课自测清单（选做）</summary>
 
 - [ ] Claude Agent SDK Hello world
 - [ ] 自定义 tool + hook 跑通
@@ -346,6 +347,8 @@ print(Runner.run_sync(main, "调研：Anthropic 公司").final_output)
 - [ ] guardrail 触发过一次 tripwire
 - [ ] OpenAI Traces 平台看到调用图
 - [ ] 同一调研任务两边各做一遍并对比
+
+</details>
 
 ## 八、参考
 

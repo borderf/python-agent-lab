@@ -2,7 +2,7 @@
 
 > JavaScript 与浏览器　·　主课　·　本课焦点：拒绝伪造的引用结果
 
-**建议节奏**：约 3.5 小时（含本课验收与原理复盘）。「工程实践 / 核心进阶」是主线要求掌握的实践与进阶知识，不要当作可选项跳过；「加练 / 选做实战」与折叠的补充阅读可留到第二轮。
+**建议节奏**：约 3.5 小时（含本课验收与原理复盘）。「工程实践 / 核心进阶」是主线要求掌握的实践与进阶知识，不要当作可选项跳过；「加练 / 选做实战」与折叠的「补充阅读 / 原课自测清单 / 阶段小结存档」可留到第二轮。
 
 **阅读提示**
 
@@ -389,7 +389,7 @@ pick(u, ['id', 'name']);   // ✅
 pick(u, ['xxx']);          // ❌
 ```
 
-## 📝 加练
+## 📝 本课练习
 
 1. 写 `DeepReadonly<T>` 让对象嵌套全部 readonly
 2. 写 `DeepPartial<T>`
@@ -404,7 +404,8 @@ type DeepReadonly<T> = {
 };
 ```
 
-## ✅ 自测 Checklist
+<details>
+<summary>原课自测清单（选做）</summary>
 
 - [ ] tsconfig 关键字段全懂
 - [ ] 知道 any/unknown/never 区别
@@ -412,6 +413,8 @@ type DeepReadonly<T> = {
 - [ ] 用 infer 抓返回值类型
 - [ ] 解释分布式条件类型
 - [ ] 至少做完 type-challenges easy
+
+</details>
 
 ## 🐛 常见错误
 
@@ -423,12 +426,15 @@ type DeepReadonly<T> = {
 | as 强转后运行时崩 | as 只骗编译器，不改值 |
 | 泛型推导不对 | 加约束 `<T extends ...>` |
 
-## 📚 资源
+<details>
+<summary>补充阅读（选做）</summary>
 
 - [TS 中文手册](https://www.typescriptlang.org/zh/docs/)
 - [Total TypeScript](https://www.totaltypescript.com/)（Matt Pocock）
 - [type-challenges](https://github.com/type-challenges/type-challenges)
 - 《Effective TypeScript》62 条建议
+
+</details>
 
 ## 原理复盘
 

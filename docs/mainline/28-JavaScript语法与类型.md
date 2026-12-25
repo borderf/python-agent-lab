@@ -2,13 +2,13 @@
 
 > JavaScript 与浏览器　·　主课　·　本课焦点：保持旧消息不被改写
 
-**建议节奏**：约 2 小时（含本课验收与原理复盘）。「工程实践 / 核心进阶」是主线要求掌握的实践与进阶知识，不要当作可选项跳过；「加练 / 选做实战」与折叠的补充阅读可留到第二轮。
+**建议节奏**：约 2.5 小时（含本课验收与原理复盘）。「工程实践 / 核心进阶」是主线要求掌握的实践与进阶知识，不要当作可选项跳过；「加练 / 选做实战」与折叠的「补充阅读 / 原课自测清单 / 阶段小结存档」可留到第二轮。
 
 **运行环境别纠结**：本课与后面 JS 原理练习大多可用 Node 22 原生 `.mjs` 直接运行（自带 ES Module、`fetch`、`AbortController` 和 `node --test`），不需要先装构建工具。读代码时留意“不可变更新”只浅拷贝一层的边界：`{...obj}` 只复制顶层属性，嵌套的数组或对象仍是同一引用，这正是本课共享引用练习要抓的问题。
 
 > 本课目标：把 JS 当 Python 的"远房表哥"看待——长得像但脾气怪。会写第一行 JS、理解 7 种原始类型、看懂 `==` 的坑、能用数组对象模板字符串写小程序。
 
-## 0. 一段简史（5 分钟读懂）
+## 一段简史（5 分钟读懂）
 
 - **1995**：Brendan Eich 用 10 天写出 JS（最初叫 Mocha → LiveScript → JavaScript，蹭 Java 热度）
 - **2009 ES5**：严格模式 / JSON / Array.map 等
@@ -237,7 +237,7 @@ const back = JSON.parse(str);      // 还原对象
 
 文件首行加上 `'use strict';` 或用 ES Module（自动严格）。变量必须声明、`this` 不再指 window 等，少踩坑。
 
-## 12. 加练
+## 12. 本课练习
 
 ### 练习 1：温度转换
 ```javascript
@@ -282,7 +282,8 @@ for (let i = 1; i <= 5; i++) {
 // *****
 ```
 
-## 周末 Checklist
+<details>
+<summary>原课自测清单（选做）</summary>
 
 - [ ] 在浏览器 Console、HTML、Node 三种方式各跑过一段 JS
 - [ ] 能说清 `const/let/var` 区别，并解释为什么禁用 `var`
@@ -290,6 +291,8 @@ for (let i = 1; i <= 5; i++) {
 - [ ] 看到 `==` 立即换成 `===`
 - [ ] 拆解过 `[] == ![]` 的转换过程
 - [ ] 熟练用模板字符串、数组方法、对象字面量
+
+</details>
 
 ## 常见错误
 
@@ -299,15 +302,48 @@ for (let i = 1; i <= 5; i++) {
 4. **数组判断**：`typeof [] === 'object'`，应使用 `Array.isArray(x)`
 5. **JSON 不能含函数和 undefined**
 
-## 资源
+<details>
+<summary>补充阅读（选做）</summary>
 
 - MDN：https://developer.mozilla.org/zh-CN/docs/Web/JavaScript
 - 现代 JavaScript 教程：https://zh.javascript.info/
 - 阮一峰 ES6 入门：https://es6.ruanyifeng.com/
 
+</details>
+
 ## 本课验收
 
 给对象 `{tags:['vpn']}` 做一次浅拷贝，再向新对象的数组追加元素。观察旧对象后重新实现，要求旧标签不变。
+
+<details>
+<summary>先自己做，再展开核对过程与结果</summary>
+
+直接展开 `{...obj}` 只复制最外层属性引用，里面的数组仍然共享。保存为 `copy.mjs` 运行。
+
+```javascript
+import assert from "node:assert/strict"
+
+const a = { tags: ["vpn"] }
+const shallow = { ...a }
+shallow.tags.push("network")
+assert.deepEqual(a.tags, ["vpn", "network"]) // 旧对象也被污染了
+
+const b = { ...a, tags: [...a.tags] } // 对引用类型的字段单独拷贝一层
+b.tags.push("office")
+assert.deepEqual(a.tags, ["vpn", "network"])
+assert.deepEqual(b.tags, ["vpn", "network", "office"])
+
+// 再深一层（对象数组/嵌套对象）时，手写展开也容易漏；纯 JSON 数据可用 structuredClone
+const deep = { meta: { owner: "u1" } }
+const deepCopy = structuredClone(deep)
+deepCopy.meta.owner = "u2"
+assert.equal(deep.meta.owner, "u1")
+console.log("浅拷贝数组隔离与 structuredClone 验证通过")
+```
+
+注意 `structuredClone` 不能克隆函数、`class` 原型方法或 DOM 节点，带方法的类实例优先用显式工厂/`clone()` 方法表达拷贝边界。
+
+</details>
 
 ---
 

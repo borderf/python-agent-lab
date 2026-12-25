@@ -4,8 +4,8 @@
 
 **建议节奏**：首轮精简约 1 小时（读本课开头与本课验收，选读原理复盘，跳过加练与长代码逐行推导）；全量精读约 3 小时。
 
-> 上周把"骨架"立起来了：Element → Fiber → Commit。
-> 这周往里塞**灵魂**：useState、useEffect、diff、优先级调度。
+> 上一课把"骨架"立起来了：Element → Fiber → Commit。
+> 这一课往里塞**灵魂**：useState、useEffect、diff、优先级调度。
 > 写完你不仅会用 React，还能讲源码。
 
 ## 一、第 7 步：实现 useState
@@ -140,7 +140,7 @@ function runEffects(fiber: Fiber | null) {
 
 ## 三、第 9 步：Diff 算法
 
-上周 reconcileChildren 一律标 PLACEMENT——更新和删除都没处理。补上。
+上一课 reconcileChildren 一律标 PLACEMENT——更新和删除都没处理。补上。
 
 ```ts
 function reconcileChildren(wipFiber: Fiber, elements: Element[]) {
@@ -374,7 +374,8 @@ MiniReact.render(<TodoApp />, document.getElementById('app')!)
 5. Lane 模型表达优先级，配合并发模式。
 6. 我自己写的 mini-react 跑通了 demo，附 GitHub 链接。
 
-## 周末 Checklist
+<details>
+<summary>原课自测清单（选做）</summary>
 
 - [ ] useState 跑通（多次调用顺序对得上）
 - [ ] useEffect 跑通（依赖数组 + cleanup）
@@ -386,6 +387,8 @@ MiniReact.render(<TodoApp />, document.getElementById('app')!)
 - [ ] 把 mini-react 仓库 push 到 GitHub
 - [ ] 博客《React Fiber 是什么》发出来
 
+</details>
+
 ## 常见错误
 
 | 现象 | 原因 | 解法 |
@@ -396,13 +399,16 @@ MiniReact.render(<TodoApp />, document.getElementById('app')!)
 | 列表删一项跑飞 | 没处理 DELETION 或没用 key | 走 `deletions` 队列 + key map |
 | 函数组件挂到 DOM 报错 | `commitWork` 找父节点没跳过没 dom 的 fiber | `while(!p.dom) p = p.parent` |
 
-## 资源
+<details>
+<summary>补充阅读（选做）</summary>
 
 - big-react 课程：https://github.com/BetaSu/big-react （强烈推荐看完）
 - 卡颂《React 设计原理》：电子书或纸质
 - A Cartoon Intro to Fiber：https://www.youtube.com/watch?v=ZCuYPiUIONs
 - React 源码导读：https://react.iamkasong.com/
 - React Lane 模型源码：`packages/react-reconciler/src/ReactFiberLane.js`
+
+</details>
 
 ## 第 04 章 完结语
 

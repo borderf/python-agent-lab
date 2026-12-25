@@ -2,11 +2,11 @@
 
 > Agent、工具与可靠执行　·　主课　·　本课焦点：从崩溃窗口推导幂等需求
 
-**建议节奏**：约 4 小时（含本课验收与原理复盘）。「工程实践 / 核心进阶」是主线要求掌握的实践与进阶知识，不要当作可选项跳过；「加练 / 选做实战」与折叠的补充阅读可留到第二轮。
+**建议节奏**：约 4 小时（含本课验收与原理复盘）。「工程实践 / 核心进阶」是主线要求掌握的实践与进阶知识，不要当作可选项跳过；「加练 / 选做实战」与折叠的「补充阅读 / 原课自测清单 / 阶段小结存档」可留到第二轮。
 
 **恢复不是从某一行接着跑**　恢复时包含 `interrupt()` 的节点会从头开始。先确认决定，再写业务回执，且同一请求能重复提交。后文的本地实验会关闭 SQLite 连接再重建图，模拟恢复。参见 [LangGraph 恢复语义](https://docs.langchain.com/oss/python/langgraph/interrupts)。
 
-> 入门会画图，进阶才能上线。本周覆盖**子图、并行、Send、Checkpointer、人工审批、Streaming、Studio**，并落地一个完整的客服 Agent。
+> 入门会画图，进阶才能上线。本课覆盖**子图、并行、Send、Checkpointer、人工审批、Streaming、Studio**，并落地一个完整的客服 Agent。
 
 ## 一、子图（Subgraph）：把图当节点
 
@@ -301,9 +301,9 @@ POST /threads/{tid}/runs/stream # 流式跑
 GET  /threads/{tid}/state       # 看状态
 ```
 
-**这一段了解即可**——本周不需要部署。
+**这一段了解即可**——本课不需要部署。
 
-## 九、选做实战：客服 Agent
+## 九、本课实战：客服 Agent
 
 把上面所有特性串起来：
 
@@ -391,7 +391,8 @@ app.invoke(Command(resume="approve"), config=config)
 - refund 节点 interrupt 时的 state
 - 时间旅行回到 classify 改 prompt 重跑
 
-## 十、checklist
+<details>
+<summary>原课自测清单（选做）</summary>
 
 - [ ] 子图嵌套跑通
 - [ ] Send API 派动态 worker 数
@@ -400,6 +401,8 @@ app.invoke(Command(resume="approve"), config=config)
 - [ ] 4 种 stream_mode 都见过输出
 - [ ] LangGraph Studio 在本地起来过
 - [ ] 客服 Agent 可以连续对话、能持久化、能审批
+
+</details>
 
 ## 十一、参考
 

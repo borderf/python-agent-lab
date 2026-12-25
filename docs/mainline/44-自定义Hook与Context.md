@@ -2,9 +2,9 @@
 
 > React 与流式交互　·　主课　·　本课焦点：清理过期的查询
 
-**建议节奏**：约 3 小时（含本课验收与原理复盘）。「工程实践 / 核心进阶」是主线要求掌握的实践与进阶知识，不要当作可选项跳过；「加练 / 选做实战」与折叠的补充阅读可留到第二轮。
+**建议节奏**：约 3 小时（含本课验收与原理复盘）。「工程实践 / 核心进阶」是主线要求掌握的实践与进阶知识，不要当作可选项跳过；「加练 / 选做实战」与折叠的「补充阅读 / 原课自测清单 / 阶段小结存档」可留到第二轮。
 
-## 0. 什么时候该写自定义 Hook
+## 什么时候该写自定义 Hook
 
 判断公式：**两个组件里有 ≥3 行 useEffect / useState 写得几乎一样** → 抽成 `useXxx`。
 
@@ -449,7 +449,8 @@ export function RequireAuth({ children }: { children: React.ReactNode }) {
 ```
 </details>
 
-## 周末检查
+<details>
+<summary>原课自测清单（选做）</summary>
 
 ### ✅ Checklist
 - [ ] 写过 ≥3 个自定义 Hook
@@ -468,6 +469,8 @@ export function RequireAuth({ children }: { children: React.ReactNode }) {
 - usehooks-ts：<https://usehooks-ts.com/> 现成 hook 仓库（学过原理后可以直接用）
 - react-i18next：<https://react.i18next.com/>
 - use-context-selector：<https://github.com/dai-shi/use-context-selector>
+
+</details>
 
 ## 要点复盘
 

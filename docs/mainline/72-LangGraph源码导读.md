@@ -8,9 +8,9 @@
 
 - 原文可能引用 `langgraph/prebuilt/__init__.py` 等旧路径；当前版本入口与模块拆分已变化，务必按本地安装版本核对源码。
 
-## 0. 一句话开场
+## 一句话开场
 
-会用框架的人多，懂框架的人少。这周我们一起把 LangGraph 拆开看，搞懂它的"图执行引擎"是怎么写的——既能让你写 bug 时一眼看出根因，也是面试 Agent 工程师的硬通货。
+会用框架的人多，懂框架的人少。这一课我们一起把 LangGraph 拆开看，搞懂它的"图执行引擎"是怎么写的——既能让你写 bug 时一眼看出根因，也是面试 Agent 工程师的硬通货。
 
 ## 1. 为什么读源码
 
@@ -385,7 +385,8 @@ PR 不一定能合并（项目主语为英文），但你的注释版可以放�
 4. 用 SqliteSaver 跑同一个 graph，停下来，重启进程恢复 → 观察 thread / checkpoint 表的变化
 5. 把你的注释版 fork push 到 GitHub，README 写阅读顺序
 
-## 14. checklist
+<details>
+<summary>原课自测清单（选做）</summary>
 
 - [ ] 能口述 Pregel 模型的三步循环
 - [ ] 看过 `pregel/loop.py` 的 tick 方法源码
@@ -394,6 +395,8 @@ PR 不一定能合并（项目主语为英文），但你的注释版可以放�
 - [ ] 在自己的 LangGraph 里读懂过一次 trace
 - [ ] 完成 _runner.py 中文注释
 - [ ] 写完一篇源码博客并发出去
+
+</details>
 
 ## 要点复盘
 
@@ -404,6 +407,12 @@ PR 不一定能合并（项目主语为英文），但你的注释版可以放�
 ## 本课验收
 
 在安装版本中定位中断、保存、恢复三个调用点，记录版本和函数名。画出业务提交后、检查点保存前退出时哪些代码会再执行。
+
+**仓库对照实验**　以下命令运行配套示例或检查环境。自己的实现还要用上面的输入单独验证。
+
+```powershell
+python -c "import importlib.metadata as m, inspect; from langgraph.graph import StateGraph; print(m.version('langgraph'), inspect.getfile(StateGraph)); print(inspect.signature(StateGraph.compile))"
+```
 
 ---
 

@@ -2,7 +2,7 @@
 
 > JavaScript 与浏览器　·　主课　·　本课焦点：用事件更新页面
 
-**建议节奏**：约 2.5 小时（含本课验收与原理复盘）。「工程实践 / 核心进阶」是主线要求掌握的实践与进阶知识，不要当作可选项跳过；「加练 / 选做实战」与折叠的补充阅读可留到第二轮。
+**建议节奏**：约 2.5 小时（含本课验收与原理复盘）。「工程实践 / 核心进阶」是主线要求掌握的实践与进阶知识，不要当作可选项跳过；「加练 / 选做实战」与折叠的「补充阅读 / 原课自测清单 / 阶段小结存档」可留到第二轮。
 
 > 💡 **本课目标**：让 JavaScript 真正能"操控网页"——点按钮、改文字、加元素、监听用户行为。这是前端的"灵魂"。
 
@@ -333,7 +333,7 @@ list.addEventListener('click', (e) => {
 });
 ```
 
-## 📝 加练
+## 📝 本课练习
 
 1. 实现 `debounce` + `throttle`，并写出"前缘 + 后缘"两种触发模式。
 2. 实现可拖拽 div（边界限制：不能拖出窗口）。
@@ -365,7 +365,8 @@ function throttle(fn, delay, { leading = true, trailing = true } = {}) {
 }
 ```
 
-## ✅ 自测 Checklist
+<details>
+<summary>原课自测清单（选做）</summary>
 
 - [ ] 能解释 `target` 与 `currentTarget` 的区别
 - [ ] 知道事件流三阶段
@@ -373,6 +374,8 @@ function throttle(fn, delay, { leading = true, trailing = true } = {}) {
 - [ ] 手写防抖、节流
 - [ ] 知道 `innerHTML` 的 XSS 风险
 - [ ] 用过 IntersectionObserver
+
+</details>
 
 ## 🐛 常见错误
 
@@ -384,11 +387,14 @@ function throttle(fn, delay, { leading = true, trailing = true } = {}) {
 | 滚动卡顿 | 没用 passive: true 或没节流 |
 | forEach NodeList 不行 | 老浏览器；用 `Array.from(nodeList)` |
 
-## 📚 资源
+<details>
+<summary>补充阅读（选做）</summary>
 
 - MDN [DOM 文档](https://developer.mozilla.org/zh-CN/docs/Web/API/Document_Object_Model)
 - [JavaScript.info DOM 章节](https://zh.javascript.info/document)
 - 张鑫旭《现代 Web 布局》
+
+</details>
 
 ## 要点复盘
 

@@ -2,7 +2,7 @@
 
 > Agent、工具与可靠执行　·　主课　·　本课焦点：让循环在异常时可控地结束
 
-**建议节奏**：约 6 小时（含本课验收与原理复盘）。「工程实践 / 核心进阶」是主线要求掌握的实践与进阶知识，不要当作可选项跳过；「加练 / 选做实战」与折叠的补充阅读可留到第二轮。
+**建议节奏**：约 6.5 小时（含本课验收与原理复盘）。「工程实践 / 核心进阶」是主线要求掌握的实践与进阶知识，不要当作可选项跳过；「加练 / 选做实战」与折叠的「补充阅读 / 原课自测清单 / 阶段小结存档」可留到第二轮。
 
 **阅读提示**
 
@@ -15,7 +15,7 @@
 - 你看不懂 LangGraph 的源码，往往是因为不知道它在包装什么。
 - 手写一遍后，你会惊讶："框架不过如此"。
 
-读完这周，你能回答：
+读完这一课，你能回答：
 1. Agent 主循环到底循环什么？
 2. tool_use 在 message 里长什么样？
 3. 流式 + tool_use 怎么处理？
@@ -458,7 +458,8 @@ class MiniAgent:
 
 > 这会成为你简历里**很硬的一个项目**——会有面试官问你"主循环里 stop_reason 有几种"。
 
-## 十五、checklist
+<details>
+<summary>原课自测清单（选做）</summary>
 
 - [ ] 第 1 版能跑（calculator）
 - [ ] 第 2 版多工具 + 并行调用
@@ -470,6 +471,8 @@ class MiniAgent:
 - [ ] budget 超了能正常熔断
 - [ ] 5 个真实任务全部跑通
 - [ ] 仓库 push 到 GitHub
+
+</details>
 
 ## 十六、参考
 
@@ -658,6 +661,77 @@ python -m unittest tests.test_agent_runtime_lab -v
 ## 本课验收
 
 让模型每次用新调用 ID 重复同一查询。确认重复动作被拦住，历史里每个调用都有响应。再给一个永远失败的工具，记录终止原因。
+
+<details>
+<summary>先自己做，再展开核对过程与结果</summary>
+
+两个核心不变量：① 判重看**工具名 + 规范化参数**的语义指纹，而不是每次都在变的调用 ID；② 拦下重复动作时**仍要往消息历史回填对应 `tool_call_id` 的 tool 消息**，否则下一轮发给模型 API 会因工具响应缺失直接报 400。
+
+```python
+import json
+
+def run_loop(script, max_steps=6, dup_limit=2, err_limit=3):
+    messages = [{"role": "user", "content": "查 VPN"}]
+    seen, real_exec, dups, errors = set(), 0, 0, 0
+
+    for step, tool_call in enumerate(script, 1):
+        tc_id, name, args = tool_call["id"], tool_call["name"], tool_call["arguments"]
+        # 模型产生的 assistant 工具调用轮先写入历史
+        messages.append({"role": "assistant", "tool_calls": [tool_call]})
+        fp = (name, json.dumps(args, ensure_ascii=False, sort_keys=True))
+
+        if fp in seen:
+            dups += 1
+            content = {"status": "duplicate_blocked", "hint": "该查询已执行，请直接总结"}
+        else:
+            seen.add(fp)
+            real_exec += 1
+            if name == "always_fail":
+                errors += 1
+                content = {"is_error": True, "message": "downstream timeout"}
+            else:
+                content = {"is_error": False, "result": "VPN 在服务门户申请"}
+
+        # 无论拦截还是真实执行，都补齐配对响应
+        messages.append({"role": "tool", "tool_call_id": tc_id, "content": json.dumps(content, ensure_ascii=False)})
+
+        reason = None
+        if dups >= dup_limit:
+            reason = "duplicate_loop"
+        elif errors >= err_limit:
+            reason = "tool_error_budget"
+        elif step >= max_steps:
+            reason = "max_steps"
+        if reason:
+            return {"reason": reason, "steps": step, "real_exec": real_exec, "messages": messages}
+    return {"reason": "script_done", "steps": max_steps, "real_exec": real_exec, "messages": messages}
+
+def unpaired_ids(messages):
+    expected, answered = set(), set()
+    for m in messages:
+        for tc in m.get("tool_calls", []):
+            expected.add(tc["id"])
+        if m["role"] == "tool":
+            answered.add(m["tool_call_id"])
+    return expected - answered
+
+# 场景 1：每次新调用 ID 重复同一查询
+s1 = [{"id": f"call_{i}", "name": "search", "arguments": {"q": "VPN"}} for i in range(10)]
+r1 = run_loop(s1)
+assert r1["reason"] == "duplicate_loop" and r1["real_exec"] == 1 and r1["steps"] == 3
+assert unpaired_ids(r1["messages"]) == set()
+
+# 场景 2：永远失败的工具
+s2 = [{"id": f"f_{i}", "name": "always_fail", "arguments": {"q": str(i)}} for i in range(10)]
+r2 = run_loop(s2)
+assert r2["reason"] == "tool_error_budget" and r2["real_exec"] == 3
+assert unpaired_ids(r2["messages"]) == set()
+print("重复循环在第", r1["steps"], "步终止、底层只执行", r1["real_exec"], "次；失败预算与配对校验通过")
+```
+
+注意场景 2 里参数 `q` 每次都换，所以不会触发“同参数重复”拦截，最终靠**失败次数预算**熔断——这也说明一个健壮的循环必须同时有“语义判重、错误预算、最大步数、墙钟预算”四道闸，单靠一道会漏。
+
+</details>
 
 **仓库对照实验**　以下命令运行配套示例或检查环境。自己的实现还要用上面的输入单独验证。
 

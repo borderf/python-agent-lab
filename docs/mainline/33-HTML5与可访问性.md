@@ -2,7 +2,7 @@
 
 > JavaScript 与浏览器　·　主课　·　本课焦点：用键盘完成问答
 
-**建议节奏**：约 3 小时（含本课验收与原理复盘）。「工程实践 / 核心进阶」是主线要求掌握的实践与进阶知识，不要当作可选项跳过；「加练 / 选做实战」与折叠的补充阅读可留到第二轮。
+**建议节奏**：约 3 小时（含本课验收与原理复盘）。「工程实践 / 核心进阶」是主线要求掌握的实践与进阶知识，不要当作可选项跳过；「加练 / 选做实战」与折叠的「补充阅读 / 原课自测清单 / 阶段小结存档」可留到第二轮。
 
 > 学习目标：能从零写出**结构清晰、对搜索引擎和盲人用户都友好**的网页。
 
@@ -409,7 +409,7 @@ Sitemap: https://example.com/sitemap.xml
 
 谷歌看到后能在搜索结果里展示头像、职位等增强信息。
 
-## 九、选做实战：语义化简历页
+## 九、本课大实战：语义化简历页
 
 ### 任务
 
@@ -486,7 +486,8 @@ Sitemap: https://example.com/sitemap.xml
 
 把它保存为 `index.html`，浏览器打开。**没有任何样式**也应该结构清晰、可滚动、可点击锚链跳转。
 
-## ✅ 周末 Checklist
+<details>
+<summary>原课自测清单（选做）</summary>
 
 - [ ] 能解释 HTML / CSS / JS 三层职责
 - [ ] head 里能背出五件套
@@ -497,7 +498,9 @@ Sitemap: https://example.com/sitemap.xml
 - [ ] 用 Tab 能走完整个页面
 - [ ] 写完了简历页
 
-## 🐛 本周常见错误
+</details>
+
+## 🐛 本课常见错误
 
 | 现象 | 原因 | 解决 |
 |------|------|------|
@@ -508,13 +511,16 @@ Sitemap: https://example.com/sitemap.xml
 | Tab 不到自定义按钮 | 用了 `<div onclick>` | 改成 `<button>` |
 | `<h1>` 用了好几个 | 滥用 | 一页 1 个 h1 |
 
-## 📚 资源
+<details>
+<summary>补充阅读（选做）</summary>
 
 - MDN HTML 参考：https://developer.mozilla.org/zh-CN/docs/Web/HTML
 - W3C 校验：https://validator.w3.org/
 - 可访问性自查工具：axe DevTools（Chrome 扩展）
 - Schema.org：https://schema.org/
 - HTML 模板生成：emmet 速记法（VS Code 自带）
+
+</details>
 
 ## 要点复盘
 

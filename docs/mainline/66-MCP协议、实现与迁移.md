@@ -2,7 +2,7 @@
 
 > Agent、工具与可靠执行　·　主课　·　本课焦点：验证工具发现、调用和失败语义
 
-**建议节奏**：约 5.5 小时（含本课验收与原理复盘）。「工程实践 / 核心进阶」是主线要求掌握的实践与进阶知识，不要当作可选项跳过；「加练 / 选做实战」与折叠的补充阅读可留到第二轮。
+**建议节奏**：约 5.5 小时（含本课验收与原理复盘）。「工程实践 / 核心进阶」是主线要求掌握的实践与进阶知识，不要当作可选项跳过；「加练 / 选做实战」与折叠的「补充阅读 / 原课自测清单 / 阶段小结存档」可留到第二轮。
 
 **先分清两个版本**　仓库固定 `mcp==1.30.0`，本地实验使用 2025-11-25 的初始化流程。[2026-07-28 协议变更](https://modelcontextprotocol.io/specification/2026-07-28/changelog)移除了会话握手，按请求携带协议元数据，并引入 `server/discover`。本节先验证已有实现，再读迁移原理，不把两版调用拼在一起。
 
@@ -335,7 +335,7 @@ npx @modelcontextprotocol/inspector python my_mcp.py
 
 **写 MCP 必备调试器**。
 
-## 十三、选做实战：Obsidian Vault MCP Server
+## 十三、本课实战：Obsidian Vault MCP Server
 
 目标：让 Claude Desktop 能读写你的笔记库。
 
@@ -433,7 +433,8 @@ if __name__ == "__main__":
 
 重启 Claude Desktop，问："帮我列一下笔记库里 W 开头的文件"，Claude 会自动调 `list_notes` 然后筛选。
 
-## 十四、checklist
+<details>
+<summary>原课自测清单（选做）</summary>
 
 - [ ] 能讲清 Tools / Resources / Prompts 区别
 - [ ] FastMCP 写过最小 server
@@ -441,6 +442,8 @@ if __name__ == "__main__":
 - [ ] Claude Desktop 接过自定义 server
 - [ ] Obsidian Vault MCP server 实战完成
 - [ ] 自己 mini-agent 也能接 MCP
+
+</details>
 
 ## 十五、参考
 

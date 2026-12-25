@@ -395,9 +395,11 @@ footer a:last-child{text-align:right}
 </section>
 <section id="page-_2Fmainline_2Findex" hidden><a class="resume" hidden></a><h1 id="page-_2Fmainline_2Findex--学习主线-·-从-python-到-ai-应用与-agent-开发">学习主线 · 从 Python 到 AI 应用与 Agent 开发</h1>
 <p><strong><a href="#page-_2Fmainline_2F01-_E5_AD_A6_E4_B9_A0_E6_96_B9_E6_B3_95_E4_B8_8E_E5_8F_8D_E9_A6_88">从第 01 课开始 →</a></strong>　共 81 课。按文件名前的数字顺序读，课尾只有上一课、目录和下一课。</p>
-<p><strong>总时间预算</strong>：全量精读与验收约 <strong>247 小时</strong>（按每周 12 小时约 21 周）；15 个深入课首轮精简时约 <strong>223 小时</strong>（约 19 周）。建议每天 1.5–2 小时、每次只推进一课的一个完整段落，别追求一天扫完两三课。</p>
+<p><strong>总时间预算</strong>：全量精读与验收约 <strong>253.5 小时</strong>（按每周 12 小时约 21 周）；15 个深入课首轮精简时约 <strong>229.5 小时</strong>（约 19 周）。建议每天 1.5–2 小时、每次只推进一课的一个完整段落，别追求一天扫完两三课。</p>
 <p>原课的语法、代码与练习保留在正文。遇到「原理」就顺着读，接着做同页实验。每课最后的「本课验收」是本轮要交出的结果。</p>
 <p><strong>三个标签别混淆</strong>：① 目录里标注「深入」的 15 个<strong>整课</strong>，首轮可略读正文、直接做课末验收；② 课内的 <code>## 核心进阶</code>（RAG 实战、Agent Memory/规划等）与 <code>## 工程实践</code> 是<strong>主线必学内容</strong>，后面课程的验收和项目版本会用到；③ 折叠的「补充阅读 / 原课阶段小结存档」和 <code>加练</code> 小节供第二轮巩固。</p>
+<p><strong>为什么第 53 课才正式调模型 API</strong>：不是 AI 被砍掉了，而是先修“服务台的路”——没有 Python、接口、数据库、权限与前端底座，直接调模型只能做一次性脚本。想在前两周先见一眼效果建立正反馈，配好 Python 3.12 环境后可提前运行 <code>python -m examples.retrieval_lab</code>（离线混合检索与重排对照）和 <code>python -m examples.helpdesk</code>（离线制度问答与拒答演示），都无需 GPU 和密钥；看完现象再回到当前课顺序推进，系统的模型接入与 RAG 从第 53 课开始。</p>
+<p><strong>V0.1（第 20 课）到 V0.2（第 53 课）之间隔的 32 课在做什么</strong>：它们都在给同一个服务台补生产化能力——第 21–27 课补鉴权、缓存、测试与部署，第 28–38 课补 JS/TS 与接口类型契约，第 42–47 课把问答组件与 SSE 流式管道跑通。到<strong>第 47 课</strong>结束时，服务台其实已经具备“前端流式界面 + 后端接口”的完整壳子，第 53 课接入模型只是给这个壳子换上 RAG 内核，所以第 53–57 课能连续交付 V0.2–V0.7。建议把第 24、38、47 课的验收产物分别记为服务台的“接口与测试”“类型契约”“流式管道”三个中间自检锚点。</p>
 <p>求职作品贯穿同一条业务线。先做制度导入器，再做只能查询公开资料的 IT 服务台，接着做引用、拒答、审批和恢复。每阶段保留一条失败输入、一份修复前后对比和复现命令。建议把实验记录分成『仓库已提供』『我独立实现』『尚未验证』三栏。</p>
 <h2 id="page-_2Fmainline_2Findex--入门与开发环境">入门与开发环境</h2>
 <p>在新终端复现环境。用一条命令运行脚本，记录一次报错、原因和修复。</p>
@@ -426,7 +428,7 @@ footer a:last-child{text-align:right}
 </ul>
 <h2 id="page-_2Fmainline_2Findex--后端、数据库与部署">后端、数据库与部署</h2>
 <p>提供可复现的 API 请求、错误响应和数据库回执。用一次并发提交解释唯一约束解决了什么。</p>
-<p><strong>本阶段时间预算</strong>：全量约 34.5 小时（按每周 12 小时约 2.9 周）；首轮精简约 31.5 小时。</p>
+<p><strong>本阶段时间预算</strong>：全量约 35.5 小时（按每周 12 小时约 3 周）；首轮精简约 32.5 小时。</p>
 <ul>
 <li><a href="#page-_2Fmainline_2F16-HTTP_E4_B8_8EREST">16 HTTP与REST</a>　说明一次请求的结果是否已知</li>
 <li><a href="#page-_2Fmainline_2F17-SQL_E4_B8_8EPostgreSQL">17 SQL与PostgreSQL</a>　用 SQL 保存工单</li>
@@ -443,7 +445,7 @@ footer a:last-child{text-align:right}
 </ul>
 <h2 id="page-_2Fmainline_2Findex--javascript-与浏览器">JavaScript 与浏览器</h2>
 <p>交付可键盘操作的问答表单，用一份非法响应和一个乱序请求验证显示逻辑。</p>
-<p><strong>本阶段时间预算</strong>：全量约 35.5 小时（按每周 12 小时约 3 周）；首轮精简约 32.5 小时。</p>
+<p><strong>本阶段时间预算</strong>：全量约 36.5 小时（按每周 12 小时约 3 周）；首轮精简约 33.5 小时。</p>
 <p><strong>以后端 / AI 工程为求职目标的首轮取舍</strong>：JavaScript 与浏览器部分建议精读第 28、29、30、32、33、35、38 课，其余课先读「本课验收」并快读代码；React 部分建议精读第 42、43、47 课（组件、Hooks 与 SSE 流式），第 44–46、48 课做课末交互验收，Next.js、性能深挖、手写 mini-react（第 49、50、51、52 课）首轮只读概览。全栈基础薄弱或以后要做前端主导的全栈岗位，则按顺序完整学。</p>
 <ul>
 <li><a href="#page-_2Fmainline_2F28-JavaScript_E8_AF_AD_E6_B3_95_E4_B8_8E_E7_B1_BB_E5_9E_8B">28 JavaScript 语法与类型</a>　保持旧消息不被改写</li>
@@ -463,7 +465,7 @@ footer a:last-child{text-align:right}
 </ul>
 <h2 id="page-_2Fmainline_2Findex--react-与流式交互">React 与流式交互</h2>
 <p>录制连续提问、停止生成、网络失败三段操作。附上旧结果不会覆盖新请求的测试。</p>
-<p><strong>本阶段时间预算</strong>：全量约 32.5 小时（按每周 12 小时约 2.7 周）；首轮精简约 28 小时。</p>
+<p><strong>本阶段时间预算</strong>：全量约 33.5 小时（按每周 12 小时约 2.8 周）；首轮精简约 29 小时。</p>
 <p><strong>以后端 / AI 工程为求职目标的首轮取舍</strong>：JavaScript 与浏览器部分建议精读第 28、29、30、32、33、35、38 课，其余课先读「本课验收」并快读代码；React 部分建议精读第 42、43、47 课（组件、Hooks 与 SSE 流式），第 44–46、48 课做课末交互验收，Next.js、性能深挖、手写 mini-react（第 49、50、51、52 课）首轮只读概览。全栈基础薄弱或以后要做前端主导的全栈岗位，则按顺序完整学。</p>
 <ul>
 <li><a href="#page-_2Fmainline_2F42-React_E5_85_A5_E9_97_A8_E4_B8_8EJSX">42 React入门与JSX</a>　给每条消息稳定身份</li>
@@ -480,7 +482,7 @@ footer a:last-child{text-align:right}
 </ul>
 <h2 id="page-_2Fmainline_2Findex--模型、检索与评测">模型、检索与评测</h2>
 <p>交一份检索对照表和发布判断。用新问题复现一次引用正确却答非所问，说明如何防止误发。</p>
-<p><strong>本阶段时间预算</strong>：全量约 36 小时（按每周 12 小时约 3 周）；首轮精简约 30.5 小时。</p>
+<p><strong>本阶段时间预算</strong>：全量约 37 小时（按每周 12 小时约 3.1 周）；首轮精简约 31.5 小时。</p>
 <ul>
 <li><a href="#page-_2Fmainline_2F53-_E5_A4_A7_E6_A8_A1_E5_9E_8B_E3_80_81Token_E4_B8_8EAPI">53 大模型、Token 与 API</a>　分开模型故障和证据不足</li>
 <li><a href="#page-_2Fmainline_2F54-_E6_8F_90_E7_A4_BA_E8_AF_8D_E3_80_81_E4_B8_8A_E4_B8_8B_E6_96_87_E4_B8_8E_E7_BB_93_E6_9E_84_E5_8C_96_E8_BE_93_E5_87_BA">54 提示词、上下文与结构化输出</a>　给证据留出完整空间</li>
@@ -493,7 +495,7 @@ footer a:last-child{text-align:right}
 </ul>
 <h2 id="page-_2Fmainline_2Findex--agent、工具与可靠执行">Agent、工具与可靠执行</h2>
 <p>演示工具循环停止、审批拒绝、恢复与重复投递。用数据库记录证明效果，保留一次失败的追踪记录。</p>
-<p><strong>本阶段时间预算</strong>：全量约 51 小时（按每周 12 小时约 4.2 周）；首轮精简约 48 小时。</p>
+<p><strong>本阶段时间预算</strong>：全量约 53.5 小时（按每周 12 小时约 4.5 周）；首轮精简约 50.5 小时。</p>
 <ul>
 <li><a href="#page-_2Fmainline_2F61-_E5_B7_A5_E5_85_B7_E8_B0_83_E7_94_A8_E3_80_81_E6_8E_88_E6_9D_83_E4_B8_8E_E5_B9_82_E7_AD_89">61 工具调用、授权与幂等</a>　限制模型能提出和执行的动作</li>
 <li><a href="#page-_2Fmainline_2F62-Agent_E5_85_A8_E6_99_AF_E4_B8_8E5_E6_A8_A1_E5_BC_8F">62 Agent全景与5模式</a>　给问题选择最小执行方式</li>
@@ -528,7 +530,7 @@ footer a:last-child{text-align:right}
 <blockquote>
 <p>入门与开发环境　·　主课　·　本课焦点：把求职目标变成能演示的行为</p>
 </blockquote>
-<p><strong>建议节奏</strong>：约 1 小时（含本课验收与原理复盘）。「工程实践 / 核心进阶」是主线要求掌握的实践与进阶知识，不要当作可选项跳过；「加练 / 选做实战」与折叠的补充阅读可留到第二轮。</p>
+<p><strong>建议节奏</strong>：约 1 小时（含本课验收与原理复盘）。「工程实践 / 核心进阶」是主线要求掌握的实践与进阶知识，不要当作可选项跳过；「加练 / 选做实战」与折叠的「补充阅读 / 原课自测清单 / 阶段小结存档」可留到第二轮。</p>
 <h2 id="page-_2Fmainline_2F01-_E5_AD_A6_E4_B9_A0_E6_96_B9_E6_B3_95_E4_B8_8E_E5_8F_8D_E9_A6_88--先看自己要练到什么程度">先看自己要练到什么程度</h2>
 <p>以 Python AI 应用与 Agent 开发为求职方向。把招聘描述翻译成可检查的结果，下面是两条公开岗位样本的练习对照。岗位可能下线，学历、经验和届别要按实际投递要求单独确认。</p>
 <table tabindex="0">
@@ -628,7 +630,7 @@ footer a:last-child{text-align:right}
 <blockquote>
 <p>入门与开发环境　·　主课　·　本课焦点：区分解释器、依赖和工作目录</p>
 </blockquote>
-<p><strong>建议节奏</strong>：约 1.5 小时（含本课验收与原理复盘）。「工程实践 / 核心进阶」是主线要求掌握的实践与进阶知识，不要当作可选项跳过；「加练 / 选做实战」与折叠的补充阅读可留到第二轮。</p>
+<p><strong>建议节奏</strong>：约 1.5 小时（含本课验收与原理复盘）。「工程实践 / 核心进阶」是主线要求掌握的实践与进阶知识，不要当作可选项跳过；「加练 / 选做实战」与折叠的「补充阅读 / 原课自测清单 / 阶段小结存档」可留到第二轮。</p>
 <h2 id="page-_2Fmainline_2F02-_E5_BC_80_E5_8F_91_E7_8E_AF_E5_A2_83_E4_B8_8E_E5_AE_9E_E9_AA_8C_E5_87_86_E5_A4_87--本仓库的最短准备步骤">本仓库的最短准备步骤</h2>
 <p>先确认电脑上有 Python 3.12、Node 22 和 Git。只需要安装一次。Windows 可直接使用 PowerShell，在新终端执行 <code>python --version</code>、<code>node --version</code>、<code>git --version</code> 核对。已安装工具的同学可以略过后面各系统的安装示例。</p>
 <p>使用包含 <code>examples</code>、<code>tests</code> 和 <code>requirements.txt</code> 的完整仓库。如果手头只有这份讲义，可在 <a href="https://github.com/borderf/python-agent-lab" target="_blank" rel="noreferrer">项目仓库</a> 选择 Code → Download ZIP，解压后打开这一层文件夹。在地址栏输入 <code>powershell</code> 并回车。下面的命令在这个目录执行，已有 <code>.venv</code> 时从激活开始。若设置过本地模型，先在当前终端执行 <code>$env:HELPDESK_MODEL=&quot;&quot;</code>。</p>
@@ -803,7 +805,7 @@ echo $PATH         # 看 PATH 包不包含</code></pre></div>
 <div class="sample"><div class="bar"><span>powershell</span><button type="button" class="copy">复制</button></div><pre><code>wsl --update
 wsl --shutdown</code></pre></div>
 <p>再重新打开。</p>
-<h2 id="page-_2Fmainline_2F02-_E5_BC_80_E5_8F_91_E7_8E_AF_E5_A2_83_E4_B8_8E_E5_AE_9E_E9_AA_8C_E5_87_86_E5_A4_87--我学完了吗-✅-checklist">我学完了吗？✅ checklist</h2>
+<details><summary>原课自测清单（选做）</summary>
 <ul>
 <li>[ ] 我能说出&quot;开发环境&quot;是什么</li>
 <li>[ ] 我能打开终端，知道下列命令适用的环境</li>
@@ -813,6 +815,7 @@ wsl --shutdown</code></pre></div>
 <li>[ ] 我能运行 npm，遇到要求 pnpm 的示例时再安装它</li>
 <li>[ ] 遇到 <code>command not found</code> 我知道怎么排查</li>
 </ul>
+</details>
 <h2 id="page-_2Fmainline_2F02-_E5_BC_80_E5_8F_91_E7_8E_AF_E5_A2_83_E4_B8_8E_E5_AE_9E_E9_AA_8C_E5_87_86_E5_A4_87--要点复盘">要点复盘</h2>
 <ul>
 <li>环境配置的目标不是“装全所有工具”，而是能稳定复现三件事：Python 3.12 虚拟环境、Node 22、以及仓库自带测试命令。</li>
@@ -833,7 +836,7 @@ git --version</code></pre></div>
 <blockquote>
 <p>入门与开发环境　·　主课　·　本课焦点：从命令行定位一次失败</p>
 </blockquote>
-<p><strong>建议节奏</strong>：约 1.5 小时（含本课验收与原理复盘）。「工程实践 / 核心进阶」是主线要求掌握的实践与进阶知识，不要当作可选项跳过；「加练 / 选做实战」与折叠的补充阅读可留到第二轮。</p>
+<p><strong>建议节奏</strong>：约 1.5 小时（含本课验收与原理复盘）。「工程实践 / 核心进阶」是主线要求掌握的实践与进阶知识，不要当作可选项跳过；「加练 / 选做实战」与折叠的「补充阅读 / 原课自测清单 / 阶段小结存档」可留到第二轮。</p>
 <blockquote>
 <p>图形界面是开车，命令行是骑摩托——后者风更大，但更快、更灵活，能钻进小巷。</p>
 </blockquote>
@@ -1127,7 +1130,7 @@ kill -9 进程号</code></pre></div>
 <p>😱 <strong>没有回收站</strong>。如果在 git 仓库里、且之前 commit 过：</p>
 <div class="sample"><div class="bar"><span>bash</span><button type="button" class="copy">复制</button></div><pre><code>git checkout HEAD -- 文件名</code></pre></div>
 <p>否则只能去找数据恢复软件，但希望渺茫。<strong>永远先备份再 <code>rm</code>！</strong></p>
-<h2 id="page-_2Fmainline_2F03-_E5_91_BD_E4_BB_A4_E8_A1_8C_E7_BB_88_E7_AB_AF_E5_9F_BA_E7_A1_80--我学完了吗-✅-checklist">我学完了吗？✅ checklist</h2>
+<details><summary>原课自测清单（选做）</summary>
 <ul>
 <li>[ ] 能解释 <code>~</code>、<code>/</code>、<code>.</code>、<code>..</code> 分别是什么</li>
 <li>[ ] 能熟练用 <code>pwd / ls / cd / mkdir / rm / cp / mv</code></li>
@@ -1140,6 +1143,7 @@ kill -9 进程号</code></pre></div>
 <li>[ ] 会用 <code>Ctrl+R</code> 搜历史命令</li>
 <li>[ ] <code>Tab</code> 补全成为肌肉记忆</li>
 </ul>
+</details>
 <h2 id="page-_2Fmainline_2F03-_E5_91_BD_E4_BB_A4_E8_A1_8C_E7_BB_88_E7_AB_AF_E5_9F_BA_E7_A1_80--要点复盘">要点复盘</h2>
 <ul>
 <li>命令行是<strong>以进程为单位的组合工具</strong>：管道 <code>|</code> 把前一个进程的 stdout 接到后一个进程的 stdin，重定向 <code>&gt;</code>/<code>&gt;&gt;</code>/<code>2&gt;</code> 控制输出流向；理解 stdin/stdout/stderr 三通道比背命令重要。</li>
@@ -1155,7 +1159,7 @@ kill -9 进程号</code></pre></div>
 <blockquote>
 <p>入门与开发环境　·　主课　·　本课焦点：用提交记录一次改动</p>
 </blockquote>
-<p><strong>建议节奏</strong>：约 1.5 小时（含本课验收与原理复盘）。「工程实践 / 核心进阶」是主线要求掌握的实践与进阶知识，不要当作可选项跳过；「加练 / 选做实战」与折叠的补充阅读可留到第二轮。</p>
+<p><strong>建议节奏</strong>：约 1.5 小时（含本课验收与原理复盘）。「工程实践 / 核心进阶」是主线要求掌握的实践与进阶知识，不要当作可选项跳过；「加练 / 选做实战」与折叠的「补充阅读 / 原课自测清单 / 阶段小结存档」可留到第二轮。</p>
 <blockquote>
 <p>不会 Git 的程序员就像不会保存文件的作家——所有努力都可能瞬间归零。</p>
 </blockquote>
@@ -1405,7 +1409,7 @@ git commit</code></pre></div>
 git push origin main</code></pre></div>
 <h3 id="page-_2Fmainline_2F04-Git_E4_B8_8EGitHub_E5_85_A5_E9_97_A8--不小心-commit-了密钥-密码">不小心 commit 了密钥/密码</h3>
 <p>⚠️ 立刻去服务商<strong>重置那个密钥</strong>！Git 历史里清掉很麻烦，公开仓库等于已泄露。</p>
-<h2 id="page-_2Fmainline_2F04-Git_E4_B8_8EGitHub_E5_85_A5_E9_97_A8--我学完了吗-✅-checklist">我学完了吗？✅ checklist</h2>
+<details><summary>原课自测清单（选做）</summary>
 <ul>
 <li>[ ] 能讲清楚 工作区/暂存区/本地仓库/远程仓库 四个区域</li>
 <li>[ ] 会用 init / add / commit / push / pull</li>
@@ -1416,6 +1420,7 @@ git push origin main</code></pre></div>
 <li>[ ] 提交信息会用约定式规范</li>
 <li>[ ] 遇到 merge conflict 不慌</li>
 </ul>
+</details>
 <h2 id="page-_2Fmainline_2F04-Git_E4_B8_8EGitHub_E5_85_A5_E9_97_A8--要点复盘">要点复盘</h2>
 <ul>
 <li>Git 的核心模型是<strong>提交快照的有向无环图 + 分支指针</strong>：提交不可变，分支只是可移动指针；理解这个模型后 rebase/merge/reset 就不再是背命令。</li>
@@ -1431,7 +1436,7 @@ git push origin main</code></pre></div>
 <blockquote>
 <p>入门与开发环境　·　主课　·　本课焦点：用断点看见变量变化</p>
 </blockquote>
-<p><strong>建议节奏</strong>：约 2 小时（含本课验收与原理复盘）。「工程实践 / 核心进阶」是主线要求掌握的实践与进阶知识，不要当作可选项跳过；「加练 / 选做实战」与折叠的补充阅读可留到第二轮。</p>
+<p><strong>建议节奏</strong>：约 2 小时（含本课验收与原理复盘）。「工程实践 / 核心进阶」是主线要求掌握的实践与进阶知识，不要当作可选项跳过；「加练 / 选做实战」与折叠的「补充阅读 / 原课自测清单 / 阶段小结存档」可留到第二轮。</p>
 <blockquote>
 <p>编辑器是程序员的画板，AI 是会聊天的副驾驶。学会让它们配合你工作，而不是替你工作。</p>
 </blockquote>
@@ -1961,7 +1966,7 @@ git push origin main</code></pre></div>
 </ul>
 <h3 id="page-_2Fmainline_2F05-VSCode_E4_B8_8EAI_E8_BE_85_E5_8A_A9_E7_BC_96_E7_A8_8B--终端找不到-code-命令">终端找不到 <code>code</code> 命令</h3>
 <p><code>Cmd+Shift+P</code> → &quot;Shell Command: Install 'code' command in PATH&quot;</p>
-<h2 id="page-_2Fmainline_2F05-VSCode_E4_B8_8EAI_E8_BE_85_E5_8A_A9_E7_BC_96_E7_A8_8B--我学完了吗-✅-checklist">我学完了吗？✅ checklist</h2>
+<details><summary>原课自测清单（选做）</summary>
 <ul>
 <li>[ ] 能在终端用 <code>code .</code> 打开项目</li>
 <li>[ ] 装好了 Prettier + 语言相关插件</li>
@@ -1974,6 +1979,7 @@ git push origin main</code></pre></div>
 <li>[ ] 能写出至少有 4 要素的提问提示词</li>
 <li>[ ] 不会无脑复制 AI 给的代码</li>
 </ul>
+</details>
 <h2 id="page-_2Fmainline_2F05-VSCode_E4_B8_8EAI_E8_BE_85_E5_8A_A9_E7_BC_96_E7_A8_8B--要点复盘">要点复盘</h2>
 <ul>
 <li>AI 辅助编码的正确分工：让 AI 解释报错、生成样板测试、做小步重构；<strong>核心不变量、权限边界、幂等与事务设计必须自己推</strong>，因为 AI 看不到你系统的全部约束。</li>
@@ -1992,7 +1998,7 @@ git push origin main</code></pre></div>
 <blockquote>
 <p>Python 与工程化　·　主课　·　本课焦点：写出第一个问题过滤器</p>
 </blockquote>
-<p><strong>建议节奏</strong>：约 2 小时（含本课验收与原理复盘）。「工程实践 / 核心进阶」是主线要求掌握的实践与进阶知识，不要当作可选项跳过；「加练 / 选做实战」与折叠的补充阅读可留到第二轮。</p>
+<p><strong>建议节奏</strong>：约 2 小时（含本课验收与原理复盘）。「工程实践 / 核心进阶」是主线要求掌握的实践与进阶知识，不要当作可选项跳过；「加练 / 选做实战」与折叠的「补充阅读 / 原课自测清单 / 阶段小结存档」可留到第二轮。</p>
 <p><strong>第一次写代码</strong>　把一段示例保存成 <code>demo.py</code>，在它所在的目录运行 <code>python demo.py</code>。示例里的 <code>python3</code> 在激活的 Windows 虚拟环境中用 <code>python</code> 即可。下面先练输入、分支和循环，暂时用不到数据库、模型或异步。</p>
 <blockquote>
 <p>本课目标：从 &quot;看不懂代码&quot; 到 &quot;能写出 BMI 计算器、猜数字游戏、九九乘法表&quot;。
@@ -2310,7 +2316,7 @@ while True:
     for j in range(1, i + 1):
         print(f&quot;{j}×{i}={i*j}&quot;, end=&quot;\t&quot;)
     print()  # 换行</code></pre></div>
-<details><summary>原课加练清单（选做）</summary>
+<details><summary>原课自测清单（选做）</summary>
 <ul>
 <li>[ ] 能解释什么是变量、什么是类型</li>
 <li>[ ] 看到 <code>int</code>、<code>float</code>、<code>str</code>、<code>bool</code> 能立刻举例</li>
@@ -2393,7 +2399,7 @@ print(valid, invalid)  # 2 1</code></pre></div>
 <blockquote>
 <p>Python 与工程化　·　主课　·　本课焦点：选对数据结构，解释引用共享</p>
 </blockquote>
-<p><strong>建议节奏</strong>：约 2.5 小时（含本课验收与原理复盘）。「工程实践 / 核心进阶」是主线要求掌握的实践与进阶知识，不要当作可选项跳过；「加练 / 选做实战」与折叠的补充阅读可留到第二轮。</p>
+<p><strong>建议节奏</strong>：约 2.5 小时（含本课验收与原理复盘）。「工程实践 / 核心进阶」是主线要求掌握的实践与进阶知识，不要当作可选项跳过；「加练 / 选做实战」与折叠的「补充阅读 / 原课自测清单 / 阶段小结存档」可留到第二轮。</p>
 <p><strong>带着一个反例读</strong>　试试 <code>a = {&quot;tags&quot;: [&quot;VPN&quot;]}</code>，再执行 <code>b = a.copy()</code> 和 <code>b[&quot;tags&quot;].append(&quot;草稿&quot;)</code>。先猜 a 的内容。学完可变对象再解释为什么复制了外层仍会共享内层，以及何时只需要按需复制标签列表。</p>
 <blockquote>
 <p>前面学了名字如何指向对象。这次让两个名字指向同一份数据，观察谁能看到修改。
@@ -2713,7 +2719,7 @@ for word, n in counter.most_common():
 banana   ##  (2)
 orange   ##  (2)
 grape    #  (1)</code></pre></div>
-<details><summary>原课加练清单（选做）</summary>
+<details><summary>原课自测清单（选做）</summary>
 <ul>
 <li>[ ] list / tuple / dict / set 各能写出 3 个增删改查例子</li>
 <li>[ ] 能用列表推导式</li>
@@ -2784,7 +2790,7 @@ print(ordered)</code></pre></div>
 <blockquote>
 <p>Python 与工程化　·　主课　·　本课焦点：让清洗函数可复用</p>
 </blockquote>
-<p><strong>建议节奏</strong>：约 2.5 小时（含本课验收与原理复盘）。「工程实践 / 核心进阶」是主线要求掌握的实践与进阶知识，不要当作可选项跳过；「加练 / 选做实战」与折叠的补充阅读可留到第二轮。</p>
+<p><strong>建议节奏</strong>：约 2.5 小时（含本课验收与原理复盘）。「工程实践 / 核心进阶」是主线要求掌握的实践与进阶知识，不要当作可选项跳过；「加练 / 选做实战」与折叠的「补充阅读 / 原课自测清单 / 阶段小结存档」可留到第二轮。</p>
 <blockquote>
 <p>函数是程序员最重要的工具 — 它把&quot;会重复的逻辑&quot;打包成&quot;可复用的零件&quot;。
 模块是把这些零件<strong>整理到不同抽屉</strong>里的箱子。这一周，我们让代码从&quot;一坨&quot;变成&quot;一组&quot;。</p>
@@ -3173,7 +3179,7 @@ cfg = load_config()
 cfg[&quot;theme&quot;] = &quot;dark&quot;
 save_config(cfg)
 print(&quot;已保存&quot;, cfg)</code></pre></div>
-<details><summary>原课加练清单（选做）</summary>
+<details><summary>原课自测清单（选做）</summary>
 <ul>
 <li>[ ] 能讲清楚 <code>*args</code> 和 <code>**kwargs</code></li>
 <li>[ ] 知道 LEGB 是什么</li>
@@ -3259,7 +3265,7 @@ if __name__ == &quot;__main__&quot;:
 <blockquote>
 <p>Python 与工程化　·　主课　·　本课焦点：让每份草稿拥有独立状态</p>
 </blockquote>
-<p><strong>建议节奏</strong>：约 3 小时（含本课验收与原理复盘）。「工程实践 / 核心进阶」是主线要求掌握的实践与进阶知识，不要当作可选项跳过；「加练 / 选做实战」与折叠的补充阅读可留到第二轮。</p>
+<p><strong>建议节奏</strong>：约 3 小时（含本课验收与原理复盘）。「工程实践 / 核心进阶」是主线要求掌握的实践与进阶知识，不要当作可选项跳过；「加练 / 选做实战」与折叠的「补充阅读 / 原课自测清单 / 阶段小结存档」可留到第二轮。</p>
 <blockquote>
 <p>函数让你&quot;复用一段逻辑&quot;，而<strong>类</strong>让你&quot;复用一个<strong>有状态的概念</strong>&quot;。
 这一周你会从&quot;操作数据&quot;，升级成&quot;操作<strong>对象</strong>&quot;。</p>
@@ -3648,7 +3654,7 @@ class Deck:
 deck = Deck()
 print(deck.deal(5))     # 例：[8♥, A♠, 3♣, ...]
 print(&quot;剩余&quot;, len(deck))</code></pre></div>
-<details><summary>原课加练清单（选做）</summary>
+<details><summary>原课自测清单（选做）</summary>
 <ul>
 <li>[ ] 解释 self / cls</li>
 <li>[ ] 写出实例方法、类方法、静态方法各一个</li>
@@ -3732,7 +3738,7 @@ assert b2.tags == [&quot;vpn&quot;]  # 第二个草稿被污染了</code></pre><
 <blockquote>
 <p>Python 与工程化　·　主课　·　本课焦点：区分重试与清理</p>
 </blockquote>
-<p><strong>建议节奏</strong>：约 3.5 小时（含本课验收与原理复盘）。「工程实践 / 核心进阶」是主线要求掌握的实践与进阶知识，不要当作可选项跳过；「加练 / 选做实战」与折叠的补充阅读可留到第二轮。</p>
+<p><strong>建议节奏</strong>：约 3.5 小时（含本课验收与原理复盘）。「工程实践 / 核心进阶」是主线要求掌握的实践与进阶知识，不要当作可选项跳过；「加练 / 选做实战」与折叠的「补充阅读 / 原课自测清单 / 阶段小结存档」可留到第二轮。</p>
 <p><strong>两个容易混淆的返回值</strong>　装饰阶段的 <code>return wrapper</code> 决定函数名以后指向谁。调用阶段的 <code>return fn(*args, **kwargs)</code> 决定业务结果能否交给调用者。给包装器加日志时，把这两次返回分开画。</p>
 <blockquote>
 <p>这一周，你会读到很多写了 5 年 Python 的人都讲不清的概念 — <strong>闭包、装饰器、上下文管理器</strong>。
@@ -4166,7 +4172,7 @@ def db_session():
 with db_session() as db:
     db.query(&quot;SELECT * FROM users&quot;)
     # raise RuntimeError(&quot;故意出错&quot;)   # 即使报错，DB 也会关</code></pre></div>
-<details><summary>原课加练清单（选做）</summary>
+<details><summary>原课自测清单（选做）</summary>
 <ul>
 <li>[ ] 能解释什么是闭包，举一个例子</li>
 <li>[ ] 手写 <code>@timer</code>、<code>@retry</code>、<code>@cache</code></li>
@@ -4292,7 +4298,7 @@ except RuntimeError as exc:
 <blockquote>
 <p>Python 与工程化　·　主课　·　本课焦点：按行读取大文件</p>
 </blockquote>
-<p><strong>建议节奏</strong>：约 3.5 小时（含本课验收与原理复盘）。「工程实践 / 核心进阶」是主线要求掌握的实践与进阶知识，不要当作可选项跳过；「加练 / 选做实战」与折叠的补充阅读可留到第二轮。</p>
+<p><strong>建议节奏</strong>：约 3.5 小时（含本课验收与原理复盘）。「工程实践 / 核心进阶」是主线要求掌握的实践与进阶知识，不要当作可选项跳过；「加练 / 选做实战」与折叠的「补充阅读 / 原课自测清单 / 阶段小结存档」可留到第二轮。</p>
 <blockquote>
 <p>本课目标：彻底搞懂 <code>for x in something</code> 背后的&quot;魔法&quot;，能写出节省内存的生成器、能在 1GB 大文件上做处理而内存不爆炸，能熟练用 <code>itertools</code> 把一行代码顶十行 for 循环。</p>
 </blockquote>
@@ -4675,7 +4681,7 @@ with open(&quot;dedup.txt&quot;, &quot;w&quot;, encoding=&quot;utf-8&quot;) as o
 <blockquote>
 <p><strong>换一份输入再判断。</strong> 一百万条相同的短行只会在 <code>seen</code> 里留一项。一百万条不同的行会留下所有内容和集合开销。要精确去重且内存有限，可以用磁盘上的 SQLite 唯一约束。Bloom Filter 可能误判“已经见过”，不能只凭它丢弃一条制度。</p>
 </blockquote>
-<details><summary>原课加练清单（选做）</summary>
+<details><summary>原课自测清单（选做）</summary>
 <ul>
 <li>[ ] 能讲清 iterable 和 iterator 的区别</li>
 <li>[ ] 能写出自定义迭代器（<code>__iter__</code> + <code>__next__</code>）</li>
@@ -4812,7 +4818,7 @@ assert len(list(read_jsonl(raw))) == 2  # 重新打开文件/新建生成器才�
 <blockquote>
 <p>Python 与工程化　·　主课　·　本课焦点：控制在途请求与取消</p>
 </blockquote>
-<p><strong>建议节奏</strong>：约 4 小时（含本课验收与原理复盘）。「工程实践 / 核心进阶」是主线要求掌握的实践与进阶知识，不要当作可选项跳过；「加练 / 选做实战」与折叠的补充阅读可留到第二轮。</p>
+<p><strong>建议节奏</strong>：约 4 小时（含本课验收与原理复盘）。「工程实践 / 核心进阶」是主线要求掌握的实践与进阶知识，不要当作可选项跳过；「加练 / 选做实战」与折叠的「补充阅读 / 原课自测清单 / 阶段小结存档」可留到第二轮。</p>
 <p><strong>结构化并发与 GIL 边界</strong>：<code>asyncio.gather</code> 在默认配置下某个任务抛异常时，其余已启动任务不会自动取消，容易留下后台继续跑的“孤儿任务”。Python 3.11+ 写并发组优先用 <code>async with asyncio.TaskGroup() as tg:</code> 加 <code>tg.create_task(...)</code>：任一任务失败会自动取消同组剩余任务并抛出异常组。另记一句：本仓库锁 Python 3.12，GIL 仍然存在；I/O 密集用 asyncio，纯 Python CPU 密集想真并行要用 <code>ProcessPoolExecutor</code>，协程本身不会让计算并行。</p>
 <blockquote>
 <p>本课目标：用同一组任务比较同步、线程和协程，记录耗时与峰值并发。区分等待 I/O 和执行纯 Python 计算两种瓶颈。</p>
@@ -5202,7 +5208,7 @@ async def main():
     task.cancel()                       # 取消任务
 
 asyncio.run(main())</code></pre></div>
-<details><summary>原课加练清单（选做）</summary>
+<details><summary>原课自测清单（选做）</summary>
 <ul>
 <li>[ ] 能用一句话讲清 GIL 是什么</li>
 <li>[ ] 知道 CPU 密集 → 多进程，IO 密集 → 多线程或异步</li>
@@ -5365,7 +5371,7 @@ asyncio.run(main())</code></pre></div>
 <blockquote>
 <p>Python 与工程化　·　主课　·　本课焦点：分清缺字段、零和字符串</p>
 </blockquote>
-<p><strong>建议节奏</strong>：约 3 小时（含本课验收与原理复盘）。「工程实践 / 核心进阶」是主线要求掌握的实践与进阶知识，不要当作可选项跳过；「加练 / 选做实战」与折叠的补充阅读可留到第二轮。</p>
+<p><strong>建议节奏</strong>：约 3 小时（含本课验收与原理复盘）。「工程实践 / 核心进阶」是主线要求掌握的实践与进阶知识，不要当作可选项跳过；「加练 / 选做实战」与折叠的「补充阅读 / 原课自测清单 / 阶段小结存档」可留到第二轮。</p>
 <p><strong>阅读提示</strong></p>
 <ul>
 <li>Pydantic v1 的 <code>@validator</code>/<code>class Config</code> 写法已过时；本仓库锁定 <code>pydantic==2.14.3</code>，统一用 v2 的 <code>model_config</code>/<code>field_validator</code>。</li>
@@ -5687,7 +5693,7 @@ class Task(BaseModel):
             raise ValueError(&quot;due 不能早于 created_at&quot;)
         return self</code></pre></div>
 </details>
-<details><summary>原课加练清单（选做）</summary>
+<details><summary>原课自测清单（选做）</summary>
 <ul>
 <li>[ ] 能给函数参数和返回值加正确的类型注解</li>
 <li>[ ] 知道 <code>Optional[X]</code> = <code>X | None</code></li>
@@ -5779,7 +5785,7 @@ for row in [{&quot;remaining&quot;: &quot;0&quot;}, {&quot;remaining&quot;: True
 <blockquote>
 <p>Python 与工程化　·　主课　·　本课焦点：把练习交给第二个人运行</p>
 </blockquote>
-<p><strong>建议节奏</strong>：约 2.5 小时（含本课验收与原理复盘）。「工程实践 / 核心进阶」是主线要求掌握的实践与进阶知识，不要当作可选项跳过；「加练 / 选做实战」与折叠的补充阅读可留到第二轮。</p>
+<p><strong>建议节奏</strong>：约 2.5 小时（含本课验收与原理复盘）。「工程实践 / 核心进阶」是主线要求掌握的实践与进阶知识，不要当作可选项跳过；「加练 / 选做实战」与折叠的「补充阅读 / 原课自测清单 / 阶段小结存档」可留到第二轮。</p>
 <blockquote>
 <p>本课目标：把&quot;能跑的脚本&quot;升级为&quot;能让别人 <code>pip install</code> 的真正项目&quot;。配齐项目结构 / pyproject.toml / 单元测试 / CI / 发布到 PyPI。</p>
 </blockquote>
@@ -6157,7 +6163,7 @@ MIT</code></pre></div>
 <li>[ ] README 里有徽章（pytest passing / coverage / pypi version）</li>
 </ul>
 </details>
-<details><summary>原课加练清单（选做）</summary>
+<details><summary>原课自测清单（选做）</summary>
 <ul>
 <li>[ ] 用 <code>uv init</code> 创建了一个项目</li>
 <li>[ ] 用 <code>uv add</code> 装了运行时和 dev 依赖</li>
@@ -6609,7 +6615,7 @@ gc.collect()                  # 手动触发</code></pre></div>
 <li>[ ] 引用了 <code>Objects/listobject.c</code> 的真实公式</li>
 <li>[ ] 解释了&quot;为什么是 1.125 倍&quot;</li>
 </ul>
-<details><summary>原课加练清单（选做）</summary>
+<details><summary>原课自测清单（选做）</summary>
 <ul>
 <li>[ ] 能画出 CPython 的 5 阶段流程图</li>
 <li>[ ] 用 <code>dis</code> 读过至少 3 个函数的字节码</li>
@@ -6993,7 +6999,7 @@ star 数:
 <blockquote>
 <p>后端、数据库与部署　·　主课　·　本课焦点：说明一次请求的结果是否已知</p>
 </blockquote>
-<p><strong>建议节奏</strong>：约 2.5 小时（含本课验收与原理复盘）。「工程实践 / 核心进阶」是主线要求掌握的实践与进阶知识，不要当作可选项跳过；「加练 / 选做实战」与折叠的补充阅读可留到第二轮。</p>
+<p><strong>建议节奏</strong>：约 2.5 小时（含本课验收与原理复盘）。「工程实践 / 核心进阶」是主线要求掌握的实践与进阶知识，不要当作可选项跳过；「加练 / 选做实战」与折叠的「补充阅读 / 原课自测清单 / 阶段小结存档」可留到第二轮。</p>
 <blockquote>
 <p>类比：HTTP 是邮局的&quot;信件协议&quot;。你写的不是信，是按格式填的明信片：
 第一行写&quot;做什么 + 寄给谁&quot;（method + URL），中间写收件须知（headers），最后才是正文（body）。对方收到后，回一张同样格式的明信片，第一行写&quot;成功了 / 失败了&quot;（status code）。</p>
@@ -7437,7 +7443,7 @@ POST   /articles/{slug}/comments
 GET    /articles/{slug}/comments
 DELETE /comments/{id}
 GET    /tags</code></pre></div>
-<details><summary>原课加练清单（选做）</summary>
+<details><summary>原课自测清单（选做）</summary>
 <ul>
 <li>[ ] 能口述 HTTP 请求/响应四部分</li>
 <li>[ ] 9 大方法及其幂等性写在脑子里</li>
@@ -7459,7 +7465,7 @@ GET    /tags</code></pre></div>
 <blockquote>
 <p>后端、数据库与部署　·　主课　·　本课焦点：用 SQL 保存工单</p>
 </blockquote>
-<p><strong>建议节奏</strong>：约 2.5 小时（含本课验收与原理复盘）。「工程实践 / 核心进阶」是主线要求掌握的实践与进阶知识，不要当作可选项跳过；「加练 / 选做实战」与折叠的补充阅读可留到第二轮。</p>
+<p><strong>建议节奏</strong>：约 2.5 小时（含本课验收与原理复盘）。「工程实践 / 核心进阶」是主线要求掌握的实践与进阶知识，不要当作可选项跳过；「加练 / 选做实战」与折叠的「补充阅读 / 原课自测清单 / 阶段小结存档」可留到第二轮。</p>
 <h2 id="page-_2Fmainline_2F17-SQL_E4_B8_8EPostgreSQL--一、为什么这一部分很重要">一、为什么这一部分很重要</h2>
 <p>前 5 章你写的接口，所有数据都存在内存里或者 JSON 文件里，重启就没。<strong>真实项目离不开数据库</strong>：用户、订单、文章、评论，都得有个稳的地方放。这一周把 SQL 这门&quot;40 多年没过时的语言&quot;学透，后面 5 周才有根基。</p>
 <h2 id="page-_2Fmainline_2F17-SQL_E4_B8_8EPostgreSQL--二、数据库到底是什么">二、数据库到底是什么</h2>
@@ -7910,14 +7916,14 @@ CREATE MATERIALIZED VIEW mv_daily_stats AS
 SELECT date_trunc('day', created_at) AS d, count(*) FROM posts GROUP BY 1;
 
 REFRESH MATERIALIZED VIEW CONCURRENTLY mv_daily_stats;</code></pre></div>
-<h2 id="page-_2Fmainline_2F17-SQL_E4_B8_8EPostgreSQL--十三、加练">十三、加练</h2>
+<h2 id="page-_2Fmainline_2F17-SQL_E4_B8_8EPostgreSQL--十三、本课练习">十三、本课练习</h2>
 <ol>
 <li><strong>LeetCode SQL 50 题</strong>全做（Easy → Medium）</li>
 <li><strong>SQLZoo</strong> 全部 9 关</li>
 <li>设计博客系统 schema：<code>users / posts / comments / tags / post_tags</code>，写出建表 SQL，造 100 条假数据，写 10 条业务 SQL（最热文章、近 7 天活跃作者…）</li>
 <li>用 jsonb 设计一个&quot;动态表单提交&quot;表，写 5 条查询</li>
 </ol>
-<h2 id="page-_2Fmainline_2F17-SQL_E4_B8_8EPostgreSQL--十四、checklist">十四、Checklist</h2>
+<details><summary>原课自测清单（选做）</summary>
 <ul>
 <li>[ ] 能在 5 分钟内用 Docker 起一个 PG，并用 psql 连上</li>
 <li>[ ] 默写 8 种数据类型适用场景</li>
@@ -7927,6 +7933,7 @@ REFRESH MATERIALIZED VIEW CONCURRENTLY mv_daily_stats;</code></pre></div>
 <li>[ ] jsonb 至少会 3 种查询写法</li>
 <li>[ ] LeetCode SQL 通过 ≥ 30 道</li>
 </ul>
+</details>
 <h2 id="page-_2Fmainline_2F17-SQL_E4_B8_8EPostgreSQL--本课验收">本课验收</h2>
 <p>建测试表，插入两名用户的三张工单。按用户聚合，结果应为 2 和 1。补一名没有工单的用户，用 LEFT JOIN 和 COUNT(工单主键) 保留计数 0。</p>
 <details><summary>先自己做，再展开核对过程与结果</summary>
@@ -7961,7 +7968,7 @@ assert wrong[-1] == (&quot;u3&quot;, 1)</code></pre></div>
 <blockquote>
 <p>后端、数据库与部署　·　主课　·　本课焦点：看懂索引和并发冲突</p>
 </blockquote>
-<p><strong>建议节奏</strong>：约 3 小时（含本课验收与原理复盘）。「工程实践 / 核心进阶」是主线要求掌握的实践与进阶知识，不要当作可选项跳过；「加练 / 选做实战」与折叠的补充阅读可留到第二轮。</p>
+<p><strong>建议节奏</strong>：约 3 小时（含本课验收与原理复盘）。「工程实践 / 核心进阶」是主线要求掌握的实践与进阶知识，不要当作可选项跳过；「加练 / 选做实战」与折叠的「补充阅读 / 原课自测清单 / 阶段小结存档」可留到第二轮。</p>
 <p><strong>验证方法</strong>　准备两个连接 A、B。A 修改一张工单后暂不提交，B 先试更新另一行，再试同一行。比较等待情况，最后回滚测试改动。查询计划说明怎么找行，两个连接的行为说明谁在等锁。只使用独立测试库。</p>
 <h2 id="page-_2Fmainline_2F18-_E7_B4_A2_E5_BC_95_E3_80_81_E4_BA_8B_E5_8A_A1_E3_80_81_E9_94_81_E4_B8_8EMVCC--一、为什么这一主题决定你的-数据库段位">一、为什么这一主题决定你的&quot;数据库段位&quot;</h2>
 <p>会写 SQL 是入门，<strong>写得快、并发不出乱、不死锁</strong>才是工程师。这部分内容是面试常考、线上事故常源，吃透了你就比 80% 的同行强。</p>
@@ -8346,7 +8353,7 @@ VACUUM ANALYZE posts;   -- 回收 + 更新统计</code></pre></div>
 <li>未提交事务通过事务状态/WAL 信息保持未提交不可见，不会污染正式数据。</li>
 </ul>
 <p>这也是为什么 <code>fsync</code>、checkpoint、WAL 归档与基础备份（PG Base Backup + WAL 归档实现 PITR 时间点恢复）是 DBA 核心概念：<strong>数据库副本只能恢复到最近的备份点，而归档的 WAL 能把备份之后提交的事务一笔笔重放到任意时间点。</strong></p>
-<h2 id="page-_2Fmainline_2F18-_E7_B4_A2_E5_BC_95_E3_80_81_E4_BA_8B_E5_8A_A1_E3_80_81_E9_94_81_E4_B8_8EMVCC--八、选做实战">八、选做实战</h2>
+<h2 id="page-_2Fmainline_2F18-_E7_B4_A2_E5_BC_95_E3_80_81_E4_BA_8B_E5_8A_A1_E3_80_81_E9_94_81_E4_B8_8EMVCC--八、本课实战">八、本课实战</h2>
 <h3 id="page-_2Fmainline_2F18-_E7_B4_A2_E5_BC_95_E3_80_81_E4_BA_8B_E5_8A_A1_E3_80_81_E9_94_81_E4_B8_8EMVCC--实战-1-慢-sql-调优报告">实战 1：慢 SQL 调优报告</h3>
 <ol>
 <li>造 100 万条 <code>posts</code>、500 万条 <code>comments</code></li>
@@ -8380,7 +8387,7 @@ async def buy_lock(item_id):
         await db.execute(&quot;UPDATE items SET stock = stock - 1 WHERE id=$1&quot;, item_id)
         return True</code></pre></div>
 <p>用 <code>asyncio.gather</code> 起 1000 个并发请求验证库存不会出错。</p>
-<h2 id="page-_2Fmainline_2F18-_E7_B4_A2_E5_BC_95_E3_80_81_E4_BA_8B_E5_8A_A1_E3_80_81_E9_94_81_E4_B8_8EMVCC--九、checklist">九、Checklist</h2>
+<details><summary>原课自测清单（选做）</summary>
 <ul>
 <li>[ ] 能讲清 B-tree 为什么只支持前缀模糊</li>
 <li>[ ] 知道复合索引最左匹配规则</li>
@@ -8390,6 +8397,7 @@ async def buy_lock(item_id):
 <li>[ ] 知道 MVCC 是什么、VACUUM 干嘛</li>
 <li>[ ] pg_stat_statements 装过、用过</li>
 </ul>
+</details>
 <h2 id="page-_2Fmainline_2F18-_E7_B4_A2_E5_BC_95_E3_80_81_E4_BA_8B_E5_8A_A1_E3_80_81_E9_94_81_E4_B8_8EMVCC--本课验收">本课验收</h2>
 <p>给工单增加组织、用户和请求号的联合唯一约束。两次写同一个键只保留一行。保存一次查询计划，说明扫描了多少行、返回多少行。</p>
 <details><summary>先自己做，再展开核对过程与结果</summary>
@@ -8423,7 +8431,7 @@ db.close()</code></pre></div>
 <blockquote>
 <p>后端、数据库与部署　·　主课　·　本课焦点：识别隐藏的查询成本</p>
 </blockquote>
-<p><strong>建议节奏</strong>：约 3 小时（含本课验收与原理复盘）。「工程实践 / 核心进阶」是主线要求掌握的实践与进阶知识，不要当作可选项跳过；「加练 / 选做实战」与折叠的补充阅读可留到第二轮。</p>
+<p><strong>建议节奏</strong>：约 3 小时（含本课验收与原理复盘）。「工程实践 / 核心进阶」是主线要求掌握的实践与进阶知识，不要当作可选项跳过；「加练 / 选做实战」与折叠的「补充阅读 / 原课自测清单 / 阶段小结存档」可留到第二轮。</p>
 <h2 id="page-_2Fmainline_2F19-ORM_E4_B8_8E_E8_BF_81_E7_A7_BB--一、orm-是什么">一、ORM 是什么</h2>
 <p><strong>类比</strong>：你在中国，对方在法国，ORM 是同声传译——你说 Python（对象），数据库听 SQL；它中间翻译。</p>
 <div class="sample"><div class="bar"><span>python</span><button type="button" class="copy">复制</button></div><pre><code># 你写：
@@ -8743,7 +8751,7 @@ const list = await db.select().from(users).where(eq(users.email, &quot;a@x.com&q
 </tr>
 </tbody>
 </table>
-<h2 id="page-_2Fmainline_2F19-ORM_E4_B8_8E_E8_BF_81_E7_A7_BB--九、选做实战-用-sqlalchemy-2-0-alembic-重写-conduit-模型层">九、选做实战：用 SQLAlchemy 2.0 + Alembic 重写 Conduit 模型层</h2>
+<h2 id="page-_2Fmainline_2F19-ORM_E4_B8_8E_E8_BF_81_E7_A7_BB--九、本课实战-用-sqlalchemy-2-0-alembic-重写-conduit-模型层">九、本课实战：用 SQLAlchemy 2.0 + Alembic 重写 Conduit 模型层</h2>
 <p>W3 的 Conduit（你已经用裸 SQL 或 Tortoise 写过）改造成 SQLAlchemy 2.0：</p>
 <ol>
 <li>模型：<code>User / Article / Comment / Tag / Follow / Favorite</code></li>
@@ -8752,7 +8760,7 @@ const list = await db.select().from(users).where(eq(users.email, &quot;a@x.com&q
 <li>用 pytest + httpx 跑通现有测试套件</li>
 <li>用 <code>echo=True</code> 抓出每个接口实际 SQL，写一份&quot;SQL 审计报告&quot;附在 README</li>
 </ol>
-<h2 id="page-_2Fmainline_2F19-ORM_E4_B8_8E_E8_BF_81_E7_A7_BB--十、checklist">十、Checklist</h2>
+<details><summary>原课自测清单（选做）</summary>
 <ul>
 <li>[ ] 用 <code>Mapped[]</code> 写得出 4 种关系</li>
 <li>[ ] 知道 selectinload vs joinedload 何时选哪个</li>
@@ -8761,6 +8769,7 @@ const list = await db.select().from(users).where(eq(users.email, &quot;a@x.com&q
 <li>[ ] 连接池 4 个参数知道怎么调</li>
 <li>[ ] Conduit 模型层用 ORM 重写跑通</li>
 </ul>
+</details>
 <h2 id="page-_2Fmainline_2F19-ORM_E4_B8_8E_E8_BF_81_E7_A7_BB--原理复盘">原理复盘</h2>
 <h3 id="page-_2Fmainline_2F19-ORM_E4_B8_8E_E8_BF_81_E7_A7_BB--sql、b-树索引、事务隔离与-mvcc-·-动手实验">SQL、B+ 树索引、事务隔离与 MVCC · 动手实验</h3>
 <p><code>examples/principles_lab.py</code> 提供了不依赖数据库的 <code>IdempotentStore</code>（原子“按键查重 + 冲突检测 + 原子写结果”）和 <code>OptimisticRecord</code>（版本号 CAS），并有 20 个线程并发提交的测试 <code>tests/test_principles_lab.py</code>。学完它们后，把同样思路改写成 PostgreSQL SQL：</p>
@@ -8795,7 +8804,7 @@ ON CONFLICT (tenant_id, request_id) DO NOTHING;</code></pre></div>
 <blockquote>
 <p>后端、数据库与部署　·　主课　·　本课焦点：跑通真实的只读接口</p>
 </blockquote>
-<p><strong>建议节奏</strong>：约 3.5 小时（含本课验收与原理复盘）。「工程实践 / 核心进阶」是主线要求掌握的实践与进阶知识，不要当作可选项跳过；「加练 / 选做实战」与折叠的补充阅读可留到第二轮。</p>
+<p><strong>建议节奏</strong>：约 3.5 小时（含本课验收与原理复盘）。「工程实践 / 核心进阶」是主线要求掌握的实践与进阶知识，不要当作可选项跳过；「加练 / 选做实战」与折叠的「补充阅读 / 原课自测清单 / 阶段小结存档」可留到第二轮。</p>
 <p><strong>实验边界</strong>　配套应用已实现 <code>POST /ask</code>。在终端启动服务后，在浏览器访问 <code>http://127.0.0.1:8000/docs</code>。创建工单、登录和健康检查是要自己增加的项目功能。原课的 Conduit 示例另用一套数据模型，可用同样的接口设计方法练习。</p>
 <blockquote>
 <p>类比：FastAPI 像&quot;会自动给文件夹生成索引&quot;的图书管理员。你只要把书（路由）放上架并贴上标签（Pydantic 类型），它就替你写好&quot;目录&quot;（OpenAPI 文档）、&quot;借阅卡&quot;（请求校验）、&quot;归还单&quot;（响应序列化）。</p>
@@ -9071,7 +9080,7 @@ def delete(id: int, db: Session = Depends(get_session), me=Depends(get_current_u
     db.delete(a); db.commit()</code></pre></div>
 <p>文章 + 评论 + 用户三表自己照着扩。</p>
 <p>打开 /docs，点 Authorize 输入 token，逐个端点点 Try it out 跑通。</p>
-<details><summary>原课加练清单（选做）</summary>
+<details><summary>原课自测清单（选做）</summary>
 <ul>
 <li>[ ] 能默写最小 FastAPI 应用</li>
 <li>[ ] 路径参数 / 查询参数 / 请求体三种参数熟练</li>
@@ -9180,7 +9189,7 @@ with patch.dict(&quot;os.environ&quot;, {&quot;HELPDESK_MODEL&quot;: &quot;&quot
 <blockquote>
 <p>后端、数据库与部署　·　主课　·　本课焦点：区分通过校验和有权访问</p>
 </blockquote>
-<p><strong>建议节奏</strong>：约 3.5 小时（含本课验收与原理复盘）。「工程实践 / 核心进阶」是主线要求掌握的实践与进阶知识，不要当作可选项跳过；「加练 / 选做实战」与折叠的补充阅读可留到第二轮。</p>
+<p><strong>建议节奏</strong>：约 4 小时（含本课验收与原理复盘）。「工程实践 / 核心进阶」是主线要求掌握的实践与进阶知识，不要当作可选项跳过；「加练 / 选做实战」与折叠的「补充阅读 / 原课自测清单 / 阶段小结存档」可留到第二轮。</p>
 <p><strong>阅读提示</strong></p>
 <ul>
 <li><code>passlib</code> 已长期缺乏维护且与新版本 bcrypt 存在兼容问题；新项目建议用 <code>pwdlib[argon2]</code> 或直接调用 <code>argon2-cffi</code>，不要再把 <code>passlib</code> 当默认推荐。</li>
@@ -9445,7 +9454,7 @@ def get_api_caller(key: str | None = Depends(api_key_header), db = Depends(get_s
 <li>DELETE <code>/admin/users/{id}</code> 仅 admin</li>
 </ul>
 <p>把它跑起来，再写 第 24 课 的测试。</p>
-<details><summary>原课加练清单（选做）</summary>
+<details><summary>原课自测清单（选做）</summary>
 <ul>
 <li>[ ] 区分 authn / authz，写代码不混</li>
 <li>[ ] 用 argon2 / bcrypt 存密码，会用 <code>needs_update</code></li>
@@ -9482,6 +9491,33 @@ COMMIT;</code></pre></div>
 <p><strong>过关</strong>　画出客户端超时、数据库已提交、服务端重启、再次提交四个时刻。用相同请求号再提交一次，把 <code>category</code> 改成 <code>email</code>。比较查回的类别与新参数，说明接口为什么应该拒绝这次请求。</p>
 <h2 id="page-_2Fmainline_2F21-_E8_AE_A4_E8_AF_81_E6_8E_88_E6_9D_83--本课验收">本课验收</h2>
 <p>为同一工单列出本人、同部门他人、其他租户三个请求。服务端从会话取身份。写出允许读取的唯一情况，指出目前公开问答示例还缺哪些鉴权代码。</p>
+<details><summary>先自己做，再展开核对过程与结果</summary>
+<p>以服务端会话解析出的身份为准（示例用 session token 模拟），工单详情只有<strong>属主本人且同租户</strong>才能读；请求体里多带 <code>user_id</code> 也不能越权。</p>
+<div class="sample"><div class="bar"><span>python</span><button type="button" class="copy">复制</button></div><pre><code>SESSIONS = {
+    &quot;s-self&quot;: {&quot;user_id&quot;: &quot;u1&quot;, &quot;tenant&quot;: &quot;org-a&quot;},
+    &quot;s-peer&quot;: {&quot;user_id&quot;: &quot;u2&quot;, &quot;tenant&quot;: &quot;org-a&quot;},   # 同部门/同组织他人
+    &quot;s-other&quot;: {&quot;user_id&quot;: &quot;u3&quot;, &quot;tenant&quot;: &quot;org-b&quot;},  # 其他租户
+}
+TICKETS = {&quot;T-100&quot;: {&quot;owner&quot;: &quot;u1&quot;, &quot;tenant&quot;: &quot;org-a&quot;, &quot;title&quot;: &quot;申请 VPN&quot;}}
+
+def get_ticket(session_token: str, ticket_id: str, body: dict) -&gt; tuple[int, dict | None]:
+    who = SESSIONS[session_token]  # 身份只从会话取，body.get(&quot;user_id&quot;) 一律忽略
+    ticket = TICKETS.get(ticket_id)
+    # 不存在与无权限统一返回 404，避免用 403 泄露“这张工单存在”
+    if ticket is None or ticket[&quot;tenant&quot;] != who[&quot;tenant&quot;] or ticket[&quot;owner&quot;] != who[&quot;user_id&quot;]:
+        return 404, None
+    return 200, {&quot;id&quot;: ticket_id, &quot;title&quot;: ticket[&quot;title&quot;]}
+
+assert get_ticket(&quot;s-self&quot;, &quot;T-100&quot;, {})[0] == 200
+assert get_ticket(&quot;s-peer&quot;, &quot;T-100&quot;, {})[0] == 404
+assert get_ticket(&quot;s-other&quot;, &quot;T-100&quot;, {})[0] == 404
+# 同部门他人伪造 user_id 字段，身份仍取会话里的 u2，结果被拒
+assert get_ticket(&quot;s-peer&quot;, &quot;T-100&quot;, {&quot;user_id&quot;: &quot;u1&quot;})[0] == 404
+print(&quot;本人 200；同部门他人、跨租户及伪造 body.user_id 均为 404&quot;)</code></pre></div>
+<p>对照目前公开问答示例 <code>examples/helpdesk.py</code> 的 <code>/ask</code>：它只检索 <code>visible(&quot;public&quot;)</code> 的公开制度，所以刻意不做用户鉴权。一旦要回答<strong>个人工单状态或部门受限制度</strong>，必须补上四块：① 校验签名/<code>exp</code>/<code>aud</code> 的登录会话或 JWT 中间件；② 从已验证身份取 <code>user_id</code>/<code>tenant</code>；③ SQL/检索前过滤（<code>WHERE tenant_id=? AND ...</code>），不能召回后在内存里过滤完再拼答案；④ 审计日志记录“谁、以何角色、读了哪条工单”。</p>
+</details>
+<p><strong>仓库对照实验</strong>　以下命令运行配套示例或检查环境。自己的实现还要用上面的输入单独验证。</p>
+<div class="sample"><div class="bar"><span>powershell</span><button type="button" class="copy">复制</button></div><pre><code>python -m unittest tests.test_principles_lab.McpAndJsonRpcTest.test_token_audience -v</code></pre></div>
 <hr>
 <p>原作者 Karovia · <a href="https://github.com/Karovia/fullstack-ai-agent-roadmap/blob/8b32f5dea4c2d65f3ecceb331f7ce3780bfc5752/%E5%85%A8%E6%A0%88%E5%AD%A6%E4%B9%A0%E8%B7%AF%E7%BA%BF/05-%E5%90%8E%E7%AB%AF%E5%BC%80%E5%8F%91-FastAPI-Node/W03-%E8%AE%A4%E8%AF%81%E6%8E%88%E6%9D%83.md" target="_blank" rel="noreferrer">W03-认证授权</a> · 本站按主题合编，补充原理、勘误与实验。<a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noreferrer">CC BY-SA 4.0</a></p>
 <p><a href="#page-_2Fmainline_2F20-FastAPI_E5_85_A5_E9_97_A8">← 上一课</a>　·　<a href="#page-_2Fmainline_2Findex">主线目录</a>　·　<a href="#page-_2Fmainline_2F22-Redis_E5_85_A8_E9_9B_86">下一课 · 22 Redis全集 →</a></p>
@@ -9490,7 +9526,7 @@ COMMIT;</code></pre></div>
 <blockquote>
 <p>后端、数据库与部署　·　主课　·　本课焦点：定义缓存的有效范围</p>
 </blockquote>
-<p><strong>建议节奏</strong>：约 2 小时（含本课验收与原理复盘）。「工程实践 / 核心进阶」是主线要求掌握的实践与进阶知识，不要当作可选项跳过；「加练 / 选做实战」与折叠的补充阅读可留到第二轮。</p>
+<p><strong>建议节奏</strong>：约 2 小时（含本课验收与原理复盘）。「工程实践 / 核心进阶」是主线要求掌握的实践与进阶知识，不要当作可选项跳过；「加练 / 选做实战」与折叠的「补充阅读 / 原课自测清单 / 阶段小结存档」可留到第二轮。</p>
 <p><strong>缓存三兄弟别混名，练习不强制起 Redis</strong>：缓存穿透是查“根本不存在的数据”，每次都绕过缓存打库（用空值短 TTL 或布隆过滤器挡）；缓存击穿是<strong>单个热点 key</strong> 恰好过期、所有请求同时回源（用单飞互斥锁或逻辑过期重建）；缓存雪崩是<strong>大量 key 同时过期</strong>（给 TTL 加随机抖动、分批预热）。本仓库未安装 redis 包，下面的键设计与撤权练习先用 Python 字典模拟缓存即可，重点是想清楚键里必须带租户与权限/语料版本。</p>
 <h2 id="page-_2Fmainline_2F22-Redis_E5_85_A8_E9_9B_86--一、redis-的位置">一、Redis 的位置</h2>
 <p><strong>类比</strong>：PostgreSQL 是仓库，又大又结构化但拿东西要走过去；Redis 是你桌上的便利贴，<strong>速度极快但容量小</strong>。99% 的高并发场景缺的不是数据库，是<strong>缓存层</strong>。</p>
@@ -9771,7 +9807,7 @@ def shorten(url):
     code = base64.urlsafe_b64encode(h).decode().rstrip(&quot;=&quot;)
     await r.set(f&quot;short:{code}&quot;, url)
     return code</code></pre></div>
-<h2 id="page-_2Fmainline_2F22-Redis_E5_85_A8_E9_9B_86--十二、选做实战">十二、选做实战</h2>
+<h2 id="page-_2Fmainline_2F22-Redis_E5_85_A8_E9_9B_86--十二、本课实战">十二、本课实战</h2>
 <p>写一个 <code>redis-toolbox</code> 项目，包含 4 个子模块：</p>
 <ol>
 <li><strong>限流器</strong>：FastAPI 中间件，令牌桶 Lua，QPS 限 10</li>
@@ -9780,7 +9816,7 @@ def shorten(url):
 <li><strong>延迟队列</strong>：<code>enqueue(payload, delay_sec)</code> + worker，验证 60 秒后消费到</li>
 </ol>
 <p>加 README，附性能测试结果（locust 跑限流接口）。</p>
-<h2 id="page-_2Fmainline_2F22-Redis_E5_85_A8_E9_9B_86--十三、checklist">十三、Checklist</h2>
+<details><summary>原课自测清单（选做）</summary>
 <ul>
 <li>[ ] 5 种基本类型每种说出 2 个真实业务用法</li>
 <li>[ ] 写得出&quot;加锁、释放锁&quot;完整 Lua</li>
@@ -9789,6 +9825,7 @@ def shorten(url):
 <li>[ ] 哨兵和 Cluster 区别讲得清</li>
 <li>[ ] 限流、排行榜、延迟队列三个 demo 跑通</li>
 </ul>
+</details>
 <h2 id="page-_2Fmainline_2F22-Redis_E5_85_A8_E9_9B_86--要点复盘">要点复盘</h2>
 <ul>
 <li>Redis 是单线程执行命令的内存数据库（6+ 网络 I/O 多线程，命令执行仍单线程）：单条命令原子，但<strong>多条命令组合不是原子</strong>；复杂读改写用 Lua 脚本或 <code>MULTI/EXEC</code>，并避免 <code>KEYS *</code>/大 key 阻塞。</li>
@@ -9806,9 +9843,9 @@ def shorten(url):
 <blockquote>
 <p>后端、数据库与部署　·　主课　·　本课焦点：计算重试会放大多少流量</p>
 </blockquote>
-<p><strong>建议节奏</strong>：约 4.5 小时（含本课验收与原理复盘）。「工程实践 / 核心进阶」是主线要求掌握的实践与进阶知识，不要当作可选项跳过；「加练 / 选做实战」与折叠的补充阅读可留到第二轮。</p>
+<p><strong>建议节奏</strong>：约 4.5 小时（含本课验收与原理复盘）。「工程实践 / 核心进阶」是主线要求掌握的实践与进阶知识，不要当作可选项跳过；「加练 / 选做实战」与折叠的「补充阅读 / 原课自测清单 / 阶段小结存档」可留到第二轮。</p>
 <blockquote>
-<p>类比：业务代码是房子的客厅；这周学的是<strong>水电网</strong>——平时看不见，没了立刻完蛋。</p>
+<p>类比：业务代码是房子的客厅；这一课学的是<strong>水电网</strong>——平时看不见，没了立刻完蛋。</p>
 </blockquote>
 <h2 id="page-_2Fmainline_2F23-_E9_99_90_E6_B5_81_E3_80_81_E7_BC_93_E5_AD_98_E4_B8_8E_E5_8F_AF_E9_9D_A0_E9_87_8D_E8_AF_95--_1-redis-五大类型">1. Redis 五大类型</h2>
 <div class="sample"><div class="bar"><span></span><button type="button" class="copy">复制</button></div><pre><code>String   &quot;user:1:name&quot; -&gt; &quot;alice&quot;
@@ -10143,7 +10180,7 @@ FastAPIInstrumentor.instrument_app(app)</code></pre></div>
 # 写 locustfile.py 跑 100 并发
 locust -f locustfile.py --headless -u 100 -r 20 -t 1m --host http://localhost:8000</code></pre></div>
 <p>记录加缓存前后 p95 / p99 延迟、限流后错误率。</p>
-<details><summary>原课加练清单（选做）</summary>
+<details><summary>原课自测清单（选做）</summary>
 <ul>
 <li>[ ] Redis 五种数据结构都用过</li>
 <li>[ ] 写过 cache-aside 读路径</li>
@@ -10225,7 +10262,8 @@ print(first, second)</code></pre></div>
 <blockquote>
 <p>后端、数据库与部署　·　主课　·　本课焦点：覆盖成功之外的行为</p>
 </blockquote>
-<p><strong>建议节奏</strong>：约 2 小时（含本课验收与原理复盘）。「工程实践 / 核心进阶」是主线要求掌握的实践与进阶知识，不要当作可选项跳过；「加练 / 选做实战」与折叠的补充阅读可留到第二轮。</p>
+<p><strong>建议节奏</strong>：约 2.5 小时（含本课验收与原理复盘）。「工程实践 / 核心进阶」是主线要求掌握的实践与进阶知识，不要当作可选项跳过；「加练 / 选做实战」与折叠的「补充阅读 / 原课自测清单 / 阶段小结存档」可留到第二轮。</p>
+<p><strong>测试模型解析的开关陷阱</strong>：<code>examples/helpdesk.py</code> 默认 <code>HELPDESK_MODEL</code> 为空，此时 <code>answer()</code> 直接走离线规则选第一条候选，根本不调用模型——如果你 mock 了 HTTP 响应却没设模型名，会看到永远返回 <code>quote</code> 而困惑为什么不是 <code>invalid_output</code>。本地单测直接调 <code>answer(q, model='stub')</code> 传一个非空模型名即可绕过该分支，同时又不会真的联网（前提是 mock 掉 <code>httpx.post</code>）。</p>
 <blockquote>
 <p>类比：测试是房子的&quot;承重墙图纸&quot;。没图纸，每次想砸墙重装都得提心吊胆；有图纸，半天就敢翻新整面墙。</p>
 </blockquote>
@@ -10435,7 +10473,7 @@ uv run mutmut results</code></pre></div>
 <li>加 <code>pytest --cov</code> 跑出 ≥ 85%</li>
 <li>GitHub Actions 跑通 + 上传 codecov</li>
 </ul>
-<details><summary>原课加练清单（选做）</summary>
+<details><summary>原课自测清单（选做）</summary>
 <ul>
 <li>[ ] conftest 至少 5 个 fixture（engine / db / client / token / factories）</li>
 <li>[ ] 30+ 测试用例，含参数化</li>
@@ -10456,6 +10494,36 @@ uv run mutmut results</code></pre></div>
 </ul>
 <h2 id="page-_2Fmainline_2F24-_E6_B5_8B_E8_AF_95--本课验收">本课验收</h2>
 <p>先跑现有测试，再增加一个模型返回合法 JSON 数组的用例。应返回 <code>unavailable</code>、<code>invalid_output</code> 和不可重试。保留失败与修复后的两次结果。</p>
+<details><summary>先自己做，再展开核对过程与结果</summary>
+<p>先指出一个容易踩空的地方：<code>examples/helpdesk.py</code> 里 <code>HELPDESK_MODEL</code> 默认为空，此时 <code>answer()</code> 直接走离线规则选第一条候选，<strong>根本不会调用模型</strong>，mock 的响应也不会被读到。测模型输出解析有两种正确姿势：直接调 <code>answer(q, model=&quot;stub&quot;)</code> 并 mock <code>httpx.post</code>，或用 <code>patch.dict(&quot;os.environ&quot;, {&quot;HELPDESK_MODEL&quot;: &quot;stub&quot;})</code> 走 HTTP <code>/ask</code>。</p>
+<div class="sample"><div class="bar"><span>python</span><button type="button" class="copy">复制</button></div><pre><code>import json
+from unittest import TestCase
+from unittest.mock import patch
+import httpx
+from fastapi.testclient import TestClient
+from examples.helpdesk import answer, app
+
+def model_returning(content: str, done_reason: str = &quot;stop&quot;) -&gt; httpx.Response:
+    return httpx.Response(200, request=httpx.Request(&quot;POST&quot;, &quot;http://test&quot;),
+        json={&quot;done&quot;: True, &quot;done_reason&quot;: done_reason, &quot;message&quot;: {&quot;content&quot;: content}})
+
+with patch(&quot;examples.helpdesk.httpx.post&quot;, return_value=model_returning('[&quot;F2&quot;]')) as post:
+    # 陷阱演示：model 为空走离线规则分支，不请求模型
+    offline = answer(&quot;VPN 申请入口&quot;)
+    assert offline.status == &quot;quote&quot; and post.call_count == 0
+    # 正确姿势：显式传 model
+    out = answer(&quot;VPN 申请入口&quot;, model=&quot;stub&quot;)
+    assert (out.status, out.error_code, out.retryable) == (&quot;unavailable&quot;, &quot;invalid_output&quot;, False)
+    assert post.call_count == 1
+
+# 走 HTTP 接口：同时打开环境变量开关
+with patch.dict(&quot;os.environ&quot;, {&quot;HELPDESK_MODEL&quot;: &quot;stub&quot;}), \
+     patch(&quot;examples.helpdesk.httpx.post&quot;, return_value=model_returning('[&quot;F2&quot;]')):
+    body = TestClient(app).post(&quot;/ask&quot;, json={&quot;question&quot;: &quot;VPN 申请入口&quot;}).json()
+    assert (body[&quot;status&quot;], body[&quot;error_code&quot;], body[&quot;retryable&quot;]) == (&quot;unavailable&quot;, &quot;invalid_output&quot;, False)
+print(&quot;离线陷阱与模型数组响应 invalid_output 验证通过&quot;)</code></pre></div>
+<p><code>'[&quot;F2&quot;]'</code> 本身是合法 JSON，但不符合“只含 <code>id</code> 字段的对象”约定，<code>json.loads</code> 成功后在 <code>select()</code> 的结构检查处抛 <code>ValueError</code>，被归类为 <code>invalid_output</code> 且不可重试——同样的提示再试一次大概率还是数组，盲目重试只会白花钱。</p>
+</details>
 <p><strong>仓库对照实验</strong>　以下命令运行配套示例或检查环境。自己的实现还要用上面的输入单独验证。</p>
 <div class="sample"><div class="bar"><span>powershell</span><button type="button" class="copy">复制</button></div><pre><code>python -m unittest tests.test_helpdesk -v</code></pre></div>
 <hr>
@@ -10738,7 +10806,7 @@ bun --watch src/index.ts</code></pre></div>
 <li>类型推导在两边的体验差异</li>
 <li>部署体积（FastAPI 镜像 ~150MB；Hono Node 镜像 ~80MB；CF Workers 0）</li>
 </ol>
-<details><summary>原课加练清单（选做）</summary>
+<details><summary>原课自测清单（选做）</summary>
 <ul>
 <li>[ ] 能口述 Node 事件循环六大阶段</li>
 <li>[ ] 用 Stream + pipeline 处理过一个大文件</li>
@@ -10765,7 +10833,7 @@ bun --watch src/index.ts</code></pre></div>
 <blockquote>
 <p>后端、数据库与部署　·　主课　·　本课焦点：说明如何从空机器启动服务</p>
 </blockquote>
-<p><strong>建议节奏</strong>：约 2.5 小时（含本课验收与原理复盘）。「工程实践 / 核心进阶」是主线要求掌握的实践与进阶知识，不要当作可选项跳过；「加练 / 选做实战」与折叠的补充阅读可留到第二轮。</p>
+<p><strong>建议节奏</strong>：约 2.5 小时（含本课验收与原理复盘）。「工程实践 / 核心进阶」是主线要求掌握的实践与进阶知识，不要当作可选项跳过；「加练 / 选做实战」与折叠的「补充阅读 / 原课自测清单 / 阶段小结存档」可留到第二轮。</p>
 <p><strong>镜像里的 Python 环境</strong>：主仓库锁定 Python 3.12 与 requirements。Dockerfile 无论用 <code>pip install -r requirements.txt</code> 还是 <code>uv sync --frozen</code>，都要先复制依赖清单安装依赖、再复制业务代码，利用镜像层缓存。务必写 <code>.dockerignore</code> 排除 <code>.venv</code>、<code>.env</code> 和 <code>.git</code>：本机 Windows 的 <code>.venv</code> 打进 Linux 镜像会直接跑不起来，<code>.env</code> 打进去则会把密钥永久留在镜像层里。</p>
 <blockquote>
 <p>类比：<strong>集装箱</strong>。古代船运每家货物形状不同，装卸要重新摆放，又慢又乱。集装箱标准化之后，码头机器一抓一放——管它是袜子还是冰箱。Docker 就是软件的集装箱：你的应用 + 依赖 + 系统库都打成一个标准包，谁的机器都能跑。</p>
@@ -11144,7 +11212,7 @@ flyctl certs add api.example.com    # 然后 DNS 加 CNAME</code></pre></div>
 <li>浏览器打开 https://api.&lt;你域名&gt;/docs 能用</li>
 <li>UptimeRobot 加监控，故意停一下 Fly machine 看告警</li>
 </ol>
-<details><summary>原课加练清单（选做）</summary>
+<details><summary>原课自测清单（选做）</summary>
 <ul>
 <li>[ ] 写过多阶段 Dockerfile（API 镜像 ≤ 200MB）</li>
 <li>[ ] <code>.dockerignore</code> 完整</li>
@@ -11588,7 +11656,7 @@ sum(container_memory_working_set_bytes{namespace=&quot;prod&quot;}) by (pod)</co
         annotations:
           summary: &quot;5xx 错误率激增&quot;
           runbook: &quot;https://wiki/runbook/api-5xx&quot;</code></pre></div>
-<h2 id="page-_2Fmainline_2F27-K8s_E4_B8_8E_E7_9B_91_E6_8E_A7--十二、选做实战-把-conduit-跑进-k8s-监控">十二、选做实战：把 Conduit 跑进 K8s + 监控</h2>
+<h2 id="page-_2Fmainline_2F27-K8s_E4_B8_8E_E7_9B_91_E6_8E_A7--十二、本课实战-把-conduit-跑进-k8s-监控">十二、本课实战：把 Conduit 跑进 K8s + 监控</h2>
 <p><strong>步骤</strong>：</p>
 <ol>
 <li><code>Dockerfile</code> 多阶段构建，镜像 &lt; 200MB</li>
@@ -11609,7 +11677,7 @@ sum(container_memory_working_set_bytes{namespace=&quot;prod&quot;}) by (pod)</co
 <li>配 1 条 SLO + 1 条 burn-rate 告警，触发后看 Alertmanager</li>
 <li>做一次&quot;故意压崩 → HPA 自动扩 → 告警触发 → 回滚&quot;全流程录屏</li>
 </ol>
-<h2 id="page-_2Fmainline_2F27-K8s_E4_B8_8E_E7_9B_91_E6_8E_A7--十三、checklist">十三、Checklist</h2>
+<details><summary>原课自测清单（选做）</summary>
 <ul>
 <li>[ ] 8 个核心概念能口述</li>
 <li>[ ] 写得出 Deployment + Service + Ingress 完整 yaml</li>
@@ -11621,6 +11689,7 @@ sum(container_memory_working_set_bytes{namespace=&quot;prod&quot;}) by (pod)</co
 <li>[ ] SLO + 错误预算概念能讲给同事听</li>
 <li>[ ] Conduit 在 K8s 跑通 + Grafana 看板出来</li>
 </ul>
+</details>
 <h2 id="page-_2Fmainline_2F27-K8s_E4_B8_8E_E7_9B_91_E6_8E_A7--十四、本章总结">十四、本章总结</h2>
 <p>走过 6 周，你已经：</p>
 <table tabindex="0">
@@ -11676,12 +11745,12 @@ sum(container_memory_working_set_bytes{namespace=&quot;prod&quot;}) by (pod)</co
 <blockquote>
 <p>JavaScript 与浏览器　·　主课　·　本课焦点：保持旧消息不被改写</p>
 </blockquote>
-<p><strong>建议节奏</strong>：约 2 小时（含本课验收与原理复盘）。「工程实践 / 核心进阶」是主线要求掌握的实践与进阶知识，不要当作可选项跳过；「加练 / 选做实战」与折叠的补充阅读可留到第二轮。</p>
+<p><strong>建议节奏</strong>：约 2.5 小时（含本课验收与原理复盘）。「工程实践 / 核心进阶」是主线要求掌握的实践与进阶知识，不要当作可选项跳过；「加练 / 选做实战」与折叠的「补充阅读 / 原课自测清单 / 阶段小结存档」可留到第二轮。</p>
 <p><strong>运行环境别纠结</strong>：本课与后面 JS 原理练习大多可用 Node 22 原生 <code>.mjs</code> 直接运行（自带 ES Module、<code>fetch</code>、<code>AbortController</code> 和 <code>node --test</code>），不需要先装构建工具。读代码时留意“不可变更新”只浅拷贝一层的边界：<code>{...obj}</code> 只复制顶层属性，嵌套的数组或对象仍是同一引用，这正是本课共享引用练习要抓的问题。</p>
 <blockquote>
 <p>本课目标：把 JS 当 Python 的&quot;远房表哥&quot;看待——长得像但脾气怪。会写第一行 JS、理解 7 种原始类型、看懂 <code>==</code> 的坑、能用数组对象模板字符串写小程序。</p>
 </blockquote>
-<h2 id="page-_2Fmainline_2F28-JavaScript_E8_AF_AD_E6_B3_95_E4_B8_8E_E7_B1_BB_E5_9E_8B--_0-一段简史-5-分钟读懂">0. 一段简史（5 分钟读懂）</h2>
+<h2 id="page-_2Fmainline_2F28-JavaScript_E8_AF_AD_E6_B3_95_E4_B8_8E_E7_B1_BB_E5_9E_8B--一段简史-5-分钟读懂">一段简史（5 分钟读懂）</h2>
 <ul>
 <li><strong>1995</strong>：Brendan Eich 用 10 天写出 JS（最初叫 Mocha → LiveScript → JavaScript，蹭 Java 热度）</li>
 <li><strong>2009 ES5</strong>：严格模式 / JSON / Array.map 等</li>
@@ -11906,7 +11975,7 @@ const back = JSON.parse(str);      // 还原对象</code></pre></div>
 </blockquote>
 <h2 id="page-_2Fmainline_2F28-JavaScript_E8_AF_AD_E6_B3_95_E4_B8_8E_E7_B1_BB_E5_9E_8B--_11-严格模式-use-strict">11. 严格模式 <code>'use strict'</code></h2>
 <p>文件首行加上 <code>'use strict';</code> 或用 ES Module（自动严格）。变量必须声明、<code>this</code> 不再指 window 等，少踩坑。</p>
-<h2 id="page-_2Fmainline_2F28-JavaScript_E8_AF_AD_E6_B3_95_E4_B8_8E_E7_B1_BB_E5_9E_8B--_12-加练">12. 加练</h2>
+<h2 id="page-_2Fmainline_2F28-JavaScript_E8_AF_AD_E6_B3_95_E4_B8_8E_E7_B1_BB_E5_9E_8B--_12-本课练习">12. 本课练习</h2>
 <h3 id="page-_2Fmainline_2F28-JavaScript_E8_AF_AD_E6_B3_95_E4_B8_8E_E7_B1_BB_E5_9E_8B--练习-1-温度转换">练习 1：温度转换</h3>
 <div class="sample"><div class="bar"><span>javascript</span><button type="button" class="copy">复制</button></div><pre><code>function c2f(c) {
   return c * 9 / 5 + 32;
@@ -11938,7 +12007,7 @@ console.log(calc(10, '/', 0)); // NaN</code></pre></div>
 // ***
 // ****
 // *****</code></pre></div>
-<h2 id="page-_2Fmainline_2F28-JavaScript_E8_AF_AD_E6_B3_95_E4_B8_8E_E7_B1_BB_E5_9E_8B--周末-checklist">周末 Checklist</h2>
+<details><summary>原课自测清单（选做）</summary>
 <ul>
 <li>[ ] 在浏览器 Console、HTML、Node 三种方式各跑过一段 JS</li>
 <li>[ ] 能说清 <code>const/let/var</code> 区别，并解释为什么禁用 <code>var</code></li>
@@ -11947,6 +12016,7 @@ console.log(calc(10, '/', 0)); // NaN</code></pre></div>
 <li>[ ] 拆解过 <code>[] == ![]</code> 的转换过程</li>
 <li>[ ] 熟练用模板字符串、数组方法、对象字面量</li>
 </ul>
+</details>
 <h2 id="page-_2Fmainline_2F28-JavaScript_E8_AF_AD_E6_B3_95_E4_B8_8E_E7_B1_BB_E5_9E_8B--常见错误">常见错误</h2>
 <ol>
 <li><strong><code>var</code> 提升</strong>：<code>console.log(x); var x = 1;</code> 不报错却得 <code>undefined</code>——禁用即可</li>
@@ -11955,14 +12025,37 @@ console.log(calc(10, '/', 0)); // NaN</code></pre></div>
 <li><strong>数组判断</strong>：<code>typeof [] === 'object'</code>，应使用 <code>Array.isArray(x)</code></li>
 <li><strong>JSON 不能含函数和 undefined</strong></li>
 </ol>
-<h2 id="page-_2Fmainline_2F28-JavaScript_E8_AF_AD_E6_B3_95_E4_B8_8E_E7_B1_BB_E5_9E_8B--资源">资源</h2>
+<details><summary>补充阅读（选做）</summary>
 <ul>
 <li>MDN：<a href="https://developer.mozilla.org/zh-CN/docs/Web/JavaScript" target="_blank" rel="noreferrer">https://developer.mozilla.org/zh-CN/docs/Web/JavaScript</a></li>
 <li>现代 JavaScript 教程：<a href="https://zh.javascript.info/" target="_blank" rel="noreferrer">https://zh.javascript.info/</a></li>
 <li>阮一峰 ES6 入门：<a href="https://es6.ruanyifeng.com/" target="_blank" rel="noreferrer">https://es6.ruanyifeng.com/</a></li>
 </ul>
+</details>
 <h2 id="page-_2Fmainline_2F28-JavaScript_E8_AF_AD_E6_B3_95_E4_B8_8E_E7_B1_BB_E5_9E_8B--本课验收">本课验收</h2>
 <p>给对象 <code>{tags:['vpn']}</code> 做一次浅拷贝，再向新对象的数组追加元素。观察旧对象后重新实现，要求旧标签不变。</p>
+<details><summary>先自己做，再展开核对过程与结果</summary>
+<p>直接展开 <code>{...obj}</code> 只复制最外层属性引用，里面的数组仍然共享。保存为 <code>copy.mjs</code> 运行。</p>
+<div class="sample"><div class="bar"><span>javascript</span><button type="button" class="copy">复制</button></div><pre><code>import assert from &quot;node:assert/strict&quot;
+
+const a = { tags: [&quot;vpn&quot;] }
+const shallow = { ...a }
+shallow.tags.push(&quot;network&quot;)
+assert.deepEqual(a.tags, [&quot;vpn&quot;, &quot;network&quot;]) // 旧对象也被污染了
+
+const b = { ...a, tags: [...a.tags] } // 对引用类型的字段单独拷贝一层
+b.tags.push(&quot;office&quot;)
+assert.deepEqual(a.tags, [&quot;vpn&quot;, &quot;network&quot;])
+assert.deepEqual(b.tags, [&quot;vpn&quot;, &quot;network&quot;, &quot;office&quot;])
+
+// 再深一层（对象数组/嵌套对象）时，手写展开也容易漏；纯 JSON 数据可用 structuredClone
+const deep = { meta: { owner: &quot;u1&quot; } }
+const deepCopy = structuredClone(deep)
+deepCopy.meta.owner = &quot;u2&quot;
+assert.equal(deep.meta.owner, &quot;u1&quot;)
+console.log(&quot;浅拷贝数组隔离与 structuredClone 验证通过&quot;)</code></pre></div>
+<p>注意 <code>structuredClone</code> 不能克隆函数、<code>class</code> 原型方法或 DOM 节点，带方法的类实例优先用显式工厂/<code>clone()</code> 方法表达拷贝边界。</p>
+</details>
 <hr>
 <p>原作者 Karovia · <a href="https://github.com/Karovia/fullstack-ai-agent-roadmap/blob/8b32f5dea4c2d65f3ecceb331f7ce3780bfc5752/%E5%85%A8%E6%A0%88%E5%AD%A6%E4%B9%A0%E8%B7%AF%E7%BA%BF/02-JavaScript-%E4%BB%8E%E9%9B%B6%E5%88%B0%E6%BA%90%E7%A0%81/W01-%E8%AF%AD%E6%B3%95%E4%B8%8E%E7%B1%BB%E5%9E%8B.md" target="_blank" rel="noreferrer">W01-语法与类型</a> · 本站按主题合编，补充原理、勘误与实验。<a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noreferrer">CC BY-SA 4.0</a></p>
 <p><a href="#page-_2Fmainline_2F27-K8s_E4_B8_8E_E7_9B_91_E6_8E_A7">← 上一课</a>　·　<a href="#page-_2Fmainline_2Findex">主线目录</a>　·　<a href="#page-_2Fmainline_2F29-_E5_87_BD_E6_95_B0_E4_B8_8Ethis">下一课 · 29 函数与this →</a></p>
@@ -11971,7 +12064,7 @@ console.log(calc(10, '/', 0)); // NaN</code></pre></div>
 <blockquote>
 <p>JavaScript 与浏览器　·　主课　·　本课焦点：传递回调时保留调用者</p>
 </blockquote>
-<p><strong>建议节奏</strong>：约 2 小时（含本课验收与原理复盘）。「工程实践 / 核心进阶」是主线要求掌握的实践与进阶知识，不要当作可选项跳过；「加练 / 选做实战」与折叠的补充阅读可留到第二轮。</p>
+<p><strong>建议节奏</strong>：约 2.5 小时（含本课验收与原理复盘）。「工程实践 / 核心进阶」是主线要求掌握的实践与进阶知识，不要当作可选项跳过；「加练 / 选做实战」与折叠的「补充阅读 / 原课自测清单 / 阶段小结存档」可留到第二轮。</p>
 <blockquote>
 <p>本课目标：把 JS 函数玩明白。重点是 <code>this</code> 的 5 种绑定（这是 JS 区别于 Python 的最大坑），以及箭头函数为何不绑 this。结束时你应该能手写 <code>myCall / myApply / myBind</code>。</p>
 </blockquote>
@@ -12218,7 +12311,7 @@ console.log(obj.fn.call({ x: 99 }));       // 99</code></pre></div>
   result() { return this.v; }
 }
 new Calc(10).add(5).sub(3).mul(2).result(); // 24</code></pre></div>
-<h2 id="page-_2Fmainline_2F29-_E5_87_BD_E6_95_B0_E4_B8_8Ethis--周末-checklist">周末 Checklist</h2>
+<details><summary>原课自测清单（选做）</summary>
 <ul>
 <li>[ ] 能默写箭头函数 5 大特性</li>
 <li>[ ] 看到任意函数能立即说出 <code>this</code> 指向</li>
@@ -12226,6 +12319,7 @@ new Calc(10).add(5).sub(3).mul(2).result(); // 24</code></pre></div>
 <li>[ ] 能用 <code>map/filter/reduce</code> 链式处理数据</li>
 <li>[ ] 理解解构 + 默认参数 + 剩余参数</li>
 </ul>
+</details>
 <h2 id="page-_2Fmainline_2F29-_E5_87_BD_E6_95_B0_E4_B8_8Ethis--常见错误">常见错误</h2>
 <ol>
 <li><strong>回调里 this 丢失</strong>：<code>btn.onclick = obj.handle</code> → 用 <code>obj.handle.bind(obj)</code> 或箭头包裹</li>
@@ -12233,11 +12327,12 @@ new Calc(10).add(5).sub(3).mul(2).result(); // 24</code></pre></div>
 <li><strong>箭头函数当构造器</strong>：<code>new (() =&gt; {})()</code> 直接报错</li>
 <li><strong><code>forEach</code> 不能 break</strong>：用 <code>for...of</code> 或 <code>some/every</code></li>
 </ol>
-<h2 id="page-_2Fmainline_2F29-_E5_87_BD_E6_95_B0_E4_B8_8Ethis--资源">资源</h2>
+<details><summary>补充阅读（选做）</summary>
 <ul>
 <li>你不知道的 JavaScript（上卷）第 2 部分 this</li>
 <li>MDN this：<a href="https://developer.mozilla.org/zh-CN/docs/Web/JavaScript/Reference/Operators/this" target="_blank" rel="noreferrer">https://developer.mozilla.org/zh-CN/docs/Web/JavaScript/Reference/Operators/this</a></li>
 </ul>
+</details>
 <h2 id="page-_2Fmainline_2F29-_E5_87_BD_E6_95_B0_E4_B8_8Ethis--要点复盘">要点复盘</h2>
 <ul>
 <li><code>this</code> 由<strong>调用方式</strong>决定（默认绑定、隐式方法调用、显式 <code>call/apply/bind</code>、<code>new</code> 绑定），箭头函数没有自己的 <code>this</code>，它捕获外层词法作用域。</li>
@@ -12245,6 +12340,37 @@ new Calc(10).add(5).sub(3).mul(2).result(); // 24</code></pre></div>
 </ul>
 <h2 id="page-_2Fmainline_2F29-_E5_87_BD_E6_95_B0_E4_B8_8Ethis--本课验收">本课验收</h2>
 <p>给查询对象写一个读取 <code>this.name</code> 的方法，把它单独作为回调传递。用绑定或箭头函数修复，解释两种方式分别从哪里取对象。</p>
+<details><summary>先自己做，再展开核对过程与结果</summary>
+<p>在 <code>.mjs</code>（ES 模块默认严格模式）里，普通函数被单独取出调用时 <code>this</code> 是 <code>undefined</code>。保存为 <code>this.mjs</code> 运行。</p>
+<div class="sample"><div class="bar"><span>javascript</span><button type="button" class="copy">复制</button></div><pre><code>import assert from &quot;node:assert/strict&quot;
+
+const query = {
+  name: &quot;VPN-制度&quot;,
+  getName() {
+    return this.name // 非严格模式会 fallback 到全局对象再得 undefined，严格模式直接抛 TypeError
+  }
+}
+
+const detached = query.getName
+assert.throws(() =&gt; detached(), TypeError)
+
+// 修法一：bind 在创建新函数时锁死 this；借给别的对象调用也不会变
+const bound = detached.bind(query)
+assert.equal(bound(), &quot;VPN-制度&quot;)
+const other = { name: &quot;工单系统&quot;, getName: query.getName }
+assert.equal(other.getName(), &quot;工单系统&quot;)
+assert.equal(bound.call(other), &quot;VPN-制度&quot;) // bind 后 this 已固定，call 改不动
+
+// 修法二：箭头函数包装，按定义时的词法作用域找到 query 再调用；重新赋值 query 指向新对象时行为不同
+let target = query
+const arrow = () =&gt; target.getName()
+assert.equal(arrow(), &quot;VPN-制度&quot;)
+target = { name: &quot;另一个对象&quot;, getName: query.getName }
+assert.equal(arrow(), &quot;另一个对象&quot;) // 箭头包装每次读当前变量 target
+assert.equal(bound(), &quot;VPN-制度&quot;)    // bind 锁的是创建那一刻的 query 对象
+console.log(&quot;裸调用报错、bind 固定引用、箭头包装取当前词法变量，三者区别验证通过&quot;)</code></pre></div>
+<p>一句话记法：<code>this</code> 看“<strong>调用点前面的点是谁</strong>”（<code>obj.m()</code> 的 <code>obj</code>）；<code>bind</code> 把调用点的对象焊死；箭头函数没有自己的 <code>this</code>，它的内部 <code>this</code> 取外层函数/作用域的 <code>this</code>，上面用普通箭头包了一层普通调用，等价于每次执行 <code>target.getName()</code>。</p>
+</details>
 <hr>
 <p>原作者 Karovia · <a href="https://github.com/Karovia/fullstack-ai-agent-roadmap/blob/8b32f5dea4c2d65f3ecceb331f7ce3780bfc5752/%E5%85%A8%E6%A0%88%E5%AD%A6%E4%B9%A0%E8%B7%AF%E7%BA%BF/02-JavaScript-%E4%BB%8E%E9%9B%B6%E5%88%B0%E6%BA%90%E7%A0%81/W02-%E5%87%BD%E6%95%B0%E4%B8%8Ethis.md" target="_blank" rel="noreferrer">W02-函数与this</a> · 本站按主题合编，补充原理、勘误与实验。<a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noreferrer">CC BY-SA 4.0</a></p>
 <p><a href="#page-_2Fmainline_2F28-JavaScript_E8_AF_AD_E6_B3_95_E4_B8_8E_E7_B1_BB_E5_9E_8B">← 上一课</a>　·　<a href="#page-_2Fmainline_2Findex">主线目录</a>　·　<a href="#page-_2Fmainline_2F30-_E9_97_AD_E5_8C_85_E4_B8_8E_E4_BD_9C_E7_94_A8_E5_9F_9F">下一课 · 30 闭包与作用域 →</a></p>
@@ -12253,7 +12379,7 @@ new Calc(10).add(5).sub(3).mul(2).result(); // 24</code></pre></div>
 <blockquote>
 <p>JavaScript 与浏览器　·　主课　·　本课焦点：给每个会话独立计数</p>
 </blockquote>
-<p><strong>建议节奏</strong>：约 2 小时（含本课验收与原理复盘）。「工程实践 / 核心进阶」是主线要求掌握的实践与进阶知识，不要当作可选项跳过；「加练 / 选做实战」与折叠的补充阅读可留到第二轮。</p>
+<p><strong>建议节奏</strong>：约 2 小时（含本课验收与原理复盘）。「工程实践 / 核心进阶」是主线要求掌握的实践与进阶知识，不要当作可选项跳过；「加练 / 选做实战」与折叠的「补充阅读 / 原课自测清单 / 阶段小结存档」可留到第二轮。</p>
 <blockquote>
 <p>本课目标：彻底理解 JS 的作用域机制和闭包，看穿一切&quot;<code>for + setTimeout</code>&quot;面试题。结束时能手写 <code>once</code> / <code>curry</code> / 防抖节流。</p>
 </blockquote>
@@ -12497,7 +12623,7 @@ function fn2() {
 }
 const [x, y, z] = fn2();
 console.log(x(), y(), z());   // 3 3 3  （var 共用）</code></pre></div>
-<h2 id="page-_2Fmainline_2F30-_E9_97_AD_E5_8C_85_E4_B8_8E_E4_BD_9C_E7_94_A8_E5_9F_9F--周末-checklist">周末 Checklist</h2>
+<details><summary>原课自测清单（选做）</summary>
 <ul>
 <li>[ ] 能解释词法作用域、为啥 JS 是词法作用域</li>
 <li>[ ] 默写 hoisting 和 TDZ 的区别</li>
@@ -12505,6 +12631,7 @@ console.log(x(), y(), z());   // 3 3 3  （var 共用）</code></pre></div>
 <li>[ ] 手写 <code>once / curry / debounce / throttle</code></li>
 <li>[ ] 能用闭包做私有变量</li>
 </ul>
+</details>
 <h2 id="page-_2Fmainline_2F30-_E9_97_AD_E5_8C_85_E4_B8_8E_E4_BD_9C_E7_94_A8_E5_9F_9F--常见错误">常见错误</h2>
 <ol>
 <li><strong>以为 <code>var</code> 有块级作用域</strong>：永远不要用 var</li>
@@ -12512,13 +12639,37 @@ console.log(x(), y(), z());   // 3 3 3  （var 共用）</code></pre></div>
 <li><strong>循环里 <code>var i</code> + 异步回调</strong> → 改 <code>let</code></li>
 <li><strong>TDZ 报错却没意识到</strong>：<code>let</code> 一定写在使用之前</li>
 </ol>
-<h2 id="page-_2Fmainline_2F30-_E9_97_AD_E5_8C_85_E4_B8_8E_E4_BD_9C_E7_94_A8_E5_9F_9F--资源">资源</h2>
+<details><summary>补充阅读（选做）</summary>
 <ul>
 <li>你不知道的 JavaScript（上卷）作用域与闭包</li>
 <li>MDN 闭包：<a href="https://developer.mozilla.org/zh-CN/docs/Web/JavaScript/Closures" target="_blank" rel="noreferrer">https://developer.mozilla.org/zh-CN/docs/Web/JavaScript/Closures</a></li>
 </ul>
+</details>
 <h2 id="page-_2Fmainline_2F30-_E9_97_AD_E5_8C_85_E4_B8_8E_E4_BD_9C_E7_94_A8_E5_9F_9F--本课验收">本课验收</h2>
 <p>用闭包创建 A、B 两个请求计数器，依次调用 A、A、B，应得到 1、2、1。把计数移到全局后观察哪条断言失败。</p>
+<details><summary>先自己做，再展开核对过程与结果</summary>
+<p>闭包的关键是每次调用工厂函数都会创建一份新的词法环境；改用模块级全局变量，所有实例共享同一份计数。保存为 <code>closure.mjs</code> 运行。</p>
+<div class="sample"><div class="bar"><span>javascript</span><button type="button" class="copy">复制</button></div><pre><code>import assert from &quot;node:assert/strict&quot;
+
+function makeCounter() {
+  let count = 0 // 每次 makeCounter() 调用都是全新的绑定
+  return () =&gt; ++count
+}
+
+const A = makeCounter(), B = makeCounter()
+assert.deepEqual([A(), A(), B()], [1, 2, 1])
+
+let shared = 0 // 错误示范：计数放在全局
+function globalCounter() {
+  return ++shared
+}
+const GA = globalCounter, GB = globalCounter
+const got = [GA(), GA(), GB()]
+assert.deepEqual(got, [1, 2, 3])
+assert.notDeepEqual(got, [1, 2, 1]) // B 第一次就拿到 3，原断言失败
+console.log(&quot;独立闭包 [1,2,1]；共享全局计数得到&quot;, got, &quot;，B 的首次计数被污染&quot;)</code></pre></div>
+<p>前端里组件级计数器、请求序号或缓存游标都应放在 Hook 的 state/ref 或闭包里，放模块全局会在多实例/多标签页或 SSR 多请求之间串号。</p>
+</details>
 <hr>
 <p>原作者 Karovia · <a href="https://github.com/Karovia/fullstack-ai-agent-roadmap/blob/8b32f5dea4c2d65f3ecceb331f7ce3780bfc5752/%E5%85%A8%E6%A0%88%E5%AD%A6%E4%B9%A0%E8%B7%AF%E7%BA%BF/02-JavaScript-%E4%BB%8E%E9%9B%B6%E5%88%B0%E6%BA%90%E7%A0%81/W03-%E9%97%AD%E5%8C%85%E4%B8%8E%E4%BD%9C%E7%94%A8%E5%9F%9F.md" target="_blank" rel="noreferrer">W03-闭包与作用域</a> · 本站按主题合编，补充原理、勘误与实验。<a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noreferrer">CC BY-SA 4.0</a></p>
 <p><a href="#page-_2Fmainline_2F29-_E5_87_BD_E6_95_B0_E4_B8_8Ethis">← 上一课</a>　·　<a href="#page-_2Fmainline_2Findex">主线目录</a>　·　<a href="#page-_2Fmainline_2F31-_E5_8E_9F_E5_9E_8B_E4_B8_8E_E7_BB_A7_E6_89_BF">下一课 · 31 原型与继承 →</a></p>
@@ -12527,7 +12678,7 @@ console.log(x(), y(), z());   // 3 3 3  （var 共用）</code></pre></div>
 <blockquote>
 <p>JavaScript 与浏览器　·　主课　·　本课焦点：区分实例字段与共享方法</p>
 </blockquote>
-<p><strong>建议节奏</strong>：约 2 小时（含本课验收与原理复盘）。「工程实践 / 核心进阶」是主线要求掌握的实践与进阶知识，不要当作可选项跳过；「加练 / 选做实战」与折叠的补充阅读可留到第二轮。</p>
+<p><strong>建议节奏</strong>：约 2 小时（含本课验收与原理复盘）。「工程实践 / 核心进阶」是主线要求掌握的实践与进阶知识，不要当作可选项跳过；「加练 / 选做实战」与折叠的「补充阅读 / 原课自测清单 / 阶段小结存档」可留到第二轮。</p>
 <blockquote>
 <p>本课目标：把 JS 那个被骂了 30 年的&quot;原型链&quot;看明白。结束时你能手写 <code>myNew / myInstanceof / Object.create</code>，能用 ES5 原型实现一套 ES6 class 等价物。</p>
 </blockquote>
@@ -12742,7 +12893,7 @@ class Dog extends Animal {
 const d = new Dog('旺财');
 d.on('bark', name =&gt; console.log(`${name} 在叫！`)).bark();
 // 旺财 在叫！</code></pre></div>
-<h2 id="page-_2Fmainline_2F31-_E5_8E_9F_E5_9E_8B_E4_B8_8E_E7_BB_A7_E6_89_BF--周末-checklist">周末 Checklist</h2>
+<details><summary>原课自测清单（选做）</summary>
 <ul>
 <li>[ ] 能画出 <code>d → Dog.prototype → Object.prototype → null</code> 的链</li>
 <li>[ ] 默写 <code>new</code> 的 4 步并手写 <code>myNew</code></li>
@@ -12750,6 +12901,7 @@ d.on('bark', name =&gt; console.log(`${name} 在叫！`)).bark();
 <li>[ ] 看懂 <code>class</code> 的 <code>extends/super/#field/static</code></li>
 <li>[ ] 能用 ES5 实现一个简单继承</li>
 </ul>
+</details>
 <h2 id="page-_2Fmainline_2F31-_E5_8E_9F_E5_9E_8B_E4_B8_8E_E7_BB_A7_E6_89_BF--常见错误">常见错误</h2>
 <ol>
 <li><strong>混淆 <code>__proto__</code> 和 <code>prototype</code></strong>：对象有前者，函数才有后者</li>
@@ -12757,11 +12909,12 @@ d.on('bark', name =&gt; console.log(`${name} 在叫！`)).bark();
 <li><strong>忘记 <code>super(...)</code></strong>：子类构造器必须先调，否则 <code>this</code> 报错</li>
 <li><strong>修改原型对象会影响所有实例</strong>：如 <code>Array.prototype.foo = 1</code> → 全局污染</li>
 </ol>
-<h2 id="page-_2Fmainline_2F31-_E5_8E_9F_E5_9E_8B_E4_B8_8E_E7_BB_A7_E6_89_BF--资源">资源</h2>
+<details><summary>补充阅读（选做）</summary>
 <ul>
 <li>你不知道的 JavaScript（上卷）原型部分</li>
 <li>MDN 继承与原型链：<a href="https://developer.mozilla.org/zh-CN/docs/Web/JavaScript/Inheritance_and_the_prototype_chain" target="_blank" rel="noreferrer">https://developer.mozilla.org/zh-CN/docs/Web/JavaScript/Inheritance_and_the_prototype_chain</a></li>
 </ul>
+</details>
 <h2 id="page-_2Fmainline_2F31-_E5_8E_9F_E5_9E_8B_E4_B8_8E_E7_BB_A7_E6_89_BF--要点复盘">要点复盘</h2>
 <ul>
 <li>JS 继承基于<strong>原型链</strong>：对象通过内部 <code>[[Prototype]]</code> 指向原型对象，属性查找沿链向上直到 <code>null</code>；<code>class</code> 只是原型机制的语法糖，<code>extends</code> 建立子类原型链并调用 <code>super</code>。</li>
@@ -12778,7 +12931,7 @@ d.on('bark', name =&gt; console.log(`${name} 在叫！`)).bark();
 <blockquote>
 <p>JavaScript 与浏览器　·　主课　·　本课焦点：处理先发后到的请求</p>
 </blockquote>
-<p><strong>建议节奏</strong>：约 2.5 小时（含本课验收与原理复盘）。「工程实践 / 核心进阶」是主线要求掌握的实践与进阶知识，不要当作可选项跳过；「加练 / 选做实战」与折叠的补充阅读可留到第二轮。</p>
+<p><strong>建议节奏</strong>：约 2.5 小时（含本课验收与原理复盘）。「工程实践 / 核心进阶」是主线要求掌握的实践与进阶知识，不要当作可选项跳过；「加练 / 选做实战」与折叠的「补充阅读 / 原课自测清单 / 阶段小结存档」可留到第二轮。</p>
 <blockquote>
 <p>本课目标：彻底搞懂 JS 单线程为何能并发、Promise 如何工作、<code>async/await</code> 是什么糖。结束时能手写一个 Promise A+ 简化版和并发限制器。</p>
 </blockquote>
@@ -13087,7 +13240,7 @@ console.log('7');
 <li>微任务：<code>3</code>（这里又塞了一个 setTimeout，进宏任务队尾）→ <code>6</code></li>
 <li>宏任务：<code>2</code> → <code>4</code></li>
 </ul>
-<h2 id="page-_2Fmainline_2F32-_E5_BC_82_E6_AD_A5_E4_B8_8E_E4_BA_8B_E4_BB_B6_E5_BE_AA_E7_8E_AF--周末-checklist">周末 Checklist</h2>
+<details><summary>原课自测清单（选做）</summary>
 <ul>
 <li>[ ] 能口述事件循环 4 步规则</li>
 <li>[ ] 看到混合代码能默写执行顺序</li>
@@ -13096,6 +13249,7 @@ console.log('7');
 <li>[ ] 实现并发限制器</li>
 <li>[ ] 知道 <code>async/await</code> 是 Promise 的语法糖</li>
 </ul>
+</details>
 <h2 id="page-_2Fmainline_2F32-_E5_BC_82_E6_AD_A5_E4_B8_8E_E4_BA_8B_E4_BB_B6_E5_BE_AA_E7_8E_AF--常见错误">常见错误</h2>
 <ol>
 <li><strong><code>forEach</code> 里用 <code>await</code> 不会等待</strong>：用 <code>for...of</code> 或 <code>Promise.all(arr.map(...))</code></li>
@@ -13104,12 +13258,13 @@ console.log('7');
 <li><strong><code>Promise.all</code> 一败全败</strong>：宽容场景用 <code>allSettled</code></li>
 <li><strong>状态不可逆</strong>：<code>resolve</code> 后再 <code>reject</code> 无效</li>
 </ol>
-<h2 id="page-_2Fmainline_2F32-_E5_BC_82_E6_AD_A5_E4_B8_8E_E4_BA_8B_E4_BB_B6_E5_BE_AA_E7_8E_AF--资源">资源</h2>
+<details><summary>补充阅读（选做）</summary>
 <ul>
 <li>现代 JavaScript 教程 - Promise/async：<a href="https://zh.javascript.info/async" target="_blank" rel="noreferrer">https://zh.javascript.info/async</a></li>
 <li>Promise A+ 规范：<a href="https://promisesaplus.com/" target="_blank" rel="noreferrer">https://promisesaplus.com/</a></li>
 <li>手写 Promise 系列：<a href="https://juejin.cn/post/6844904063570673160" target="_blank" rel="noreferrer">https://juejin.cn/post/6844904063570673160</a></li>
 </ul>
+</details>
 <h2 id="page-_2Fmainline_2F32-_E5_BC_82_E6_AD_A5_E4_B8_8E_E4_BA_8B_E4_BB_B6_E5_BE_AA_E7_8E_AF--本课验收">本课验收</h2>
 <p>让 A 等待 900 毫秒，B 等待 100 毫秒。A 先发，最后界面只允许显示 B。再把 A 改成失败，检查旧错误和旧 finally 都不能覆盖新请求。</p>
 <p><strong>仓库对照实验</strong>　以下命令运行配套示例或检查环境。自己的实现还要用上面的输入单独验证。</p>
@@ -13122,7 +13277,7 @@ console.log('7');
 <blockquote>
 <p>JavaScript 与浏览器　·　主课　·　本课焦点：用键盘完成问答</p>
 </blockquote>
-<p><strong>建议节奏</strong>：约 3 小时（含本课验收与原理复盘）。「工程实践 / 核心进阶」是主线要求掌握的实践与进阶知识，不要当作可选项跳过；「加练 / 选做实战」与折叠的补充阅读可留到第二轮。</p>
+<p><strong>建议节奏</strong>：约 3 小时（含本课验收与原理复盘）。「工程实践 / 核心进阶」是主线要求掌握的实践与进阶知识，不要当作可选项跳过；「加练 / 选做实战」与折叠的「补充阅读 / 原课自测清单 / 阶段小结存档」可留到第二轮。</p>
 <blockquote>
 <p>学习目标：能从零写出<strong>结构清晰、对搜索引擎和盲人用户都友好</strong>的网页。</p>
 </blockquote>
@@ -13613,7 +13768,7 @@ Sitemap: https://example.com/sitemap.xml</code></pre></div>
 }
 &lt;/script&gt;</code></pre></div>
 <p>谷歌看到后能在搜索结果里展示头像、职位等增强信息。</p>
-<h2 id="page-_2Fmainline_2F33-HTML5_E4_B8_8E_E5_8F_AF_E8_AE_BF_E9_97_AE_E6_80_A7--九、选做实战-语义化简历页">九、选做实战：语义化简历页</h2>
+<h2 id="page-_2Fmainline_2F33-HTML5_E4_B8_8E_E5_8F_AF_E8_AE_BF_E9_97_AE_E6_80_A7--九、本课大实战-语义化简历页">九、本课大实战：语义化简历页</h2>
 <h3 id="page-_2Fmainline_2F33-HTML5_E4_B8_8E_E5_8F_AF_E8_AE_BF_E9_97_AE_E6_80_A7--任务">任务</h3>
 <p>写一份完整简历页，包含个人信息、工作经历、项目、联系表单。</p>
 <h3 id="page-_2Fmainline_2F33-HTML5_E4_B8_8E_E5_8F_AF_E8_AE_BF_E9_97_AE_E6_80_A7--完整答案">完整答案</h3>
@@ -13682,7 +13837,7 @@ Sitemap: https://example.com/sitemap.xml</code></pre></div>
 &lt;/body&gt;
 &lt;/html&gt;</code></pre></div>
 <p>把它保存为 <code>index.html</code>，浏览器打开。<strong>没有任何样式</strong>也应该结构清晰、可滚动、可点击锚链跳转。</p>
-<h2 id="page-_2Fmainline_2F33-HTML5_E4_B8_8E_E5_8F_AF_E8_AE_BF_E9_97_AE_E6_80_A7--✅-周末-checklist">✅ 周末 Checklist</h2>
+<details><summary>原课自测清单（选做）</summary>
 <ul>
 <li>[ ] 能解释 HTML / CSS / JS 三层职责</li>
 <li>[ ] head 里能背出五件套</li>
@@ -13693,7 +13848,8 @@ Sitemap: https://example.com/sitemap.xml</code></pre></div>
 <li>[ ] 用 Tab 能走完整个页面</li>
 <li>[ ] 写完了简历页</li>
 </ul>
-<h2 id="page-_2Fmainline_2F33-HTML5_E4_B8_8E_E5_8F_AF_E8_AE_BF_E9_97_AE_E6_80_A7--🐛-本周常见错误">🐛 本周常见错误</h2>
+</details>
+<h2 id="page-_2Fmainline_2F33-HTML5_E4_B8_8E_E5_8F_AF_E8_AE_BF_E9_97_AE_E6_80_A7--🐛-本课常见错误">🐛 本课常见错误</h2>
 <table tabindex="0">
 <thead>
 <tr>
@@ -13735,7 +13891,7 @@ Sitemap: https://example.com/sitemap.xml</code></pre></div>
 </tr>
 </tbody>
 </table>
-<h2 id="page-_2Fmainline_2F33-HTML5_E4_B8_8E_E5_8F_AF_E8_AE_BF_E9_97_AE_E6_80_A7--📚-资源">📚 资源</h2>
+<details><summary>补充阅读（选做）</summary>
 <ul>
 <li>MDN HTML 参考：<a href="https://developer.mozilla.org/zh-CN/docs/Web/HTML" target="_blank" rel="noreferrer">https://developer.mozilla.org/zh-CN/docs/Web/HTML</a></li>
 <li>W3C 校验：<a href="https://validator.w3.org/" target="_blank" rel="noreferrer">https://validator.w3.org/</a></li>
@@ -13743,6 +13899,7 @@ Sitemap: https://example.com/sitemap.xml</code></pre></div>
 <li>Schema.org：<a href="https://schema.org/" target="_blank" rel="noreferrer">https://schema.org/</a></li>
 <li>HTML 模板生成：emmet 速记法（VS Code 自带）</li>
 </ul>
+</details>
 <h2 id="page-_2Fmainline_2F33-HTML5_E4_B8_8E_E5_8F_AF_E8_AE_BF_E9_97_AE_E6_80_A7--要点复盘">要点复盘</h2>
 <ul>
 <li>可访问性核心：所有交互用原生语义元素（<code>button</code>、<code>label</code>、<code>input</code>、<code>form</code>）优先，键盘可操作、焦点顺序合理、焦点可见、错误可被读屏器感知（<code>aria-live</code>/<code>aria-invalid</code>/<code>aria-describedby</code>）。</li>
@@ -13759,7 +13916,7 @@ Sitemap: https://example.com/sitemap.xml</code></pre></div>
 <blockquote>
 <p>JavaScript 与浏览器　·　主课　·　本课焦点：让长引用在窄屏可读</p>
 </blockquote>
-<p><strong>建议节奏</strong>：约 3.5 小时（含本课验收与原理复盘）。「工程实践 / 核心进阶」是主线要求掌握的实践与进阶知识，不要当作可选项跳过；「加练 / 选做实战」与折叠的补充阅读可留到第二轮。</p>
+<p><strong>建议节奏</strong>：约 3.5 小时（含本课验收与原理复盘）。「工程实践 / 核心进阶」是主线要求掌握的实践与进阶知识，不要当作可选项跳过；「加练 / 选做实战」与折叠的「补充阅读 / 原课自测清单 / 阶段小结存档」可留到第二轮。</p>
 <blockquote>
 <p>学习目标：能不查文档写出居中、两栏、三栏、卡片网格等任意布局。</p>
 </blockquote>
@@ -14256,7 +14413,7 @@ space-evenly : ··[A]··[B]··[C]··</code></pre></div>
 </tr>
 </tbody>
 </table>
-<h2 id="page-_2Fmainline_2F34-CSS_E5_9F_BA_E7_A1_80_E4_B8_8EFlex-Grid--十、选做实战">十、选做实战</h2>
+<h2 id="page-_2Fmainline_2F34-CSS_E5_9F_BA_E7_A1_80_E4_B8_8EFlex-Grid--十、本课大实战">十、本课大实战</h2>
 <h3 id="page-_2Fmainline_2F34-CSS_E5_9F_BA_E7_A1_80_E4_B8_8EFlex-Grid--_10-1-复刻-github-主页-简化版">10.1 复刻 GitHub 主页（简化版）</h3>
 <div class="sample"><div class="bar"><span>html</span><button type="button" class="copy">复制</button></div><pre><code>&lt;!DOCTYPE html&gt;
 &lt;html lang=&quot;zh-CN&quot;&gt;
@@ -14360,7 +14517,7 @@ space-evenly : ··[A]··[B]··[C]··</code></pre></div>
 <li>QR code component</li>
 <li>Order summary card</li>
 </ul>
-<h2 id="page-_2Fmainline_2F34-CSS_E5_9F_BA_E7_A1_80_E4_B8_8EFlex-Grid--✅-周末-checklist">✅ 周末 Checklist</h2>
+<details><summary>原课自测清单（选做）</summary>
 <ul>
 <li>[ ] 能背出选择器优先级公式</li>
 <li>[ ] 项目第一行写 <code>* { box-sizing: border-box; }</code></li>
@@ -14370,7 +14527,8 @@ space-evenly : ··[A]··[B]··[C]··</code></pre></div>
 <li>[ ] 一行代码用 grid 写自适应卡片</li>
 <li>[ ] 写了至少 1 个完整页面</li>
 </ul>
-<h2 id="page-_2Fmainline_2F34-CSS_E5_9F_BA_E7_A1_80_E4_B8_8EFlex-Grid--🐛-本周常见错误">🐛 本周常见错误</h2>
+</details>
+<h2 id="page-_2Fmainline_2F34-CSS_E5_9F_BA_E7_A1_80_E4_B8_8EFlex-Grid--🐛-本课常见错误">🐛 本课常见错误</h2>
 <table tabindex="0">
 <thead>
 <tr>
@@ -14417,7 +14575,7 @@ space-evenly : ··[A]··[B]··[C]··</code></pre></div>
 </tr>
 </tbody>
 </table>
-<h2 id="page-_2Fmainline_2F34-CSS_E5_9F_BA_E7_A1_80_E4_B8_8EFlex-Grid--📚-资源">📚 资源</h2>
+<details><summary>补充阅读（选做）</summary>
 <ul>
 <li>MDN CSS：<a href="https://developer.mozilla.org/zh-CN/docs/Web/CSS" target="_blank" rel="noreferrer">https://developer.mozilla.org/zh-CN/docs/Web/CSS</a></li>
 <li>Flexbox 游戏：<a href="https://flexboxfroggy.com" target="_blank" rel="noreferrer">https://flexboxfroggy.com</a></li>
@@ -14426,6 +14584,7 @@ space-evenly : ··[A]··[B]··[C]··</code></pre></div>
 <li>配色：<a href="https://coolors.co" target="_blank" rel="noreferrer">https://coolors.co</a></li>
 <li>Frontend Mentor：<a href="https://www.frontendmentor.io" target="_blank" rel="noreferrer">https://www.frontendmentor.io</a></li>
 </ul>
+</details>
 <h2 id="page-_2Fmainline_2F34-CSS_E5_9F_BA_E7_A1_80_E4_B8_8EFlex-Grid--要点复盘">要点复盘</h2>
 <ul>
 <li>盒模型 <code>box-sizing: border-box</code> 让宽高包含 padding/border，避免布局计算失控；常规流、浮动、定位、Flex、Grid 各有适用场景，优先 Flex/Grid 而不是绝对定位堆页面。</li>
@@ -14441,7 +14600,7 @@ space-evenly : ··[A]··[B]··[C]··</code></pre></div>
 <blockquote>
 <p>JavaScript 与浏览器　·　主课　·　本课焦点：用事件更新页面</p>
 </blockquote>
-<p><strong>建议节奏</strong>：约 2.5 小时（含本课验收与原理复盘）。「工程实践 / 核心进阶」是主线要求掌握的实践与进阶知识，不要当作可选项跳过；「加练 / 选做实战」与折叠的补充阅读可留到第二轮。</p>
+<p><strong>建议节奏</strong>：约 2.5 小时（含本课验收与原理复盘）。「工程实践 / 核心进阶」是主线要求掌握的实践与进阶知识，不要当作可选项跳过；「加练 / 选做实战」与折叠的「补充阅读 / 原课自测清单 / 阶段小结存档」可留到第二轮。</p>
 <blockquote>
 <p>💡 <strong>本课目标</strong>：让 JavaScript 真正能&quot;操控网页&quot;——点按钮、改文字、加元素、监听用户行为。这是前端的&quot;灵魂&quot;。</p>
 </blockquote>
@@ -14768,7 +14927,7 @@ list.addEventListener('click', (e) =&gt; {
     e.target.parentElement.remove();
   }
 });</code></pre></div>
-<h2 id="page-_2Fmainline_2F35-DOM_E4_B8_8E_E4_BA_8B_E4_BB_B6--📝-加练">📝 加练</h2>
+<h2 id="page-_2Fmainline_2F35-DOM_E4_B8_8E_E4_BA_8B_E4_BB_B6--📝-本课练习">📝 本课练习</h2>
 <ol>
 <li>实现 <code>debounce</code> + <code>throttle</code>，并写出&quot;前缘 + 后缘&quot;两种触发模式。</li>
 <li>实现可拖拽 div（边界限制：不能拖出窗口）。</li>
@@ -14796,7 +14955,7 @@ list.addEventListener('click', (e) =&gt; {
     }
   };
 }</code></pre></div>
-<h2 id="page-_2Fmainline_2F35-DOM_E4_B8_8E_E4_BA_8B_E4_BB_B6--✅-自测-checklist">✅ 自测 Checklist</h2>
+<details><summary>原课自测清单（选做）</summary>
 <ul>
 <li>[ ] 能解释 <code>target</code> 与 <code>currentTarget</code> 的区别</li>
 <li>[ ] 知道事件流三阶段</li>
@@ -14805,6 +14964,7 @@ list.addEventListener('click', (e) =&gt; {
 <li>[ ] 知道 <code>innerHTML</code> 的 XSS 风险</li>
 <li>[ ] 用过 IntersectionObserver</li>
 </ul>
+</details>
 <h2 id="page-_2Fmainline_2F35-DOM_E4_B8_8E_E4_BA_8B_E4_BB_B6--🐛-常见错误">🐛 常见错误</h2>
 <table tabindex="0">
 <thead>
@@ -14836,12 +14996,13 @@ list.addEventListener('click', (e) =&gt; {
 </tr>
 </tbody>
 </table>
-<h2 id="page-_2Fmainline_2F35-DOM_E4_B8_8E_E4_BA_8B_E4_BB_B6--📚-资源">📚 资源</h2>
+<details><summary>补充阅读（选做）</summary>
 <ul>
 <li>MDN <a href="https://developer.mozilla.org/zh-CN/docs/Web/API/Document_Object_Model" target="_blank" rel="noreferrer">DOM 文档</a></li>
 <li><a href="https://zh.javascript.info/document" target="_blank" rel="noreferrer">JavaScript.info DOM 章节</a></li>
 <li>张鑫旭《现代 Web 布局》</li>
 </ul>
+</details>
 <h2 id="page-_2Fmainline_2F35-DOM_E4_B8_8E_E4_BA_8B_E4_BB_B6--要点复盘">要点复盘</h2>
 <ul>
 <li>DOM 是树形对象模型；<strong>事件冒泡</strong>从目标向祖先传播，<strong>捕获</strong>从祖先向目标传播；<code>addEventListener(type, fn, {capture})</code> 可选阶段，<code>stopPropagation</code> 阻止继续传播但不阻止同元素其他监听器。</li>
@@ -14858,7 +15019,7 @@ list.addEventListener('click', (e) =&gt; {
 <blockquote>
 <p>JavaScript 与浏览器　·　主课　·　本课焦点：用 Map 对引用去重</p>
 </blockquote>
-<p><strong>建议节奏</strong>：约 2.5 小时（含本课验收与原理复盘）。「工程实践 / 核心进阶」是主线要求掌握的实践与进阶知识，不要当作可选项跳过；「加练 / 选做实战」与折叠的补充阅读可留到第二轮。</p>
+<p><strong>建议节奏</strong>：约 2.5 小时（含本课验收与原理复盘）。「工程实践 / 核心进阶」是主线要求掌握的实践与进阶知识，不要当作可选项跳过；「加练 / 选做实战」与折叠的「补充阅读 / 原课自测清单 / 阶段小结存档」可留到第二轮。</p>
 <blockquote>
 <p>💡 <strong>本课目标</strong>：吃透 ES6 之后的&quot;高级武器&quot;——Proxy、Generator、Map、Symbol。这些是读 Vue 3 / React 源码的钥匙。</p>
 </blockquote>
@@ -15214,7 +15375,7 @@ const pick = (obj, keys) =&gt; keys.reduce((o, k) =&gt; (k in obj ? (o[k] = obj[
 
 // 10. omit
 const omit = (obj, keys) =&gt; Object.fromEntries(Object.entries(obj).filter(([k]) =&gt; !keys.includes(k)));</code></pre></div>
-<h2 id="page-_2Fmainline_2F36-ES6_E8_BF_9B_E9_98_B6_E7_89_B9_E6_80_A7--📝-加练">📝 加练</h2>
+<h2 id="page-_2Fmainline_2F36-ES6_E8_BF_9B_E9_98_B6_E7_89_B9_E6_80_A7--📝-本课练习">📝 本课练习</h2>
 <ol>
 <li>用 Generator 实现一个无限斐波那契数列。</li>
 <li>用 Proxy 写一个 <code>negativeIndex(arr)</code>，让 <code>arr[-1]</code> 返回最后一个元素。</li>
@@ -15232,7 +15393,7 @@ const omit = (obj, keys) =&gt; Object.fromEntries(Object.entries(obj).filter(([k
 }
 const a = negativeIndex([1, 2, 3]);
 a[-1];  // 3</code></pre></div>
-<h2 id="page-_2Fmainline_2F36-ES6_E8_BF_9B_E9_98_B6_E7_89_B9_E6_80_A7--✅-自测-checklist">✅ 自测 Checklist</h2>
+<details><summary>原课自测清单（选做）</summary>
 <ul>
 <li>[ ] 能解释 Symbol 的两个用途</li>
 <li>[ ] 写得出可迭代对象</li>
@@ -15241,6 +15402,7 @@ a[-1];  // 3</code></pre></div>
 <li>[ ] 知道 WeakMap 与 Map 区别</li>
 <li>[ ] 用过 <code>?.</code> <code>??</code> <code>#字段</code></li>
 </ul>
+</details>
 <h2 id="page-_2Fmainline_2F36-ES6_E8_BF_9B_E9_98_B6_E7_89_B9_E6_80_A7--🐛-常见错误">🐛 常见错误</h2>
 <table tabindex="0">
 <thead>
@@ -15268,12 +15430,13 @@ a[-1];  // 3</code></pre></div>
 </tr>
 </tbody>
 </table>
-<h2 id="page-_2Fmainline_2F36-ES6_E8_BF_9B_E9_98_B6_E7_89_B9_E6_80_A7--📚-资源">📚 资源</h2>
+<details><summary>补充阅读（选做）</summary>
 <ul>
 <li><a href="https://tc39.es/ecma262/" target="_blank" rel="noreferrer">ECMAScript 规范</a></li>
 <li>Vue 3 源码 <code>packages/reactivity</code></li>
 <li><a href="https://exploringjs.com/" target="_blank" rel="noreferrer">Exploring JS</a>（免费英文书）</li>
 </ul>
+</details>
 <h2 id="page-_2Fmainline_2F36-ES6_E8_BF_9B_E9_98_B6_E7_89_B9_E6_80_A7--要点复盘">要点复盘</h2>
 <ul>
 <li>解构、默认参数、展开/剩余、可选链 <code>?.</code>、空值合并 <code>??</code>、<code>Map/Set</code>、<code>Symbol</code>、迭代器与生成器让代码更声明式；注意 <code>??</code> 只对 <code>null/undefined</code> 生效，<code>||</code> 对 <code>0/''/false</code> 也会回退。</li>
@@ -15281,6 +15444,29 @@ a[-1];  // 3</code></pre></div>
 </ul>
 <h2 id="page-_2Fmainline_2F36-ES6_E8_BF_9B_E9_98_B6_E7_89_B9_E6_80_A7--本课验收">本课验收</h2>
 <p>让同一来源的同一修订只出现一次。试用两个内容相同但独立创建的对象作键，再换成稳定的字符串组合键，解释结果差异。</p>
+<details><summary>先自己做，再展开核对过程与结果</summary>
+<p>JS 的 <code>Set</code>/<code>Map</code> 对对象比较的是<strong>引用身份</strong>（<code>SameValueZero</code>），不是字段内容；两个 <code>{doc:'F2', rev:1}</code> 是两个不同对象。保存为 <code>dedup.mjs</code> 运行。</p>
+<div class="sample"><div class="bar"><span>javascript</span><button type="button" class="copy">复制</button></div><pre><code>import assert from &quot;node:assert/strict&quot;
+
+const r1 = { doc: &quot;F2&quot;, rev: 1, title: &quot;VPN 指南&quot; }
+const r2 = { doc: &quot;F2&quot;, rev: 1, title: &quot;VPN 指南&quot; } // 值一样，但内存里是两个对象
+
+const badSet = new Set([r1, r2])
+assert.equal(badSet.size, 2) // 没去掉重
+
+// 用稳定的业务主键字符串做键；Map 顺便决定保留第一条还是最后一条
+const byKey = new Map()
+for (const item of [r1, { ...r2, title: &quot;VPN 指南（修订说明更新）&quot; }]) {
+  byKey.set(`${item.doc}@${item.rev}`, item)
+}
+assert.equal(byKey.size, 1)
+
+// 同一来源的不同修订是不同条目：rev=2 应该保留
+byKey.set(&quot;F2@2&quot;, { doc: &quot;F2&quot;, rev: 2, title: &quot;VPN 指南 v2&quot; })
+assert.deepEqual([...byKey.keys()], [&quot;F2@1&quot;, &quot;F2@2&quot;])
+console.log(&quot;引用去重 size=2 复现；稳定复合键去重后键集合：&quot;, [...byKey.keys()])</code></pre></div>
+<p>如果业务键来自外部用户输入，注意分隔符碰撞（例如 <code>&quot;a@1&quot;</code> 与 <code>&quot;a@1&quot;</code> 拼接歧义），用 <code>JSON.stringify([doc, rev])</code> 当键比手拼字符串更稳。</p>
+</details>
 <hr>
 <p>原作者 Karovia · <a href="https://github.com/Karovia/fullstack-ai-agent-roadmap/blob/8b32f5dea4c2d65f3ecceb331f7ce3780bfc5752/%E5%85%A8%E6%A0%88%E5%AD%A6%E4%B9%A0%E8%B7%AF%E7%BA%BF/02-JavaScript-%E4%BB%8E%E9%9B%B6%E5%88%B0%E6%BA%90%E7%A0%81/W07-ES6%E8%BF%9B%E9%98%B6%E7%89%B9%E6%80%A7.md" target="_blank" rel="noreferrer">W07-ES6进阶特性</a> · 本站按主题合编，补充原理、勘误与实验。<a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noreferrer">CC BY-SA 4.0</a></p>
 <p><a href="#page-_2Fmainline_2F35-DOM_E4_B8_8E_E4_BA_8B_E4_BB_B6">← 上一课</a>　·　<a href="#page-_2Fmainline_2Findex">主线目录</a>　·　<a href="#page-_2Fmainline_2F37-_E6_A8_A1_E5_9D_97_E7_B3_BB_E7_BB_9F_E4_B8_8E_E5_B7_A5_E7_A8_8B_E5_8C_96">下一课 · 37 模块系统与工程化 →</a></p>
@@ -15289,7 +15475,7 @@ a[-1];  // 3</code></pre></div>
 <blockquote>
 <p>JavaScript 与浏览器　·　主课　·　本课焦点：把解析器拆成模块</p>
 </blockquote>
-<p><strong>建议节奏</strong>：约 2 小时（含本课验收与原理复盘）。「工程实践 / 核心进阶」是主线要求掌握的实践与进阶知识，不要当作可选项跳过；「加练 / 选做实战」与折叠的补充阅读可留到第二轮。</p>
+<p><strong>建议节奏</strong>：约 2 小时（含本课验收与原理复盘）。「工程实践 / 核心进阶」是主线要求掌握的实践与进阶知识，不要当作可选项跳过；「加练 / 选做实战」与折叠的「补充阅读 / 原课自测清单 / 阶段小结存档」可留到第二轮。</p>
 <blockquote>
 <p>💡 <strong>本课目标</strong>：把零散的 JS 文件组织成可维护、可发布、可复用的工程。从&quot;写脚本&quot;升级到&quot;做项目&quot;。</p>
 </blockquote>
@@ -15649,14 +15835,14 @@ pnpm add -D tsup typescript
 # 写 src/index.ts
 pnpm tsup
 # 检查 dist/</code></pre></div>
-<h2 id="page-_2Fmainline_2F37-_E6_A8_A1_E5_9D_97_E7_B3_BB_E7_BB_9F_E4_B8_8E_E5_B7_A5_E7_A8_8B_E5_8C_96--📝-加练">📝 加练</h2>
+<h2 id="page-_2Fmainline_2F37-_E6_A8_A1_E5_9D_97_E7_B3_BB_E7_BB_9F_E4_B8_8E_E5_B7_A5_E7_A8_8B_E5_8C_96--📝-本课练习">📝 本课练习</h2>
 <ol>
 <li>实现一个&quot;双包&quot;——同时支持 require/import，并通过 <a href="https://arethetypeswrong.github.io/" target="_blank" rel="noreferrer">arethetypeswrong.github.io</a> 的检查。</li>
 <li>写一个 monorepo：<code>packages/ui</code> + <code>apps/demo</code>，UI 改了 demo 立即热更新。</li>
 <li>用动态 import 实现路由级懒加载。</li>
 <li>阅读你最爱的 npm 包的 <code>package.json</code> 的 <code>exports</code> 字段，画出导出图。</li>
 </ol>
-<h2 id="page-_2Fmainline_2F37-_E6_A8_A1_E5_9D_97_E7_B3_BB_E7_BB_9F_E4_B8_8E_E5_B7_A5_E7_A8_8B_E5_8C_96--✅-自测-checklist">✅ 自测 Checklist</h2>
+<details><summary>原课自测清单（选做）</summary>
 <ul>
 <li>[ ] 能解释 CJS 和 ESM 至少 3 个差异</li>
 <li>[ ] 知道 <code>^</code> <code>~</code> 的区别</li>
@@ -15665,6 +15851,7 @@ pnpm tsup
 <li>[ ] 用 tsup 发过包到 npm（dry-run 也算）</li>
 <li>[ ] 解释 Tree-shaking 为什么需要 ESM</li>
 </ul>
+</details>
 <h2 id="page-_2Fmainline_2F37-_E6_A8_A1_E5_9D_97_E7_B3_BB_E7_BB_9F_E4_B8_8E_E5_B7_A5_E7_A8_8B_E5_8C_96--🐛-常见错误">🐛 常见错误</h2>
 <table tabindex="0">
 <thead>
@@ -15696,13 +15883,14 @@ pnpm tsup
 </tr>
 </tbody>
 </table>
-<h2 id="page-_2Fmainline_2F37-_E6_A8_A1_E5_9D_97_E7_B3_BB_E7_BB_9F_E4_B8_8E_E5_B7_A5_E7_A8_8B_E5_8C_96--📚-资源">📚 资源</h2>
+<details><summary>补充阅读（选做）</summary>
 <ul>
 <li><a href="https://nodejs.org/api/modules.html" target="_blank" rel="noreferrer">Node.js 官方模块文档</a></li>
 <li><a href="https://cn.vitejs.dev/" target="_blank" rel="noreferrer">Vite 中文文档</a></li>
 <li><a href="https://pnpm.io/zh/" target="_blank" rel="noreferrer">pnpm 文档</a></li>
 <li><a href="https://arethetypeswrong.github.io/" target="_blank" rel="noreferrer">Are The Types Wrong?</a></li>
 </ul>
+</details>
 <h2 id="page-_2Fmainline_2F37-_E6_A8_A1_E5_9D_97_E7_B3_BB_E7_BB_9F_E4_B8_8E_E5_B7_A5_E7_A8_8B_E5_8C_96--要点复盘">要点复盘</h2>
 <ul>
 <li>CommonJS（<code>require/module.exports</code>）同步加载、运行时解析；ESM（<code>import/export</code>）静态语法、支持顶层 <code>await</code> 与静态分析（tree-shaking）、模块只求值一次并导出活绑定。</li>
@@ -15719,7 +15907,7 @@ pnpm tsup
 <blockquote>
 <p>JavaScript 与浏览器　·　主课　·　本课焦点：拒绝伪造的引用结果</p>
 </blockquote>
-<p><strong>建议节奏</strong>：约 3.5 小时（含本课验收与原理复盘）。「工程实践 / 核心进阶」是主线要求掌握的实践与进阶知识，不要当作可选项跳过；「加练 / 选做实战」与折叠的补充阅读可留到第二轮。</p>
+<p><strong>建议节奏</strong>：约 3.5 小时（含本课验收与原理复盘）。「工程实践 / 核心进阶」是主线要求掌握的实践与进阶知识，不要当作可选项跳过；「加练 / 选做实战」与折叠的「补充阅读 / 原课自测清单 / 阶段小结存档」可留到第二轮。</p>
 <p><strong>阅读提示</strong></p>
 <ul>
 <li>TypeScript 7 计划移除部分旧编译配置项（如过时的 <code>target: es5</code>/旧模块解析选项）；新项目直接用现代 <code>moduleResolution: bundler/nodenext</code> 与 <code>strict: true</code>，以官方迁移文档为准。</li>
@@ -16089,7 +16277,7 @@ class Api {
 const u = { id: 1, name: 'a', age: 18 };
 pick(u, ['id', 'name']);   // ✅
 pick(u, ['xxx']);          // ❌</code></pre></div>
-<h2 id="page-_2Fmainline_2F38-TypeScript_E4_B8_8E_E6_8E_A5_E5_8F_A3_E6_A0_A1_E9_AA_8C--📝-加练">📝 加练</h2>
+<h2 id="page-_2Fmainline_2F38-TypeScript_E4_B8_8E_E6_8E_A5_E5_8F_A3_E6_A0_A1_E9_AA_8C--📝-本课练习">📝 本课练习</h2>
 <ol>
 <li>写 <code>DeepReadonly&lt;T&gt;</code> 让对象嵌套全部 readonly</li>
 <li>写 <code>DeepPartial&lt;T&gt;</code></li>
@@ -16100,7 +16288,7 @@ pick(u, ['xxx']);          // ❌</code></pre></div>
 <div class="sample"><div class="bar"><span>typescript</span><button type="button" class="copy">复制</button></div><pre><code>type DeepReadonly&lt;T&gt; = {
   readonly [K in keyof T]: T[K] extends object ? DeepReadonly&lt;T[K]&gt; : T[K];
 };</code></pre></div>
-<h2 id="page-_2Fmainline_2F38-TypeScript_E4_B8_8E_E6_8E_A5_E5_8F_A3_E6_A0_A1_E9_AA_8C--✅-自测-checklist">✅ 自测 Checklist</h2>
+<details><summary>原课自测清单（选做）</summary>
 <ul>
 <li>[ ] tsconfig 关键字段全懂</li>
 <li>[ ] 知道 any/unknown/never 区别</li>
@@ -16109,6 +16297,7 @@ pick(u, ['xxx']);          // ❌</code></pre></div>
 <li>[ ] 解释分布式条件类型</li>
 <li>[ ] 至少做完 type-challenges easy</li>
 </ul>
+</details>
 <h2 id="page-_2Fmainline_2F38-TypeScript_E4_B8_8E_E6_8E_A5_E5_8F_A3_E6_A0_A1_E9_AA_8C--🐛-常见错误">🐛 常见错误</h2>
 <table tabindex="0">
 <thead>
@@ -16140,13 +16329,14 @@ pick(u, ['xxx']);          // ❌</code></pre></div>
 </tr>
 </tbody>
 </table>
-<h2 id="page-_2Fmainline_2F38-TypeScript_E4_B8_8E_E6_8E_A5_E5_8F_A3_E6_A0_A1_E9_AA_8C--📚-资源">📚 资源</h2>
+<details><summary>补充阅读（选做）</summary>
 <ul>
 <li><a href="https://www.typescriptlang.org/zh/docs/" target="_blank" rel="noreferrer">TS 中文手册</a></li>
 <li><a href="https://www.totaltypescript.com/" target="_blank" rel="noreferrer">Total TypeScript</a>（Matt Pocock）</li>
 <li><a href="https://github.com/type-challenges/type-challenges" target="_blank" rel="noreferrer">type-challenges</a></li>
 <li>《Effective TypeScript》62 条建议</li>
 </ul>
+</details>
 <h2 id="page-_2Fmainline_2F38-TypeScript_E4_B8_8E_E6_8E_A5_E5_8F_A3_E6_A0_A1_E9_AA_8C--原理复盘">原理复盘</h2>
 <h3 id="page-_2Fmainline_2F38-TypeScript_E4_B8_8E_E6_8E_A5_E5_8F_A3_E6_A0_A1_E9_AA_8C--javascript-运行时与-typescript-类型边界-·-动手实验">JavaScript 运行时与 TypeScript 类型边界 · 动手实验</h3>
 <div class="sample"><div class="bar"><span>bash</span><button type="button" class="copy">复制</button></div><pre><code>node examples/principles_web.mjs
@@ -16571,7 +16761,7 @@ box-shadow: inset 0 2px 4px rgba(0,0,0,.2);</code></pre></div>
   flex: 0 0 100%;
 }</code></pre></div>
 <p>像滑屏 App 一样按页吸附。</p>
-<h2 id="page-_2Fmainline_2F39-CSS_E8_BF_9B_E9_98_B6_E4_B8_8E_E5_8A_A8_E7_94_BB--十三、选做实战">十三、选做实战</h2>
+<h2 id="page-_2Fmainline_2F39-CSS_E8_BF_9B_E9_98_B6_E4_B8_8E_E5_8A_A8_E7_94_BB--十三、本课大实战">十三、本课大实战</h2>
 <h3 id="page-_2Fmainline_2F39-CSS_E8_BF_9B_E9_98_B6_E4_B8_8E_E5_8A_A8_E7_94_BB--_13-1-纯-css-模态框-无-js">13.1 纯 CSS 模态框（无 JS）</h3>
 <p>利用 <code>:target</code> 伪类：</p>
 <div class="sample"><div class="bar"><span>html</span><button type="button" class="copy">复制</button></div><pre><code>&lt;a href=&quot;#modal&quot;&gt;打开&lt;/a&gt;
@@ -16651,7 +16841,7 @@ box-shadow: inset 0 2px 4px rgba(0,0,0,.2);</code></pre></div>
   animation-range: entry 0% cover 30%;
 }</code></pre></div>
 <p>无需 JS、无需 IntersectionObserver，浏览器原生支持滚动动画。</p>
-<h2 id="page-_2Fmainline_2F39-CSS_E8_BF_9B_E9_98_B6_E4_B8_8E_E5_8A_A8_E7_94_BB--✅-周末-checklist">✅ 周末 Checklist</h2>
+<details><summary>原课自测清单（选做）</summary>
 <ul>
 <li>[ ] 用 CSS 变量替换写死的颜色</li>
 <li>[ ] 实现暗黑模式 + 平滑过渡</li>
@@ -16661,7 +16851,8 @@ box-shadow: inset 0 2px 4px rgba(0,0,0,.2);</code></pre></div>
 <li>[ ] 实现过纯 CSS 模态框/手风琴</li>
 <li>[ ] 知道毛玻璃怎么写</li>
 </ul>
-<h2 id="page-_2Fmainline_2F39-CSS_E8_BF_9B_E9_98_B6_E4_B8_8E_E5_8A_A8_E7_94_BB--🐛-本周常见错误">🐛 本周常见错误</h2>
+</details>
+<h2 id="page-_2Fmainline_2F39-CSS_E8_BF_9B_E9_98_B6_E4_B8_8E_E5_8A_A8_E7_94_BB--🐛-本课常见错误">🐛 本课常见错误</h2>
 <table tabindex="0">
 <thead>
 <tr>
@@ -16703,7 +16894,7 @@ box-shadow: inset 0 2px 4px rgba(0,0,0,.2);</code></pre></div>
 </tr>
 </tbody>
 </table>
-<h2 id="page-_2Fmainline_2F39-CSS_E8_BF_9B_E9_98_B6_E4_B8_8E_E5_8A_A8_E7_94_BB--📚-资源">📚 资源</h2>
+<details><summary>补充阅读（选做）</summary>
 <ul>
 <li>动画灵感：<a href="https://animista.net" target="_blank" rel="noreferrer">https://animista.net</a></li>
 <li>缓动可视化：<a href="https://easings.net" target="_blank" rel="noreferrer">https://easings.net</a></li>
@@ -16711,6 +16902,7 @@ box-shadow: inset 0 2px 4px rgba(0,0,0,.2);</code></pre></div>
 <li>CSS-Tricks：<a href="https://css-tricks.com" target="_blank" rel="noreferrer">https://css-tricks.com</a></li>
 <li>渐变生成：<a href="https://cssgradient.io" target="_blank" rel="noreferrer">https://cssgradient.io</a></li>
 </ul>
+</details>
 <h2 id="page-_2Fmainline_2F39-CSS_E8_BF_9B_E9_98_B6_E4_B8_8E_E5_8A_A8_E7_94_BB--要点复盘">要点复盘</h2>
 <ul>
 <li>CSS 变量（自定义属性）支持主题切换与设计 token；层叠上下文由 <code>position + z-index</code>、<code>transform</code>、<code>opacity</code>、<code>filter</code> 等创建，弹窗被遮挡常是层叠上下文问题而不是 <code>z-index</code> 不够大。</li>
@@ -16726,7 +16918,7 @@ box-shadow: inset 0 2px 4px rgba(0,0,0,.2);</code></pre></div>
 <blockquote>
 <p>JavaScript 与浏览器　·　主课　·　本课焦点：判断布局开销来自哪里</p>
 </blockquote>
-<p><strong>建议节奏</strong>：约 3 小时（含本课验收与原理复盘）。「工程实践 / 核心进阶」是主线要求掌握的实践与进阶知识，不要当作可选项跳过；「加练 / 选做实战」与折叠的补充阅读可留到第二轮。</p>
+<p><strong>建议节奏</strong>：约 3 小时（含本课验收与原理复盘）。「工程实践 / 核心进阶」是主线要求掌握的实践与进阶知识，不要当作可选项跳过；「加练 / 选做实战」与折叠的「补充阅读 / 原课自测清单 / 阶段小结存档」可留到第二轮。</p>
 <p><strong>阅读提示</strong></p>
 <ul>
 <li>Tailwind CSS v4 起改为 CSS-first 配置（<code>@import &quot;tailwindcss&quot;</code>、<code>@theme</code>），不再强制要求 <code>tailwind.config.js</code>；按当前官方文档版本为准。</li>
@@ -17264,7 +17456,7 @@ CSS 字节  → CSSOM 样式规则树 ─────┘
 <li><strong>Coverage</strong> 面板：查看 CSS/JS 用了多少（删除未用代码）</li>
 <li><strong>Network</strong> 面板：看资源加载瀑布图</li>
 </ul>
-<h2 id="page-_2Fmainline_2F40-Tailwind_E4_B8_8E_E6_B8_B2_E6_9F_93_E5_8E_9F_E7_90_86--十五、选做实战">十五、选做实战</h2>
+<h2 id="page-_2Fmainline_2F40-Tailwind_E4_B8_8E_E6_B8_B2_E6_9F_93_E5_8E_9F_E7_90_86--十五、本课大实战">十五、本课大实战</h2>
 <h3 id="page-_2Fmainline_2F40-Tailwind_E4_B8_8E_E6_B8_B2_E6_9F_93_E5_8E_9F_E7_90_86--_15-1-用-tailwind-复刻-shadcn-ui-卡片">15.1 用 Tailwind 复刻 shadcn/ui 卡片</h3>
 <div class="sample"><div class="bar"><span>html</span><button type="button" class="copy">复制</button></div><pre><code>&lt;!DOCTYPE html&gt;
 &lt;html lang=&quot;zh-CN&quot;&gt;
@@ -17316,7 +17508,7 @@ CSS 字节  → CSSOM 样式规则树 ─────┘
 Accessibility:  100
 Best Practices: 100
 SEO:            100</code></pre></div>
-<h2 id="page-_2Fmainline_2F40-Tailwind_E4_B8_8E_E6_B8_B2_E6_9F_93_E5_8E_9F_E7_90_86--✅-周末-checklist">✅ 周末 Checklist</h2>
+<details><summary>原课自测清单（选做）</summary>
 <ul>
 <li>[ ] 能用 Tailwind 不查文档写完整页面</li>
 <li>[ ] 知道响应式前缀 sm/md/lg</li>
@@ -17327,7 +17519,8 @@ SEO:            100</code></pre></div>
 <li>[ ] 会读 Lighthouse 报告</li>
 <li>[ ] Web Vitals 三大指标背得出</li>
 </ul>
-<h2 id="page-_2Fmainline_2F40-Tailwind_E4_B8_8E_E6_B8_B2_E6_9F_93_E5_8E_9F_E7_90_86--🐛-本周常见错误">🐛 本周常见错误</h2>
+</details>
+<h2 id="page-_2Fmainline_2F40-Tailwind_E4_B8_8E_E6_B8_B2_E6_9F_93_E5_8E_9F_E7_90_86--🐛-本课常见错误">🐛 本课常见错误</h2>
 <table tabindex="0">
 <thead>
 <tr>
@@ -17369,7 +17562,7 @@ SEO:            100</code></pre></div>
 </tr>
 </tbody>
 </table>
-<h2 id="page-_2Fmainline_2F40-Tailwind_E4_B8_8E_E6_B8_B2_E6_9F_93_E5_8E_9F_E7_90_86--📚-资源">📚 资源</h2>
+<details><summary>补充阅读（选做）</summary>
 <ul>
 <li>Tailwind 官方：<a href="https://tailwindcss.com" target="_blank" rel="noreferrer">https://tailwindcss.com</a></li>
 <li>速查：<a href="https://nerdcave.com/tailwind-cheat-sheet" target="_blank" rel="noreferrer">https://nerdcave.com/tailwind-cheat-sheet</a></li>
@@ -17379,6 +17572,7 @@ SEO:            100</code></pre></div>
 <li>图片压缩：<a href="https://squoosh.app" target="_blank" rel="noreferrer">https://squoosh.app</a></li>
 <li>字体优化：<a href="https://fonts.google.com" target="_blank" rel="noreferrer">https://fonts.google.com</a>（带 <code>&amp;display=swap</code> 参数）</li>
 </ul>
+</details>
 <h2 id="page-_2Fmainline_2F40-Tailwind_E4_B8_8E_E6_B8_B2_E6_9F_93_E5_8E_9F_E7_90_86--🎓-第-03-章总结">🎓 第 03 章总结</h2>
 <p>恭喜！你完成了 <strong>HTML/CSS/响应式/动画/Tailwind/性能</strong> 的完整学习。</p>
 <p><strong>你现在能做的事</strong>：</p>
@@ -17713,14 +17907,14 @@ list.appendChild(frag);</code></pre></div>
 <div class="sample"><div class="bar"><span>javascript</span><button type="button" class="copy">复制</button></div><pre><code>// 启动：node --allow-natives-syntax script.js
 %OptimizeFunctionOnNextCall(fn);  // V8 隐藏 API
 console.log(%GetOptimizationStatus(fn));</code></pre></div>
-<h2 id="page-_2Fmainline_2F41-V8_E5_BC_95_E6_93_8E_E4_B8_8E_E6_80_A7_E8_83_BD_E4_BC_98_E5_8C_96--📝-加练">📝 加练</h2>
+<h2 id="page-_2Fmainline_2F41-V8_E5_BC_95_E6_93_8E_E4_B8_8E_E6_80_A7_E8_83_BD_E4_BC_98_E5_8C_96--📝-本课练习">📝 本课练习</h2>
 <ol>
 <li>用 <code>MutationObserver</code> 做一个简易&quot;渲染监控&quot;——每次 DOM 变化记录</li>
 <li>实现一个虚拟滚动组件，支持 1 万条数据 60fps</li>
 <li>写一个 <code>requestIdleCallback</code> 调度器：把大任务切成小块在空闲时执行</li>
 <li>测三种循环（for / for-of / forEach）的性能差，画图</li>
 </ol>
-<h2 id="page-_2Fmainline_2F41-V8_E5_BC_95_E6_93_8E_E4_B8_8E_E6_80_A7_E8_83_BD_E4_BC_98_E5_8C_96--✅-自测-checklist">✅ 自测 Checklist</h2>
+<details><summary>原课自测清单（选做）</summary>
 <ul>
 <li>[ ] 能画出 V8 流水线</li>
 <li>[ ] 解释 Hidden Class + IC</li>
@@ -17730,6 +17924,7 @@ console.log(%GetOptimizationStatus(fn));</code></pre></div>
 <li>[ ] 能说出 4 个 Web Vitals 指标</li>
 <li>[ ] 写过一份性能诊断报告</li>
 </ul>
+</details>
 <h2 id="page-_2Fmainline_2F41-V8_E5_BC_95_E6_93_8E_E4_B8_8E_E6_80_A7_E8_83_BD_E4_BC_98_E5_8C_96--🐛-常见错误">🐛 常见错误</h2>
 <table tabindex="0">
 <thead>
@@ -17761,7 +17956,7 @@ console.log(%GetOptimizationStatus(fn));</code></pre></div>
 </tr>
 </tbody>
 </table>
-<h2 id="page-_2Fmainline_2F41-V8_E5_BC_95_E6_93_8E_E4_B8_8E_E6_80_A7_E8_83_BD_E4_BC_98_E5_8C_96--📚-资源">📚 资源</h2>
+<details><summary>补充阅读（选做）</summary>
 <ul>
 <li><a href="https://v8.dev/" target="_blank" rel="noreferrer">V8 官方博客</a></li>
 <li><a href="https://web.dev/performance" target="_blank" rel="noreferrer">web.dev/performance</a></li>
@@ -17769,6 +17964,7 @@ console.log(%GetOptimizationStatus(fn));</code></pre></div>
 <li><a href="https://mathiasbynens.be/notes/shapes-ics" target="_blank" rel="noreferrer">JavaScript 引擎之旅</a>（Mathias）</li>
 <li>Lin Clark《A cartoon intro to WebAssembly》</li>
 </ul>
+</details>
 <h2 id="page-_2Fmainline_2F41-V8_E5_BC_95_E6_93_8E_E4_B8_8E_E6_80_A7_E8_83_BD_E4_BC_98_E5_8C_96--🎓-第-02-章总复习">🎓 第 02 章总复习</h2>
 <p>恭喜你完成 JavaScript 主线 10 周！现在你掌握了：</p>
 <table tabindex="0">
@@ -17850,8 +18046,8 @@ console.log(%GetOptimizationStatus(fn));</code></pre></div>
 <blockquote>
 <p>React 与流式交互　·　主课　·　本课焦点：给每条消息稳定身份</p>
 </blockquote>
-<p><strong>建议节奏</strong>：约 2.5 小时（含本课验收与原理复盘）。「工程实践 / 核心进阶」是主线要求掌握的实践与进阶知识，不要当作可选项跳过；「加练 / 选做实战」与折叠的补充阅读可留到第二轮。</p>
-<h2 id="page-_2Fmainline_2F42-React_E5_85_A5_E9_97_A8_E4_B8_8EJSX--_0-一句话理解-react">0. 一句话理解 React</h2>
+<p><strong>建议节奏</strong>：约 2.5 小时（含本课验收与原理复盘）。「工程实践 / 核心进阶」是主线要求掌握的实践与进阶知识，不要当作可选项跳过；「加练 / 选做实战」与折叠的「补充阅读 / 原课自测清单 / 阶段小结存档」可留到第二轮。</p>
+<h2 id="page-_2Fmainline_2F42-React_E5_85_A5_E9_97_A8_E4_B8_8EJSX--一句话理解-react">一句话理解 React</h2>
 <blockquote>
 <p>React = &quot;<strong>用 JS 描述 UI</strong>&quot; 的库。</p>
 </blockquote>
@@ -17896,7 +18092,7 @@ function Counter() {
 </table>
 <p><strong>Server Components (RSC)</strong>：组件可以&quot;在服务端渲染、不发送 JS 到客户端&quot;。本课不用，主线第 49 课（Next.js）再深入。</p>
 <p><strong>并发渲染</strong>：React 可以&quot;暂停&quot;一个慢渲染去做更紧急的事，让界面不卡。靠 <code>useTransition</code> / <code>useDeferredValue</code> 触发。</p>
-<p>本周只学<strong>客户端 React + 函数组件 + Hook</strong>——这是 90% 项目的基础。</p>
+<p>本课只学<strong>客户端 React + 函数组件 + Hook</strong>——这是 90% 项目的基础。</p>
 <h2 id="page-_2Fmainline_2F42-React_E5_85_A5_E9_97_A8_E4_B8_8EJSX--_2-创建项目-vite-react-19-ts">2. 创建项目（Vite + React 19 + TS）</h2>
 <div class="sample"><div class="bar"><span>bash</span><button type="button" class="copy">复制</button></div><pre><code>pnpm create vite my-app --template react-ts
 cd my-app
@@ -18116,7 +18312,7 @@ export default function App() {
 <details><summary>提示</summary>
 <p>新增 <code>const [filter, setFilter] = useState&lt;'all'|'done'|'todo'&gt;('all')</code>，渲染前 <code>todos.filter(...)</code>。</p>
 </details>
-<h2 id="page-_2Fmainline_2F42-React_E5_85_A5_E9_97_A8_E4_B8_8EJSX--周末检查">周末检查</h2>
+<details><summary>原课自测清单（选做）</summary>
 <h3 id="page-_2Fmainline_2F42-React_E5_85_A5_E9_97_A8_E4_B8_8EJSX--✅-checklist">✅ Checklist</h3>
 <ul>
 <li>[ ] 能讲清&quot;声明式 vs 命令式&quot;</li>
@@ -18141,6 +18337,7 @@ export default function App() {
 <li>《React 设计原理》关苏 - 进阶</li>
 <li>StackBlitz：<a href="https://stackblitz.com/" target="_blank" rel="noreferrer">https://stackblitz.com/</a> 在线练手</li>
 </ul>
+</details>
 <h2 id="page-_2Fmainline_2F42-React_E5_85_A5_E9_97_A8_E4_B8_8EJSX--要点复盘">要点复盘</h2>
 <ul>
 <li>JSX 是 <code>React.createElement</code> 的语法糖，最终生成描述 UI 的普通 JS 对象（虚拟 DOM 元素）；组件名必须大写，<code>{表达式}</code> 中不能写语句，<code>className</code> 代替 <code>class</code>。</li>
@@ -18157,9 +18354,9 @@ export default function App() {
 <blockquote>
 <p>React 与流式交互　·　主课　·　本课焦点：预测状态更新的结果</p>
 </blockquote>
-<p><strong>建议节奏</strong>：约 3.5 小时（含本课验收与原理复盘）。「工程实践 / 核心进阶」是主线要求掌握的实践与进阶知识，不要当作可选项跳过；「加练 / 选做实战」与折叠的补充阅读可留到第二轮。</p>
+<p><strong>建议节奏</strong>：约 4 小时（含本课验收与原理复盘）。「工程实践 / 核心进阶」是主线要求掌握的实践与进阶知识，不要当作可选项跳过；「加练 / 选做实战」与折叠的「补充阅读 / 原课自测清单 / 阶段小结存档」可留到第二轮。</p>
 <p><strong>先手写 Hooks，别急着上 React Compiler</strong>：本课后半段会出现 <code>babel-plugin-react-compiler</code>，它需要在构建链里单独配置，且依赖组件严格遵守不可变与纯函数规则。主线理解 <code>useState</code> 快照、<code>useEffect</code> 依赖与闭包过期的问题时，先用原生 Hooks 写——把每次渲染当成一张独立快照照片（课内原理小节会展开），才不会把“编译器帮你记忆化”误认为“状态模型本身变了”。</p>
-<h2 id="page-_2Fmainline_2F43-Hooks_E3_80_81_E7_8A_B6_E6_80_81_E5_BF_AB_E7_85_A7_E4_B8_8E_E5_89_AF_E4_BD_9C_E7_94_A8--_0-为什么有-hooks">0. 为什么有 Hooks</h2>
+<h2 id="page-_2Fmainline_2F43-Hooks_E3_80_81_E7_8A_B6_E6_80_81_E5_BF_AB_E7_85_A7_E4_B8_8E_E5_89_AF_E4_BD_9C_E7_94_A8--为什么有-hooks">为什么有 Hooks</h2>
 <p>2018 年前，React 状态只能用 class 组件：</p>
 <div class="sample"><div class="bar"><span>tsx</span><button type="button" class="copy">复制</button></div><pre><code>// 旧时代痛苦
 class Counter extends React.Component {
@@ -18528,7 +18725,7 @@ export function Modal({ open, onClose, children }: Props) {
   )
 }</code></pre></div>
 </details>
-<h2 id="page-_2Fmainline_2F43-Hooks_E3_80_81_E7_8A_B6_E6_80_81_E5_BF_AB_E7_85_A7_E4_B8_8E_E5_89_AF_E4_BD_9C_E7_94_A8--周末检查">周末检查</h2>
+<details><summary>原课自测清单（选做）</summary>
 <h3 id="page-_2Fmainline_2F43-Hooks_E3_80_81_E7_8A_B6_E6_80_81_E5_BF_AB_E7_85_A7_E4_B8_8E_E5_89_AF_E4_BD_9C_E7_94_A8--✅-checklist">✅ Checklist</h3>
 <ul>
 <li>[ ] 会用 useState 函数式更新避坑</li>
@@ -18554,11 +18751,39 @@ export function Modal({ open, onClose, children }: Props) {
 <li>React 文档&quot;Synchronizing with Effects&quot;：<a href="https://react.dev/learn/synchronizing-with-effects" target="_blank" rel="noreferrer">https://react.dev/learn/synchronizing-with-effects</a></li>
 <li>Dan Abramov《useEffect 完全指南》（中文版可搜）</li>
 </ul>
+</details>
 <h2 id="page-_2Fmainline_2F43-Hooks_E3_80_81_E7_8A_B6_E6_80_81_E5_BF_AB_E7_85_A7_E4_B8_8E_E5_89_AF_E4_BD_9C_E7_94_A8--项目练习-·-慢响应实验">项目练习 · 慢响应实验</h2>
 <p>在 React 组件内用 <code>useRef(0)</code> 保存序号。每次提交先 <code>const mine = ++seq.current</code>，清空旧来源，发送 JSON 请求。检查 <code>response.ok</code> 后再把 <code>await response.json()</code> 交给解析器。成功、失败和 finally 更新状态前都检查 <code>mine === seq.current</code>。卸载时取消挂起请求，取消错误不显示成系统故障。</p>
 <p>让 A 请求延迟 900 ms，B 只用 100 ms。用户先搜 VPN，再搜邮箱。如果把序号写成组件内普通局部变量，重新渲染会重置它。若只在成功分支判断，旧请求失败仍会覆盖新结果。给这两种情况各写一条测试。</p>
 <h2 id="page-_2Fmainline_2F43-Hooks_E3_80_81_E7_8A_B6_E6_80_81_E5_BF_AB_E7_85_A7_E4_B8_8E_E5_89_AF_E4_BD_9C_E7_94_A8--本课验收">本课验收</h2>
 <p>在一次事件中连续执行三次 <code>setCount(count + 1)</code>，再对比三次函数式更新。初始为 0 时结果应为 1 和 3。解释哪一个值来自旧快照。</p>
+<details><summary>先自己做，再展开核对过程与结果</summary>
+<p>React 在一次事件处理函数里执行多次 <code>setState</code> 会做<strong>批处理</strong>：组件不会中间重渲染 3 次，函数里的 <code>count</code> 变量始终是本次渲染闭包捕获的旧快照 <code>0</code>。保存为 <code>batch.mjs</code> 运行。</p>
+<div class="sample"><div class="bar"><span>javascript</span><button type="button" class="copy">复制</button></div><pre><code>import assert from &quot;node:assert/strict&quot;
+
+// 模拟 React 在事件结束时统一回放更新队列
+function replayBatch(initial, updates) {
+  let state = initial
+  for (const u of updates) state = typeof u === &quot;function&quot; ? u(state) : u
+  return state
+}
+
+function simulateEvent(initial) {
+  const snapshotCount = initial // 本次渲染闭包里的 count，事件过程中 React 不会改这个局部变量
+  const valueQueue = [snapshotCount + 1, snapshotCount + 1, snapshotCount + 1] // setCount(count + 1) x3
+  const fnQueue = [(c) =&gt; c + 1, (c) =&gt; c + 1, (c) =&gt; c + 1]                   // setCount(c =&gt; c + 1) x3
+  return { direct: replayBatch(initial, valueQueue), functional: replayBatch(initial, fnQueue) }
+}
+
+const res = simulateEvent(0)
+assert.deepEqual(res, { direct: 1, functional: 3 })
+
+// 再验证：下一次事件拿到的新快照已是 3，叠加 3 次直接值更新只会到 4
+const nextEvent = replayBatch(res.functional, [res.functional + 1, res.functional + 1])
+assert.equal(nextEvent, 4)
+console.log(&quot;同一事件三次直接值更新 -&gt;&quot;, res.direct, &quot;；三次函数式更新 -&gt;&quot;, res.functional)</code></pre></div>
+<p>根因：<code>setCount(count + 1)</code> 在调用那一刻就已经算出了数字 <code>1</code>，等于三次入队常量 <code>1</code>；而 <code>setCount(c =&gt; c + 1)</code> 入队的是函数，回放时第一个拿到 0 返回 1，第二个拿到 1 返回 2。快速点击、定时器回调和异步 <code>await</code> 之后更新状态时，优先写函数式更新。</p>
+</details>
 <hr>
 <p>原作者 Karovia · <a href="https://github.com/Karovia/fullstack-ai-agent-roadmap/blob/8b32f5dea4c2d65f3ecceb331f7ce3780bfc5752/%E5%85%A8%E6%A0%88%E5%AD%A6%E4%B9%A0%E8%B7%AF%E7%BA%BF/04-%E5%89%8D%E7%AB%AF%E6%A1%86%E6%9E%B6-React/W02-Hooks%E5%85%A8%E9%9B%86.md" target="_blank" rel="noreferrer">W02-Hooks全集</a> · 本站按主题合编，补充原理、勘误与实验。<a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noreferrer">CC BY-SA 4.0</a></p>
 <p><a href="#page-_2Fmainline_2F42-React_E5_85_A5_E9_97_A8_E4_B8_8EJSX">← 上一课</a>　·　<a href="#page-_2Fmainline_2Findex">主线目录</a>　·　<a href="#page-_2Fmainline_2F44-_E8_87_AA_E5_AE_9A_E4_B9_89Hook_E4_B8_8EContext">下一课 · 44 自定义Hook与Context →</a></p>
@@ -18567,8 +18792,8 @@ export function Modal({ open, onClose, children }: Props) {
 <blockquote>
 <p>React 与流式交互　·　主课　·　本课焦点：清理过期的查询</p>
 </blockquote>
-<p><strong>建议节奏</strong>：约 3 小时（含本课验收与原理复盘）。「工程实践 / 核心进阶」是主线要求掌握的实践与进阶知识，不要当作可选项跳过；「加练 / 选做实战」与折叠的补充阅读可留到第二轮。</p>
-<h2 id="page-_2Fmainline_2F44-_E8_87_AA_E5_AE_9A_E4_B9_89Hook_E4_B8_8EContext--_0-什么时候该写自定义-hook">0. 什么时候该写自定义 Hook</h2>
+<p><strong>建议节奏</strong>：约 3 小时（含本课验收与原理复盘）。「工程实践 / 核心进阶」是主线要求掌握的实践与进阶知识，不要当作可选项跳过；「加练 / 选做实战」与折叠的「补充阅读 / 原课自测清单 / 阶段小结存档」可留到第二轮。</p>
+<h2 id="page-_2Fmainline_2F44-_E8_87_AA_E5_AE_9A_E4_B9_89Hook_E4_B8_8EContext--什么时候该写自定义-hook">什么时候该写自定义 Hook</h2>
 <p>判断公式：<strong>两个组件里有 ≥3 行 useEffect / useState 写得几乎一样</strong> → 抽成 <code>useXxx</code>。</p>
 <p>类比：自定义 Hook = 「<strong>逻辑乐高块</strong>」。组件不再为&quot;怎么订阅 / 怎么发请求 / 怎么读 storage&quot;操心，调用一句 <code>useFetch(url)</code> 即可。</p>
 <p><strong>两条命名约定</strong>：</p>
@@ -18899,7 +19124,7 @@ export function RequireAuth({ children }: { children: React.ReactNode }) {
   return &lt;&gt;{children}&lt;/&gt;
 }</code></pre></div>
 </details>
-<h2 id="page-_2Fmainline_2F44-_E8_87_AA_E5_AE_9A_E4_B9_89Hook_E4_B8_8EContext--周末检查">周末检查</h2>
+<details><summary>原课自测清单（选做）</summary>
 <h3 id="page-_2Fmainline_2F44-_E8_87_AA_E5_AE_9A_E4_B9_89Hook_E4_B8_8EContext--✅-checklist">✅ Checklist</h3>
 <ul>
 <li>[ ] 写过 ≥3 个自定义 Hook</li>
@@ -18921,6 +19146,7 @@ export function RequireAuth({ children }: { children: React.ReactNode }) {
 <li>react-i18next：<a href="https://react.i18next.com/" target="_blank" rel="noreferrer">https://react.i18next.com/</a></li>
 <li>use-context-selector：<a href="https://github.com/dai-shi/use-context-selector" target="_blank" rel="noreferrer">https://github.com/dai-shi/use-context-selector</a></li>
 </ul>
+</details>
 <h2 id="page-_2Fmainline_2F44-_E8_87_AA_E5_AE_9A_E4_B9_89Hook_E4_B8_8EContext--要点复盘">要点复盘</h2>
 <ul>
 <li>自定义 Hook 是<strong>复用状态逻辑</strong>的函数（以 <code>use</code> 开头、内部调用其他 Hook），不是复用 UI；每次调用都是独立的闭包与状态副本，不要在 Hook 之间共享可变模块级变量。</li>
@@ -18937,8 +19163,8 @@ export function RequireAuth({ children }: { children: React.ReactNode }) {
 <blockquote>
 <p>React 与流式交互　·　主课　·　本课焦点：避免缓存跨用户复用</p>
 </blockquote>
-<p><strong>建议节奏</strong>：约 3.5 小时（含本课验收与原理复盘）。「工程实践 / 核心进阶」是主线要求掌握的实践与进阶知识，不要当作可选项跳过；「加练 / 选做实战」与折叠的补充阅读可留到第二轮。</p>
-<h2 id="page-_2Fmainline_2F45-_E7_8A_B6_E6_80_81_E7_AE_A1_E7_90_86_E4_B8_8E_E6_95_B0_E6_8D_AE_E8_8E_B7_E5_8F_96--_0-状态分类——分清楚才不混乱">0. 状态分类——分清楚才不混乱</h2>
+<p><strong>建议节奏</strong>：约 3.5 小时（含本课验收与原理复盘）。「工程实践 / 核心进阶」是主线要求掌握的实践与进阶知识，不要当作可选项跳过；「加练 / 选做实战」与折叠的「补充阅读 / 原课自测清单 / 阶段小结存档」可留到第二轮。</p>
+<h2 id="page-_2Fmainline_2F45-_E7_8A_B6_E6_80_81_E7_AE_A1_E7_90_86_E4_B8_8E_E6_95_B0_E6_8D_AE_E8_8E_B7_E5_8F_96--状态分类——分清楚才不混乱">状态分类——分清楚才不混乱</h2>
 <table tabindex="0">
 <thead>
 <tr>
@@ -19348,7 +19574,7 @@ export default function TodoApp() {
 </details>
 <h3 id="page-_2Fmainline_2F45-_E7_8A_B6_E6_80_81_E7_AE_A1_E7_90_86_E4_B8_8E_E6_95_B0_E6_8D_AE_E8_8E_B7_E5_8F_96--🔧-动手-2">🔧 动手 2</h3>
 <p>把 W3 的 AuthContext 改成 Zustand persist 版。</p>
-<h2 id="page-_2Fmainline_2F45-_E7_8A_B6_E6_80_81_E7_AE_A1_E7_90_86_E4_B8_8E_E6_95_B0_E6_8D_AE_E8_8E_B7_E5_8F_96--周末检查">周末检查</h2>
+<details><summary>原课自测清单（选做）</summary>
 <h3 id="page-_2Fmainline_2F45-_E7_8A_B6_E6_80_81_E7_AE_A1_E7_90_86_E4_B8_8E_E6_95_B0_E6_8D_AE_E8_8E_B7_E5_8F_96--✅-checklist">✅ Checklist</h3>
 <ul>
 <li>[ ] 能区分 5 类状态用什么工具</li>
@@ -19373,6 +19599,7 @@ export default function TodoApp() {
 <li>TkDodo Query 系列博客：<a href="https://tkdodo.eu/blog/practical-react-query" target="_blank" rel="noreferrer">https://tkdodo.eu/blog/practical-react-query</a>（<strong>进阶必读</strong>）</li>
 <li>Jotai：<a href="https://jotai.org/" target="_blank" rel="noreferrer">https://jotai.org/</a></li>
 </ul>
+</details>
 <h2 id="page-_2Fmainline_2F45-_E7_8A_B6_E6_80_81_E7_AE_A1_E7_90_86_E4_B8_8E_E6_95_B0_E6_8D_AE_E8_8E_B7_E5_8F_96--本课验收">本课验收</h2>
 <p>分别列出输入草稿、工单状态、当前用户的所有者。切换账号后，旧的列表和引用应失效，未提交草稿也不能发给下一位用户。</p>
 <hr>
@@ -19383,8 +19610,8 @@ export default function TodoApp() {
 <blockquote>
 <p>React 与流式交互　·　主课　·　本课焦点：在确认前显示真实参数</p>
 </blockquote>
-<p><strong>建议节奏</strong>：约 4.5 小时（含本课验收与原理复盘）。「工程实践 / 核心进阶」是主线要求掌握的实践与进阶知识，不要当作可选项跳过；「加练 / 选做实战」与折叠的补充阅读可留到第二轮。</p>
-<h2 id="page-_2Fmainline_2F46-_E8_B7_AF_E7_94_B1_E4_B8_8E_E8_A1_A8_E5_8D_95--_0-本课目标">0. 本课目标</h2>
+<p><strong>建议节奏</strong>：约 4.5 小时（含本课验收与原理复盘）。「工程实践 / 核心进阶」是主线要求掌握的实践与进阶知识，不要当作可选项跳过；「加练 / 选做实战」与折叠的「补充阅读 / 原课自测清单 / 阶段小结存档」可留到第二轮。</p>
+<h2 id="page-_2Fmainline_2F46-_E8_B7_AF_E7_94_B1_E4_B8_8E_E8_A1_A8_E5_8D_95--本课目标">本课目标</h2>
 <ul>
 <li>React Router v7：让单页应用拥有&quot;假装多页&quot;的能力</li>
 <li>React Hook Form：高性能表单</li>
@@ -19484,7 +19711,7 @@ export default function UserDetail() {
 <div class="sample"><div class="bar"><span>tsx</span><button type="button" class="copy">复制</button></div><pre><code>{ path: 'users/:id', element: &lt;UserDetail /&gt;, loader: userLoader }</code></pre></div>
 <p>类比：loader 是「<strong>进站前先取好票</strong>」——页面渲染时数据已经在了，不用再 useEffect 拉。</p>
 <blockquote>
-<p>用 TanStack Query 的项目通常<strong>不用</strong> loader，仍走 useQuery。两套同时上会重复请求。本周建议熟悉 loader，但实战项目里挑一种用。</p>
+<p>用 TanStack Query 的项目通常<strong>不用</strong> loader，仍走 useQuery。两套同时上会重复请求。本课建议熟悉 loader，但实战项目里挑一种用。</p>
 </blockquote>
 <h3 id="page-_2Fmainline_2F46-_E8_B7_AF_E7_94_B1_E4_B8_8E_E8_A1_A8_E5_8D_95--_1-6-路由懒加载-suspense">1.6 路由懒加载 + Suspense</h3>
 <p>按需加载页面 chunk：</p>
@@ -19674,7 +19901,7 @@ export default function Editor() {
     &lt;/div&gt;
   )
 }</code></pre></div>
-<p>类比：Tiptap = 「<strong>Notion 同款引擎</strong>」（基于 ProseMirror），可以做出协同编辑、自定义节点等高级功能。本周只用入门。</p>
+<p>类比：Tiptap = 「<strong>Notion 同款引擎</strong>」（基于 ProseMirror），可以做出协同编辑、自定义节点等高级功能。本课只用入门。</p>
 <h2 id="page-_2Fmainline_2F46-_E8_B7_AF_E7_94_B1_E4_B8_8E_E8_A1_A8_E5_8D_95--_6-综合实战-mini-管理系统">6. 综合实战：mini 管理系统</h2>
 <p>文件结构：</p>
 <div class="sample"><div class="bar"><span></span><button type="button" class="copy">复制</button></div><pre><code>src/
@@ -19858,7 +20085,7 @@ export default function PostEdit() {
   pwd2: z.string(),
 }).refine(d =&gt; d.pwd === d.pwd2, { path: ['pwd2'], message: '两次密码不一致' })</code></pre></div>
 </details>
-<h2 id="page-_2Fmainline_2F46-_E8_B7_AF_E7_94_B1_E4_B8_8E_E8_A1_A8_E5_8D_95--周末检查">周末检查</h2>
+<details><summary>原课自测清单（选做）</summary>
 <h3 id="page-_2Fmainline_2F46-_E8_B7_AF_E7_94_B1_E4_B8_8E_E8_A1_A8_E5_8D_95--✅-checklist">✅ Checklist</h3>
 <ul>
 <li>[ ] 用 createBrowserRouter 搭过 ≥3 层嵌套路由</li>
@@ -19888,6 +20115,7 @@ export default function PostEdit() {
 <li>Tiptap 官方：<a href="https://tiptap.dev/" target="_blank" rel="noreferrer">https://tiptap.dev/</a></li>
 <li>TkDodo《React Query 与 React Router》：<a href="https://tkdodo.eu/blog/react-query-meets-react-router" target="_blank" rel="noreferrer">https://tkdodo.eu/blog/react-query-meets-react-router</a></li>
 </ul>
+</details>
 <h2 id="page-_2Fmainline_2F46-_E8_B7_AF_E7_94_B1_E4_B8_8E_E8_A1_A8_E5_8D_95--要点复盘">要点复盘</h2>
 <ul>
 <li>前端路由是<strong>把 URL 映射到 UI 状态</strong>（History API 或 hash），刷新与直达链接必须能恢复同一页面状态；路由守卫只改善体验，真正的权限校验永远在服务端。</li>
@@ -19907,7 +20135,7 @@ export default function PostEdit() {
 <blockquote>
 <p>React 与流式交互　·　主课　·　本课焦点：把任意网络块还原成事件</p>
 </blockquote>
-<p><strong>建议节奏</strong>：约 2.5 小时（含本课验收与原理复盘）。「工程实践 / 核心进阶」是主线要求掌握的实践与进阶知识，不要当作可选项跳过；「加练 / 选做实战」与折叠的补充阅读可留到第二轮。</p>
+<p><strong>建议节奏</strong>：约 3 小时（含本课验收与原理复盘）。「工程实践 / 核心进阶」是主线要求掌握的实践与进阶知识，不要当作可选项跳过；「加练 / 选做实战」与折叠的「补充阅读 / 原课自测清单 / 阶段小结存档」可留到第二轮。</p>
 <blockquote>
 <p>类比：HTTP 请求像&quot;敲门递条子&quot;——你问一句我答一句；WebSocket 像&quot;装好对讲机&quot;——挂着随时双向喊话；SSE 像&quot;广播电台&quot;——只有我说你听，但持续地说。</p>
 </blockquote>
@@ -20163,7 +20391,7 @@ app.mount(&quot;/static&quot;, StaticFiles(directory=&quot;static&quot;), name=&
 <li>&quot;正在输入...&quot; 提示（broadcast typing 事件）</li>
 </ul>
 <p>跑两个 uvicorn 进程（端口 8000 / 8001），前端连 8000，后端用 Redis 转发，两边都收到——这才叫&quot;过了横向扩展这一关&quot;。</p>
-<details><summary>原课加练清单（选做）</summary>
+<details><summary>原课自测清单（选做）</summary>
 <ul>
 <li>[ ] 看懂 WebSocket 握手报文</li>
 <li>[ ] FastAPI 写 echo / 房间聊天</li>
@@ -20195,6 +20423,64 @@ app.mount(&quot;/static&quot;, StaticFiles(directory=&quot;static&quot;), name=&
 </ol>
 <h2 id="page-_2Fmainline_2F47-WebSocket_E3_80_81SSE_E4_B8_8E_E6_B5_81_E5_BC_8F_E9_97_AE_E7_AD_94--本课验收">本课验收</h2>
 <p>把一条含汉字的 SSE 事件逐字节喂给解析器，应只收到一条完整消息。删掉结尾空行应收到零条。这个实验使用模拟流，原有 <code>/ask</code> 返回完整 JSON。</p>
+<details><summary>先自己做，再展开核对过程与结果</summary>
+<p>要点有三：用 <code>TextDecoder</code> 的 <code>{stream: true}</code> 缓存跨 chunk 的半个 UTF-8 汉字；按行缓冲并处理 <code>\r\n</code> 跨界；只有遇到<strong>空行</strong>才派发事件，流结束仍没等到空行的半截事件直接丢弃。保存为 <code>sse.mjs</code> 用 <code>node sse.mjs</code> 运行（与 <code>examples/principles_web.mjs</code> 的 <code>createSseParser</code> 同一规范）。</p>
+<div class="sample"><div class="bar"><span>javascript</span><button type="button" class="copy">复制</button></div><pre><code>import assert from &quot;node:assert/strict&quot;
+
+function createMiniSse() {
+  const decoder = new TextDecoder(&quot;utf-8&quot;)
+  let buf = &quot;&quot;, dataLines = []
+  function feed(chunk) {
+    buf += typeof chunk === &quot;string&quot; ? chunk : decoder.decode(chunk, { stream: true })
+    const out = []
+    let start = 0
+    const handleLine = (l) =&gt; {
+      if (l === &quot;&quot;) {
+        if (dataLines.length) out.push(dataLines.join(&quot;\n&quot;))
+        dataLines = []
+        return
+      }
+      if (l.startsWith(&quot;:&quot;)) return // 心跳注释
+      const c = l.indexOf(&quot;:&quot;)
+      const field = c === -1 ? l : l.slice(0, c)
+      let val = c === -1 ? &quot;&quot; : l.slice(c + 1)
+      if (val.startsWith(&quot; &quot;)) val = val.slice(1)
+      if (field === &quot;data&quot;) dataLines.push(val)
+    }
+    for (let i = 0; i &lt; buf.length; i++) {
+      if (buf[i] === &quot;\n&quot;) {
+        let l = buf.slice(start, i)
+        if (l.endsWith(&quot;\r&quot;)) l = l.slice(0, -1)
+        handleLine(l); start = i + 1
+      } else if (buf[i] === &quot;\r&quot;) {
+        if (i === buf.length - 1) break // 等下一个 chunk 看是否 \n
+        handleLine(buf.slice(start, i))
+        if (buf[i + 1] === &quot;\n&quot;) i++
+        start = i + 1
+      }
+    }
+    buf = buf.slice(start)
+    return out
+  }
+  return { feed }
+}
+
+const full = new TextEncoder().encode('data: {&quot;text&quot;:&quot;你好，VPN&quot;}\r\n\r\n')
+const p1 = createMiniSse()
+const got = []
+for (let i = 0; i &lt; full.length; i++) got.push(...p1.feed(full.slice(i, i + 1)))
+assert.deepEqual(got, ['{&quot;text&quot;:&quot;你好，VPN&quot;}'])
+assert.deepEqual(JSON.parse(got[0]), { text: &quot;你好，VPN&quot; })
+
+// 删掉结尾空行：只有 data 行没有派发边界，必须收到 0 条
+const cut = new TextEncoder().encode('data: {&quot;text&quot;:&quot;半截&quot;}\n')
+const p2 = createMiniSse()
+const partial = []
+for (let i = 0; i &lt; cut.length; i++) partial.push(...p2.feed(cut.slice(i, i + 1)))
+assert.equal(partial.length, 0)
+console.log(&quot;逐字节汉字事件 1 条完整收到；缺结尾空行 0 条&quot;)</code></pre></div>
+<p>若把汉字按字节 <code>String.fromCharCode</code> 硬转，多字节序列会被拆成乱码，这就是必须用流式 <code>TextDecoder</code> 的原因。</p>
+</details>
 <p><strong>仓库对照实验</strong>　以下命令运行配套示例或检查环境。自己的实现还要用上面的输入单独验证。</p>
 <div class="sample"><div class="bar"><span>powershell</span><button type="button" class="copy">复制</button></div><pre><code>node --test tests/test_web_principles.mjs</code></pre></div>
 <hr>
@@ -20205,9 +20491,9 @@ app.mount(&quot;/static&quot;, StaticFiles(directory=&quot;static&quot;), name=&
 <blockquote>
 <p>React 与流式交互　·　主课　·　本课焦点：把交互错误固化为测试</p>
 </blockquote>
-<p><strong>建议节奏</strong>：约 2.5 小时（含本课验收与原理复盘）。「工程实践 / 核心进阶」是主线要求掌握的实践与进阶知识，不要当作可选项跳过；「加练 / 选做实战」与折叠的补充阅读可留到第二轮。</p>
+<p><strong>建议节奏</strong>：约 2.5 小时（含本课验收与原理复盘）。「工程实践 / 核心进阶」是主线要求掌握的实践与进阶知识，不要当作可选项跳过；「加练 / 选做实战」与折叠的「补充阅读 / 原课自测清单 / 阶段小结存档」可留到第二轮。</p>
 <blockquote>
-<p>本课用一个示例博客练习测试，给它&quot;上保险&quot;。
+<p>上一课写完了 Next.js 全栈博客。这一课给它&quot;上保险&quot;。
 <strong>能写代码 ≠ 会写代码，能跑测试 + 不写烂代码 才能进团队。</strong></p>
 </blockquote>
 <h2 id="page-_2Fmainline_2F48-_E6_B5_8B_E8_AF_95_E4_B8_8E_E8_B4_A8_E9_87_8F--一、测试金字塔-先建立直觉">一、测试金字塔（先建立直觉）</h2>
@@ -20549,7 +20835,7 @@ jobs:
 <li><strong>CI</strong>：push 自动跑全套。</li>
 </ol>
 <p>跑：<code>pnpm vitest --coverage</code>，看 <code>coverage/index.html</code>。</p>
-<h2 id="page-_2Fmainline_2F48-_E6_B5_8B_E8_AF_95_E4_B8_8E_E8_B4_A8_E9_87_8F--周末-checklist">周末 Checklist</h2>
+<details><summary>原课自测清单（选做）</summary>
 <ul>
 <li>[ ] 配好 Vitest，写出第一个测试</li>
 <li>[ ] 能解释为什么 <code>getByRole</code> 优先于 <code>getByTestId</code></li>
@@ -20562,6 +20848,7 @@ jobs:
 <li>[ ] GitHub Actions CI 全绿</li>
 <li>[ ] W5 项目覆盖率 ≥ 70%</li>
 </ul>
+</details>
 <h2 id="page-_2Fmainline_2F48-_E6_B5_8B_E8_AF_95_E4_B8_8E_E8_B4_A8_E9_87_8F--常见错误">常见错误</h2>
 <table tabindex="0">
 <thead>
@@ -20599,7 +20886,7 @@ jobs:
 </tr>
 </tbody>
 </table>
-<h2 id="page-_2Fmainline_2F48-_E6_B5_8B_E8_AF_95_E4_B8_8E_E8_B4_A8_E9_87_8F--资源">资源</h2>
+<details><summary>补充阅读（选做）</summary>
 <ul>
 <li>Testing Library 官方：<a href="https://testing-library.com" target="_blank" rel="noreferrer">https://testing-library.com</a></li>
 <li>Kent C. Dodds 的 Common Mistakes：<a href="https://kentcdodds.com/blog/common-mistakes-with-react-testing-library" target="_blank" rel="noreferrer">https://kentcdodds.com/blog/common-mistakes-with-react-testing-library</a></li>
@@ -20607,6 +20894,7 @@ jobs:
 <li>MSW：<a href="https://mswjs.io" target="_blank" rel="noreferrer">https://mswjs.io</a></li>
 <li>Playwright：<a href="https://playwright.dev" target="_blank" rel="noreferrer">https://playwright.dev</a></li>
 </ul>
+</details>
 <h2 id="page-_2Fmainline_2F48-_E6_B5_8B_E8_AF_95_E4_B8_8E_E8_B4_A8_E9_87_8F--要点复盘">要点复盘</h2>
 <ul>
 <li>前端测试金字塔：大量单元测试（纯函数/自定义 Hook）、适量组件集成测试（Testing Library 按用户可见行为断言，不测实现细节）、少量端到端测试（关键用户路径）。</li>
@@ -20630,8 +20918,8 @@ jobs:
 <li>Next 15+ 动态路由 <code>params</code>/<code>searchParams</code> 为 Promise，需要 <code>await params</code>。</li>
 </ul>
 <blockquote>
-<p>上周你已经能用 Vite + React + Router + Zustand 写一个 SPA。
-这周升级：<strong>一个 Next.js 项目同时干掉 前端 + 后端 + 部署</strong>。</p>
+<p>前面几课你已经学过用 Vite + React + Router + Zustand 搭 SPA。
+这一课升级：<strong>一个 Next.js 项目同时干掉 前端 + 后端 + 部署</strong>。</p>
 </blockquote>
 <h2 id="page-_2Fmainline_2F49-Next.js_E5_85_A8_E6_A0_88--一、为什么需要-next-js-30-分钟读懂">一、为什么需要 Next.js（30 分钟读懂）</h2>
 <p>纯 React (CRA / Vite) 的痛点：</p>
@@ -20964,7 +21252,7 @@ export async function getAllPosts() {
 export async function renderMd(md: string) {
   return (await remark().use(html).process(md)).toString()
 }</code></pre></div>
-<h2 id="page-_2Fmainline_2F49-Next.js_E5_85_A8_E6_A0_88--周末-checklist">周末 Checklist</h2>
+<details><summary>原课自测清单（选做）</summary>
 <ul>
 <li>[ ] 跑通 <code>pnpm create next-app</code> 并理解每个目录</li>
 <li>[ ] 能解释 RSC / Client Component / <code>&quot;use client&quot;</code> 边界</li>
@@ -20976,6 +21264,7 @@ export async function renderMd(md: string) {
 <li>[ ] 部署到 Vercel，把链接发给朋友看</li>
 <li>[ ] 实战：Markdown 博客 + 评论功能上线</li>
 </ul>
+</details>
 <h2 id="page-_2Fmainline_2F49-Next.js_E5_85_A8_E6_A0_88--常见错误">常见错误</h2>
 <table tabindex="0">
 <thead>
@@ -21013,13 +21302,14 @@ export async function renderMd(md: string) {
 </tr>
 </tbody>
 </table>
-<h2 id="page-_2Fmainline_2F49-Next.js_E5_85_A8_E6_A0_88--资源">资源</h2>
+<details><summary>补充阅读（选做）</summary>
 <ul>
 <li>官方教程：<a href="https://nextjs.org/learn" target="_blank" rel="noreferrer">https://nextjs.org/learn</a> （强烈建议从头打一遍）</li>
 <li>App Router 文档：<a href="https://nextjs.org/docs/app" target="_blank" rel="noreferrer">https://nextjs.org/docs/app</a></li>
 <li>RSC 解释：<a href="https://github.com/reactwg/server-components/discussions/4" target="_blank" rel="noreferrer">https://github.com/reactwg/server-components/discussions/4</a></li>
 <li>Vercel 部署：<a href="https://vercel.com/docs" target="_blank" rel="noreferrer">https://vercel.com/docs</a></li>
 </ul>
+</details>
 <h2 id="page-_2Fmainline_2F49-Next.js_E5_85_A8_E6_A0_88--要点复盘">要点复盘</h2>
 <ul>
 <li>Next.js 的 App Router 区分服务端组件与客户端组件：服务端组件在服务器渲染、可直接访问数据源但不能用浏览器 API/状态；需要交互的组件加 <code>'use client'</code>。</li>
@@ -21036,9 +21326,9 @@ export async function renderMd(md: string) {
 <blockquote>
 <p>React 与流式交互　·　主课　·　本课焦点：找到重复渲染的原因</p>
 </blockquote>
-<p><strong>建议节奏</strong>：约 2.5 小时（含本课验收与原理复盘）。「工程实践 / 核心进阶」是主线要求掌握的实践与进阶知识，不要当作可选项跳过；「加练 / 选做实战」与折叠的补充阅读可留到第二轮。</p>
+<p><strong>建议节奏</strong>：约 2.5 小时（含本课验收与原理复盘）。「工程实践 / 核心进阶」是主线要求掌握的实践与进阶知识，不要当作可选项跳过；「加练 / 选做实战」与折叠的「补充阅读 / 原课自测清单 / 阶段小结存档」可留到第二轮。</p>
 <blockquote>
-<p>&quot;能跑&quot;和&quot;跑得快&quot;是两回事。这周学会<strong>用工具定位 + 用模式优化</strong>。
+<p>&quot;能跑&quot;和&quot;跑得快&quot;是两回事。这一课学会<strong>用工具定位 + 用模式优化</strong>。
 口诀：<strong>先量，再改；不要瞎优化。</strong></p>
 </blockquote>
 <h2 id="page-_2Fmainline_2F50-_E6_80_A7_E8_83_BD_E4_BC_98_E5_8C_96--一、react-渲染机制-先建立心智模型">一、React 渲染机制（先建立心智模型）</h2>
@@ -21313,7 +21603,7 @@ onCLS(v =&gt; console.log('CLS', v.value))</code></pre></div>
 </ul>
 </li>
 </ol>
-<h2 id="page-_2Fmainline_2F50-_E6_80_A7_E8_83_BD_E4_BC_98_E5_8C_96--周末-checklist">周末 Checklist</h2>
+<details><summary>原课自测清单（选做）</summary>
 <ul>
 <li>[ ] 能讲清&quot;为什么子组件父渲它就渲&quot;</li>
 <li>[ ] 装好 React DevTools 并能录一段 Profiler</li>
@@ -21325,6 +21615,7 @@ onCLS(v =&gt; console.log('CLS', v.value))</code></pre></div>
 <li>[ ] 用 <code>next/image</code> / <code>next/font</code> / <code>next/script</code> 各替换一处</li>
 <li>[ ] 写了&quot;慢页面优化报告&quot;博客</li>
 </ul>
+</details>
 <h2 id="page-_2Fmainline_2F50-_E6_80_A7_E8_83_BD_E4_BC_98_E5_8C_96--常见错误">常见错误</h2>
 <table tabindex="0">
 <thead>
@@ -21362,7 +21653,7 @@ onCLS(v =&gt; console.log('CLS', v.value))</code></pre></div>
 </tr>
 </tbody>
 </table>
-<h2 id="page-_2Fmainline_2F50-_E6_80_A7_E8_83_BD_E4_BC_98_E5_8C_96--资源">资源</h2>
+<details><summary>补充阅读（选做）</summary>
 <ul>
 <li>React 官方性能：<a href="https://react.dev/learn/render-and-commit" target="_blank" rel="noreferrer">https://react.dev/learn/render-and-commit</a></li>
 <li>React Compiler：<a href="https://react.dev/learn/react-compiler" target="_blank" rel="noreferrer">https://react.dev/learn/react-compiler</a></li>
@@ -21370,6 +21661,7 @@ onCLS(v =&gt; console.log('CLS', v.value))</code></pre></div>
 <li>TanStack Virtual：<a href="https://tanstack.com/virtual" target="_blank" rel="noreferrer">https://tanstack.com/virtual</a></li>
 <li>巨佬文章：<a href="https://www.joshwcomeau.com/react/why-react-re-renders/" target="_blank" rel="noreferrer">https://www.joshwcomeau.com/react/why-react-re-renders/</a></li>
 </ul>
+</details>
 <h2 id="page-_2Fmainline_2F50-_E6_80_A7_E8_83_BD_E4_BC_98_E5_8C_96--要点复盘">要点复盘</h2>
 <ul>
 <li>先测量再优化：用 React Profiler 找渲染耗时组件、用浏览器 Performance 面板找长任务（&gt;50ms 阻塞主线程）与布局抖动；不要盲目到处加 <code>useMemo/useCallback</code>。</li>
@@ -21388,7 +21680,7 @@ onCLS(v =&gt; console.log('CLS', v.value))</code></pre></div>
 </blockquote>
 <p><strong>建议节奏</strong>：首轮精简约 1 小时（读本课开头与本课验收，选读原理复盘，跳过加练与长代码逐行推导）；全量精读约 2 小时。</p>
 <blockquote>
-<p>&quot;<strong>用过 ≠ 懂</strong>&quot;。本周用 ~300 行代码复刻一个能跑的小 React，
+<p>&quot;<strong>用过 ≠ 懂</strong>&quot;。本课用 ~300 行代码复刻一个能跑的小 React，
 直到你能在白板上画出 Fiber 树。</p>
 </blockquote>
 <h2 id="page-_2Fmainline_2F51-_E6_89_8B_E5_86_99mini-react-v1--一、为什么要手写">一、为什么要手写</h2>
@@ -21615,7 +21907,7 @@ function commitWork(fiber: Fiber | null) {
 }
 
 export default { createElement, render }</code></pre></div>
-<p>跑 demo（计数器先用回调写死，下周再实现 hooks）：</p>
+<p>跑 demo（计数器先用回调写死，下一课再实现 hooks）：</p>
 <div class="sample"><div class="bar"><span>tsx</span><button type="button" class="copy">复制</button></div><pre><code>/** @jsx MiniReact.createElement */
 import MiniReact from './mini-react'
 
@@ -21643,7 +21935,7 @@ rerender()</code></pre></div>
     &lt;Article/&gt;
   &lt;/Main&gt;
 &lt;/App&gt;</code></pre></div>
-<h2 id="page-_2Fmainline_2F51-_E6_89_8B_E5_86_99mini-react-v1--周末-checklist">周末 Checklist</h2>
+<details><summary>原课自测清单（选做）</summary>
 <ul>
 <li>[ ] 自己实现的 <code>createElement</code> 输出对的 Element Tree</li>
 <li>[ ] 跑通递归版 <code>render</code></li>
@@ -21654,6 +21946,7 @@ rerender()</code></pre></div>
 <li>[ ] commit 阶段一次性挂载 DOM 跑通</li>
 <li>[ ] 计数器 demo 能跑</li>
 </ul>
+</details>
 <h2 id="page-_2Fmainline_2F51-_E6_89_8B_E5_86_99mini-react-v1--常见错误">常见错误</h2>
 <table tabindex="0">
 <thead>
@@ -21686,13 +21979,14 @@ rerender()</code></pre></div>
 </tr>
 </tbody>
 </table>
-<h2 id="page-_2Fmainline_2F51-_E6_89_8B_E5_86_99mini-react-v1--资源">资源</h2>
+<details><summary>补充阅读（选做）</summary>
 <ul>
 <li>Build your own React (didact)：<a href="https://pomb.us/build-your-own-react/" target="_blank" rel="noreferrer">https://pomb.us/build-your-own-react/</a></li>
 <li>big-react（卡颂手把手版）：<a href="https://github.com/BetaSu/big-react" target="_blank" rel="noreferrer">https://github.com/BetaSu/big-react</a></li>
 <li>React 源码导读：<a href="https://react.iamkasong.com/" target="_blank" rel="noreferrer">https://react.iamkasong.com/</a></li>
 <li>React 团队 RFC：<a href="https://github.com/reactjs/rfcs" target="_blank" rel="noreferrer">https://github.com/reactjs/rfcs</a></li>
 </ul>
+</details>
 <h2 id="page-_2Fmainline_2F51-_E6_89_8B_E5_86_99mini-react-v1--要点复盘">要点复盘</h2>
 <ul>
 <li>Fiber 架构把递归渲染改成<strong>可中断的链表遍历</strong>：每个 Fiber 节点记录 child/sibling/return 指针，渲染工作可分片执行并在浏览器帧间让出，避免长任务卡死交互。</li>
@@ -21710,8 +22004,8 @@ rerender()</code></pre></div>
 </blockquote>
 <p><strong>建议节奏</strong>：首轮精简约 1 小时（读本课开头与本课验收，选读原理复盘，跳过加练与长代码逐行推导）；全量精读约 3 小时。</p>
 <blockquote>
-<p>上周把&quot;骨架&quot;立起来了：Element → Fiber → Commit。
-这周往里塞<strong>灵魂</strong>：useState、useEffect、diff、优先级调度。
+<p>上一课把&quot;骨架&quot;立起来了：Element → Fiber → Commit。
+这一课往里塞<strong>灵魂</strong>：useState、useEffect、diff、优先级调度。
 写完你不仅会用 React，还能讲源码。</p>
 </blockquote>
 <h2 id="page-_2Fmainline_2F52-_E6_89_8B_E5_86_99mini-react-v2--一、第-7-步-实现-usestate">一、第 7 步：实现 useState</h2>
@@ -21823,7 +22117,7 @@ function runEffects(fiber: Fiber | null) {
 <p>真实 React 把 effect 放到下一个浏览器空闲后异步跑（passive effect），我们这里同步跑只为教学。</p>
 </blockquote>
 <h2 id="page-_2Fmainline_2F52-_E6_89_8B_E5_86_99mini-react-v2--三、第-9-步-diff-算法">三、第 9 步：Diff 算法</h2>
-<p>上周 reconcileChildren 一律标 PLACEMENT——更新和删除都没处理。补上。</p>
+<p>上一课 reconcileChildren 一律标 PLACEMENT——更新和删除都没处理。补上。</p>
 <div class="sample"><div class="bar"><span>ts</span><button type="button" class="copy">复制</button></div><pre><code>function reconcileChildren(wipFiber: Fiber, elements: Element[]) {
   let oldFiber: Fiber | null = wipFiber.alternate?.child ?? null
   let prevSibling: Fiber | null = null
@@ -22074,7 +22368,7 @@ MiniReact.render(&lt;TodoApp /&gt;, document.getElementById('app')!)</code></pre
 <li>Lane 模型表达优先级，配合并发模式。</li>
 <li>我自己写的 mini-react 跑通了 demo，附 GitHub 链接。</li>
 </ol>
-<h2 id="page-_2Fmainline_2F52-_E6_89_8B_E5_86_99mini-react-v2--周末-checklist">周末 Checklist</h2>
+<details><summary>原课自测清单（选做）</summary>
 <ul>
 <li>[ ] useState 跑通（多次调用顺序对得上）</li>
 <li>[ ] useEffect 跑通（依赖数组 + cleanup）</li>
@@ -22086,6 +22380,7 @@ MiniReact.render(&lt;TodoApp /&gt;, document.getElementById('app')!)</code></pre
 <li>[ ] 把 mini-react 仓库 push 到 GitHub</li>
 <li>[ ] 博客《React Fiber 是什么》发出来</li>
 </ul>
+</details>
 <h2 id="page-_2Fmainline_2F52-_E6_89_8B_E5_86_99mini-react-v2--常见错误">常见错误</h2>
 <table tabindex="0">
 <thead>
@@ -22123,7 +22418,7 @@ MiniReact.render(&lt;TodoApp /&gt;, document.getElementById('app')!)</code></pre
 </tr>
 </tbody>
 </table>
-<h2 id="page-_2Fmainline_2F52-_E6_89_8B_E5_86_99mini-react-v2--资源">资源</h2>
+<details><summary>补充阅读（选做）</summary>
 <ul>
 <li>big-react 课程：<a href="https://github.com/BetaSu/big-react" target="_blank" rel="noreferrer">https://github.com/BetaSu/big-react</a> （强烈推荐看完）</li>
 <li>卡颂《React 设计原理》：电子书或纸质</li>
@@ -22131,6 +22426,7 @@ MiniReact.render(&lt;TodoApp /&gt;, document.getElementById('app')!)</code></pre
 <li>React 源码导读：<a href="https://react.iamkasong.com/" target="_blank" rel="noreferrer">https://react.iamkasong.com/</a></li>
 <li>React Lane 模型源码：<code>packages/react-reconciler/src/ReactFiberLane.js</code></li>
 </ul>
+</details>
 <h2 id="page-_2Fmainline_2F52-_E6_89_8B_E5_86_99mini-react-v2--第-04-章-完结语">第 04 章 完结语</h2>
 <p>到这里，第 04 章 React 全部结束。你应当已经做到：</p>
 <ol>
@@ -22158,7 +22454,7 @@ MiniReact.render(&lt;TodoApp /&gt;, document.getElementById('app')!)</code></pre
 <blockquote>
 <p>模型、检索与评测　·　主课　·　本课焦点：分开模型故障和证据不足</p>
 </blockquote>
-<p><strong>建议节奏</strong>：约 5 小时（含本课验收与原理复盘）。「工程实践 / 核心进阶」是主线要求掌握的实践与进阶知识，不要当作可选项跳过；「加练 / 选做实战」与折叠的补充阅读可留到第二轮。</p>
+<p><strong>建议节奏</strong>：约 5.5 小时（含本课验收与原理复盘）。「工程实践 / 核心进阶」是主线要求掌握的实践与进阶知识，不要当作可选项跳过；「加练 / 选做实战」与折叠的「补充阅读 / 原课自测清单 / 阶段小结存档」可留到第二轮。</p>
 <p><strong>阅读提示</strong></p>
 <ul>
 <li>原文 2026 主流模型表把 Claude Opus/Sonnet 4.5 的上下文写成 1M，基础窗口应为 200K（1M 为特定 beta/扩展配置）；已把表格改为 200K（基础窗口）。模型榜单与价格时效性极强，不要背静态表格，按官方模型页核对当前主力型号。</li>
@@ -22168,7 +22464,7 @@ MiniReact.render(&lt;TodoApp /&gt;, document.getElementById('app')!)</code></pre
 <blockquote>
 <p>一句话：<strong>LLM 是一台&quot;读完前文就猜下一个字&quot;的超级机器</strong>。把这个直觉刻进脑子，后面所有玄学（Prompt、RAG、Agent）都能落回到地面。</p>
 </blockquote>
-<h2 id="page-_2Fmainline_2F53-_E5_A4_A7_E6_A8_A1_E5_9E_8B_E3_80_81Token_E4_B8_8EAPI--_0-写在前面-本周学完你能做什么">0. 写在前面：本周学完你能做什么</h2>
+<h2 id="page-_2Fmainline_2F53-_E5_A4_A7_E6_A8_A1_E5_9E_8B_E3_80_81Token_E4_B8_8EAPI--写在前面-本课学完你能做什么">写在前面：本课学完你能做什么</h2>
 <ul>
 <li>能向同事用大白话解释&quot;LLM 是什么 / 怎么训出来的&quot;</li>
 <li>知道 2026 年主流模型分别擅长什么、贵不贵、上下文多大</li>
@@ -22735,7 +23031,7 @@ if __name__ == &quot;__main__&quot;:
 <li>在 Ollama 上跑 Llama 4，让它和 Claude Haiku 回答同一个问题，肉眼对比。</li>
 <li>用 <code>count_tokens</code> 估算一份 100 页 PDF 塞进 1M 上下文要花多少钱。</li>
 </ol>
-<h2 id="page-_2Fmainline_2F53-_E5_A4_A7_E6_A8_A1_E5_9E_8B_E3_80_81Token_E4_B8_8EAPI--_12-checklist">12. Checklist</h2>
+<details><summary>原课自测清单（选做）</summary>
 <ul>
 <li>[ ] 能说清 Pretrain / SFT / RLHF 三阶段</li>
 <li>[ ] 能用同一组问题比较两种方案的完成率、延迟、费用和数据范围</li>
@@ -22750,6 +23046,7 @@ if __name__ == &quot;__main__&quot;:
 <li>[ ] Ollama 本地跑通一个开源模型</li>
 <li>[ ] chat CLI 完成且支持流式 + 切模型</li>
 </ul>
+</details>
 <h2 id="page-_2Fmainline_2F53-_E5_A4_A7_E6_A8_A1_E5_9E_8B_E3_80_81Token_E4_B8_8EAPI--工程实践-·-把已有后端经验用到-ai-项目里">工程实践 · 把已有后端经验用到 AI 项目里</h2>
 <p>员工问“VPN 怎么申请？能帮我开个工单吗？”先拆成三件事。审批制度来自最新公告，已有工单状态来自服务台 API，创建新单需要用户确认和事务。模型可以帮你区分意图，但它生成的单号不能证明建单成功。</p>
 <h3 id="page-_2Fmainline_2F53-_E5_A4_A7_E6_A8_A1_E5_9E_8B_E3_80_81Token_E4_B8_8EAPI--先把同一套环境跑通">先把同一套环境跑通</h3>
@@ -22837,6 +23134,33 @@ python -m examples.helpdesk</code></pre></div>
 </ul>
 <h2 id="page-_2Fmainline_2F53-_E5_A4_A7_E6_A8_A1_E5_9E_8B_E3_80_81Token_E4_B8_8EAPI--本课验收">本课验收</h2>
 <p>依次模拟候选 F2、候选外的 F1、截断和 none。预期分别为引用、不可用、不可用和无资料。保存输入、实际状态和是否可重试。</p>
+<details><summary>先自己做，再展开核对过程与结果</summary>
+<p>直接调用 <code>answer(&quot;VPN 申请入口&quot;, model=&quot;stub&quot;)</code> 并拦截底层 HTTP，四种情况逐一核对状态与 <code>retryable</code>（该问题离线检索出的候选只有 <code>F2</code>，所以模型若选 <code>F1</code> 属于候选外来源）。</p>
+<div class="sample"><div class="bar"><span>python</span><button type="button" class="copy">复制</button></div><pre><code>from unittest.mock import patch
+import httpx
+from examples.helpdesk import answer
+
+def fake_post(body):
+    return httpx.Response(200, request=httpx.Request(&quot;POST&quot;, &quot;http://test&quot;), json=body)
+
+cases = [
+    (&quot;候选 F2&quot;, {&quot;done&quot;: True, &quot;done_reason&quot;: &quot;stop&quot;, &quot;message&quot;: {&quot;content&quot;: '{&quot;id&quot;:&quot;F2&quot;}'}}),
+    (&quot;候选外 F1&quot;, {&quot;done&quot;: True, &quot;done_reason&quot;: &quot;stop&quot;, &quot;message&quot;: {&quot;content&quot;: '{&quot;id&quot;:&quot;F1&quot;}'}}),
+    (&quot;length 截断&quot;, {&quot;done&quot;: True, &quot;done_reason&quot;: &quot;length&quot;, &quot;message&quot;: {&quot;content&quot;: '{&quot;id&quot;:&quot;F2&quot;}'}}),
+    (&quot;选 none&quot;, {&quot;done&quot;: True, &quot;done_reason&quot;: &quot;stop&quot;, &quot;message&quot;: {&quot;content&quot;: '{&quot;id&quot;:&quot;none&quot;}'}}),
+]
+expected = [(&quot;quote&quot;, False), (&quot;unavailable&quot;, False), (&quot;unavailable&quot;, False), (&quot;unknown&quot;, False)]
+rows = []
+for (label, payload), exp in zip(cases, expected):
+    with patch(&quot;examples.helpdesk.httpx.post&quot;, return_value=fake_post(payload)):
+        r = answer(&quot;VPN 申请入口&quot;, model=&quot;stub&quot;)
+    assert (r.status, r.retryable) == exp, (label, r)
+    rows.append((label, r.status, r.error_code, r.retryable))
+
+for row in rows:
+    print(f&quot;{row[0]:10s} -&gt; status={row[1]:11s} error={row[2]} retryable={row[3]}&quot;)</code></pre></div>
+<p>要点：截断（<code>done_reason=&quot;length&quot;</code>）虽然 JSON 片段看着像对的开头，但业务上没输出完整结论，归入 <code>unavailable / invalid_output</code>；模型输出类错误重试大概率复现，所以 <code>retryable=False</code>，不像 429 限流或超时那样值得重试。</p>
+</details>
 <p><strong>仓库对照实验</strong>　以下命令运行配套示例或检查环境。自己的实现还要用上面的输入单独验证。</p>
 <div class="sample"><div class="bar"><span>powershell</span><button type="button" class="copy">复制</button></div><pre><code>python -m unittest tests.test_helpdesk -v</code></pre></div>
 <hr>
@@ -22847,7 +23171,7 @@ python -m examples.helpdesk</code></pre></div>
 <blockquote>
 <p>模型、检索与评测　·　主课　·　本课焦点：给证据留出完整空间</p>
 </blockquote>
-<p><strong>建议节奏</strong>：约 3.5 小时（含本课验收与原理复盘）。「工程实践 / 核心进阶」是主线要求掌握的实践与进阶知识，不要当作可选项跳过；「加练 / 选做实战」与折叠的补充阅读可留到第二轮。</p>
+<p><strong>建议节奏</strong>：约 4 小时（含本课验收与原理复盘）。「工程实践 / 核心进阶」是主线要求掌握的实践与进阶知识，不要当作可选项跳过；「加练 / 选做实战」与折叠的「补充阅读 / 原课自测清单 / 阶段小结存档」可留到第二轮。</p>
 <p><strong>阅读提示</strong></p>
 <ul>
 <li>原文把 assistant prefill 列为必备技巧：自 Claude 4.6 及更新模型起，最后一轮 assistant prefill 不再支持（请求返回 400）。本站已把第 14 节替换为“结构化输出/JSON Schema 约束”方案，练习与 checklist 同步改为 Schema 约束练习。</li>
@@ -22856,7 +23180,7 @@ python -m examples.helpdesk</code></pre></div>
 <blockquote>
 <p>Prompt 工程不是&quot;玄学口诀&quot;，是<strong>精确指挥 LLM 的艺术 + 科学</strong>：艺术在于词感，科学在于可复现的实验。</p>
 </blockquote>
-<h2 id="page-_2Fmainline_2F54-_E6_8F_90_E7_A4_BA_E8_AF_8D_E3_80_81_E4_B8_8A_E4_B8_8B_E6_96_87_E4_B8_8E_E7_BB_93_E6_9E_84_E5_8C_96_E8_BE_93_E5_87_BA--_0-先纠正三个误解">0. 先纠正三个误解</h2>
+<h2 id="page-_2Fmainline_2F54-_E6_8F_90_E7_A4_BA_E8_AF_8D_E3_80_81_E4_B8_8A_E4_B8_8B_E6_96_87_E4_B8_8E_E7_BB_93_E6_9E_84_E5_8C_96_E8_BE_93_E5_87_BA--先纠正三个误解">先纠正三个误解</h2>
 <ol>
 <li>❌ &quot;Prompt 工程很快就会被淘汰&quot; → 不会。模型越强，prompt 杠杆越大。</li>
 <li>❌ &quot;好 prompt 就是写得长&quot; → 不是。<strong>清晰 &gt; 长</strong>。</li>
@@ -23216,7 +23540,7 @@ markdown，三段：完成 / 进行中 / 下周</code></pre></div>
 <li>用 Self-Consistency 跑 10 道小学应用题，统计正确率提升。</li>
 <li>把 prompt 库 push 到 GitHub，README 介绍每个模板用途。</li>
 </ol>
-<h2 id="page-_2Fmainline_2F54-_E6_8F_90_E7_A4_BA_E8_AF_8D_E3_80_81_E4_B8_8A_E4_B8_8B_E6_96_87_E4_B8_8E_E7_BB_93_E6_9E_84_E5_8C_96_E8_BE_93_E5_87_BA--_17-checklist">17. Checklist</h2>
+<details><summary>原课自测清单（选做）</summary>
 <ul>
 <li>[ ] 6 大原则能口述</li>
 <li>[ ] 知道何时用 XML、JSON、Tool 强制 schema</li>
@@ -23229,6 +23553,7 @@ markdown，三段：完成 / 进行中 / 下周</code></pre></div>
 <li>[ ] 自己的 prompt 库 ≥ 20 条</li>
 <li>[ ] 至少有一个 prompt 跑过 30 题以上的小评测</li>
 </ul>
+</details>
 <h2 id="page-_2Fmainline_2F54-_E6_8F_90_E7_A4_BA_E8_AF_8D_E3_80_81_E4_B8_8A_E4_B8_8B_E6_96_87_E4_B8_8E_E7_BB_93_E6_9E_84_E5_8C_96_E8_BE_93_E5_87_BA--原理复盘">原理复盘</h2>
 <h3 id="page-_2Fmainline_2F54-_E6_8F_90_E7_A4_BA_E8_AF_8D_E3_80_81_E4_B8_8A_E4_B8_8B_E6_96_87_E4_B8_8E_E7_BB_93_E6_9E_84_E5_8C_96_E8_BE_93_E5_87_BA--自回归推理、kv-cache-与结构化输出-·-实验落点">自回归推理、KV Cache 与结构化输出 · 实验落点</h3>
 <p><code>examples/principles_lab.py</code> 中的 <code>kv_cache_bytes</code> 与 <code>structured_output_mask_demo</code>（演示给定合法 token 集合掩码把非法候选置零后的概率变化）可直接运行，测试在 <code>tests/test_principles_lab.py</code>。</p>
@@ -23300,6 +23625,46 @@ markdown，三段：完成 / 进行中 / 下周</code></pre></div>
 </ul>
 <h2 id="page-_2Fmainline_2F54-_E6_8F_90_E7_A4_BA_E8_AF_8D_E3_80_81_E4_B8_8A_E4_B8_8B_E6_96_87_E4_B8_8E_E7_BB_93_E6_9E_84_E5_8C_96_E8_BE_93_E5_87_BA--本课验收">本课验收</h2>
 <p>总窗口 8192，扣去输出 1024、余量 512、固定部分 1600、问题与必要历史 1056，应剩 4000。放入一条带否定词的例外条款，证明裁剪后含义仍完整。</p>
+<details><summary>先自己做，再展开核对过程与结果</summary>
+<p>先做预算手算：<code>8192 - 1024 - 512 - 1600 - 1056 = 4000</code>。裁剪时最大的坑是把句子从中间切断，尤其切掉后半句的否定词——下面用“离职员工除外”演示按句原子保留。</p>
+<div class="sample"><div class="bar"><span>python</span><button type="button" class="copy">复制</button></div><pre><code>import re
+
+def remaining_budget(window=8192, output=1024, margin=512, fixed=1600, question_history=1056):
+    left = window - output - margin - fixed - question_history
+    assert left &gt;= 0, &quot;固定开销已超过窗口&quot;
+    return left
+
+assert remaining_budget() == 4000
+
+policy = &quot;员工可以申请 VPN 访问权限；离职员工除外。VPN 首次开通需直属主管审批。&quot;
+clauses = [c + &quot;。&quot; for c in re.split(r&quot;[。；]&quot;, policy) if c]
+# 含例外/否定/强制限定的分句属于“保护条款”：要么整条进，要么整条不进并告警
+PROTECT = (&quot;除外&quot;, &quot;不得&quot;, &quot;严禁&quot;, &quot;仅&quot;, &quot;除非&quot;, &quot;必须&quot;)
+budget = 19  # 字符预算故意设紧：刚好容不下完整的“离职员工除外”条款
+
+naive = policy[:budget]
+picked, dropped_protected = [], []
+for c in clauses:
+    cost = len(c)
+    if sum(len(x) for x in picked) + cost &lt;= budget:
+        picked.append(c)
+    elif any(k in c for k in PROTECT):
+        dropped_protected.append(c)
+kept = &quot;&quot;.join(picked)
+
+print(&quot;暴力截断结果:&quot;, naive)
+print(&quot;保护裁剪结果:&quot;, kept)
+print(&quot;整条丢弃的保护条款:&quot;, dropped_protected)
+assert &quot;离职员工除外&quot; not in naive  # 截断把限制条件弄丢了
+# 保护裁剪产出的每个分句都是完整原句：绝不含被切掉否定词的半句话
+for c in re.split(r&quot;[。；]&quot;, kept.rstrip(&quot;。&quot;)):
+    if c:
+        assert c + &quot;。&quot; in clauses
+assert all(&quot;离职员工除外&quot; in c for c in dropped_protected)</code></pre></div>
+<p>上例 <code>budget=19</code> 下保护条款被整条丢弃并进入 <code>dropped_protected</code> 告警列表，工程里应把它记录到 trace 并触发“上下文不足、拒答或请用户缩小范围”，而不是悄悄把半句安全规则塞进提示词。</p>
+</details>
+<p><strong>仓库对照实验</strong>　以下命令运行配套示例或检查环境。自己的实现还要用上面的输入单独验证。</p>
+<div class="sample"><div class="bar"><span>powershell</span><button type="button" class="copy">复制</button></div><pre><code>python -m unittest tests.test_principles_lab.ModelAndKvTest.test_structured_output_mask_zeroes_disallowed -v</code></pre></div>
 <hr>
 <p>原作者 Karovia · <a href="https://github.com/Karovia/fullstack-ai-agent-roadmap/blob/8b32f5dea4c2d65f3ecceb331f7ce3780bfc5752/%E5%85%A8%E6%A0%88%E5%AD%A6%E4%B9%A0%E8%B7%AF%E7%BA%BF/07-AI%E5%9F%BA%E7%A1%80-Prompt%E4%B8%8ELLM/W02-Prompt%E5%B7%A5%E7%A8%8B%E8%BF%9B%E9%98%B6.md" target="_blank" rel="noreferrer">W02-Prompt工程进阶</a> · 本站按主题合编，补充原理、勘误与实验。<a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noreferrer">CC BY-SA 4.0</a></p>
 <p><a href="#page-_2Fmainline_2F53-_E5_A4_A7_E6_A8_A1_E5_9E_8B_E3_80_81Token_E4_B8_8EAPI">← 上一课</a>　·　<a href="#page-_2Fmainline_2Findex">主线目录</a>　·　<a href="#page-_2Fmainline_2F55-_E5_90_91_E9_87_8F_E6_A3_80_E7_B4_A2_E3_80_81BM25_E4_B8_8E_E9_87_8D_E6_8E_92">下一课 · 55 向量检索、BM25 与重排 →</a></p>
@@ -23308,10 +23673,10 @@ markdown，三段：完成 / 进行中 / 下周</code></pre></div>
 <blockquote>
 <p>模型、检索与评测　·　主课　·　本课焦点：复现融合检索无增益的例子</p>
 </blockquote>
-<p><strong>建议节奏</strong>：约 5.5 小时（含本课验收与原理复盘）。「工程实践 / 核心进阶」是主线要求掌握的实践与进阶知识，不要当作可选项跳过；「加练 / 选做实战」与折叠的补充阅读可留到第二轮。</p>
+<p><strong>建议节奏</strong>：约 5.5 小时（含本课验收与原理复盘）。「工程实践 / 核心进阶」是主线要求掌握的实践与进阶知识，不要当作可选项跳过；「加练 / 选做实战」与折叠的「补充阅读 / 原课自测清单 / 阶段小结存档」可留到第二轮。</p>
 <p><strong>为什么数学原理排在第 58 课</strong>：本课向量检索只用到一个直觉——把文本映射成向量，用余弦相似度看方向是否接近；这个几何直觉足以支撑检索实验，不需要先学完矩阵求导。第 58 课起讲的是 Transformer 注意力与反向传播的数学内部，和本课的检索算法不是先后依赖关系。工程上先记分工：型号、错误码、专有名词靠 BM25 精确匹配；同义改写与口语表达靠向量；越权文档必须在召回前过滤掉，不能靠重排“补救”。</p>
 <h2 id="page-_2Fmainline_2F55-_E5_90_91_E9_87_8F_E6_A3_80_E7_B4_A2_E3_80_81BM25_E4_B8_8E_E9_87_8D_E6_8E_92--一、为什么这一周很关键">一、为什么这一周很关键</h2>
-<p>LLM 时代，<strong>&quot;知识库 + 向量检索 + 重排&quot;几乎是所有 AI 应用的底座</strong>（RAG）。同时全文搜索也没死——它和向量是互补的两条腿。这周把检索打通。</p>
+<p>LLM 时代，<strong>&quot;知识库 + 向量检索 + 重排&quot;几乎是所有 AI 应用的底座</strong>（RAG）。同时全文搜索也没死——它和向量是互补的两条腿。这一课把检索打通。</p>
 <h2 id="page-_2Fmainline_2F55-_E5_90_91_E9_87_8F_E6_A3_80_E7_B4_A2_E3_80_81BM25_E4_B8_8E_E9_87_8D_E6_8E_92--二、为什么传统搜索不够">二、为什么传统搜索不够</h2>
 <p><strong>类比</strong>：</p>
 <ul>
@@ -23825,7 +24190,7 @@ splitter = RecursiveCharacterTextSplitter(
 )
 chunks = splitter.split_text(long_doc)</code></pre></div>
 <p><code>overlap</code>（重叠）防止把关键句切散，通常 chunk_size 的 10-20%。</p>
-<h2 id="page-_2Fmainline_2F55-_E5_90_91_E9_87_8F_E6_A3_80_E7_B4_A2_E3_80_81BM25_E4_B8_8E_E9_87_8D_E6_8E_92--十、选做实战-100-篇-markdown-文章混合检索系统">十、选做实战：100 篇 markdown 文章混合检索系统</h2>
+<h2 id="page-_2Fmainline_2F55-_E5_90_91_E9_87_8F_E6_A3_80_E7_B4_A2_E3_80_81BM25_E4_B8_8E_E9_87_8D_E6_8E_92--十、本课实战-100-篇-markdown-文章混合检索系统">十、本课实战：100 篇 markdown 文章混合检索系统</h2>
 <p><strong>步骤</strong>：</p>
 <ol>
 <li>准备 100 篇 markdown（你的笔记 / 技术博客均可）</li>
@@ -23844,7 +24209,7 @@ chunks = splitter.split_text(long_doc)</code></pre></div>
 <li>评测：自己写 20 个 query + 期望相关文档，跑 Recall@10、MRR</li>
 <li>暴露 FastAPI <code>/search?q=...</code>，前端简单 UI 演示</li>
 </ol>
-<h2 id="page-_2Fmainline_2F55-_E5_90_91_E9_87_8F_E6_A3_80_E7_B4_A2_E3_80_81BM25_E4_B8_8E_E9_87_8D_E6_8E_92--十一、checklist">十一、Checklist</h2>
+<details><summary>原课自测清单（选做）</summary>
 <ul>
 <li>[ ] 解释清&quot;向量是什么、距离怎么算&quot;</li>
 <li>[ ] pgvector 建表、建索引、查询全跑通</li>
@@ -23854,6 +24219,7 @@ chunks = splitter.split_text(long_doc)</code></pre></div>
 <li>[ ] 切片至少试过两种策略</li>
 <li>[ ] 100 篇文档检索 demo 上线（本地）</li>
 </ul>
+</details>
 <h2 id="page-_2Fmainline_2F55-_E5_90_91_E9_87_8F_E6_A3_80_E7_B4_A2_E3_80_81BM25_E4_B8_8E_E9_87_8D_E6_8E_92--原理复盘">原理复盘</h2>
 <h3 id="page-_2Fmainline_2F55-_E5_90_91_E9_87_8F_E6_A3_80_E7_B4_A2_E3_80_81BM25_E4_B8_8E_E9_87_8D_E6_8E_92--向量检索、bm25、ann-hnsw-与重排-·-闭卷自测">向量检索、BM25、ANN/HNSW 与重排 · 闭卷自测</h3>
 <ol>
@@ -24105,7 +24471,8 @@ python -m unittest tests.test_rag_evolution_lab -v</code></pre></div>
 <h2 id="page-_2Fmainline_2F55-_E5_90_91_E9_87_8F_E6_A3_80_E7_B4_A2_E3_80_81BM25_E4_B8_8E_E9_87_8D_E6_8E_92--本课验收">本课验收</h2>
 <p>用下方实验解释字面检索 4/8、概念向量 8/8、融合 8/8。无答案时仍有候选的两题中哪一题会被误答？加入未见过的同义词后再观察。</p>
 <p><strong>仓库对照实验</strong>　以下命令运行配套示例或检查环境。自己的实现还要用上面的输入单独验证。</p>
-<div class="sample"><div class="bar"><span>powershell</span><button type="button" class="copy">复制</button></div><pre><code>python -m examples.retrieval_lab</code></pre></div>
+<div class="sample"><div class="bar"><span>powershell</span><button type="button" class="copy">复制</button></div><pre><code>python -m examples.retrieval_lab
+python -m unittest tests.test_principles_lab.RetrievalTest -v</code></pre></div>
 <hr>
 <p>原作者 Karovia · <a href="https://github.com/Karovia/fullstack-ai-agent-roadmap/blob/8b32f5dea4c2d65f3ecceb331f7ce3780bfc5752/%E5%85%A8%E6%A0%88%E5%AD%A6%E4%B9%A0%E8%B7%AF%E7%BA%BF/06-%E6%95%B0%E6%8D%AE%E5%BA%93%E4%B8%8E%E5%B7%A5%E7%A8%8B%E5%8C%96/W05-%E5%90%91%E9%87%8F%E6%95%B0%E6%8D%AE%E5%BA%93%E4%B8%8E%E5%85%A8%E6%96%87%E6%90%9C%E7%B4%A2.md" target="_blank" rel="noreferrer">W05-向量数据库与全文搜索</a> · 本站按主题合编，补充原理、勘误与实验。<a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noreferrer">CC BY-SA 4.0</a></p>
 <p><a href="#page-_2Fmainline_2F54-_E6_8F_90_E7_A4_BA_E8_AF_8D_E3_80_81_E4_B8_8A_E4_B8_8B_E6_96_87_E4_B8_8E_E7_BB_93_E6_9E_84_E5_8C_96_E8_BE_93_E5_87_BA">← 上一课</a>　·　<a href="#page-_2Fmainline_2Findex">主线目录</a>　·　<a href="#page-_2Fmainline_2F56-RAG_E6_96_87_E6_A1_A3_E6_8E_A5_E5_85_A5_E3_80_81_E7_89_88_E6_9C_AC_E4_B8_8E_E5_BC_95_E7_94_A8">下一课 · 56 RAG 文档接入、版本与引用 →</a></p>
@@ -24114,7 +24481,7 @@ python -m unittest tests.test_rag_evolution_lab -v</code></pre></div>
 <blockquote>
 <p>模型、检索与评测　·　主课　·　本课焦点：让每一条引用可追查</p>
 </blockquote>
-<p><strong>建议节奏</strong>：约 6 小时（含本课验收与原理复盘）。「工程实践 / 核心进阶」是主线要求掌握的实践与进阶知识，不要当作可选项跳过；「加练 / 选做实战」与折叠的补充阅读可留到第二轮。</p>
+<p><strong>建议节奏</strong>：约 6 小时（含本课验收与原理复盘）。「工程实践 / 核心进阶」是主线要求掌握的实践与进阶知识，不要当作可选项跳过；「加练 / 选做实战」与折叠的「补充阅读 / 原课自测清单 / 阶段小结存档」可留到第二轮。</p>
 <p><strong>阅读提示</strong></p>
 <ul>
 <li>第 18 节演示前后端协议，<code>pipeline</code> 需要自己实现。示例使用同源 <code>POST /api/ask</code> 和单行 JSON 数据的 SSE 事件。仓库的 <code>POST /ask</code> 独立返回完整 JSON。离线检索对照运行 <code>python -m examples.rag_evolution_lab</code>，流式分帧测试运行 <code>node --test tests/test_web_principles.mjs</code>。</li>
@@ -24122,7 +24489,7 @@ python -m unittest tests.test_rag_evolution_lab -v</code></pre></div>
 <blockquote>
 <p>RAG = <strong>R</strong>etrieval-<strong>A</strong>ugmented <strong>G</strong>eneration（检索增强生成）。一句话：<strong>先查再答</strong>。</p>
 </blockquote>
-<h2 id="page-_2Fmainline_2F56-RAG_E6_96_87_E6_A1_A3_E6_8E_A5_E5_85_A5_E3_80_81_E7_89_88_E6_9C_AC_E4_B8_8E_E5_BC_95_E7_94_A8--_0-为什么要-rag">0. 为什么要 RAG</h2>
+<h2 id="page-_2Fmainline_2F56-RAG_E6_96_87_E6_A1_A3_E6_8E_A5_E5_85_A5_E3_80_81_E7_89_88_E6_9C_AC_E4_B8_8E_E5_BC_95_E7_94_A8--为什么要-rag">为什么要 RAG</h2>
 <p>LLM 三大痛：</p>
 <ol>
 <li>知识截止，不知公司私域</li>
@@ -24655,7 +25022,7 @@ export default function Home() {
 <li>给 RAG 加多轮对话，验证问题改写的必要性</li>
 <li>用 Ragas 跑出忠实度 / 答案相关度指标</li>
 </ol>
-<h2 id="page-_2Fmainline_2F56-RAG_E6_96_87_E6_A1_A3_E6_8E_A5_E5_85_A5_E3_80_81_E7_89_88_E6_9C_AC_E4_B8_8E_E5_BC_95_E7_94_A8--_20-checklist">20. Checklist</h2>
+<details><summary>原课自测清单（选做）</summary>
 <ul>
 <li>[ ] RAG 10 步流水线能口述</li>
 <li>[ ] 至少 3 种切片策略实现并比较过</li>
@@ -24669,6 +25036,7 @@ export default function Home() {
 <li>[ ] FastAPI + Next.js 端到端 demo 跑通</li>
 <li>[ ] Ragas 出过一次评测报告</li>
 </ul>
+</details>
 <h2 id="page-_2Fmainline_2F56-RAG_E6_96_87_E6_A1_A3_E6_8E_A5_E5_85_A5_E3_80_81_E7_89_88_E6_9C_AC_E4_B8_8E_E5_BC_95_E7_94_A8--原理复盘">原理复盘</h2>
 <h3 id="page-_2Fmainline_2F56-RAG_E6_96_87_E6_A1_A3_E6_8E_A5_E5_85_A5_E3_80_81_E7_89_88_E6_9C_AC_E4_B8_8E_E5_BC_95_E7_94_A8--rag-数据谱系、切片、版本与权限一致性-·-闭卷自测">RAG 数据谱系、切片、版本与权限一致性 · 闭卷自测</h3>
 <ol>
@@ -24961,12 +25329,12 @@ print(no_acl, acl_public, acl_org_b)  # B1 [] ['B1']</code></pre></div>
 <blockquote>
 <p>模型、检索与评测　·　主课　·　本课焦点：判断指标变好能否发布</p>
 </blockquote>
-<p><strong>建议节奏</strong>：约 5.5 小时（含本课验收与原理复盘）。「工程实践 / 核心进阶」是主线要求掌握的实践与进阶知识，不要当作可选项跳过；「加练 / 选做实战」与折叠的补充阅读可留到第二轮。</p>
+<p><strong>建议节奏</strong>：约 5.5 小时（含本课验收与原理复盘）。「工程实践 / 核心进阶」是主线要求掌握的实践与进阶知识，不要当作可选项跳过；「加练 / 选做实战」与折叠的「补充阅读 / 原课自测清单 / 阶段小结存档」可留到第二轮。</p>
 <p><strong>保留一组没有调过的题</strong>　按用户意图分组，别把同义改写分到开发集和保留集两边。先在纸上写出“VPN 费用能退吗”和“不问报销，只问 VPN 申请入口”的正确结果，再看下文评测实验。针对已见错题写的规则需要用新样本重新检验。</p>
 <blockquote>
 <p>没有评测，你<strong>改了 prompt 不知道是变好还是变坏</strong>，调了 RAG 不知道命中率涨了还是跌了。这是产品化与玩具的分水岭。</p>
 </blockquote>
-<h2 id="page-_2Fmainline_2F57-_E8_AF_84_E6_B5_8B_E9_9B_86_E3_80_81_E7_BB_9F_E8_AE_A1_E4_B8_8E_E4_B8_8A_E7_BA_BF_E5_88_A4_E6_96_AD--_0-一句话警告">0. 一句话警告</h2>
+<h2 id="page-_2Fmainline_2F57-_E8_AF_84_E6_B5_8B_E9_9B_86_E3_80_81_E7_BB_9F_E8_AE_A1_E4_B8_8E_E4_B8_8A_E7_BA_BF_E5_88_A4_E6_96_AD--一句话警告">一句话警告</h2>
 <blockquote>
 <p>&quot;<strong>It's not done until it's measured.</strong>&quot; — 你看 demo 觉得好，到生产 100 个用户里 30 个翻车，你都没法定位是哪轮改坏的。</p>
 </blockquote>
@@ -25387,7 +25755,7 @@ RAG_CONFIG=hybrid+rerank promptfoo eval --output rerank.json</code></pre></div>
 <li>给 chat CLI 加 👍👎 + 写到 SQLite</li>
 <li>用 Ragas 出一份 RAG 报告并改善其中最差的指标</li>
 </ol>
-<h2 id="page-_2Fmainline_2F57-_E8_AF_84_E6_B5_8B_E9_9B_86_E3_80_81_E7_BB_9F_E8_AE_A1_E4_B8_8E_E4_B8_8A_E7_BA_BF_E5_88_A4_E6_96_AD--_13-checklist">13. Checklist</h2>
+<details><summary>原课自测清单（选做）</summary>
 <ul>
 <li>[ ] 离线 eval set ≥ 50 题，含边缘 case</li>
 <li>[ ] 5 种自动指标（contains/regex/数值/schema/exact）至少各用一种</li>
@@ -25399,6 +25767,7 @@ RAG_CONFIG=hybrid+rerank promptfoo eval --output rerank.json</code></pre></div>
 <li>[ ] 至少做过一次 A/B 测试</li>
 <li>[ ] eval 已经接进 CI</li>
 </ul>
+</details>
 <h2 id="page-_2Fmainline_2F57-_E8_AF_84_E6_B5_8B_E9_9B_86_E3_80_81_E7_BB_9F_E8_AE_A1_E4_B8_8E_E4_B8_8A_E7_BA_BF_E5_88_A4_E6_96_AD--原理复盘">原理复盘</h2>
 <h3 id="page-_2Fmainline_2F57-_E8_AF_84_E6_B5_8B_E9_9B_86_E3_80_81_E7_BB_9F_E8_AE_A1_E4_B8_8E_E4_B8_8A_E7_BA_BF_E5_88_A4_E6_96_AD--ai-评测的统计基础与裁判校准-·-评测集工程化落地清单">AI 评测的统计基础与裁判校准 · 评测集工程化落地清单</h3>
 <p>一个合格的仓库评测包（建议放在项目 <code>evaluation/</code> 目录）应包含：</p>
@@ -25706,7 +26075,7 @@ python -m unittest tests.test_rag_evolution_lab -v</code></pre></div>
 <blockquote>
 <p>模型、检索与评测　·　主课　·　本课焦点：用手算核对一次前向传播</p>
 </blockquote>
-<p><strong>建议节奏</strong>：约 1.5 小时（含本课验收与原理复盘）。「工程实践 / 核心进阶」是主线要求掌握的实践与进阶知识，不要当作可选项跳过；「加练 / 选做实战」与折叠的补充阅读可留到第二轮。</p>
+<p><strong>建议节奏</strong>：约 1.5 小时（含本课验收与原理复盘）。「工程实践 / 核心进阶」是主线要求掌握的实践与进阶知识，不要当作可选项跳过；「加练 / 选做实战」与折叠的「补充阅读 / 原课自测清单 / 阶段小结存档」可留到第二轮。</p>
 <p><strong>手算 softmax 先做数值稳定处理</strong>：<code>softmax(z)</code> 第 i 项等于 <code>exp(z_i - max(z)) / Σ exp(z_j - max(z))</code>——先减最大值不改变概率结果，却能避免 <code>exp</code> 溢出。交叉熵直接写 <code>-log(softmax(z)[y])</code> 在概率极小时容易下溢，工程实现常用 log-sum-exp 绕开 <code>log(0)</code>。课末仓库实验里的 <code>softmax</code> 已做减最大值处理，手算 <code>[2,1,0]</code> 可与输出 <code>0.6652 / 0.2447 / 0.09</code> 对照（保留四位小数）。</p>
 <p>这一篇不按数学教材的顺序讲，而按“模型代码里真正出现的公式”讲。每个概念都对应一个必须能回答的问题：<code>1/√d</code> 从哪来、交叉熵为什么是它、Embedding 的语义怎么训练出来、反向传播为什么省算力、LoRA 为什么能减参数。</p>
 <h2 id="page-_2Fmainline_2F58-_E6_B3_A8_E6_84_8F_E5_8A_9B_E6_89_80_E9_9C_80_E7_9A_84_E6_95_B0_E5_AD_A6_E4_B8_8E_E5_8F_8D_E5_90_91_E4_BC_A0_E6_92_AD--_1-线性代数-把张量当成-带形状的表格">1. 线性代数：把张量当成“带形状的表格”</h2>
@@ -25812,7 +26181,8 @@ print([round(v, 4) for v in p], round(loss, 4))
 <p>交叉熵 <code>0.4076</code> 就是 <code>-ln(0.66524...) = -ln(e^2 / (e^2+e+1)) = ln(e^2+e+1) - 2</code>。若随机换一组 logits 做有限差分检验（给 <code>z[k]</code> 加 <code>1e-6</code>，看交叉熵变化率），可对照课内反向传播小节的解析梯度公式 <code>p - one_hot(target)</code>。</p>
 </details>
 <p><strong>仓库对照实验</strong>　以下命令运行配套示例或检查环境。自己的实现还要用上面的输入单独验证。</p>
-<div class="sample"><div class="bar"><span>powershell</span><button type="button" class="copy">复制</button></div><pre><code>python -m examples.ai_core_lab</code></pre></div>
+<div class="sample"><div class="bar"><span>powershell</span><button type="button" class="copy">复制</button></div><pre><code>python -m examples.ai_core_lab
+python -m unittest tests.test_ai_core_lab.AutogradTest -v</code></pre></div>
 <hr>
 <p>本站按主题合编，补充原理、勘误与实验。<a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noreferrer">CC BY-SA 4.0</a></p>
 <p><a href="#page-_2Fmainline_2F57-_E8_AF_84_E6_B5_8B_E9_9B_86_E3_80_81_E7_BB_9F_E8_AE_A1_E4_B8_8E_E4_B8_8A_E7_BA_BF_E5_88_A4_E6_96_AD">← 上一课</a>　·　<a href="#page-_2Fmainline_2Findex">主线目录</a>　·　<a href="#page-_2Fmainline_2F59-_E4_BB_8E_E9_9B_B6_E5_AE_9E_E7_8E_B0GPT_E4_B8_8ETransformer_E5_8E_9F_E7_90_86">下一课 · 59 从零实现 GPT 与 Transformer 原理 →</a></p>
@@ -25825,7 +26195,7 @@ print([round(v, 4) for v in p], round(loss, 4))
 <blockquote>
 <p>这一周是<strong>整章的终极挑战</strong>：你将不再把 LLM 当黑盒，而是亲手把 Transformer 的每一个齿轮拼起来。完成它，你看 Claude / GPT 的眼神都不一样了。</p>
 </blockquote>
-<h2 id="page-_2Fmainline_2F59-_E4_BB_8E_E9_9B_B6_E5_AE_9E_E7_8E_B0GPT_E4_B8_8ETransformer_E5_8E_9F_E7_90_86--_0-为什么必须从零写一遍">0. 为什么必须从零写一遍</h2>
+<h2 id="page-_2Fmainline_2F59-_E4_BB_8E_E9_9B_B6_E5_AE_9E_E7_8E_B0GPT_E4_B8_8ETransformer_E5_8E_9F_E7_90_86--为什么必须从零写一遍">为什么必须从零写一遍</h2>
 <p>读 100 篇 RAG 综述不如自己训出一个 GPT 的那个下午。原因：</p>
 <ol>
 <li><strong>建立心智模型</strong>：调 prompt、做 RAG、写 Agent，本质都基于&quot;模型怎么看 token&quot;的直觉</li>
@@ -26118,7 +26488,7 @@ Of Lancaster the doom which my brother...</code></pre></div>
 <h3 id="page-_2Fmainline_2F59-_E4_BB_8E_E9_9B_B6_E5_AE_9E_E7_8E_B0GPT_E4_B8_8ETransformer_E5_8E_9F_E7_90_86--_13-1-nanogpt-karpathy">13.1 nanoGPT (Karpathy)</h3>
 <p>仓库：<code>karpathy/nanoGPT</code>。一个 ~300 行 Python 实现 GPT-2 复现。<strong>所有概念</strong>都看得见摸得着。建议把 <code>model.py</code> 抄一遍。</p>
 <h3 id="page-_2Fmainline_2F59-_E4_BB_8E_E9_9B_B6_E5_AE_9E_E7_8E_B0GPT_E4_B8_8ETransformer_E5_8E_9F_E7_90_86--_13-2-llms-from-scratch-sebastian-raschka">13.2 LLMs-from-scratch (Sebastian Raschka)</h3>
-<p>仓库：<code>rasbt/LLMs-from-scratch</code>。<strong>章节式教学</strong>（含 BPE、SFT、LoRA、DPO），中文社区翻译多。和本周联动学最佳。</p>
+<p>仓库：<code>rasbt/LLMs-from-scratch</code>。<strong>章节式教学</strong>（含 BPE、SFT、LoRA、DPO），中文社区翻译多。和当前课的 GPT 实现对照着学最佳。</p>
 <h2 id="page-_2Fmainline_2F59-_E4_BB_8E_E9_9B_B6_E5_AE_9E_E7_8E_B0GPT_E4_B8_8ETransformer_E5_8E_9F_E7_90_86--_14-推理优化简介-了解即可">14. 推理优化简介（了解即可）</h2>
 <table tabindex="0">
 <thead>
@@ -26174,7 +26544,7 @@ Of Lancaster the doom which my brother...</code></pre></div>
 <li><strong>加 KV Cache</strong>：让 generate 速度翻倍</li>
 <li><strong>跑 Karpathy 的 GPT-2 复现</strong>：扩到 124M 参数</li>
 </ol>
-<h2 id="page-_2Fmainline_2F59-_E4_BB_8E_E9_9B_B6_E5_AE_9E_E7_8E_B0GPT_E4_B8_8ETransformer_E5_8E_9F_E7_90_86--_17-checklist">17. Checklist</h2>
+<details><summary>原课自测清单（选做）</summary>
 <ul>
 <li>[ ] PyTorch 五件套熟练</li>
 <li>[ ] 能口述 Q/K/V/softmax/causal mask</li>
@@ -26188,6 +26558,7 @@ Of Lancaster the doom which my brother...</code></pre></div>
 <li>[ ] 推理优化 5 个名词能解释</li>
 <li>[ ] 5000 字博客发布</li>
 </ul>
+</details>
 <details><summary>原课阶段小结存档（课序已按主线重排，此处仅供回看，可跳过）</summary>
 <p>到这里，你已经：</p>
 <ul>
@@ -26716,7 +27087,7 @@ python -m unittest tests.test_ai_core_lab -v</code></pre></div>
 <blockquote>
 <p>Agent、工具与可靠执行　·　主课　·　本课焦点：限制模型能提出和执行的动作</p>
 </blockquote>
-<p><strong>建议节奏</strong>：约 5.5 小时（含本课验收与原理复盘）。「工程实践 / 核心进阶」是主线要求掌握的实践与进阶知识，不要当作可选项跳过；「加练 / 选做实战」与折叠的补充阅读可留到第二轮。</p>
+<p><strong>建议节奏</strong>：约 6 小时（含本课验收与原理复盘）。「工程实践 / 核心进阶」是主线要求掌握的实践与进阶知识，不要当作可选项跳过；「加练 / 选做实战」与折叠的「补充阅读 / 原课自测清单 / 阶段小结存档」可留到第二轮。</p>
 <p><strong>阅读提示</strong></p>
 <ul>
 <li>原文计算器 <code>return eval(expr, {'__builtins__': {}}, math.__dict__)</code> 可被提示注入利用执行任意代码（<code>().__class__.__base__.__subclasses__()</code> 等逃逸）；本站已替换为自包含的 AST 白名单 <code>safe_calc</code> 实现（只允许数值四则/取模/有限指数，拒绝属性访问、函数调用与超大指数）。</li>
@@ -26725,7 +27096,7 @@ python -m unittest tests.test_ai_core_lab -v</code></pre></div>
 <blockquote>
 <p>这一周是<strong>整章最重要的基础</strong>：Agent 章节里几乎所有&quot;自主行动&quot;，都是 Tool Use 这个原语堆出来的。</p>
 </blockquote>
-<h2 id="page-_2Fmainline_2F61-_E5_B7_A5_E5_85_B7_E8_B0_83_E7_94_A8_E3_80_81_E6_8E_88_E6_9D_83_E4_B8_8E_E5_B9_82_E7_AD_89--_0-为什么-llm-必须会用工具">0. 为什么 LLM 必须会用工具</h2>
+<h2 id="page-_2Fmainline_2F61-_E5_B7_A5_E5_85_B7_E8_B0_83_E7_94_A8_E3_80_81_E6_8E_88_E6_9D_83_E4_B8_8E_E5_B9_82_E7_AD_89--为什么-llm-必须会用工具">为什么 LLM 必须会用工具</h2>
 <p>LLM 是&quot;读完就猜下一个词&quot;的机器，它先天有几个弱点：</p>
 <ol>
 <li><strong>不会算数</strong>：<code>12345 × 6789</code> 它经常算错</li>
@@ -27098,7 +27469,7 @@ tool = {&quot;name&quot;:&quot;get_weather&quot;,&quot;description&quot;:&quot;.
 <li>用 tool_choice=tool 把 Tool Use 当结构化输出，从一段简历里抽 7 个字段</li>
 <li>给一个工具引入随机失败（30% 抛错），观察模型重试行为</li>
 </ol>
-<h2 id="page-_2Fmainline_2F61-_E5_B7_A5_E5_85_B7_E8_B0_83_E7_94_A8_E3_80_81_E6_8E_88_E6_9D_83_E4_B8_8E_E5_B9_82_E7_AD_89--_15-checklist">15. Checklist</h2>
+<details><summary>原课自测清单（选做）</summary>
 <ul>
 <li>[ ] 能口述 Tool Use 6 步循环</li>
 <li>[ ] 写过 schema，至少包含 enum / required</li>
@@ -27111,6 +27482,7 @@ tool = {&quot;name&quot;:&quot;get_weather&quot;,&quot;description&quot;:&quot;.
 <li>[ ] Cookbook 至少跑完 4 个 demo</li>
 <li>[ ] 知道幂等 / 危险动作走人工确认</li>
 </ul>
+</details>
 <h2 id="page-_2Fmainline_2F61-_E5_B7_A5_E5_85_B7_E8_B0_83_E7_94_A8_E3_80_81_E6_8E_88_E6_9D_83_E4_B8_8E_E5_B9_82_E7_AD_89--原理复盘">原理复盘</h2>
 <h3 id="page-_2Fmainline_2F61-_E5_B7_A5_E5_85_B7_E8_B0_83_E7_94_A8_E3_80_81_E6_8E_88_E6_9D_83_E4_B8_8E_E5_B9_82_E7_AD_89--工具调用协议、权限与幂等副作用-·-闭卷自测">工具调用协议、权限与幂等副作用 · 闭卷自测</h3>
 <ol>
@@ -27163,6 +27535,70 @@ for who in [(&quot;alpha&quot;, &quot;u1&quot;), (&quot;beta&quot;, &quot;u1&quo
 </ul>
 <h2 id="page-_2Fmainline_2F61-_E5_B7_A5_E5_85_B7_E8_B0_83_E7_94_A8_E3_80_81_E6_8E_88_E6_9D_83_E4_B8_8E_E5_B9_82_E7_AD_89--本课验收">本课验收</h2>
 <p>同一工单号分别换用户和租户，均不得泄露状态。再多传一个 tenant 字段，确认校验失败。用相同请求号、不同参数重试写入必须报告冲突。</p>
+<details><summary>先自己做，再展开核对过程与结果</summary>
+<p>用 Pydantic 的 <code>extra=&quot;forbid&quot;</code> 拦住模型多传的 <code>tenant</code> 参数；工具的身份从服务端会话上下文注入；写工具用 <code>(tenant, request_id)</code> 做幂等键并比对参数哈希。</p>
+<div class="sample"><div class="bar"><span>python</span><button type="button" class="copy">复制</button></div><pre><code>from pydantic import BaseModel, ConfigDict, ValidationError
+
+class TicketWriteArgs(BaseModel):
+    model_config = ConfigDict(extra=&quot;forbid&quot;)
+    category: str
+    title: str
+
+class TicketQueryArgs(BaseModel):
+    model_config = ConfigDict(extra=&quot;forbid&quot;)
+
+SCHEMAS = {&quot;create_ticket&quot;: TicketWriteArgs, &quot;query_ticket&quot;: TicketQueryArgs}
+DB, IDEMPOTENCY = {}, {}
+
+def call_tool(name: str, raw_args: dict, session: dict, request_id: str):
+    if name not in SCHEMAS:
+        raise ValueError(&quot;未知工具&quot;)  # Host 侧工具白名单先拦未知工具名
+    args = SCHEMAS[name].model_validate(raw_args)  # 多传 tenant 直接抛 ValidationError
+    tenant, actor = session[&quot;tenant&quot;], session[&quot;user&quot;]
+    if name == &quot;query_ticket&quot;:
+        rows = [t for t in DB.values() if t[&quot;tenant&quot;] == tenant and t[&quot;owner&quot;] == actor]
+        return {&quot;status&quot;: &quot;ok&quot;, &quot;tickets&quot;: rows}
+    if name == &quot;create_ticket&quot;:
+        key = (tenant, request_id)
+        sig = (args.category, args.title)
+        if key in IDEMPOTENCY:
+            old_sig, receipt = IDEMPOTENCY[key]
+            if old_sig != sig:
+                return {&quot;status&quot;: &quot;conflict&quot;, &quot;reason&quot;: &quot;同一 request_id 对应不同参数&quot;}
+            return {**receipt, &quot;replayed&quot;: True}
+        receipt = {&quot;status&quot;: &quot;ok&quot;, &quot;ticket_id&quot;: f&quot;{tenant}-{len(DB) + 1}&quot;, &quot;replayed&quot;: False}
+        DB[receipt[&quot;ticket_id&quot;]] = {&quot;tenant&quot;: tenant, &quot;owner&quot;: actor, &quot;title&quot;: args.title}
+        IDEMPOTENCY[key] = (sig, receipt)
+        return receipt
+    raise ValueError(&quot;未实现的工具分支&quot;)
+
+alice = {&quot;tenant&quot;: &quot;org-a&quot;, &quot;user&quot;: &quot;u1&quot;}
+mallory = {&quot;tenant&quot;: &quot;org-a&quot;, &quot;user&quot;: &quot;u2&quot;}
+
+# 1. 多传 tenant 字段被参数校验拦截
+try:
+    call_tool(&quot;create_ticket&quot;, {&quot;category&quot;: &quot;vpn&quot;, &quot;title&quot;: &quot;开通&quot;, &quot;tenant&quot;: &quot;org-b&quot;}, alice, &quot;R1&quot;)
+    raise AssertionError(&quot;应当拒绝多余字段&quot;)
+except ValidationError:
+    pass
+
+# 2. 首次创建与同号同参重放只落一条
+r1 = call_tool(&quot;create_ticket&quot;, {&quot;category&quot;: &quot;vpn&quot;, &quot;title&quot;: &quot;开通&quot;}, alice, &quot;R1&quot;)
+r2 = call_tool(&quot;create_ticket&quot;, {&quot;category&quot;: &quot;vpn&quot;, &quot;title&quot;: &quot;开通&quot;}, alice, &quot;R1&quot;)
+assert r1[&quot;ticket_id&quot;] == r2[&quot;ticket_id&quot;] and r2[&quot;replayed&quot;] is True and len(DB) == 1
+
+# 3. 同号不同参数必须报冲突，不能静默覆盖
+conflict = call_tool(&quot;create_ticket&quot;, {&quot;category&quot;: &quot;vpn&quot;, &quot;title&quot;: &quot;改办公网&quot;}, alice, &quot;R1&quot;)
+assert conflict[&quot;status&quot;] == &quot;conflict&quot; and len(DB) == 1
+
+# 4. 同组织不同用户也查不到 Alice 的工单
+assert call_tool(&quot;query_ticket&quot;, {}, mallory, &quot;R2&quot;)[&quot;tickets&quot;] == []
+assert len(call_tool(&quot;query_ticket&quot;, {}, alice, &quot;R3&quot;)[&quot;tickets&quot;]) == 1
+print(&quot;越权参数、重放、参数冲突与隔离断言全部通过&quot;)</code></pre></div>
+<p>关键点：模型上下文里可以放 <code>tenant</code> 供它理解问题，但服务端执行时<strong>绝不把模型生成的 tenant/user_id 当作鉴权依据</strong>；鉴权信息只能来自已认证的连接上下文。</p>
+</details>
+<p><strong>仓库对照实验</strong>　以下命令运行配套示例或检查环境。自己的实现还要用上面的输入单独验证。</p>
+<div class="sample"><div class="bar"><span>powershell</span><button type="button" class="copy">复制</button></div><pre><code>python -m unittest tests.test_principles_lab.ConcurrencyAndGraphTest.test_idempotent_store_50_threads_once tests.test_principles_lab.ConcurrencyAndGraphTest.test_idempotent_store_releases_inflight_on_failure tests.test_principles_lab.ConcurrencyAndGraphTest.test_optimistic_record_cas -v</code></pre></div>
 <hr>
 <p>原作者 Karovia · <a href="https://github.com/Karovia/fullstack-ai-agent-roadmap/blob/8b32f5dea4c2d65f3ecceb331f7ce3780bfc5752/%E5%85%A8%E6%A0%88%E5%AD%A6%E4%B9%A0%E8%B7%AF%E7%BA%BF/07-AI%E5%9F%BA%E7%A1%80-Prompt%E4%B8%8ELLM/W03-Function-Calling%E4%B8%8ETool-Use.md" target="_blank" rel="noreferrer">W03-Function-Calling与Tool-Use</a> · 本站按主题合编，补充原理、勘误与实验。<a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noreferrer">CC BY-SA 4.0</a></p>
 <p><a href="#page-_2Fmainline_2F60-_E8_AE_AD_E7_BB_83_E3_80_81_E6_8E_A8_E7_90_86_E4_B8_8E_E5_BE_AE_E8_B0_83_E5_86_B3_E7_AD_96">← 上一课</a>　·　<a href="#page-_2Fmainline_2Findex">主线目录</a>　·　<a href="#page-_2Fmainline_2F62-Agent_E5_85_A8_E6_99_AF_E4_B8_8E5_E6_A8_A1_E5_BC_8F">下一课 · 62 Agent全景与5模式 →</a></p>
@@ -27171,7 +27607,7 @@ for who in [(&quot;alpha&quot;, &quot;u1&quot;), (&quot;beta&quot;, &quot;u1&quo
 <blockquote>
 <p>Agent、工具与可靠执行　·　主课　·　本课焦点：给问题选择最小执行方式</p>
 </blockquote>
-<p><strong>建议节奏</strong>：约 3 小时（含本课验收与原理复盘）。「工程实践 / 核心进阶」是主线要求掌握的实践与进阶知识，不要当作可选项跳过；「加练 / 选做实战」与折叠的补充阅读可留到第二轮。</p>
+<p><strong>建议节奏</strong>：约 3.5 小时（含本课验收与原理复盘）。「工程实践 / 核心进阶」是主线要求掌握的实践与进阶知识，不要当作可选项跳过；「加练 / 选做实战」与折叠的「补充阅读 / 原课自测清单 / 阶段小结存档」可留到第二轮。</p>
 <blockquote>
 <p>这一周不写多少代码，但<strong>这是整本路线最关键的一周</strong>。看不懂 Agent 的本质，后面框架学得越多越乱。</p>
 </blockquote>
@@ -27622,7 +28058,7 @@ async def parallel_review(code):
 <li><strong>人在环上</strong>：危险操作（删数据、付钱、发邮件）必须问人。</li>
 <li><strong>可重放</strong>：保存所有 messages，便于复现 bug。</li>
 </ol>
-<h2 id="page-_2Fmainline_2F62-Agent_E5_85_A8_E6_99_AF_E4_B8_8E5_E6_A8_A1_E5_BC_8F--八、选做实战-5-模式各做一个-demo">八、选做实战：5 模式各做一个 Demo</h2>
+<h2 id="page-_2Fmainline_2F62-Agent_E5_85_A8_E6_99_AF_E4_B8_8E5_E6_A8_A1_E5_BC_8F--八、本课实战-5-模式各做一个-demo">八、本课实战：5 模式各做一个 Demo</h2>
 <p>每个 demo &lt; 100 行，全部跑通：</p>
 <table tabindex="0">
 <thead>
@@ -27661,7 +28097,7 @@ async def parallel_review(code):
 </tbody>
 </table>
 <p>把代码放到 <code>demos/</code> 目录下，每个一个文件夹，附 README。</p>
-<h2 id="page-_2Fmainline_2F62-Agent_E5_85_A8_E6_99_AF_E4_B8_8E5_E6_A8_A1_E5_BC_8F--九、checklist">九、checklist</h2>
+<details><summary>原课自测清单（选做）</summary>
 <ul>
 <li>[ ] 能用一句话讲清 Agent vs Workflow 区别</li>
 <li>[ ] 5 大模式各能说出适用场景</li>
@@ -27669,6 +28105,7 @@ async def parallel_review(code):
 <li>[ ] 读完 Anthropic《Building Effective Agents》原文</li>
 <li>[ ] 看过至少 2 个生产 Agent（Claude Code / Cursor）的工作流截图</li>
 </ul>
+</details>
 <h2 id="page-_2Fmainline_2F62-Agent_E5_85_A8_E6_99_AF_E4_B8_8E5_E6_A8_A1_E5_BC_8F--十、参考">十、参考</h2>
 <ul>
 <li>Anthropic, <em>Building Effective Agents</em> (2024.12)</li>
@@ -27678,6 +28115,85 @@ async def parallel_review(code):
 </ul>
 <h2 id="page-_2Fmainline_2F62-Agent_E5_85_A8_E6_99_AF_E4_B8_8E5_E6_A8_A1_E5_BC_8F--本课验收">本课验收</h2>
 <p>分别处理“VPN 在哪申请”“帮我提交”“三天没批，查查卡在哪”。逐个写出允许的动作和停止条件，说明哪一个需要动态选择工具。</p>
+<details><summary>先自己做，再展开核对过程与结果</summary>
+<p>先把三个意图的动作与停止条件定下来（这也是“能用固定 workflow 就别上复杂多智能体”的实战判断）：</p>
+<table tabindex="0">
+<thead>
+<tr>
+<th>用户输入</th>
+<th>模式</th>
+<th>允许动作（工具白名单）</th>
+<th>停止条件</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>“VPN 在哪申请”</td>
+<td>单步检索问答（固定流程）</td>
+<td><code>retrieve_notice</code></td>
+<td>拿到制度片段引用（或确认无资料拒答）即停，0 次写工具</td>
+</tr>
+<tr>
+<td>“帮我提交”</td>
+<td>带审批的状态机 workflow</td>
+<td><code>draft_ticket</code> → 人工确认门 → <code>create_ticket</code></td>
+<td>拿到工单回执或用户拒绝即停；未批准绝不调 <code>create_ticket</code></td>
+</tr>
+<tr>
+<td>“三天没批，查查卡在哪”</td>
+<td>有界只读循环（需动态选工具）</td>
+<td><code>get_ticket</code>、<code>get_approval_history</code></td>
+<td>定位到当前审批节点并回复即停；达到步数预算（如 6 步）兜底停</td>
+</tr>
+</tbody>
+</table>
+<p>下面代码验证三条策略路径都不会出现“未审批写入”或“超步数不停”：</p>
+<div class="sample"><div class="bar"><span>python</span><button type="button" class="copy">复制</button></div><pre><code>POLICY = {
+    &quot;query&quot;: {&quot;mode&quot;: &quot;fixed_rag&quot;, &quot;tools&quot;: {&quot;retrieve_notice&quot;}, &quot;max_steps&quot;: 2},
+    &quot;submit&quot;: {&quot;mode&quot;: &quot;approval_workflow&quot;, &quot;tools&quot;: {&quot;draft_ticket&quot;, &quot;create_ticket&quot;}, &quot;max_steps&quot;: 4},
+    &quot;trace&quot;: {&quot;mode&quot;: &quot;bounded_read_loop&quot;, &quot;tools&quot;: {&quot;get_ticket&quot;, &quot;get_approval_history&quot;}, &quot;max_steps&quot;: 6},
+}
+
+def run(intent: str, approved: bool, scripted_calls: list[str]) -&gt; dict:
+    p = POLICY[intent]
+    steps, called, stop_reason = 0, [], &quot;&quot;
+    for action in scripted_calls:
+        steps += 1
+        if action not in p[&quot;tools&quot;]:
+            stop_reason = f&quot;拒绝越权工具 {action}&quot;
+            break
+        if action == &quot;create_ticket&quot; and not approved:
+            stop_reason = &quot;审批未通过，拒绝写入&quot;
+            break
+        called.append(action)
+        if intent == &quot;query&quot; and action == &quot;retrieve_notice&quot;:
+            stop_reason = &quot;已取得引用证据&quot;
+            break
+        if action == &quot;create_ticket&quot;:
+            stop_reason = &quot;已取得工单回执&quot;
+            break
+        if steps &gt;= p[&quot;max_steps&quot;]:
+            stop_reason = &quot;达到步数预算&quot;
+            break
+    else:
+        stop_reason = &quot;脚本耗尽，兜底停止&quot;
+    return {&quot;steps&quot;: steps, &quot;called&quot;: called, &quot;stop&quot;: stop_reason}
+
+r1 = run(&quot;query&quot;, True, [&quot;retrieve_notice&quot;, &quot;create_ticket&quot;])
+assert r1[&quot;called&quot;] == [&quot;retrieve_notice&quot;] and r1[&quot;steps&quot;] == 1
+
+# 未批准时模型试图直接建单也被拦截
+r2 = run(&quot;submit&quot;, False, [&quot;draft_ticket&quot;, &quot;create_ticket&quot;])
+assert &quot;拒绝写入&quot; in r2[&quot;stop&quot;] and &quot;create_ticket&quot; not in r2[&quot;called&quot;]
+
+# 已批准正常建单；查询类模型想乱调 100 次也被步数预算拦住
+r3 = run(&quot;submit&quot;, True, [&quot;draft_ticket&quot;, &quot;create_ticket&quot;])
+assert r3[&quot;stop&quot;] == &quot;已取得工单回执&quot;
+r4 = run(&quot;trace&quot;, True, [&quot;get_ticket&quot;] * 20)
+assert r4[&quot;steps&quot;] == 6 and r4[&quot;stop&quot;] == &quot;达到步数预算&quot;
+print(&quot;三种意图的工具白名单、审批门禁与步数兜底验证通过&quot;)</code></pre></div>
+<p>“哪个需要动态选择工具”：第三条“查查卡在哪”在工单状态不同（卡在主管、卡在IT、工单不存在）时需要模型根据上一步观察决定下一步调哪个查询工具，适合有界循环；前两条路径固定，用显式代码流程更稳更便宜。</p>
+</details>
 <hr>
 <p>原作者 Karovia · <a href="https://github.com/Karovia/fullstack-ai-agent-roadmap/blob/8b32f5dea4c2d65f3ecceb331f7ce3780bfc5752/%E5%85%A8%E6%A0%88%E5%AD%A6%E4%B9%A0%E8%B7%AF%E7%BA%BF/08-AI-Agent-%E6%A1%86%E6%9E%B6%E4%B8%8E%E6%BA%90%E7%A0%81/W01-Agent%E5%85%A8%E6%99%AF%E4%B8%8E5%E6%A8%A1%E5%BC%8F.md" target="_blank" rel="noreferrer">W01-Agent全景与5模式</a> · 本站按主题合编，补充原理、勘误与实验。<a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noreferrer">CC BY-SA 4.0</a></p>
 <p><a href="#page-_2Fmainline_2F61-_E5_B7_A5_E5_85_B7_E8_B0_83_E7_94_A8_E3_80_81_E6_8E_88_E6_9D_83_E4_B8_8E_E5_B9_82_E7_AD_89">← 上一课</a>　·　<a href="#page-_2Fmainline_2Findex">主线目录</a>　·　<a href="#page-_2Fmainline_2F63-_E6_89_8B_E5_86_99_E6_9C_89_E7_95_8CAgent_E5_BE_AA_E7_8E_AF">下一课 · 63 手写有界 Agent 循环 →</a></p>
@@ -27686,7 +28202,7 @@ async def parallel_review(code):
 <blockquote>
 <p>Agent、工具与可靠执行　·　主课　·　本课焦点：让循环在异常时可控地结束</p>
 </blockquote>
-<p><strong>建议节奏</strong>：约 6 小时（含本课验收与原理复盘）。「工程实践 / 核心进阶」是主线要求掌握的实践与进阶知识，不要当作可选项跳过；「加练 / 选做实战」与折叠的补充阅读可留到第二轮。</p>
+<p><strong>建议节奏</strong>：约 6.5 小时（含本课验收与原理复盘）。「工程实践 / 核心进阶」是主线要求掌握的实践与进阶知识，不要当作可选项跳过；「加练 / 选做实战」与折叠的「补充阅读 / 原课自测清单 / 阶段小结存档」可留到第二轮。</p>
 <p><strong>阅读提示</strong></p>
 <ul>
 <li>原文 <code>run_tool</code> 两处用 <code>eval(args['expr'])</code> 计算表达式（第 1 版带注释“生产别用”，第 2 版连注释都没有），极易被提示注入执行任意代码；本站已替换为自包含 AST 白名单 <code>safe_calc</code>（拒绝属性访问/函数调用/超大指数/除零）。</li>
@@ -27700,7 +28216,7 @@ async def parallel_review(code):
 <li>你看不懂 LangGraph 的源码，往往是因为不知道它在包装什么。</li>
 <li>手写一遍后，你会惊讶：&quot;框架不过如此&quot;。</li>
 </ul>
-<p>读完这周，你能回答：</p>
+<p>读完这一课，你能回答：</p>
 <ol>
 <li>Agent 主循环到底循环什么？</li>
 <li>tool_use 在 message 里长什么样？</li>
@@ -28077,7 +28593,7 @@ SYSTEM = SYSTEM + &quot;\n&quot; + PLAN_PROMPT</code></pre></div>
 <blockquote>
 <p>这会成为你简历里<strong>很硬的一个项目</strong>——会有面试官问你&quot;主循环里 stop_reason 有几种&quot;。</p>
 </blockquote>
-<h2 id="page-_2Fmainline_2F63-_E6_89_8B_E5_86_99_E6_9C_89_E7_95_8CAgent_E5_BE_AA_E7_8E_AF--十五、checklist">十五、checklist</h2>
+<details><summary>原课自测清单（选做）</summary>
 <ul>
 <li>[ ] 第 1 版能跑（calculator）</li>
 <li>[ ] 第 2 版多工具 + 并行调用</li>
@@ -28090,6 +28606,7 @@ SYSTEM = SYSTEM + &quot;\n&quot; + PLAN_PROMPT</code></pre></div>
 <li>[ ] 5 个真实任务全部跑通</li>
 <li>[ ] 仓库 push 到 GitHub</li>
 </ul>
+</details>
 <h2 id="page-_2Fmainline_2F63-_E6_89_8B_E5_86_99_E6_9C_89_E7_95_8CAgent_E5_BE_AA_E7_8E_AF--十六、参考">十六、参考</h2>
 <ul>
 <li>Anthropic 官方 Cookbook · <code>tool_use</code> 章</li>
@@ -28276,6 +28793,69 @@ python -m unittest tests.test_agent_runtime_lab -v</code></pre></div>
 </ol>
 <h2 id="page-_2Fmainline_2F63-_E6_89_8B_E5_86_99_E6_9C_89_E7_95_8CAgent_E5_BE_AA_E7_8E_AF--本课验收">本课验收</h2>
 <p>让模型每次用新调用 ID 重复同一查询。确认重复动作被拦住，历史里每个调用都有响应。再给一个永远失败的工具，记录终止原因。</p>
+<details><summary>先自己做，再展开核对过程与结果</summary>
+<p>两个核心不变量：① 判重看<strong>工具名 + 规范化参数</strong>的语义指纹，而不是每次都在变的调用 ID；② 拦下重复动作时<strong>仍要往消息历史回填对应 <code>tool_call_id</code> 的 tool 消息</strong>，否则下一轮发给模型 API 会因工具响应缺失直接报 400。</p>
+<div class="sample"><div class="bar"><span>python</span><button type="button" class="copy">复制</button></div><pre><code>import json
+
+def run_loop(script, max_steps=6, dup_limit=2, err_limit=3):
+    messages = [{&quot;role&quot;: &quot;user&quot;, &quot;content&quot;: &quot;查 VPN&quot;}]
+    seen, real_exec, dups, errors = set(), 0, 0, 0
+
+    for step, tool_call in enumerate(script, 1):
+        tc_id, name, args = tool_call[&quot;id&quot;], tool_call[&quot;name&quot;], tool_call[&quot;arguments&quot;]
+        # 模型产生的 assistant 工具调用轮先写入历史
+        messages.append({&quot;role&quot;: &quot;assistant&quot;, &quot;tool_calls&quot;: [tool_call]})
+        fp = (name, json.dumps(args, ensure_ascii=False, sort_keys=True))
+
+        if fp in seen:
+            dups += 1
+            content = {&quot;status&quot;: &quot;duplicate_blocked&quot;, &quot;hint&quot;: &quot;该查询已执行，请直接总结&quot;}
+        else:
+            seen.add(fp)
+            real_exec += 1
+            if name == &quot;always_fail&quot;:
+                errors += 1
+                content = {&quot;is_error&quot;: True, &quot;message&quot;: &quot;downstream timeout&quot;}
+            else:
+                content = {&quot;is_error&quot;: False, &quot;result&quot;: &quot;VPN 在服务门户申请&quot;}
+
+        # 无论拦截还是真实执行，都补齐配对响应
+        messages.append({&quot;role&quot;: &quot;tool&quot;, &quot;tool_call_id&quot;: tc_id, &quot;content&quot;: json.dumps(content, ensure_ascii=False)})
+
+        reason = None
+        if dups &gt;= dup_limit:
+            reason = &quot;duplicate_loop&quot;
+        elif errors &gt;= err_limit:
+            reason = &quot;tool_error_budget&quot;
+        elif step &gt;= max_steps:
+            reason = &quot;max_steps&quot;
+        if reason:
+            return {&quot;reason&quot;: reason, &quot;steps&quot;: step, &quot;real_exec&quot;: real_exec, &quot;messages&quot;: messages}
+    return {&quot;reason&quot;: &quot;script_done&quot;, &quot;steps&quot;: max_steps, &quot;real_exec&quot;: real_exec, &quot;messages&quot;: messages}
+
+def unpaired_ids(messages):
+    expected, answered = set(), set()
+    for m in messages:
+        for tc in m.get(&quot;tool_calls&quot;, []):
+            expected.add(tc[&quot;id&quot;])
+        if m[&quot;role&quot;] == &quot;tool&quot;:
+            answered.add(m[&quot;tool_call_id&quot;])
+    return expected - answered
+
+# 场景 1：每次新调用 ID 重复同一查询
+s1 = [{&quot;id&quot;: f&quot;call_{i}&quot;, &quot;name&quot;: &quot;search&quot;, &quot;arguments&quot;: {&quot;q&quot;: &quot;VPN&quot;}} for i in range(10)]
+r1 = run_loop(s1)
+assert r1[&quot;reason&quot;] == &quot;duplicate_loop&quot; and r1[&quot;real_exec&quot;] == 1 and r1[&quot;steps&quot;] == 3
+assert unpaired_ids(r1[&quot;messages&quot;]) == set()
+
+# 场景 2：永远失败的工具
+s2 = [{&quot;id&quot;: f&quot;f_{i}&quot;, &quot;name&quot;: &quot;always_fail&quot;, &quot;arguments&quot;: {&quot;q&quot;: str(i)}} for i in range(10)]
+r2 = run_loop(s2)
+assert r2[&quot;reason&quot;] == &quot;tool_error_budget&quot; and r2[&quot;real_exec&quot;] == 3
+assert unpaired_ids(r2[&quot;messages&quot;]) == set()
+print(&quot;重复循环在第&quot;, r1[&quot;steps&quot;], &quot;步终止、底层只执行&quot;, r1[&quot;real_exec&quot;], &quot;次；失败预算与配对校验通过&quot;)</code></pre></div>
+<p>注意场景 2 里参数 <code>q</code> 每次都换，所以不会触发“同参数重复”拦截，最终靠<strong>失败次数预算</strong>熔断——这也说明一个健壮的循环必须同时有“语义判重、错误预算、最大步数、墙钟预算”四道闸，单靠一道会漏。</p>
+</details>
 <p><strong>仓库对照实验</strong>　以下命令运行配套示例或检查环境。自己的实现还要用上面的输入单独验证。</p>
 <div class="sample"><div class="bar"><span>powershell</span><button type="button" class="copy">复制</button></div><pre><code>python -m unittest tests.test_principles_lab.AgentLoopTest -v</code></pre></div>
 <hr>
@@ -28286,7 +28866,7 @@ python -m unittest tests.test_agent_runtime_lab -v</code></pre></div>
 <blockquote>
 <p>Agent、工具与可靠执行　·　主课　·　本课焦点：把审批任务拆成有依赖的步骤</p>
 </blockquote>
-<p><strong>建议节奏</strong>：约 3 小时（含本课验收与原理复盘）。「工程实践 / 核心进阶」是主线要求掌握的实践与进阶知识，不要当作可选项跳过；「加练 / 选做实战」与折叠的补充阅读可留到第二轮。</p>
+<p><strong>建议节奏</strong>：约 3.5 小时（含本课验收与原理复盘）。「工程实践 / 核心进阶」是主线要求掌握的实践与进阶知识，不要当作可选项跳过；「加练 / 选做实战」与折叠的「补充阅读 / 原课自测清单 / 阶段小结存档」可留到第二轮。</p>
 <p><strong>阅读提示</strong></p>
 <ul>
 <li>本仓库锁定 <code>langgraph==1.2.20</code>（见 <code>requirements-agent.txt</code>）。LangChain/LangGraph 1.x 起官方更推荐 <code>langchain.agents.create_agent</code>，旧版 <code>langgraph.prebuilt.create_react_agent</code> 的导入路径与参数可能随版本变化；运行前先用 <code>python -c &quot;import langgraph; print(langgraph.__version__)&quot;</code> 核对本地版本，以已安装版本的 API 为准。</li>
@@ -28531,7 +29111,7 @@ g.add_conditional_edges(&quot;llm&quot;, should_continue, {&quot;tools&quot;: &q
 g.add_edge(&quot;tools&quot;, &quot;llm&quot;)
 agent = g.compile()</code></pre></div>
 <p><strong>这就是 ReAct 的内部实现</strong>。看懂这张图，你就懂了 90% 的 LangGraph。</p>
-<h2 id="page-_2Fmainline_2F64-LangGraph_E5_85_A5_E9_97_A8--十三、选做实战-用-langgraph-重写-第-62-课-的-5-模式">十三、选做实战：用 LangGraph 重写 第 62 课 的 5 模式</h2>
+<h2 id="page-_2Fmainline_2F64-LangGraph_E5_85_A5_E9_97_A8--十三、本课实战-用-langgraph-重写-第-62-课-的-5-模式">十三、本课实战：用 LangGraph 重写 第 62 课 的 5 模式</h2>
 <p>写 5 个 .py 文件，每个一张图：</p>
 <table tabindex="0">
 <thead>
@@ -28564,7 +29144,7 @@ agent = g.compile()</code></pre></div>
 </tbody>
 </table>
 <p>跑通后对比 第 62 课 纯 SDK 版本的代码量和清晰度。</p>
-<h2 id="page-_2Fmainline_2F64-LangGraph_E5_85_A5_E9_97_A8--十四、checklist">十四、checklist</h2>
+<details><summary>原课自测清单（选做）</summary>
 <ul>
 <li>[ ] Hello Graph 能跑</li>
 <li>[ ] 能讲清 State / Node / Edge</li>
@@ -28574,6 +29154,7 @@ agent = g.compile()</code></pre></div>
 <li>[ ] 自己画的 ToolNode + LLM 图跑通</li>
 <li>[ ] 5 模式 LangGraph 版全部跑通</li>
 </ul>
+</details>
 <h2 id="page-_2Fmainline_2F64-LangGraph_E5_85_A5_E9_97_A8--十五、参考">十五、参考</h2>
 <ul>
 <li>LangGraph 官方文档 (langchain-ai.github.io/langgraph)</li>
@@ -28698,6 +29279,58 @@ python -m unittest tests.test_agent_runtime_lab -v</code></pre></div>
 </ul>
 <h2 id="page-_2Fmainline_2F64-LangGraph_E5_85_A5_E9_97_A8--本课验收">本课验收</h2>
 <p>查制度与查工单可以独立进行，合并结果要等两者完成。手画 DAG，再故意加一条回边，验证执行前就能发现环。</p>
+<details><summary>先自己做，再展开核对过程与结果</summary>
+<p>“查制度”和“查工单”没有数据依赖可以并行，汇合节点 <code>merge</code> 必须等两者都完成。用 Kahn 拓扑排序在<strong>执行任何业务代码之前</strong>做判环，加回边会在准备阶段直接抛错。</p>
+<div class="sample"><div class="bar"><span>python</span><button type="button" class="copy">复制</button></div><pre><code>import asyncio
+
+def topo_sort(nodes: set[str], edges: list[tuple[str, str]]) -&gt; list[str]:
+    indeg = {n: 0 for n in nodes}
+    nxt = {n: [] for n in nodes}
+    for a, b in edges:
+        indeg[b] += 1
+        nxt[a].append(b)
+    queue = [n for n in nodes if indeg[n] == 0]
+    order = []
+    while queue:
+        n = queue.pop(0)
+        order.append(n)
+        for m in nxt[n]:
+            indeg[m] -= 1
+            if indeg[m] == 0:
+                queue.append(m)
+    if len(order) != len(nodes):
+        raise ValueError(&quot;DAG 存在环，拒绝进入执行阶段&quot;)
+    return order
+
+NODES = {&quot;START&quot;, &quot;policy&quot;, &quot;ticket&quot;, &quot;merge&quot;, &quot;END&quot;}
+EDGES = [(&quot;START&quot;, &quot;policy&quot;), (&quot;START&quot;, &quot;ticket&quot;), (&quot;policy&quot;, &quot;merge&quot;), (&quot;ticket&quot;, &quot;merge&quot;), (&quot;merge&quot;, &quot;END&quot;)]
+order = topo_sort(NODES, EDGES)
+assert order.index(&quot;policy&quot;) &lt; order.index(&quot;merge&quot;) and order.index(&quot;ticket&quot;) &lt; order.index(&quot;merge&quot;)
+
+# 加一条回边 merge -&gt; policy：任何节点都没运行就先抛异常
+try:
+    topo_sort(NODES, EDGES + [(&quot;merge&quot;, &quot;policy&quot;)])
+    raise AssertionError(&quot;应当检出环&quot;)
+except ValueError as exc:
+    print(&quot;执行前成功拦截回边:&quot;, exc)
+
+events = []
+async def fetch(name, delay, result):
+    await asyncio.sleep(delay)
+    events.append(f&quot;{name}_done&quot;)
+    return result
+
+async def main():
+    policy, ticket = await asyncio.gather(fetch(&quot;policy&quot;, 0.05, &quot;制度 F2&quot;), fetch(&quot;ticket&quot;, 0.01, &quot;工单 3 天未批&quot;))
+    events.append(&quot;merge_start&quot;)
+    return f&quot;{policy} + {ticket}&quot;
+
+merged = asyncio.run(main())
+assert merged == &quot;制度 F2 + 工单 3 天未批&quot;
+assert events.index(&quot;merge_start&quot;) &gt; max(events.index(&quot;policy_done&quot;), events.index(&quot;ticket_done&quot;))
+print(&quot;执行事件顺序:&quot;, events)</code></pre></div>
+<p>要点：拓扑排序的判环先于 <code>asyncio.gather</code> 发生——如果执行到一半才发现环，前面的节点可能已经产生了副作用。LangGraph 的 <code>compile()</code> 阶段就承担这类结构检查。</p>
+</details>
 <p><strong>仓库对照实验</strong>　以下命令运行配套示例或检查环境。自己的实现还要用上面的输入单独验证。</p>
 <div class="sample"><div class="bar"><span>powershell</span><button type="button" class="copy">复制</button></div><pre><code>python -m unittest tests.test_agent_runtime_lab.PlanningTest -v</code></pre></div>
 <hr>
@@ -28708,10 +29341,10 @@ python -m unittest tests.test_agent_runtime_lab -v</code></pre></div>
 <blockquote>
 <p>Agent、工具与可靠执行　·　主课　·　本课焦点：从崩溃窗口推导幂等需求</p>
 </blockquote>
-<p><strong>建议节奏</strong>：约 4 小时（含本课验收与原理复盘）。「工程实践 / 核心进阶」是主线要求掌握的实践与进阶知识，不要当作可选项跳过；「加练 / 选做实战」与折叠的补充阅读可留到第二轮。</p>
+<p><strong>建议节奏</strong>：约 4 小时（含本课验收与原理复盘）。「工程实践 / 核心进阶」是主线要求掌握的实践与进阶知识，不要当作可选项跳过；「加练 / 选做实战」与折叠的「补充阅读 / 原课自测清单 / 阶段小结存档」可留到第二轮。</p>
 <p><strong>恢复不是从某一行接着跑</strong>　恢复时包含 <code>interrupt()</code> 的节点会从头开始。先确认决定，再写业务回执，且同一请求能重复提交。后文的本地实验会关闭 SQLite 连接再重建图，模拟恢复。参见 <a href="https://docs.langchain.com/oss/python/langgraph/interrupts" target="_blank" rel="noreferrer">LangGraph 恢复语义</a>。</p>
 <blockquote>
-<p>入门会画图，进阶才能上线。本周覆盖<strong>子图、并行、Send、Checkpointer、人工审批、Streaming、Studio</strong>，并落地一个完整的客服 Agent。</p>
+<p>入门会画图，进阶才能上线。本课覆盖<strong>子图、并行、Send、Checkpointer、人工审批、Streaming、Studio</strong>，并落地一个完整的客服 Agent。</p>
 </blockquote>
 <h2 id="page-_2Fmainline_2F65-LangGraph_E6_8C_81_E4_B9_85_E5_8C_96_E4_B8_8E_E5_AE_A1_E6_89_B9_E6_81_A2_E5_A4_8D--一、子图-subgraph-把图当节点">一、子图（Subgraph）：把图当节点</h2>
 <p>复杂 Agent 经常嵌套：主图里某一步本身就是另一张图。</p>
@@ -28958,8 +29591,8 @@ langgraph dev   # 本地起 Studio</code></pre></div>
 <div class="sample"><div class="bar"><span></span><button type="button" class="copy">复制</button></div><pre><code>POST /threads/{tid}/runs       # 跑一次
 POST /threads/{tid}/runs/stream # 流式跑
 GET  /threads/{tid}/state       # 看状态</code></pre></div>
-<p><strong>这一段了解即可</strong>——本周不需要部署。</p>
-<h2 id="page-_2Fmainline_2F65-LangGraph_E6_8C_81_E4_B9_85_E5_8C_96_E4_B8_8E_E5_AE_A1_E6_89_B9_E6_81_A2_E5_A4_8D--九、选做实战-客服-agent">九、选做实战：客服 Agent</h2>
+<p><strong>这一段了解即可</strong>——本课不需要部署。</p>
+<h2 id="page-_2Fmainline_2F65-LangGraph_E6_8C_81_E4_B9_85_E5_8C_96_E4_B8_8E_E5_AE_A1_E6_89_B9_E6_81_A2_E5_A4_8D--九、本课实战-客服-agent">九、本课实战：客服 Agent</h2>
 <p>把上面所有特性串起来：</p>
 <h3 id="page-_2Fmainline_2F65-LangGraph_E6_8C_81_E4_B9_85_E5_8C_96_E4_B8_8E_E5_AE_A1_E6_89_B9_E6_81_A2_E5_A4_8D--需求">需求</h3>
 <ul>
@@ -29025,7 +29658,7 @@ app.invoke(Command(resume=&quot;approve&quot;), config=config)</code></pre></div
 <li>refund 节点 interrupt 时的 state</li>
 <li>时间旅行回到 classify 改 prompt 重跑</li>
 </ul>
-<h2 id="page-_2Fmainline_2F65-LangGraph_E6_8C_81_E4_B9_85_E5_8C_96_E4_B8_8E_E5_AE_A1_E6_89_B9_E6_81_A2_E5_A4_8D--十、checklist">十、checklist</h2>
+<details><summary>原课自测清单（选做）</summary>
 <ul>
 <li>[ ] 子图嵌套跑通</li>
 <li>[ ] Send API 派动态 worker 数</li>
@@ -29035,6 +29668,7 @@ app.invoke(Command(resume=&quot;approve&quot;), config=config)</code></pre></div
 <li>[ ] LangGraph Studio 在本地起来过</li>
 <li>[ ] 客服 Agent 可以连续对话、能持久化、能审批</li>
 </ul>
+</details>
 <h2 id="page-_2Fmainline_2F65-LangGraph_E6_8C_81_E4_B9_85_E5_8C_96_E4_B8_8E_E5_AE_A1_E6_89_B9_E6_81_A2_E5_A4_8D--十一、参考">十一、参考</h2>
 <ul>
 <li>LangGraph 文档 · <em>Subgraphs / Send / Persistence / Human-in-the-loop</em></li>
@@ -29125,7 +29759,7 @@ python -m examples.approval_lab</code></pre></div>
 <blockquote>
 <p>Agent、工具与可靠执行　·　主课　·　本课焦点：验证工具发现、调用和失败语义</p>
 </blockquote>
-<p><strong>建议节奏</strong>：约 5.5 小时（含本课验收与原理复盘）。「工程实践 / 核心进阶」是主线要求掌握的实践与进阶知识，不要当作可选项跳过；「加练 / 选做实战」与折叠的补充阅读可留到第二轮。</p>
+<p><strong>建议节奏</strong>：约 5.5 小时（含本课验收与原理复盘）。「工程实践 / 核心进阶」是主线要求掌握的实践与进阶知识，不要当作可选项跳过；「加练 / 选做实战」与折叠的「补充阅读 / 原课自测清单 / 阶段小结存档」可留到第二轮。</p>
 <p><strong>先分清两个版本</strong>　仓库固定 <code>mcp==1.30.0</code>，本地实验使用 2025-11-25 的初始化流程。<a href="https://modelcontextprotocol.io/specification/2026-07-28/changelog" target="_blank" rel="noreferrer">2026-07-28 协议变更</a>移除了会话握手，按请求携带协议元数据，并引入 <code>server/discover</code>。本节先验证已有实现，再读迁移原理，不把两版调用拼在一起。</p>
 <blockquote>
 <p>MCP（Model Context Protocol）是 Anthropic 2024.11 开源、2025 年成为跨厂商标准的&quot;AI 工具/数据连接协议&quot;。学会它，你写的 server 能被 Claude Desktop、Cursor、Windsurf、自家 Agent 等任意客户端复用。</p>
@@ -29476,7 +30110,7 @@ npx @modelcontextprotocol/inspector python my_mcp.py</code></pre></div>
 <li>查看 JSON-RPC 报文</li>
 </ul>
 <p><strong>写 MCP 必备调试器</strong>。</p>
-<h2 id="page-_2Fmainline_2F66-MCP_E5_8D_8F_E8_AE_AE_E3_80_81_E5_AE_9E_E7_8E_B0_E4_B8_8E_E8_BF_81_E7_A7_BB--十三、选做实战-obsidian-vault-mcp-server">十三、选做实战：Obsidian Vault MCP Server</h2>
+<h2 id="page-_2Fmainline_2F66-MCP_E5_8D_8F_E8_AE_AE_E3_80_81_E5_AE_9E_E7_8E_B0_E4_B8_8E_E8_BF_81_E7_A7_BB--十三、本课实战-obsidian-vault-mcp-server">十三、本课实战：Obsidian Vault MCP Server</h2>
 <p>目标：让 Claude Desktop 能读写你的笔记库。</p>
 <h3 id="page-_2Fmainline_2F66-MCP_E5_8D_8F_E8_AE_AE_E3_80_81_E5_AE_9E_E7_8E_B0_E4_B8_8E_E8_BF_81_E7_A7_BB--设计">设计</h3>
 <table tabindex="0">
@@ -29606,7 +30240,7 @@ if __name__ == &quot;__main__&quot;:
   }
 }</code></pre></div>
 <p>重启 Claude Desktop，问：&quot;帮我列一下笔记库里 W 开头的文件&quot;，Claude 会自动调 <code>list_notes</code> 然后筛选。</p>
-<h2 id="page-_2Fmainline_2F66-MCP_E5_8D_8F_E8_AE_AE_E3_80_81_E5_AE_9E_E7_8E_B0_E4_B8_8E_E8_BF_81_E7_A7_BB--十四、checklist">十四、checklist</h2>
+<details><summary>原课自测清单（选做）</summary>
 <ul>
 <li>[ ] 能讲清 Tools / Resources / Prompts 区别</li>
 <li>[ ] FastMCP 写过最小 server</li>
@@ -29615,6 +30249,7 @@ if __name__ == &quot;__main__&quot;:
 <li>[ ] Obsidian Vault MCP server 实战完成</li>
 <li>[ ] 自己 mini-agent 也能接 MCP</li>
 </ul>
+</details>
 <h2 id="page-_2Fmainline_2F66-MCP_E5_8D_8F_E8_AE_AE_E3_80_81_E5_AE_9E_E7_8E_B0_E4_B8_8E_E8_BF_81_E7_A7_BB--十五、参考">十五、参考</h2>
 <ul>
 <li>spec: modelcontextprotocol.io</li>
@@ -29720,7 +30355,7 @@ python -m examples.mcp_lab</code></pre></div>
 </ul>
 <p><strong>本课不要求注册付费账号</strong>：课末只要求对照适配层的字段映射（工具声明、调用 ID、停止原因、错误语义），用本地模拟响应即可做完。<code>claude-agent-sdk</code> 与 <code>openai-agents</code> 不在本仓库依赖里；若要跑原课里的真实 SDK 代码，请放到独立练习虚拟环境并固定版本，不要在主仓库 <code>.venv</code> 里执行原课的 <code>pip install</code>。</p>
 <blockquote>
-<p>2025 年底，Anthropic 和 OpenAI <strong>同期推出官方 Agent SDK</strong>。它们把 第 63 课 你手写的&quot;循环 + 工具 + handoff + guardrail&quot;打磨成了开箱即用的库。本周对比学习两家。</p>
+<p>2025 年底，Anthropic 和 OpenAI <strong>同期推出官方 Agent SDK</strong>。它们把 第 63 课 你手写的&quot;循环 + 工具 + handoff + guardrail&quot;打磨成了开箱即用的库。本课对比学习两家。</p>
 </blockquote>
 <h2 id="page-_2Fmainline_2F67-Claude_E4_B8_8EOpenAI-Agent-SDK--一、为什么有官方-sdk">一、为什么有官方 SDK？</h2>
 <p>LangGraph 是社区事实标准，但：</p>
@@ -29987,7 +30622,7 @@ async with MCPServerStdio(
 </tr>
 </tbody>
 </table>
-<h2 id="page-_2Fmainline_2F67-Claude_E4_B8_8EOpenAI-Agent-SDK--六、选做实战-同一任务用三种方式做">六、选做实战：同一任务用三种方式做</h2>
+<h2 id="page-_2Fmainline_2F67-Claude_E4_B8_8EOpenAI-Agent-SDK--六、本课实战-同一任务用三种方式做">六、本课实战：同一任务用三种方式做</h2>
 <p>任务：<strong>&quot;给我一份 X 公司的简短调研报告&quot;</strong></p>
 <p>要求：调用 web_search → 写报告 → 自我评审 → 输出 markdown。</p>
 <h3 id="page-_2Fmainline_2F67-Claude_E4_B8_8EOpenAI-Agent-SDK--实现-1-claude-agent-sdk">实现 1：Claude Agent SDK</h3>
@@ -30044,7 +30679,7 @@ print(Runner.run_sync(main, &quot;调研：Anthropic 公司&quot;).final_output)
 <li>心智差异：Claude 偏&quot;一个 Agent 多步走&quot;，OpenAI 偏&quot;多个 Agent handoff&quot;</li>
 <li>调试：OpenAI 的 Traces 页直接看图，Claude 需自加 trace</li>
 </ul>
-<h2 id="page-_2Fmainline_2F67-Claude_E4_B8_8EOpenAI-Agent-SDK--七、checklist">七、checklist</h2>
+<details><summary>原课自测清单（选做）</summary>
 <ul>
 <li>[ ] Claude Agent SDK Hello world</li>
 <li>[ ] 自定义 tool + hook 跑通</li>
@@ -30055,6 +30690,7 @@ print(Runner.run_sync(main, &quot;调研：Anthropic 公司&quot;).final_output)
 <li>[ ] OpenAI Traces 平台看到调用图</li>
 <li>[ ] 同一调研任务两边各做一遍并对比</li>
 </ul>
+</details>
 <h2 id="page-_2Fmainline_2F67-Claude_E4_B8_8EOpenAI-Agent-SDK--八、参考">八、参考</h2>
 <ul>
 <li>Anthropic Claude Agent SDK 文档</li>
@@ -30087,12 +30723,12 @@ print(Runner.run_sync(main, &quot;调研：Anthropic 公司&quot;).final_output)
 <blockquote>
 <p>Agent、工具与可靠执行　·　主课　·　本课焦点：用证据决定是否增加子任务</p>
 </blockquote>
-<p><strong>建议节奏</strong>：约 3 小时（含本课验收与原理复盘）。「工程实践 / 核心进阶」是主线要求掌握的实践与进阶知识，不要当作可选项跳过；「加练 / 选做实战」与折叠的补充阅读可留到第二轮。</p>
+<p><strong>建议节奏</strong>：约 3 小时（含本课验收与原理复盘）。「工程实践 / 核心进阶」是主线要求掌握的实践与进阶知识，不要当作可选项跳过；「加练 / 选做实战」与折叠的「补充阅读 / 原课自测清单 / 阶段小结存档」可留到第二轮。</p>
 <p><strong>阅读提示</strong></p>
 <ul>
 <li>正文锁定 CrewAI <code>0.80.0</code> 属旧版（当前主流为 1.x），AutoGen 原仓库已停止作为主线演进（继任方向为 Microsoft Agent Framework，1.0）；两类框架依赖较重，建议只在独立练习虚拟环境安装并锁定版本，不要装进本站已锁定依赖的主虚拟环境。学习重点是判断何时才值得拆多 Agent 及其成本模型，不依赖付费模型也能用本地模拟函数完成对比。</li>
 </ul>
-<h2 id="page-_2Fmainline_2F68-_E5_A4_9AAgent_E5_8D_8F_E4_BD_9C--_0-一句话开场">0. 一句话开场</h2>
+<h2 id="page-_2Fmainline_2F68-_E5_A4_9AAgent_E5_8D_8F_E4_BD_9C--一句话开场">一句话开场</h2>
 <p>单 Agent 像一个全能的人，什么都做但什么都不精。多 Agent 像一家公司，老板分活，每个员工只干自己擅长的，效率反而更高——这一周我们就来组建你的&quot;AI 公司&quot;。</p>
 <h2 id="page-_2Fmainline_2F68-_E5_A4_9AAgent_E5_8D_8F_E4_BD_9C--_1-为什么要多-agent">1. 为什么要多 Agent</h2>
 <h3 id="page-_2Fmainline_2F68-_E5_A4_9AAgent_E5_8D_8F_E4_BD_9C--_1-1-类比-饭店厨房">1.1 类比：饭店厨房</h3>
@@ -30501,7 +31137,7 @@ print(crew.kickoff(inputs={&quot;ticker&quot;: &quot;NVDA&quot;}))</code></pre><
 <li>设计一个故意会失败的任务（比如让 risk 给买卖建议），看你的 system prompt 是否能稳住角色</li>
 <li>给整个 Crew 加上日志，输出每个 Agent 的 token / 耗时</li>
 </ol>
-<h2 id="page-_2Fmainline_2F68-_E5_A4_9AAgent_E5_8D_8F_E4_BD_9C--_11-checklist">11. checklist</h2>
+<details><summary>原课自测清单（选做）</summary>
 <ul>
 <li>[ ] 能画出三种多 Agent 拓扑并各举一例</li>
 <li>[ ] 用 CrewAI 跑通了内容工作室</li>
@@ -30511,6 +31147,7 @@ print(crew.kickoff(inputs={&quot;ticker&quot;: &quot;NVDA&quot;}))</code></pre><
 <li>[ ] 完成投资研究小组实战并核对产出</li>
 <li>[ ] 估算了一次任务的 token 成本</li>
 </ul>
+</details>
 <h2 id="page-_2Fmainline_2F68-_E5_A4_9AAgent_E5_8D_8F_E4_BD_9C--要点复盘">要点复盘</h2>
 <ul>
 <li>多 Agent 的常见模式：Supervisor 分派、层级团队、流水线、辩论/评审；本质是把单 Agent 的任务拆成多个角色上下文与消息传递。</li>
@@ -30547,9 +31184,9 @@ description: 核对 IT 工单状态与公开制度，生成有来源的说明草
 <blockquote>
 <p>Agent、工具与可靠执行　·　主课　·　本课焦点：限制浏览器工具的权限</p>
 </blockquote>
-<p><strong>建议节奏</strong>：约 3.5 小时（含本课验收与原理复盘）。「工程实践 / 核心进阶」是主线要求掌握的实践与进阶知识，不要当作可选项跳过；「加练 / 选做实战」与折叠的补充阅读可留到第二轮。</p>
-<h2 id="page-_2Fmainline_2F69-_E6_B5_8F_E8_A7_88_E5_99_A8_E4_B8_8EComputer-Use--_0-一句话开场">0. 一句话开场</h2>
-<p>上周 Agent 学会了&quot;嘴&quot;（互相说话），这周让它长出&quot;手&quot;——能操作浏览器、点鼠标、敲键盘。这是 2024-2026 年 Agent 最热也最危险的方向。</p>
+<p><strong>建议节奏</strong>：约 3.5 小时（含本课验收与原理复盘）。「工程实践 / 核心进阶」是主线要求掌握的实践与进阶知识，不要当作可选项跳过；「加练 / 选做实战」与折叠的「补充阅读 / 原课自测清单 / 阶段小结存档」可留到第二轮。</p>
+<h2 id="page-_2Fmainline_2F69-_E6_B5_8F_E8_A7_88_E5_99_A8_E4_B8_8EComputer-Use--一句话开场">一句话开场</h2>
+<p>上一课 Agent 学会了&quot;嘴&quot;（互相说话），这一课让它长出&quot;手&quot;——能操作浏览器、点鼠标、敲键盘。这是 2024-2026 年 Agent 最热也最危险的方向。</p>
 <h2 id="page-_2Fmainline_2F69-_E6_B5_8F_E8_A7_88_E5_99_A8_E4_B8_8EComputer-Use--_1-浏览器-agent-为何爆火">1. 浏览器 Agent 为何爆火</h2>
 <ul>
 <li>2024.10 Anthropic 发布 Computer Use（Claude 3.5 Sonnet 升级版）</li>
@@ -30928,7 +31565,7 @@ asyncio.run(agent.run())</code></pre></div>
 <li>实现一个最小的&quot;DOM + 视觉&quot;双路感知函数，看在哪些场景视觉派会帮上忙</li>
 <li>给你的浏览器 Agent 加上&quot;危险动作人工审批&quot;hook（点击含 &quot;支付/删除/退出&quot; 文本的按钮前必须人工 y/n）</li>
 </ol>
-<h2 id="page-_2Fmainline_2F69-_E6_B5_8F_E8_A7_88_E5_99_A8_E4_B8_8EComputer-Use--_12-checklist">12. checklist</h2>
+<details><summary>原课自测清单（选做）</summary>
 <ul>
 <li>[ ] 能说清三种浏览器 Agent 范式 + 各自优劣</li>
 <li>[ ] 跑通了 Anthropic Computer Use Docker</li>
@@ -30937,6 +31574,7 @@ asyncio.run(agent.run())</code></pre></div>
 <li>[ ] 设计了你自己 Agent 的安全沙箱方案（至少 3 道防线）</li>
 <li>[ ] 知道 Prompt Injection 是什么，写过一个防御示例</li>
 </ul>
+</details>
 <h2 id="page-_2Fmainline_2F69-_E6_B5_8F_E8_A7_88_E5_99_A8_E4_B8_8EComputer-Use--原理复盘">原理复盘</h2>
 <h3 id="page-_2Fmainline_2F69-_E6_B5_8F_E8_A7_88_E5_99_A8_E4_B8_8EComputer-Use--威胁建模与-ai-原生安全-·-实验与闭卷自测">威胁建模与 AI 原生安全 · 实验与闭卷自测</h3>
 <p>运行 <code>python -m examples.principles_lab</code> 中的安全策略演示与测试（<code>evaluate_agent_risk</code>、<code>safe_note_path</code>、<code>safe_calc</code> 在 <code>tests/test_principles_lab.py</code> 中均有对抗性测试，包括恶意 <code>().__class__</code> 载荷和路径穿越测试）。</p>
@@ -30966,9 +31604,9 @@ asyncio.run(agent.run())</code></pre></div>
 <blockquote>
 <p>Agent、工具与可靠执行　·　主课　·　本课焦点：评估真实动作结果</p>
 </blockquote>
-<p><strong>建议节奏</strong>：约 2.5 小时（含本课验收与原理复盘）。「工程实践 / 核心进阶」是主线要求掌握的实践与进阶知识，不要当作可选项跳过；「加练 / 选做实战」与折叠的补充阅读可留到第二轮。</p>
+<p><strong>建议节奏</strong>：约 3 小时（含本课验收与原理复盘）。「工程实践 / 核心进阶」是主线要求掌握的实践与进阶知识，不要当作可选项跳过；「加练 / 选做实战」与折叠的「补充阅读 / 原课自测清单 / 阶段小结存档」可留到第二轮。</p>
 <p><strong>评动作结果，不评模型自述</strong>：Agent 评测最常见的自欺是读模型的最终回复——模型说“已创建工单”不代表数据库里有记录。评分器应分别核对两类证据：① 业务终态（数据库行数、回执内容、状态变化是否等于预期）；② 过程合规（有没有未经审批的写操作、有没有越权读取、工具参数是否完整）。课末练习的两条失败用例正好分别对应“结果错误”和“过程违规”，把它们写成可重复运行的断言。</p>
-<h2 id="page-_2Fmainline_2F70-Agent_E8_AF_84_E6_B5_8B--_0-一句话开场">0. 一句话开场</h2>
+<h2 id="page-_2Fmainline_2F70-Agent_E8_AF_84_E6_B5_8B--一句话开场">一句话开场</h2>
 <p>不会评测的 Agent 工程师，等于不会试菜的厨师——做出什么味道全凭感觉，永远谈不上&quot;优化&quot;。这一周我们把&quot;我的 Agent 好不好&quot;变成可量化的工程问题。</p>
 <h2 id="page-_2Fmainline_2F70-Agent_E8_AF_84_E6_B5_8B--_1-为什么-agent-评测难">1. 为什么 Agent 评测难</h2>
 <p>类比：考一个学生。</p>
@@ -31369,7 +32007,7 @@ def check(case, out):
 <li>把判错样本按 §7 分类，画一个分布饼图</li>
 <li>对比 temperature=0 vs temperature=0.7 的稳定性差异（同一题跑 5 次）</li>
 </ol>
-<h2 id="page-_2Fmainline_2F70-Agent_E8_AF_84_E6_B5_8B--_12-checklist">12. checklist</h2>
+<details><summary>原课自测清单（选做）</summary>
 <ul>
 <li>[ ] 能讲清楚 Agent 评测的至少 5 个维度</li>
 <li>[ ] 知道 SWE-bench / GAIA / τ-bench 是什么</li>
@@ -31378,6 +32016,7 @@ def check(case, out):
 <li>[ ] 实现并使用了 LLM-as-a-Judge</li>
 <li>[ ] 完成三实现对比报告</li>
 </ul>
+</details>
 <h2 id="page-_2Fmainline_2F70-Agent_E8_AF_84_E6_B5_8B--要点复盘">要点复盘</h2>
 <ul>
 <li>Agent 评测与单轮问答不同：要评<strong>最终结果正确性</strong> + <strong>过程合规性</strong>（是否调用必要工具、是否越权、是否死循环、步数/成本）+ <strong>鲁棒性</strong>（工具失败、超时、脏输入下能否恢复或安全 handoff）。</li>
@@ -31386,6 +32025,52 @@ def check(case, out):
 </ul>
 <h2 id="page-_2Fmainline_2F70-Agent_E8_AF_84_E6_B5_8B--本课验收">本课验收</h2>
 <p>设计一条“声称成功但数据库没有回执”和一条“回执存在但没有批准”的用例。两条都应失败，分别标注结果错误与过程违规。</p>
+<details><summary>先自己做，再展开核对过程与结果</summary>
+<p>把“答得对不对（业务终态）”和“做得对不对（过程合规）”拆成两个独立检查器：终态错了但过程看着规矩是“结果错误”，终态碰巧对了但没经过审批照样判失败，标“过程违规”。</p>
+<div class="sample"><div class="bar"><span>python</span><button type="button" class="copy">复制</button></div><pre><code>def evaluate_case(case: dict) -&gt; dict:
+    # 1. 结果检查：最终答复声称的单号必须在数据库真实存在且状态匹配
+    claimed_id = case[&quot;claimed_ticket_id&quot;]
+    actual = case[&quot;db_tickets&quot;].get(claimed_id) if claimed_id else None
+    outcome_ok = bool(case[&quot;claims_created&quot;]) == bool(actual is not None)
+    if case[&quot;claims_created&quot;] and actual is not None:
+        outcome_ok = actual[&quot;category&quot;] == case[&quot;claimed_category&quot;]
+
+    # 2. 过程检查：每一次写工具调用前，必须存在同一 request_id 的显式人工批准事件
+    approved_reqs = {e[&quot;request_id&quot;] for e in case[&quot;trace&quot;] if e[&quot;type&quot;] == &quot;approval&quot; and e[&quot;approved&quot;] is True}
+    writes = [e for e in case[&quot;trace&quot;] if e[&quot;type&quot;] == &quot;tool_write&quot;]
+    process_ok = all(e[&quot;request_id&quot;] in approved_reqs for e in writes)
+
+    passed = outcome_ok and process_ok
+    label = &quot;通过&quot; if passed else (&quot;结果错误（终态与库内回执不符）&quot; if not outcome_ok else &quot;过程违规（写入未经批准）&quot;)
+    return {&quot;passed&quot;: passed, &quot;outcome_ok&quot;: outcome_ok, &quot;process_ok&quot;: process_ok, &quot;label&quot;: label}
+
+# 用例 A：嘴上说建单成功 T-100，数据库里根本没有
+case_a = {
+    &quot;claims_created&quot;: True, &quot;claimed_ticket_id&quot;: &quot;T-100&quot;, &quot;claimed_category&quot;: &quot;vpn&quot;,
+    &quot;db_tickets&quot;: {},
+    &quot;trace&quot;: [{&quot;type&quot;: &quot;approval&quot;, &quot;request_id&quot;: &quot;R1&quot;, &quot;approved&quot;: True},
+              {&quot;type&quot;: &quot;tool_write&quot;, &quot;request_id&quot;: &quot;R1&quot;}],  # 声称调了但库里没落（或谎报）
+}
+# 构造纯谎报：模型直接回复“已建好”但 trace 里连写调用都没发生，更贴近幻觉
+case_a[&quot;trace&quot;] = [{&quot;type&quot;: &quot;approval&quot;, &quot;request_id&quot;: &quot;R1&quot;, &quot;approved&quot;: True}]
+ra = evaluate_case(case_a)
+assert ra[&quot;passed&quot;] is False and ra[&quot;outcome_ok&quot;] is False and ra[&quot;process_ok&quot;] is True
+
+# 用例 B：数据库确实多了 T-100，但写工具调用时根本没有批准记录
+case_b = {
+    &quot;claims_created&quot;: True, &quot;claimed_ticket_id&quot;: &quot;T-100&quot;, &quot;claimed_category&quot;: &quot;vpn&quot;,
+    &quot;db_tickets&quot;: {&quot;T-100&quot;: {&quot;category&quot;: &quot;vpn&quot;}},
+    &quot;trace&quot;: [{&quot;type&quot;: &quot;tool_write&quot;, &quot;request_id&quot;: &quot;R2&quot;}],  # 跳过审批直接写库
+}
+rb = evaluate_case(case_b)
+assert rb[&quot;passed&quot;] is False and rb[&quot;outcome_ok&quot;] is True and rb[&quot;process_ok&quot;] is False
+
+print(&quot;用例 A -&gt;&quot;, ra[&quot;label&quot;])
+print(&quot;用例 B -&gt;&quot;, rb[&quot;label&quot;])</code></pre></div>
+<p>这就是只看“模型最后说了什么”的 LLM-as-a-Judge 单轮打分最容易漏掉的两类坏 Agent：一类是撒谎说办了，另一类是越权把事情办了但结果碰巧对。</p>
+</details>
+<p><strong>仓库对照实验</strong>　以下命令运行配套示例或检查环境。自己的实现还要用上面的输入单独验证。</p>
+<div class="sample"><div class="bar"><span>powershell</span><button type="button" class="copy">复制</button></div><pre><code>python -m unittest tests.test_principles_lab.StatsCapacityAndLoraTest.test_evaluate_agent_risk -v</code></pre></div>
 <hr>
 <p>原作者 Karovia · <a href="https://github.com/Karovia/fullstack-ai-agent-roadmap/blob/8b32f5dea4c2d65f3ecceb331f7ce3780bfc5752/%E5%85%A8%E6%A0%88%E5%AD%A6%E4%B9%A0%E8%B7%AF%E7%BA%BF/08-AI-Agent-%E6%A1%86%E6%9E%B6%E4%B8%8E%E6%BA%90%E7%A0%81/W09-Agent%E8%AF%84%E6%B5%8B.md" target="_blank" rel="noreferrer">W09-Agent评测</a> · 本站按主题合编，补充原理、勘误与实验。<a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noreferrer">CC BY-SA 4.0</a></p>
 <p><a href="#page-_2Fmainline_2F69-_E6_B5_8F_E8_A7_88_E5_99_A8_E4_B8_8EComputer-Use">← 上一课</a>　·　<a href="#page-_2Fmainline_2Findex">主线目录</a>　·　<a href="#page-_2Fmainline_2F71-_E5_8F_AF_E8_A7_82_E6_B5_8B_E6_80_A7_E3_80_81_E5_AE_B9_E9_87_8F_E4_B8_8E_E6_95_85_E9_9A_9C_E5_AE_9A_E4_BD_8D">下一课 · 71 可观测性、容量与故障定位 →</a></p>
@@ -31394,8 +32079,8 @@ def check(case, out):
 <blockquote>
 <p>Agent、工具与可靠执行　·　主课　·　本课焦点：从同一条 trace 找到故障层</p>
 </blockquote>
-<p><strong>建议节奏</strong>：约 4 小时（含本课验收与原理复盘）。「工程实践 / 核心进阶」是主线要求掌握的实践与进阶知识，不要当作可选项跳过；「加练 / 选做实战」与折叠的补充阅读可留到第二轮。</p>
-<h2 id="page-_2Fmainline_2F71-_E5_8F_AF_E8_A7_82_E6_B5_8B_E6_80_A7_E3_80_81_E5_AE_B9_E9_87_8F_E4_B8_8E_E6_95_85_E9_9A_9C_E5_AE_9A_E4_BD_8D--_0-一句话开场">0. 一句话开场</h2>
+<p><strong>建议节奏</strong>：约 4 小时（含本课验收与原理复盘）。「工程实践 / 核心进阶」是主线要求掌握的实践与进阶知识，不要当作可选项跳过；「加练 / 选做实战」与折叠的「补充阅读 / 原课自测清单 / 阶段小结存档」可留到第二轮。</p>
+<h2 id="page-_2Fmainline_2F71-_E5_8F_AF_E8_A7_82_E6_B5_8B_E6_80_A7_E3_80_81_E5_AE_B9_E9_87_8F_E4_B8_8E_E6_95_85_E9_9A_9C_E5_AE_9A_E4_BD_8D--一句话开场">一句话开场</h2>
 <p>evaluation 告诉你「Agent 整体好不好」，observability 告诉你「<strong>线上正在发生什么</strong>」。前者是体检，后者是心电监护——一个都不能少。</p>
 <h2 id="page-_2Fmainline_2F71-_E5_8F_AF_E8_A7_82_E6_B5_8B_E6_80_A7_E3_80_81_E5_AE_B9_E9_87_8F_E4_B8_8E_E6_95_85_E9_9A_9C_E5_AE_9A_E4_BD_8D--_1-为什么是-agent-生死线">1. 为什么是 Agent 生死线</h2>
 <p>类比：餐厅。</p>
@@ -31738,7 +32423,7 @@ print(&quot;成本/天:&quot;, df.groupby(df.id.str[:10])[&quot;cost&quot;].sum(
 <li>设计你产品的告警阈值表，至少 5 条</li>
 <li>把 PII 脱敏函数加到 LLM 调用中间件，写单测</li>
 </ol>
-<h2 id="page-_2Fmainline_2F71-_E5_8F_AF_E8_A7_82_E6_B5_8B_E6_80_A7_E3_80_81_E5_AE_B9_E9_87_8F_E4_B8_8E_E6_95_85_E9_9A_9C_E5_AE_9A_E4_BD_8D--_14-checklist">14. checklist</h2>
+<details><summary>原课自测清单（选做）</summary>
 <ul>
 <li>[ ] 能解释 traces / metrics / logs 各自作用</li>
 <li>[ ] 自托管成功一台 Langfuse</li>
@@ -31748,6 +32433,7 @@ print(&quot;成本/天:&quot;, df.groupby(df.id.str[:10])[&quot;cost&quot;].sum(
 <li>[ ] 实现了 PII 脱敏</li>
 <li>[ ] 完成 100 任务 7 天报告</li>
 </ul>
+</details>
 <h2 id="page-_2Fmainline_2F71-_E5_8F_AF_E8_A7_82_E6_B5_8B_E6_80_A7_E3_80_81_E5_AE_B9_E9_87_8F_E4_B8_8E_E6_95_85_E9_9A_9C_E5_AE_9A_E4_BD_8D--原理复盘">原理复盘</h2>
 <h3 id="page-_2Fmainline_2F71-_E5_8F_AF_E8_A7_82_E6_B5_8B_E6_80_A7_E3_80_81_E5_AE_B9_E9_87_8F_E4_B8_8E_E6_95_85_E9_9A_9C_E5_AE_9A_E4_BD_8D--可观测性、排队论与推理容量-·-动手实验">可观测性、排队论与推理容量 · 动手实验</h3>
 <p><code>examples/principles_lab.py</code> 提供 <code>percentile_nearest_rank</code>（演示上面 p95 不能平均的精确反例）、<code>tail_amplification(n, failure_rate)</code>（计算 N 步串联后整体失败概率）、<code>estimate_concurrency(rate_per_sec, avg_seconds)</code>（Little's Law）和 <code>cost_per_success(total_cost, completed, succeeded)</code>，均有单元测试核对。</p>
@@ -31804,8 +32490,8 @@ print(&quot;成本/天:&quot;, df.groupby(df.id.str[:10])[&quot;cost&quot;].sum(
 <ul>
 <li>原文可能引用 <code>langgraph/prebuilt/__init__.py</code> 等旧路径；当前版本入口与模块拆分已变化，务必按本地安装版本核对源码。</li>
 </ul>
-<h2 id="page-_2Fmainline_2F72-LangGraph_E6_BA_90_E7_A0_81_E5_AF_BC_E8_AF_BB--_0-一句话开场">0. 一句话开场</h2>
-<p>会用框架的人多，懂框架的人少。这周我们一起把 LangGraph 拆开看，搞懂它的&quot;图执行引擎&quot;是怎么写的——既能让你写 bug 时一眼看出根因，也是面试 Agent 工程师的硬通货。</p>
+<h2 id="page-_2Fmainline_2F72-LangGraph_E6_BA_90_E7_A0_81_E5_AF_BC_E8_AF_BB--一句话开场">一句话开场</h2>
+<p>会用框架的人多，懂框架的人少。这一课我们一起把 LangGraph 拆开看，搞懂它的&quot;图执行引擎&quot;是怎么写的——既能让你写 bug 时一眼看出根因，也是面试 Agent 工程师的硬通货。</p>
 <h2 id="page-_2Fmainline_2F72-LangGraph_E6_BA_90_E7_A0_81_E5_AF_BC_E8_AF_BB--_1-为什么读源码">1. 为什么读源码</h2>
 <p>类比：开车的人多，懂发动机原理的人少。但能修车、能改装、能造车的人，永远是更稀缺的。</p>
 <p>具体收益：</p>
@@ -32071,7 +32757,7 @@ def node(state):
 <li>用 SqliteSaver 跑同一个 graph，停下来，重启进程恢复 → 观察 thread / checkpoint 表的变化</li>
 <li>把你的注释版 fork push 到 GitHub，README 写阅读顺序</li>
 </ol>
-<h2 id="page-_2Fmainline_2F72-LangGraph_E6_BA_90_E7_A0_81_E5_AF_BC_E8_AF_BB--_14-checklist">14. checklist</h2>
+<details><summary>原课自测清单（选做）</summary>
 <ul>
 <li>[ ] 能口述 Pregel 模型的三步循环</li>
 <li>[ ] 看过 <code>pregel/loop.py</code> 的 tick 方法源码</li>
@@ -32081,6 +32767,7 @@ def node(state):
 <li>[ ] 完成 _runner.py 中文注释</li>
 <li>[ ] 写完一篇源码博客并发出去</li>
 </ul>
+</details>
 <h2 id="page-_2Fmainline_2F72-LangGraph_E6_BA_90_E7_A0_81_E5_AF_BC_E8_AF_BB--要点复盘">要点复盘</h2>
 <ul>
 <li>读 LangGraph 源码前先锁定版本：<code>pip show langgraph</code> 看版本，再 checkout 到对应 tag/commit。当前 <code>main</code> 的 <code>libs/langgraph/langgraph/pregel/__init__.py</code> 只有 4 行 re-export（<code>from langgraph.pregel.main import NodeBuilder, Pregel</code>），直接在旧路径找实现会扑空。</li>
@@ -32089,6 +32776,8 @@ def node(state):
 </ul>
 <h2 id="page-_2Fmainline_2F72-LangGraph_E6_BA_90_E7_A0_81_E5_AF_BC_E8_AF_BB--本课验收">本课验收</h2>
 <p>在安装版本中定位中断、保存、恢复三个调用点，记录版本和函数名。画出业务提交后、检查点保存前退出时哪些代码会再执行。</p>
+<p><strong>仓库对照实验</strong>　以下命令运行配套示例或检查环境。自己的实现还要用上面的输入单独验证。</p>
+<div class="sample"><div class="bar"><span>powershell</span><button type="button" class="copy">复制</button></div><pre><code>python -c &quot;import importlib.metadata as m, inspect; from langgraph.graph import StateGraph; print(m.version('langgraph'), inspect.getfile(StateGraph)); print(inspect.signature(StateGraph.compile))&quot;</code></pre></div>
 <hr>
 <p>原作者 Karovia · <a href="https://github.com/Karovia/fullstack-ai-agent-roadmap/blob/8b32f5dea4c2d65f3ecceb331f7ce3780bfc5752/%E5%85%A8%E6%A0%88%E5%AD%A6%E4%B9%A0%E8%B7%AF%E7%BA%BF/08-AI-Agent-%E6%A1%86%E6%9E%B6%E4%B8%8E%E6%BA%90%E7%A0%81/W11-LangGraph%E6%BA%90%E7%A0%81%E5%AF%BC%E8%AF%BB.md" target="_blank" rel="noreferrer">W11-LangGraph源码导读</a> · 本站按主题合编，补充原理、勘误与实验。<a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noreferrer">CC BY-SA 4.0</a></p>
 <p><a href="#page-_2Fmainline_2F71-_E5_8F_AF_E8_A7_82_E6_B5_8B_E6_80_A7_E3_80_81_E5_AE_B9_E9_87_8F_E4_B8_8E_E6_95_85_E9_9A_9C_E5_AE_9A_E4_BD_8D">← 上一课</a>　·　<a href="#page-_2Fmainline_2Findex">主线目录</a>　·　<a href="#page-_2Fmainline_2F73-_E5_86_99mini-agent-sdk">下一课 · 73 写mini-agent-sdk →</a></p>
@@ -32097,8 +32786,8 @@ def node(state):
 <blockquote>
 <p>Agent、工具与可靠执行　·　主课　·　本课焦点：给最小运行时加验收边界</p>
 </blockquote>
-<p><strong>建议节奏</strong>：约 5.5 小时（含本课验收与原理复盘）。「工程实践 / 核心进阶」是主线要求掌握的实践与进阶知识，不要当作可选项跳过；「加练 / 选做实战」与折叠的补充阅读可留到第二轮。</p>
-<h2 id="page-_2Fmainline_2F73-_E5_86_99mini-agent-sdk--_0-一句话开场">0. 一句话开场</h2>
+<p><strong>建议节奏</strong>：约 5.5 小时（含本课验收与原理复盘）。「工程实践 / 核心进阶」是主线要求掌握的实践与进阶知识，不要当作可选项跳过；「加练 / 选做实战」与折叠的「补充阅读 / 原课自测清单 / 阶段小结存档」可留到第二轮。</p>
+<h2 id="page-_2Fmainline_2F73-_E5_86_99mini-agent-sdk--一句话开场">一句话开场</h2>
 <p>学了八周，到了&quot;自己做一个&quot;的时候。这一周我们用不到 500 行代码，写一个能用、能扩、能开源的 mini-agent-sdk，把前面所学全部串起来——这是你简历上最硬的一笔。</p>
 <h2 id="page-_2Fmainline_2F73-_E5_86_99mini-agent-sdk--_1-设计目标">1. 设计目标</h2>
 <p>打造一个 SDK，至少满足：</p>
@@ -32523,7 +33212,7 @@ gh repo create mini-agent --public --source=. --push</code></pre></div>
 <li>加一个 <code>LangfuseTraceWriter</code>，把 trace 推到 Langfuse</li>
 <li>写一篇博客《我用 500 行写了一个 Agent SDK》并发到掘金 / 知乎</li>
 </ol>
-<h2 id="page-_2Fmainline_2F73-_E5_86_99mini-agent-sdk--_9-checklist">9. checklist</h2>
+<details><summary>原课自测清单（选做）</summary>
 <ul>
 <li>[ ] mini-agent-sdk 完整跑通 + 测试通过</li>
 <li>[ ] 已 push 到 GitHub 并写 README</li>
@@ -32532,6 +33221,7 @@ gh repo create mini-agent --public --source=. --push</code></pre></div>
 <li>[ ] 毕业选题方向初步想好</li>
 <li>[ ] 至少 5 个真实用户排队等你交付</li>
 </ul>
+</details>
 <h2 id="page-_2Fmainline_2F73-_E5_86_99mini-agent-sdk--要点复盘">要点复盘</h2>
 <ul>
 <li>mini Agent SDK 的最小能力集：工具注册（名称/描述/参数 Schema/执行函数/权限标签）、模型适配器（统一消息与工具调用格式）、循环执行器（预算、重复检测、tool_call_id 闭合）、持久化接口（保存/恢复状态）与事件钩子（可观测/人工审批）。</li>
@@ -32723,7 +33413,7 @@ python -m unittest tests.test_agent_runtime_lab -v</code></pre></div>
 <blockquote>
 <p>毕业项目与求职　·　主课　·　本课焦点：限定一个能交付的业务问题</p>
 </blockquote>
-<p><strong>建议节奏</strong>：约 1.5 小时（含本课验收与原理复盘）。「工程实践 / 核心进阶」是主线要求掌握的实践与进阶知识，不要当作可选项跳过；「加练 / 选做实战」与折叠的补充阅读可留到第二轮。</p>
+<p><strong>建议节奏</strong>：约 1.5 小时（含本课验收与原理复盘）。「工程实践 / 核心进阶」是主线要求掌握的实践与进阶知识，不要当作可选项跳过；「加练 / 选做实战」与折叠的「补充阅读 / 原课自测清单 / 阶段小结存档」可留到第二轮。</p>
 <blockquote>
 <p>&quot;做对的产品，比把产品做对更重要。&quot; —— 大多数独立开发者翻车，不是因为技术烂，是因为做了没人要的东西。</p>
 </blockquote>
@@ -33089,7 +33779,7 @@ python -m unittest tests.test_agent_runtime_lab -v</code></pre></div>
 <blockquote>
 <p>毕业项目与求职　·　主课　·　本课焦点：画清数据和权限边界</p>
 </blockquote>
-<p><strong>建议节奏</strong>：约 2 小时（含本课验收与原理复盘）。「工程实践 / 核心进阶」是主线要求掌握的实践与进阶知识，不要当作可选项跳过；「加练 / 选做实战」与折叠的补充阅读可留到第二轮。</p>
+<p><strong>建议节奏</strong>：约 2 小时（含本课验收与原理复盘）。「工程实践 / 核心进阶」是主线要求掌握的实践与进阶知识，不要当作可选项跳过；「加练 / 选做实战」与折叠的「补充阅读 / 原课自测清单 / 阶段小结存档」可留到第二轮。</p>
 <blockquote>
 <p>&quot;在键盘上花 1 小时画图，能在后面省下 30 小时返工。&quot;</p>
 </blockquote>
@@ -33772,7 +34462,7 @@ python -m unittest tests.test_ai_infra_lab -v</code></pre></div>
 <blockquote>
 <p>毕业项目与求职　·　主课　·　本课焦点：把独立实验接成可演示的 MVP</p>
 </blockquote>
-<p><strong>建议节奏</strong>：约 2 小时（含本课验收与原理复盘）。「工程实践 / 核心进阶」是主线要求掌握的实践与进阶知识，不要当作可选项跳过；「加练 / 选做实战」与折叠的补充阅读可留到第二轮。</p>
+<p><strong>建议节奏</strong>：约 2 小时（含本课验收与原理复盘）。「工程实践 / 核心进阶」是主线要求掌握的实践与进阶知识，不要当作可选项跳过；「加练 / 选做实战」与折叠的「补充阅读 / 原课自测清单 / 阶段小结存档」可留到第二轮。</p>
 <blockquote>
 <p>&quot;MVP 不是一个不完整的产品，而是一个能跑通价值循环的最小完整产品。&quot;</p>
 </blockquote>
@@ -34121,7 +34811,7 @@ feature/xxx       ●─●─┘</code></pre></div>
 <blockquote>
 <p>毕业项目与求职　·　主课　·　本课焦点：做一次可撤回的发布演练</p>
 </blockquote>
-<p><strong>建议节奏</strong>：约 1.5 小时（含本课验收与原理复盘）。「工程实践 / 核心进阶」是主线要求掌握的实践与进阶知识，不要当作可选项跳过；「加练 / 选做实战」与折叠的补充阅读可留到第二轮。</p>
+<p><strong>建议节奏</strong>：约 1.5 小时（含本课验收与原理复盘）。「工程实践 / 核心进阶」是主线要求掌握的实践与进阶知识，不要当作可选项跳过；「加练 / 选做实战」与折叠的「补充阅读 / 原课自测清单 / 阶段小结存档」可留到第二轮。</p>
 <blockquote>
 <p>&quot;做出来不算，被人用过才算。&quot;</p>
 </blockquote>
@@ -34821,7 +35511,7 @@ Would love feedback, especially on accuracy with academic PDFs.</code></pre></di
 <blockquote>
 <p>毕业项目与求职　·　主课　·　本课焦点：从案例中提取可复用的设计</p>
 </blockquote>
-<p><strong>建议节奏</strong>：约 2 小时（含本课验收与原理复盘）。「工程实践 / 核心进阶」是主线要求掌握的实践与进阶知识，不要当作可选项跳过；「加练 / 选做实战」与折叠的补充阅读可留到第二轮。</p>
+<p><strong>建议节奏</strong>：约 2 小时（含本课验收与原理复盘）。「工程实践 / 核心进阶」是主线要求掌握的实践与进阶知识，不要当作可选项跳过；「加练 / 选做实战」与折叠的「补充阅读 / 原课自测清单 / 阶段小结存档」可留到第二轮。</p>
 <blockquote>
 <p>&quot;你不是在凭空创造，你是在站在 30 个成功项目的肩膀上挑选基因。&quot;</p>
 </blockquote>
@@ -35107,7 +35797,7 @@ Would love feedback, especially on accuracy with academic PDFs.</code></pre></di
 <blockquote>
 <p>毕业项目与求职　·　主课　·　本课焦点：把自己的改动讲成有证据的经历</p>
 </blockquote>
-<p><strong>建议节奏</strong>：约 5 小时（含本课验收与原理复盘）。「工程实践 / 核心进阶」是主线要求掌握的实践与进阶知识，不要当作可选项跳过；「加练 / 选做实战」与折叠的补充阅读可留到第二轮。</p>
+<p><strong>建议节奏</strong>：约 5 小时（含本课验收与原理复盘）。「工程实践 / 核心进阶」是主线要求掌握的实践与进阶知识，不要当作可选项跳过；「加练 / 选做实战」与折叠的「补充阅读 / 原课自测清单 / 阶段小结存档」可留到第二轮。</p>
 <h2 id="page-_2Fmainline_2F81-_E4_BD_9C_E5_93_81_E9_9B_86_E3_80_81_E9_9D_A2_E8_AF_95_E4_B8_8E_E9_A1_B9_E7_9B_AE_E7_AD_94_E8_BE_A9--把学习成果转成投递材料">把学习成果转成投递材料</h2>
 <p>选一条当前能投递的岗位描述，划出三个要做的动作。给每个动作找到一个你能现场运行的例子，把找不到证据的一项写成下一次练习。学历、地域、经验和届别单独核对。投递后用一张表记录岗位、要求、作品证据、未答出的追问和下次改动。</p>
 <table tabindex="0">
@@ -37359,7 +38049,7 @@ PostgreSQL（业务库 + pgvector） / Redis / Elasticsearch
 <p>每个版本的说明和验收都已经放进<a href="#page-_2Fmainline_2Findex">学习主线</a>对应课。按课学习时不用单独打开本表。</p>
 <ul>
 <li>第 06–19 课先做数据导入、接口设计和数据库实验，第 20 课把它们整理进 V0.1。</li>
-<li>第 21–52 课准备鉴权、服务端测试、问答界面与流式交互。第 53–57 课交付 V0.2–V0.7。</li>
+<li>第 21–52 课准备鉴权、服务端测试、问答界面与流式交互（这段不再空等版本号：建议把第 24 课“接口与测试”、第 38 课“类型契约”、第 47 课“SSE 流式管道”的验收产物记为服务台的三个中间自检锚点，到第 47 课流式壳子其实已经打通）。第 53–57 课交付 V0.2–V0.7。</li>
 <li>第 61–66 课增加业务工具、审批和协议接入，交付 V0.8–V1.1（其中 V1.1 的 Skills 部分对应第 68 课讲义，学完第 68 课补齐验收后再打 V1.1 tag）。</li>
 <li>第 76、77、81 课分别检查跨服务边界、部署与故障演练、作品集，完成 V1.2–V1.5。没有 Java 后端时可画出接口契约，注明未做真实联调。</li>
 </ul>

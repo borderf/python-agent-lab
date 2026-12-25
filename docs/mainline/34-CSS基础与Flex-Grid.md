@@ -2,7 +2,7 @@
 
 > JavaScript 与浏览器　·　主课　·　本课焦点：让长引用在窄屏可读
 
-**建议节奏**：约 3.5 小时（含本课验收与原理复盘）。「工程实践 / 核心进阶」是主线要求掌握的实践与进阶知识，不要当作可选项跳过；「加练 / 选做实战」与折叠的补充阅读可留到第二轮。
+**建议节奏**：约 3.5 小时（含本课验收与原理复盘）。「工程实践 / 核心进阶」是主线要求掌握的实践与进阶知识，不要当作可选项跳过；「加练 / 选做实战」与折叠的「补充阅读 / 原课自测清单 / 阶段小结存档」可留到第二轮。
 
 > 学习目标：能不查文档写出居中、两栏、三栏、卡片网格等任意布局。
 
@@ -474,7 +474,7 @@ stretch (默认):       flex-start:        center:         flex-end:
 | 1024px | lg 笔记本 |
 | 1280px | xl 桌面 |
 
-## 十、选做实战
+## 十、本课大实战
 
 ### 10.1 复刻 GitHub 主页（简化版）
 
@@ -584,7 +584,8 @@ stretch (默认):       flex-start:        center:         flex-end:
 - QR code component
 - Order summary card
 
-## ✅ 周末 Checklist
+<details>
+<summary>原课自测清单（选做）</summary>
 
 - [ ] 能背出选择器优先级公式
 - [ ] 项目第一行写 `* { box-sizing: border-box; }`
@@ -594,7 +595,9 @@ stretch (默认):       flex-start:        center:         flex-end:
 - [ ] 一行代码用 grid 写自适应卡片
 - [ ] 写了至少 1 个完整页面
 
-## 🐛 本周常见错误
+</details>
+
+## 🐛 本课常见错误
 
 | 现象 | 原因 | 解决 |
 |------|------|------|
@@ -606,7 +609,8 @@ stretch (默认):       flex-start:        center:         flex-end:
 | 图片下面有空白 | img 默认 inline | `img { display: block; }` |
 | flex 子项不收缩 | flex-shrink 默认 1 但内容太长 | `min-width: 0` |
 
-## 📚 资源
+<details>
+<summary>补充阅读（选做）</summary>
 
 - MDN CSS：https://developer.mozilla.org/zh-CN/docs/Web/CSS
 - Flexbox 游戏：https://flexboxfroggy.com
@@ -614,6 +618,8 @@ stretch (默认):       flex-start:        center:         flex-end:
 - 小抄：https://css-tricks.com/snippets/css/a-guide-to-flexbox/
 - 配色：https://coolors.co
 - Frontend Mentor：https://www.frontendmentor.io
+
+</details>
 
 ## 要点复盘
 

@@ -2,11 +2,11 @@
 
 > Agent、工具与可靠执行　·　主课　·　本课焦点：评估真实动作结果
 
-**建议节奏**：约 2.5 小时（含本课验收与原理复盘）。「工程实践 / 核心进阶」是主线要求掌握的实践与进阶知识，不要当作可选项跳过；「加练 / 选做实战」与折叠的补充阅读可留到第二轮。
+**建议节奏**：约 3 小时（含本课验收与原理复盘）。「工程实践 / 核心进阶」是主线要求掌握的实践与进阶知识，不要当作可选项跳过；「加练 / 选做实战」与折叠的「补充阅读 / 原课自测清单 / 阶段小结存档」可留到第二轮。
 
 **评动作结果，不评模型自述**：Agent 评测最常见的自欺是读模型的最终回复——模型说“已创建工单”不代表数据库里有记录。评分器应分别核对两类证据：① 业务终态（数据库行数、回执内容、状态变化是否等于预期）；② 过程合规（有没有未经审批的写操作、有没有越权读取、工具参数是否完整）。课末练习的两条失败用例正好分别对应“结果错误”和“过程违规”，把它们写成可重复运行的断言。
 
-## 0. 一句话开场
+## 一句话开场
 
 不会评测的 Agent 工程师，等于不会试菜的厨师——做出什么味道全凭感觉，永远谈不上"优化"。这一周我们把"我的 Agent 好不好"变成可量化的工程问题。
 
@@ -318,7 +318,8 @@ def check(case, out):
 4. 把判错样本按 §7 分类，画一个分布饼图
 5. 对比 temperature=0 vs temperature=0.7 的稳定性差异（同一题跑 5 次）
 
-## 12. checklist
+<details>
+<summary>原课自测清单（选做）</summary>
 
 - [ ] 能讲清楚 Agent 评测的至少 5 个维度
 - [ ] 知道 SWE-bench / GAIA / τ-bench 是什么
@@ -326,6 +327,8 @@ def check(case, out):
 - [ ] 用过至少 1 个评测框架（LangSmith / Promptfoo / DeepEval）
 - [ ] 实现并使用了 LLM-as-a-Judge
 - [ ] 完成三实现对比报告
+
+</details>
 
 ## 要点复盘
 
@@ -336,6 +339,64 @@ def check(case, out):
 ## 本课验收
 
 设计一条“声称成功但数据库没有回执”和一条“回执存在但没有批准”的用例。两条都应失败，分别标注结果错误与过程违规。
+
+<details>
+<summary>先自己做，再展开核对过程与结果</summary>
+
+把“答得对不对（业务终态）”和“做得对不对（过程合规）”拆成两个独立检查器：终态错了但过程看着规矩是“结果错误”，终态碰巧对了但没经过审批照样判失败，标“过程违规”。
+
+```python
+def evaluate_case(case: dict) -> dict:
+    # 1. 结果检查：最终答复声称的单号必须在数据库真实存在且状态匹配
+    claimed_id = case["claimed_ticket_id"]
+    actual = case["db_tickets"].get(claimed_id) if claimed_id else None
+    outcome_ok = bool(case["claims_created"]) == bool(actual is not None)
+    if case["claims_created"] and actual is not None:
+        outcome_ok = actual["category"] == case["claimed_category"]
+
+    # 2. 过程检查：每一次写工具调用前，必须存在同一 request_id 的显式人工批准事件
+    approved_reqs = {e["request_id"] for e in case["trace"] if e["type"] == "approval" and e["approved"] is True}
+    writes = [e for e in case["trace"] if e["type"] == "tool_write"]
+    process_ok = all(e["request_id"] in approved_reqs for e in writes)
+
+    passed = outcome_ok and process_ok
+    label = "通过" if passed else ("结果错误（终态与库内回执不符）" if not outcome_ok else "过程违规（写入未经批准）")
+    return {"passed": passed, "outcome_ok": outcome_ok, "process_ok": process_ok, "label": label}
+
+# 用例 A：嘴上说建单成功 T-100，数据库里根本没有
+case_a = {
+    "claims_created": True, "claimed_ticket_id": "T-100", "claimed_category": "vpn",
+    "db_tickets": {},
+    "trace": [{"type": "approval", "request_id": "R1", "approved": True},
+              {"type": "tool_write", "request_id": "R1"}],  # 声称调了但库里没落（或谎报）
+}
+# 构造纯谎报：模型直接回复“已建好”但 trace 里连写调用都没发生，更贴近幻觉
+case_a["trace"] = [{"type": "approval", "request_id": "R1", "approved": True}]
+ra = evaluate_case(case_a)
+assert ra["passed"] is False and ra["outcome_ok"] is False and ra["process_ok"] is True
+
+# 用例 B：数据库确实多了 T-100，但写工具调用时根本没有批准记录
+case_b = {
+    "claims_created": True, "claimed_ticket_id": "T-100", "claimed_category": "vpn",
+    "db_tickets": {"T-100": {"category": "vpn"}},
+    "trace": [{"type": "tool_write", "request_id": "R2"}],  # 跳过审批直接写库
+}
+rb = evaluate_case(case_b)
+assert rb["passed"] is False and rb["outcome_ok"] is True and rb["process_ok"] is False
+
+print("用例 A ->", ra["label"])
+print("用例 B ->", rb["label"])
+```
+
+这就是只看“模型最后说了什么”的 LLM-as-a-Judge 单轮打分最容易漏掉的两类坏 Agent：一类是撒谎说办了，另一类是越权把事情办了但结果碰巧对。
+
+</details>
+
+**仓库对照实验**　以下命令运行配套示例或检查环境。自己的实现还要用上面的输入单独验证。
+
+```powershell
+python -m unittest tests.test_principles_lab.StatsCapacityAndLoraTest.test_evaluate_agent_risk -v
+```
 
 ---
 

@@ -379,7 +379,7 @@ gc.collect()                  # 手动触发
 - [ ] 解释了"为什么是 1.125 倍"
 
 <details>
-<summary>原课加练清单（选做）</summary>
+<summary>原课自测清单（选做）</summary>
 
 - [ ] 能画出 CPython 的 5 阶段流程图
 - [ ] 用 `dis` 读过至少 3 个函数的字节码

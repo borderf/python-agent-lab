@@ -2,7 +2,7 @@
 
 > Agent、工具与可靠执行　·　主课　·　本课焦点：把审批任务拆成有依赖的步骤
 
-**建议节奏**：约 3 小时（含本课验收与原理复盘）。「工程实践 / 核心进阶」是主线要求掌握的实践与进阶知识，不要当作可选项跳过；「加练 / 选做实战」与折叠的补充阅读可留到第二轮。
+**建议节奏**：约 3.5 小时（含本课验收与原理复盘）。「工程实践 / 核心进阶」是主线要求掌握的实践与进阶知识，不要当作可选项跳过；「加练 / 选做实战」与折叠的「补充阅读 / 原课自测清单 / 阶段小结存档」可留到第二轮。
 
 **阅读提示**
 
@@ -282,7 +282,7 @@ agent = g.compile()
 
 **这就是 ReAct 的内部实现**。看懂这张图，你就懂了 90% 的 LangGraph。
 
-## 十三、选做实战：用 LangGraph 重写 第 62 课 的 5 模式
+## 十三、本课实战：用 LangGraph 重写 第 62 课 的 5 模式
 
 写 5 个 .py 文件，每个一张图：
 
@@ -296,7 +296,8 @@ agent = g.compile()
 
 跑通后对比 第 62 课 纯 SDK 版本的代码量和清晰度。
 
-## 十四、checklist
+<details>
+<summary>原课自测清单（选做）</summary>
 
 - [ ] Hello Graph 能跑
 - [ ] 能讲清 State / Node / Edge
@@ -305,6 +306,8 @@ agent = g.compile()
 - [ ] `create_react_agent` 跑通
 - [ ] 自己画的 ToolNode + LLM 图跑通
 - [ ] 5 模式 LangGraph 版全部跑通
+
+</details>
 
 ## 十五、参考
 
@@ -415,6 +418,66 @@ python -m unittest tests.test_agent_runtime_lab -v
 ## 本课验收
 
 查制度与查工单可以独立进行，合并结果要等两者完成。手画 DAG，再故意加一条回边，验证执行前就能发现环。
+
+<details>
+<summary>先自己做，再展开核对过程与结果</summary>
+
+“查制度”和“查工单”没有数据依赖可以并行，汇合节点 `merge` 必须等两者都完成。用 Kahn 拓扑排序在**执行任何业务代码之前**做判环，加回边会在准备阶段直接抛错。
+
+```python
+import asyncio
+
+def topo_sort(nodes: set[str], edges: list[tuple[str, str]]) -> list[str]:
+    indeg = {n: 0 for n in nodes}
+    nxt = {n: [] for n in nodes}
+    for a, b in edges:
+        indeg[b] += 1
+        nxt[a].append(b)
+    queue = [n for n in nodes if indeg[n] == 0]
+    order = []
+    while queue:
+        n = queue.pop(0)
+        order.append(n)
+        for m in nxt[n]:
+            indeg[m] -= 1
+            if indeg[m] == 0:
+                queue.append(m)
+    if len(order) != len(nodes):
+        raise ValueError("DAG 存在环，拒绝进入执行阶段")
+    return order
+
+NODES = {"START", "policy", "ticket", "merge", "END"}
+EDGES = [("START", "policy"), ("START", "ticket"), ("policy", "merge"), ("ticket", "merge"), ("merge", "END")]
+order = topo_sort(NODES, EDGES)
+assert order.index("policy") < order.index("merge") and order.index("ticket") < order.index("merge")
+
+# 加一条回边 merge -> policy：任何节点都没运行就先抛异常
+try:
+    topo_sort(NODES, EDGES + [("merge", "policy")])
+    raise AssertionError("应当检出环")
+except ValueError as exc:
+    print("执行前成功拦截回边:", exc)
+
+events = []
+async def fetch(name, delay, result):
+    await asyncio.sleep(delay)
+    events.append(f"{name}_done")
+    return result
+
+async def main():
+    policy, ticket = await asyncio.gather(fetch("policy", 0.05, "制度 F2"), fetch("ticket", 0.01, "工单 3 天未批"))
+    events.append("merge_start")
+    return f"{policy} + {ticket}"
+
+merged = asyncio.run(main())
+assert merged == "制度 F2 + 工单 3 天未批"
+assert events.index("merge_start") > max(events.index("policy_done"), events.index("ticket_done"))
+print("执行事件顺序:", events)
+```
+
+要点：拓扑排序的判环先于 `asyncio.gather` 发生——如果执行到一半才发现环，前面的节点可能已经产生了副作用。LangGraph 的 `compile()` 阶段就承担这类结构检查。
+
+</details>
 
 **仓库对照实验**　以下命令运行配套示例或检查环境。自己的实现还要用上面的输入单独验证。
 

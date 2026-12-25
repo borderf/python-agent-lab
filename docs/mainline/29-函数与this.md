@@ -2,7 +2,7 @@
 
 > JavaScript 与浏览器　·　主课　·　本课焦点：传递回调时保留调用者
 
-**建议节奏**：约 2 小时（含本课验收与原理复盘）。「工程实践 / 核心进阶」是主线要求掌握的实践与进阶知识，不要当作可选项跳过；「加练 / 选做实战」与折叠的补充阅读可留到第二轮。
+**建议节奏**：约 2.5 小时（含本课验收与原理复盘）。「工程实践 / 核心进阶」是主线要求掌握的实践与进阶知识，不要当作可选项跳过；「加练 / 选做实战」与折叠的「补充阅读 / 原课自测清单 / 阶段小结存档」可留到第二轮。
 
 > 本课目标：把 JS 函数玩明白。重点是 `this` 的 5 种绑定（这是 JS 区别于 Python 的最大坑），以及箭头函数为何不绑 this。结束时你应该能手写 `myCall / myApply / myBind`。
 
@@ -260,13 +260,16 @@ class Calc {
 new Calc(10).add(5).sub(3).mul(2).result(); // 24
 ```
 
-## 周末 Checklist
+<details>
+<summary>原课自测清单（选做）</summary>
 
 - [ ] 能默写箭头函数 5 大特性
 - [ ] 看到任意函数能立即说出 `this` 指向
 - [ ] 手写过 `myBind` 至少一次（不看答案）
 - [ ] 能用 `map/filter/reduce` 链式处理数据
 - [ ] 理解解构 + 默认参数 + 剩余参数
+
+</details>
 
 ## 常见错误
 
@@ -275,10 +278,13 @@ new Calc(10).add(5).sub(3).mul(2).result(); // 24
 3. **箭头函数当构造器**：`new (() => {})()` 直接报错
 4. **`forEach` 不能 break**：用 `for...of` 或 `some/every`
 
-## 资源
+<details>
+<summary>补充阅读（选做）</summary>
 
 - 你不知道的 JavaScript（上卷）第 2 部分 this
 - MDN this：https://developer.mozilla.org/zh-CN/docs/Web/JavaScript/Reference/Operators/this
+
+</details>
 
 ## 要点复盘
 
@@ -288,6 +294,45 @@ new Calc(10).add(5).sub(3).mul(2).result(); // 24
 ## 本课验收
 
 给查询对象写一个读取 `this.name` 的方法，把它单独作为回调传递。用绑定或箭头函数修复，解释两种方式分别从哪里取对象。
+
+<details>
+<summary>先自己做，再展开核对过程与结果</summary>
+
+在 `.mjs`（ES 模块默认严格模式）里，普通函数被单独取出调用时 `this` 是 `undefined`。保存为 `this.mjs` 运行。
+
+```javascript
+import assert from "node:assert/strict"
+
+const query = {
+  name: "VPN-制度",
+  getName() {
+    return this.name // 非严格模式会 fallback 到全局对象再得 undefined，严格模式直接抛 TypeError
+  }
+}
+
+const detached = query.getName
+assert.throws(() => detached(), TypeError)
+
+// 修法一：bind 在创建新函数时锁死 this；借给别的对象调用也不会变
+const bound = detached.bind(query)
+assert.equal(bound(), "VPN-制度")
+const other = { name: "工单系统", getName: query.getName }
+assert.equal(other.getName(), "工单系统")
+assert.equal(bound.call(other), "VPN-制度") // bind 后 this 已固定，call 改不动
+
+// 修法二：箭头函数包装，按定义时的词法作用域找到 query 再调用；重新赋值 query 指向新对象时行为不同
+let target = query
+const arrow = () => target.getName()
+assert.equal(arrow(), "VPN-制度")
+target = { name: "另一个对象", getName: query.getName }
+assert.equal(arrow(), "另一个对象") // 箭头包装每次读当前变量 target
+assert.equal(bound(), "VPN-制度")    // bind 锁的是创建那一刻的 query 对象
+console.log("裸调用报错、bind 固定引用、箭头包装取当前词法变量，三者区别验证通过")
+```
+
+一句话记法：`this` 看“**调用点前面的点是谁**”（`obj.m()` 的 `obj`）；`bind` 把调用点的对象焊死；箭头函数没有自己的 `this`，它的内部 `this` 取外层函数/作用域的 `this`，上面用普通箭头包了一层普通调用，等价于每次执行 `target.getName()`。
+
+</details>
 
 ---
 

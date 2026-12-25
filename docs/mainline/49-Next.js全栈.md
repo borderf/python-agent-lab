@@ -9,8 +9,8 @@
 - 原文示例把 `fetch` 默认行为说成 SSG/force-cache：Next.js 15+ 起 `fetch` 默认不再缓存（no-store 语义），需显式 `{ cache: 'force-cache' }` 或 `{ next: { revalidate } }`；示例中重复声明 `const res` 已改为四个独立变量以便直接复制运行。
 - Next 15+ 动态路由 `params`/`searchParams` 为 Promise，需要 `await params`。
 
-> 上周你已经能用 Vite + React + Router + Zustand 写一个 SPA。
-> 这周升级：**一个 Next.js 项目同时干掉 前端 + 后端 + 部署**。
+> 前面几课你已经学过用 Vite + React + Router + Zustand 搭 SPA。
+> 这一课升级：**一个 Next.js 项目同时干掉 前端 + 后端 + 部署**。
 
 ## 一、为什么需要 Next.js（30 分钟读懂）
 
@@ -309,7 +309,8 @@ export async function renderMd(md: string) {
 }
 ```
 
-## 周末 Checklist
+<details>
+<summary>原课自测清单（选做）</summary>
 
 - [ ] 跑通 `pnpm create next-app` 并理解每个目录
 - [ ] 能解释 RSC / Client Component / `"use client"` 边界
@@ -321,6 +322,8 @@ export async function renderMd(md: string) {
 - [ ] 部署到 Vercel，把链接发给朋友看
 - [ ] 实战：Markdown 博客 + 评论功能上线
 
+</details>
+
 ## 常见错误
 
 | 报错 | 原因 | 解法 |
@@ -331,12 +334,15 @@ export async function renderMd(md: string) {
 | `params should be awaited` | Next 15 起 params 是 Promise | `const { slug } = await params` |
 | `fetch 一直返回旧数据` | Next 15+ 默认不缓存；旧版本默认 force-cache，或显式 force-cache/静态预渲染/CDN 缓存 | 加 `cache: 'no-store'` 或 `next: { revalidate }`，并逐层检查路由缓存/CDN |
 
-## 资源
+<details>
+<summary>补充阅读（选做）</summary>
 
 - 官方教程：https://nextjs.org/learn （强烈建议从头打一遍）
 - App Router 文档：https://nextjs.org/docs/app
 - RSC 解释：https://github.com/reactwg/server-components/discussions/4
 - Vercel 部署：https://vercel.com/docs
+
+</details>
 
 ## 要点复盘
 

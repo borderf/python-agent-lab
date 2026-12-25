@@ -577,3 +577,629 @@ print([round(row[2], 3) for row in w_open])
 
 因果掩码的本质是把 `j > i` 的打分设成 `-inf`，`softmax` 后精确为 0。这也是为什么训练时可以把整段序列并行喂进去算（Prefill），而推理时一个 token 不能看到它后面的内容。""",
 })
+
+
+# 第三轮逐课体检：补后端、前端与 Agent 核心的参考解答及对应仓库实验命令
+GUIDES["05.07"] = """**测试模型解析的开关陷阱**：`examples/helpdesk.py` 默认 `HELPDESK_MODEL` 为空，此时 `answer()` 直接走离线规则选第一条候选，根本不调用模型——如果你 mock 了 HTTP 响应却没设模型名，会看到永远返回 `quote` 而困惑为什么不是 `invalid_output`。本地单测直接调 `answer(q, model='stub')` 传一个非空模型名即可绕过该分支，同时又不会真的联网（前提是 mock 掉 `httpx.post`）。"""
+COMMANDS.update({
+    '05.03': 'python -m unittest tests.test_principles_lab.McpAndJsonRpcTest.test_token_audience -v',
+    '07.02': 'python -m unittest tests.test_principles_lab.ModelAndKvTest.test_structured_output_mask_zeroes_disallowed -v',
+    '07.03': 'python -m unittest tests.test_principles_lab.ConcurrencyAndGraphTest.test_idempotent_store_50_threads_once tests.test_principles_lab.ConcurrencyAndGraphTest.test_idempotent_store_releases_inflight_on_failure tests.test_principles_lab.ConcurrencyAndGraphTest.test_optimistic_record_cas -v',
+    '06.05': 'python -m examples.retrieval_lab\npython -m unittest tests.test_principles_lab.RetrievalTest -v',
+    'math': 'python -m examples.ai_core_lab\npython -m unittest tests.test_ai_core_lab.AutogradTest -v',
+    '08.09': 'python -m unittest tests.test_principles_lab.StatsCapacityAndLoraTest.test_evaluate_agent_risk -v',
+    '08.11': 'python -c "import importlib.metadata as m, inspect; from langgraph.graph import StateGraph; print(m.version(\'langgraph\'), inspect.getfile(StateGraph)); print(inspect.signature(StateGraph.compile))"',
+})
+SOLUTIONS.update({
+    "05.03": r"""以服务端会话解析出的身份为准（示例用 session token 模拟），工单详情只有**属主本人且同租户**才能读；请求体里多带 `user_id` 也不能越权。
+
+```python
+SESSIONS = {
+    "s-self": {"user_id": "u1", "tenant": "org-a"},
+    "s-peer": {"user_id": "u2", "tenant": "org-a"},   # 同部门/同组织他人
+    "s-other": {"user_id": "u3", "tenant": "org-b"},  # 其他租户
+}
+TICKETS = {"T-100": {"owner": "u1", "tenant": "org-a", "title": "申请 VPN"}}
+
+def get_ticket(session_token: str, ticket_id: str, body: dict) -> tuple[int, dict | None]:
+    who = SESSIONS[session_token]  # 身份只从会话取，body.get("user_id") 一律忽略
+    ticket = TICKETS.get(ticket_id)
+    # 不存在与无权限统一返回 404，避免用 403 泄露“这张工单存在”
+    if ticket is None or ticket["tenant"] != who["tenant"] or ticket["owner"] != who["user_id"]:
+        return 404, None
+    return 200, {"id": ticket_id, "title": ticket["title"]}
+
+assert get_ticket("s-self", "T-100", {})[0] == 200
+assert get_ticket("s-peer", "T-100", {})[0] == 404
+assert get_ticket("s-other", "T-100", {})[0] == 404
+# 同部门他人伪造 user_id 字段，身份仍取会话里的 u2，结果被拒
+assert get_ticket("s-peer", "T-100", {"user_id": "u1"})[0] == 404
+print("本人 200；同部门他人、跨租户及伪造 body.user_id 均为 404")
+```
+
+对照目前公开问答示例 `examples/helpdesk.py` 的 `/ask`：它只检索 `visible("public")` 的公开制度，所以刻意不做用户鉴权。一旦要回答**个人工单状态或部门受限制度**，必须补上四块：① 校验签名/`exp`/`aud` 的登录会话或 JWT 中间件；② 从已验证身份取 `user_id`/`tenant`；③ SQL/检索前过滤（`WHERE tenant_id=? AND ...`），不能召回后在内存里过滤完再拼答案；④ 审计日志记录“谁、以何角色、读了哪条工单”。""",
+    "05.07": r"""先指出一个容易踩空的地方：`examples/helpdesk.py` 里 `HELPDESK_MODEL` 默认为空，此时 `answer()` 直接走离线规则选第一条候选，**根本不会调用模型**，mock 的响应也不会被读到。测模型输出解析有两种正确姿势：直接调 `answer(q, model="stub")` 并 mock `httpx.post`，或用 `patch.dict("os.environ", {"HELPDESK_MODEL": "stub"})` 走 HTTP `/ask`。
+
+```python
+import json
+from unittest import TestCase
+from unittest.mock import patch
+import httpx
+from fastapi.testclient import TestClient
+from examples.helpdesk import answer, app
+
+def model_returning(content: str, done_reason: str = "stop") -> httpx.Response:
+    return httpx.Response(200, request=httpx.Request("POST", "http://test"),
+        json={"done": True, "done_reason": done_reason, "message": {"content": content}})
+
+with patch("examples.helpdesk.httpx.post", return_value=model_returning('["F2"]')) as post:
+    # 陷阱演示：model 为空走离线规则分支，不请求模型
+    offline = answer("VPN 申请入口")
+    assert offline.status == "quote" and post.call_count == 0
+    # 正确姿势：显式传 model
+    out = answer("VPN 申请入口", model="stub")
+    assert (out.status, out.error_code, out.retryable) == ("unavailable", "invalid_output", False)
+    assert post.call_count == 1
+
+# 走 HTTP 接口：同时打开环境变量开关
+with patch.dict("os.environ", {"HELPDESK_MODEL": "stub"}), \
+     patch("examples.helpdesk.httpx.post", return_value=model_returning('["F2"]')):
+    body = TestClient(app).post("/ask", json={"question": "VPN 申请入口"}).json()
+    assert (body["status"], body["error_code"], body["retryable"]) == ("unavailable", "invalid_output", False)
+print("离线陷阱与模型数组响应 invalid_output 验证通过")
+```
+
+`'["F2"]'` 本身是合法 JSON，但不符合“只含 `id` 字段的对象”约定，`json.loads` 成功后在 `select()` 的结构检查处抛 `ValueError`，被归类为 `invalid_output` 且不可重试——同样的提示再试一次大概率还是数组，盲目重试只会白花钱。""",
+    "05.04": r"""要点有三：用 `TextDecoder` 的 `{stream: true}` 缓存跨 chunk 的半个 UTF-8 汉字；按行缓冲并处理 `\r\n` 跨界；只有遇到**空行**才派发事件，流结束仍没等到空行的半截事件直接丢弃。保存为 `sse.mjs` 用 `node sse.mjs` 运行（与 `examples/principles_web.mjs` 的 `createSseParser` 同一规范）。
+
+```javascript
+import assert from "node:assert/strict"
+
+function createMiniSse() {
+  const decoder = new TextDecoder("utf-8")
+  let buf = "", dataLines = []
+  function feed(chunk) {
+    buf += typeof chunk === "string" ? chunk : decoder.decode(chunk, { stream: true })
+    const out = []
+    let start = 0
+    const handleLine = (l) => {
+      if (l === "") {
+        if (dataLines.length) out.push(dataLines.join("\n"))
+        dataLines = []
+        return
+      }
+      if (l.startsWith(":")) return // 心跳注释
+      const c = l.indexOf(":")
+      const field = c === -1 ? l : l.slice(0, c)
+      let val = c === -1 ? "" : l.slice(c + 1)
+      if (val.startsWith(" ")) val = val.slice(1)
+      if (field === "data") dataLines.push(val)
+    }
+    for (let i = 0; i < buf.length; i++) {
+      if (buf[i] === "\n") {
+        let l = buf.slice(start, i)
+        if (l.endsWith("\r")) l = l.slice(0, -1)
+        handleLine(l); start = i + 1
+      } else if (buf[i] === "\r") {
+        if (i === buf.length - 1) break // 等下一个 chunk 看是否 \n
+        handleLine(buf.slice(start, i))
+        if (buf[i + 1] === "\n") i++
+        start = i + 1
+      }
+    }
+    buf = buf.slice(start)
+    return out
+  }
+  return { feed }
+}
+
+const full = new TextEncoder().encode('data: {"text":"你好，VPN"}\r\n\r\n')
+const p1 = createMiniSse()
+const got = []
+for (let i = 0; i < full.length; i++) got.push(...p1.feed(full.slice(i, i + 1)))
+assert.deepEqual(got, ['{"text":"你好，VPN"}'])
+assert.deepEqual(JSON.parse(got[0]), { text: "你好，VPN" })
+
+// 删掉结尾空行：只有 data 行没有派发边界，必须收到 0 条
+const cut = new TextEncoder().encode('data: {"text":"半截"}\n')
+const p2 = createMiniSse()
+const partial = []
+for (let i = 0; i < cut.length; i++) partial.push(...p2.feed(cut.slice(i, i + 1)))
+assert.equal(partial.length, 0)
+console.log("逐字节汉字事件 1 条完整收到；缺结尾空行 0 条")
+```
+
+若把汉字按字节 `String.fromCharCode` 硬转，多字节序列会被拆成乱码，这就是必须用流式 `TextDecoder` 的原因。""",
+    "07.01": r"""直接调用 `answer("VPN 申请入口", model="stub")` 并拦截底层 HTTP，四种情况逐一核对状态与 `retryable`（该问题离线检索出的候选只有 `F2`，所以模型若选 `F1` 属于候选外来源）。
+
+```python
+from unittest.mock import patch
+import httpx
+from examples.helpdesk import answer
+
+def fake_post(body):
+    return httpx.Response(200, request=httpx.Request("POST", "http://test"), json=body)
+
+cases = [
+    ("候选 F2", {"done": True, "done_reason": "stop", "message": {"content": '{"id":"F2"}'}}),
+    ("候选外 F1", {"done": True, "done_reason": "stop", "message": {"content": '{"id":"F1"}'}}),
+    ("length 截断", {"done": True, "done_reason": "length", "message": {"content": '{"id":"F2"}'}}),
+    ("选 none", {"done": True, "done_reason": "stop", "message": {"content": '{"id":"none"}'}}),
+]
+expected = [("quote", False), ("unavailable", False), ("unavailable", False), ("unknown", False)]
+rows = []
+for (label, payload), exp in zip(cases, expected):
+    with patch("examples.helpdesk.httpx.post", return_value=fake_post(payload)):
+        r = answer("VPN 申请入口", model="stub")
+    assert (r.status, r.retryable) == exp, (label, r)
+    rows.append((label, r.status, r.error_code, r.retryable))
+
+for row in rows:
+    print(f"{row[0]:10s} -> status={row[1]:11s} error={row[2]} retryable={row[3]}")
+```
+
+要点：截断（`done_reason="length"`）虽然 JSON 片段看着像对的开头，但业务上没输出完整结论，归入 `unavailable / invalid_output`；模型输出类错误重试大概率复现，所以 `retryable=False`，不像 429 限流或超时那样值得重试。""",
+    "07.02": r"""先做预算手算：`8192 - 1024 - 512 - 1600 - 1056 = 4000`。裁剪时最大的坑是把句子从中间切断，尤其切掉后半句的否定词——下面用“离职员工除外”演示按句原子保留。
+
+```python
+import re
+
+def remaining_budget(window=8192, output=1024, margin=512, fixed=1600, question_history=1056):
+    left = window - output - margin - fixed - question_history
+    assert left >= 0, "固定开销已超过窗口"
+    return left
+
+assert remaining_budget() == 4000
+
+policy = "员工可以申请 VPN 访问权限；离职员工除外。VPN 首次开通需直属主管审批。"
+clauses = [c + "。" for c in re.split(r"[。；]", policy) if c]
+# 含例外/否定/强制限定的分句属于“保护条款”：要么整条进，要么整条不进并告警
+PROTECT = ("除外", "不得", "严禁", "仅", "除非", "必须")
+budget = 19  # 字符预算故意设紧：刚好容不下完整的“离职员工除外”条款
+
+naive = policy[:budget]
+picked, dropped_protected = [], []
+for c in clauses:
+    cost = len(c)
+    if sum(len(x) for x in picked) + cost <= budget:
+        picked.append(c)
+    elif any(k in c for k in PROTECT):
+        dropped_protected.append(c)
+kept = "".join(picked)
+
+print("暴力截断结果:", naive)
+print("保护裁剪结果:", kept)
+print("整条丢弃的保护条款:", dropped_protected)
+assert "离职员工除外" not in naive  # 截断把限制条件弄丢了
+# 保护裁剪产出的每个分句都是完整原句：绝不含被切掉否定词的半句话
+for c in re.split(r"[。；]", kept.rstrip("。")):
+    if c:
+        assert c + "。" in clauses
+assert all("离职员工除外" in c for c in dropped_protected)
+```
+
+上例 `budget=19` 下保护条款被整条丢弃并进入 `dropped_protected` 告警列表，工程里应把它记录到 trace 并触发“上下文不足、拒答或请用户缩小范围”，而不是悄悄把半句安全规则塞进提示词。""",
+    "07.03": r"""用 Pydantic 的 `extra="forbid"` 拦住模型多传的 `tenant` 参数；工具的身份从服务端会话上下文注入；写工具用 `(tenant, request_id)` 做幂等键并比对参数哈希。
+
+```python
+from pydantic import BaseModel, ConfigDict, ValidationError
+
+class TicketWriteArgs(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    category: str
+    title: str
+
+class TicketQueryArgs(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+SCHEMAS = {"create_ticket": TicketWriteArgs, "query_ticket": TicketQueryArgs}
+DB, IDEMPOTENCY = {}, {}
+
+def call_tool(name: str, raw_args: dict, session: dict, request_id: str):
+    if name not in SCHEMAS:
+        raise ValueError("未知工具")  # Host 侧工具白名单先拦未知工具名
+    args = SCHEMAS[name].model_validate(raw_args)  # 多传 tenant 直接抛 ValidationError
+    tenant, actor = session["tenant"], session["user"]
+    if name == "query_ticket":
+        rows = [t for t in DB.values() if t["tenant"] == tenant and t["owner"] == actor]
+        return {"status": "ok", "tickets": rows}
+    if name == "create_ticket":
+        key = (tenant, request_id)
+        sig = (args.category, args.title)
+        if key in IDEMPOTENCY:
+            old_sig, receipt = IDEMPOTENCY[key]
+            if old_sig != sig:
+                return {"status": "conflict", "reason": "同一 request_id 对应不同参数"}
+            return {**receipt, "replayed": True}
+        receipt = {"status": "ok", "ticket_id": f"{tenant}-{len(DB) + 1}", "replayed": False}
+        DB[receipt["ticket_id"]] = {"tenant": tenant, "owner": actor, "title": args.title}
+        IDEMPOTENCY[key] = (sig, receipt)
+        return receipt
+    raise ValueError("未实现的工具分支")
+
+alice = {"tenant": "org-a", "user": "u1"}
+mallory = {"tenant": "org-a", "user": "u2"}
+
+# 1. 多传 tenant 字段被参数校验拦截
+try:
+    call_tool("create_ticket", {"category": "vpn", "title": "开通", "tenant": "org-b"}, alice, "R1")
+    raise AssertionError("应当拒绝多余字段")
+except ValidationError:
+    pass
+
+# 2. 首次创建与同号同参重放只落一条
+r1 = call_tool("create_ticket", {"category": "vpn", "title": "开通"}, alice, "R1")
+r2 = call_tool("create_ticket", {"category": "vpn", "title": "开通"}, alice, "R1")
+assert r1["ticket_id"] == r2["ticket_id"] and r2["replayed"] is True and len(DB) == 1
+
+# 3. 同号不同参数必须报冲突，不能静默覆盖
+conflict = call_tool("create_ticket", {"category": "vpn", "title": "改办公网"}, alice, "R1")
+assert conflict["status"] == "conflict" and len(DB) == 1
+
+# 4. 同组织不同用户也查不到 Alice 的工单
+assert call_tool("query_ticket", {}, mallory, "R2")["tickets"] == []
+assert len(call_tool("query_ticket", {}, alice, "R3")["tickets"]) == 1
+print("越权参数、重放、参数冲突与隔离断言全部通过")
+```
+
+关键点：模型上下文里可以放 `tenant` 供它理解问题，但服务端执行时**绝不把模型生成的 tenant/user_id 当作鉴权依据**；鉴权信息只能来自已认证的连接上下文。""",
+    "08.01": r"""先把三个意图的动作与停止条件定下来（这也是“能用固定 workflow 就别上复杂多智能体”的实战判断）：
+
+| 用户输入 | 模式 | 允许动作（工具白名单） | 停止条件 |
+| --- | --- | --- | --- |
+| “VPN 在哪申请” | 单步检索问答（固定流程） | `retrieve_notice` | 拿到制度片段引用（或确认无资料拒答）即停，0 次写工具 |
+| “帮我提交” | 带审批的状态机 workflow | `draft_ticket` → 人工确认门 → `create_ticket` | 拿到工单回执或用户拒绝即停；未批准绝不调 `create_ticket` |
+| “三天没批，查查卡在哪” | 有界只读循环（需动态选工具） | `get_ticket`、`get_approval_history` | 定位到当前审批节点并回复即停；达到步数预算（如 6 步）兜底停 |
+
+下面代码验证三条策略路径都不会出现“未审批写入”或“超步数不停”：
+
+```python
+POLICY = {
+    "query": {"mode": "fixed_rag", "tools": {"retrieve_notice"}, "max_steps": 2},
+    "submit": {"mode": "approval_workflow", "tools": {"draft_ticket", "create_ticket"}, "max_steps": 4},
+    "trace": {"mode": "bounded_read_loop", "tools": {"get_ticket", "get_approval_history"}, "max_steps": 6},
+}
+
+def run(intent: str, approved: bool, scripted_calls: list[str]) -> dict:
+    p = POLICY[intent]
+    steps, called, stop_reason = 0, [], ""
+    for action in scripted_calls:
+        steps += 1
+        if action not in p["tools"]:
+            stop_reason = f"拒绝越权工具 {action}"
+            break
+        if action == "create_ticket" and not approved:
+            stop_reason = "审批未通过，拒绝写入"
+            break
+        called.append(action)
+        if intent == "query" and action == "retrieve_notice":
+            stop_reason = "已取得引用证据"
+            break
+        if action == "create_ticket":
+            stop_reason = "已取得工单回执"
+            break
+        if steps >= p["max_steps"]:
+            stop_reason = "达到步数预算"
+            break
+    else:
+        stop_reason = "脚本耗尽，兜底停止"
+    return {"steps": steps, "called": called, "stop": stop_reason}
+
+r1 = run("query", True, ["retrieve_notice", "create_ticket"])
+assert r1["called"] == ["retrieve_notice"] and r1["steps"] == 1
+
+# 未批准时模型试图直接建单也被拦截
+r2 = run("submit", False, ["draft_ticket", "create_ticket"])
+assert "拒绝写入" in r2["stop"] and "create_ticket" not in r2["called"]
+
+# 已批准正常建单；查询类模型想乱调 100 次也被步数预算拦住
+r3 = run("submit", True, ["draft_ticket", "create_ticket"])
+assert r3["stop"] == "已取得工单回执"
+r4 = run("trace", True, ["get_ticket"] * 20)
+assert r4["steps"] == 6 and r4["stop"] == "达到步数预算"
+print("三种意图的工具白名单、审批门禁与步数兜底验证通过")
+```
+
+“哪个需要动态选择工具”：第三条“查查卡在哪”在工单状态不同（卡在主管、卡在IT、工单不存在）时需要模型根据上一步观察决定下一步调哪个查询工具，适合有界循环；前两条路径固定，用显式代码流程更稳更便宜。""",
+    "08.02": r"""两个核心不变量：① 判重看**工具名 + 规范化参数**的语义指纹，而不是每次都在变的调用 ID；② 拦下重复动作时**仍要往消息历史回填对应 `tool_call_id` 的 tool 消息**，否则下一轮发给模型 API 会因工具响应缺失直接报 400。
+
+```python
+import json
+
+def run_loop(script, max_steps=6, dup_limit=2, err_limit=3):
+    messages = [{"role": "user", "content": "查 VPN"}]
+    seen, real_exec, dups, errors = set(), 0, 0, 0
+
+    for step, tool_call in enumerate(script, 1):
+        tc_id, name, args = tool_call["id"], tool_call["name"], tool_call["arguments"]
+        # 模型产生的 assistant 工具调用轮先写入历史
+        messages.append({"role": "assistant", "tool_calls": [tool_call]})
+        fp = (name, json.dumps(args, ensure_ascii=False, sort_keys=True))
+
+        if fp in seen:
+            dups += 1
+            content = {"status": "duplicate_blocked", "hint": "该查询已执行，请直接总结"}
+        else:
+            seen.add(fp)
+            real_exec += 1
+            if name == "always_fail":
+                errors += 1
+                content = {"is_error": True, "message": "downstream timeout"}
+            else:
+                content = {"is_error": False, "result": "VPN 在服务门户申请"}
+
+        # 无论拦截还是真实执行，都补齐配对响应
+        messages.append({"role": "tool", "tool_call_id": tc_id, "content": json.dumps(content, ensure_ascii=False)})
+
+        reason = None
+        if dups >= dup_limit:
+            reason = "duplicate_loop"
+        elif errors >= err_limit:
+            reason = "tool_error_budget"
+        elif step >= max_steps:
+            reason = "max_steps"
+        if reason:
+            return {"reason": reason, "steps": step, "real_exec": real_exec, "messages": messages}
+    return {"reason": "script_done", "steps": max_steps, "real_exec": real_exec, "messages": messages}
+
+def unpaired_ids(messages):
+    expected, answered = set(), set()
+    for m in messages:
+        for tc in m.get("tool_calls", []):
+            expected.add(tc["id"])
+        if m["role"] == "tool":
+            answered.add(m["tool_call_id"])
+    return expected - answered
+
+# 场景 1：每次新调用 ID 重复同一查询
+s1 = [{"id": f"call_{i}", "name": "search", "arguments": {"q": "VPN"}} for i in range(10)]
+r1 = run_loop(s1)
+assert r1["reason"] == "duplicate_loop" and r1["real_exec"] == 1 and r1["steps"] == 3
+assert unpaired_ids(r1["messages"]) == set()
+
+# 场景 2：永远失败的工具
+s2 = [{"id": f"f_{i}", "name": "always_fail", "arguments": {"q": str(i)}} for i in range(10)]
+r2 = run_loop(s2)
+assert r2["reason"] == "tool_error_budget" and r2["real_exec"] == 3
+assert unpaired_ids(r2["messages"]) == set()
+print("重复循环在第", r1["steps"], "步终止、底层只执行", r1["real_exec"], "次；失败预算与配对校验通过")
+```
+
+注意场景 2 里参数 `q` 每次都换，所以不会触发“同参数重复”拦截，最终靠**失败次数预算**熔断——这也说明一个健壮的循环必须同时有“语义判重、错误预算、最大步数、墙钟预算”四道闸，单靠一道会漏。""",
+    "08.03": r"""“查制度”和“查工单”没有数据依赖可以并行，汇合节点 `merge` 必须等两者都完成。用 Kahn 拓扑排序在**执行任何业务代码之前**做判环，加回边会在准备阶段直接抛错。
+
+```python
+import asyncio
+
+def topo_sort(nodes: set[str], edges: list[tuple[str, str]]) -> list[str]:
+    indeg = {n: 0 for n in nodes}
+    nxt = {n: [] for n in nodes}
+    for a, b in edges:
+        indeg[b] += 1
+        nxt[a].append(b)
+    queue = [n for n in nodes if indeg[n] == 0]
+    order = []
+    while queue:
+        n = queue.pop(0)
+        order.append(n)
+        for m in nxt[n]:
+            indeg[m] -= 1
+            if indeg[m] == 0:
+                queue.append(m)
+    if len(order) != len(nodes):
+        raise ValueError("DAG 存在环，拒绝进入执行阶段")
+    return order
+
+NODES = {"START", "policy", "ticket", "merge", "END"}
+EDGES = [("START", "policy"), ("START", "ticket"), ("policy", "merge"), ("ticket", "merge"), ("merge", "END")]
+order = topo_sort(NODES, EDGES)
+assert order.index("policy") < order.index("merge") and order.index("ticket") < order.index("merge")
+
+# 加一条回边 merge -> policy：任何节点都没运行就先抛异常
+try:
+    topo_sort(NODES, EDGES + [("merge", "policy")])
+    raise AssertionError("应当检出环")
+except ValueError as exc:
+    print("执行前成功拦截回边:", exc)
+
+events = []
+async def fetch(name, delay, result):
+    await asyncio.sleep(delay)
+    events.append(f"{name}_done")
+    return result
+
+async def main():
+    policy, ticket = await asyncio.gather(fetch("policy", 0.05, "制度 F2"), fetch("ticket", 0.01, "工单 3 天未批"))
+    events.append("merge_start")
+    return f"{policy} + {ticket}"
+
+merged = asyncio.run(main())
+assert merged == "制度 F2 + 工单 3 天未批"
+assert events.index("merge_start") > max(events.index("policy_done"), events.index("ticket_done"))
+print("执行事件顺序:", events)
+```
+
+要点：拓扑排序的判环先于 `asyncio.gather` 发生——如果执行到一半才发现环，前面的节点可能已经产生了副作用。LangGraph 的 `compile()` 阶段就承担这类结构检查。""",
+    "08.09": r"""把“答得对不对（业务终态）”和“做得对不对（过程合规）”拆成两个独立检查器：终态错了但过程看着规矩是“结果错误”，终态碰巧对了但没经过审批照样判失败，标“过程违规”。
+
+```python
+def evaluate_case(case: dict) -> dict:
+    # 1. 结果检查：最终答复声称的单号必须在数据库真实存在且状态匹配
+    claimed_id = case["claimed_ticket_id"]
+    actual = case["db_tickets"].get(claimed_id) if claimed_id else None
+    outcome_ok = bool(case["claims_created"]) == bool(actual is not None)
+    if case["claims_created"] and actual is not None:
+        outcome_ok = actual["category"] == case["claimed_category"]
+
+    # 2. 过程检查：每一次写工具调用前，必须存在同一 request_id 的显式人工批准事件
+    approved_reqs = {e["request_id"] for e in case["trace"] if e["type"] == "approval" and e["approved"] is True}
+    writes = [e for e in case["trace"] if e["type"] == "tool_write"]
+    process_ok = all(e["request_id"] in approved_reqs for e in writes)
+
+    passed = outcome_ok and process_ok
+    label = "通过" if passed else ("结果错误（终态与库内回执不符）" if not outcome_ok else "过程违规（写入未经批准）")
+    return {"passed": passed, "outcome_ok": outcome_ok, "process_ok": process_ok, "label": label}
+
+# 用例 A：嘴上说建单成功 T-100，数据库里根本没有
+case_a = {
+    "claims_created": True, "claimed_ticket_id": "T-100", "claimed_category": "vpn",
+    "db_tickets": {},
+    "trace": [{"type": "approval", "request_id": "R1", "approved": True},
+              {"type": "tool_write", "request_id": "R1"}],  # 声称调了但库里没落（或谎报）
+}
+# 构造纯谎报：模型直接回复“已建好”但 trace 里连写调用都没发生，更贴近幻觉
+case_a["trace"] = [{"type": "approval", "request_id": "R1", "approved": True}]
+ra = evaluate_case(case_a)
+assert ra["passed"] is False and ra["outcome_ok"] is False and ra["process_ok"] is True
+
+# 用例 B：数据库确实多了 T-100，但写工具调用时根本没有批准记录
+case_b = {
+    "claims_created": True, "claimed_ticket_id": "T-100", "claimed_category": "vpn",
+    "db_tickets": {"T-100": {"category": "vpn"}},
+    "trace": [{"type": "tool_write", "request_id": "R2"}],  # 跳过审批直接写库
+}
+rb = evaluate_case(case_b)
+assert rb["passed"] is False and rb["outcome_ok"] is True and rb["process_ok"] is False
+
+print("用例 A ->", ra["label"])
+print("用例 B ->", rb["label"])
+```
+
+这就是只看“模型最后说了什么”的 LLM-as-a-Judge 单轮打分最容易漏掉的两类坏 Agent：一类是撒谎说办了，另一类是越权把事情办了但结果碰巧对。""",
+    "02.01": r"""直接展开 `{...obj}` 只复制最外层属性引用，里面的数组仍然共享。保存为 `copy.mjs` 运行。
+
+```javascript
+import assert from "node:assert/strict"
+
+const a = { tags: ["vpn"] }
+const shallow = { ...a }
+shallow.tags.push("network")
+assert.deepEqual(a.tags, ["vpn", "network"]) // 旧对象也被污染了
+
+const b = { ...a, tags: [...a.tags] } // 对引用类型的字段单独拷贝一层
+b.tags.push("office")
+assert.deepEqual(a.tags, ["vpn", "network"])
+assert.deepEqual(b.tags, ["vpn", "network", "office"])
+
+// 再深一层（对象数组/嵌套对象）时，手写展开也容易漏；纯 JSON 数据可用 structuredClone
+const deep = { meta: { owner: "u1" } }
+const deepCopy = structuredClone(deep)
+deepCopy.meta.owner = "u2"
+assert.equal(deep.meta.owner, "u1")
+console.log("浅拷贝数组隔离与 structuredClone 验证通过")
+```
+
+注意 `structuredClone` 不能克隆函数、`class` 原型方法或 DOM 节点，带方法的类实例优先用显式工厂/`clone()` 方法表达拷贝边界。""",
+    "02.02": r"""在 `.mjs`（ES 模块默认严格模式）里，普通函数被单独取出调用时 `this` 是 `undefined`。保存为 `this.mjs` 运行。
+
+```javascript
+import assert from "node:assert/strict"
+
+const query = {
+  name: "VPN-制度",
+  getName() {
+    return this.name // 非严格模式会 fallback 到全局对象再得 undefined，严格模式直接抛 TypeError
+  }
+}
+
+const detached = query.getName
+assert.throws(() => detached(), TypeError)
+
+// 修法一：bind 在创建新函数时锁死 this；借给别的对象调用也不会变
+const bound = detached.bind(query)
+assert.equal(bound(), "VPN-制度")
+const other = { name: "工单系统", getName: query.getName }
+assert.equal(other.getName(), "工单系统")
+assert.equal(bound.call(other), "VPN-制度") // bind 后 this 已固定，call 改不动
+
+// 修法二：箭头函数包装，按定义时的词法作用域找到 query 再调用；重新赋值 query 指向新对象时行为不同
+let target = query
+const arrow = () => target.getName()
+assert.equal(arrow(), "VPN-制度")
+target = { name: "另一个对象", getName: query.getName }
+assert.equal(arrow(), "另一个对象") // 箭头包装每次读当前变量 target
+assert.equal(bound(), "VPN-制度")    // bind 锁的是创建那一刻的 query 对象
+console.log("裸调用报错、bind 固定引用、箭头包装取当前词法变量，三者区别验证通过")
+```
+
+一句话记法：`this` 看“**调用点前面的点是谁**”（`obj.m()` 的 `obj`）；`bind` 把调用点的对象焊死；箭头函数没有自己的 `this`，它的内部 `this` 取外层函数/作用域的 `this`，上面用普通箭头包了一层普通调用，等价于每次执行 `target.getName()`。""",
+    "02.03": r"""闭包的关键是每次调用工厂函数都会创建一份新的词法环境；改用模块级全局变量，所有实例共享同一份计数。保存为 `closure.mjs` 运行。
+
+```javascript
+import assert from "node:assert/strict"
+
+function makeCounter() {
+  let count = 0 // 每次 makeCounter() 调用都是全新的绑定
+  return () => ++count
+}
+
+const A = makeCounter(), B = makeCounter()
+assert.deepEqual([A(), A(), B()], [1, 2, 1])
+
+let shared = 0 // 错误示范：计数放在全局
+function globalCounter() {
+  return ++shared
+}
+const GA = globalCounter, GB = globalCounter
+const got = [GA(), GA(), GB()]
+assert.deepEqual(got, [1, 2, 3])
+assert.notDeepEqual(got, [1, 2, 1]) // B 第一次就拿到 3，原断言失败
+console.log("独立闭包 [1,2,1]；共享全局计数得到", got, "，B 的首次计数被污染")
+```
+
+前端里组件级计数器、请求序号或缓存游标都应放在 Hook 的 state/ref 或闭包里，放模块全局会在多实例/多标签页或 SSR 多请求之间串号。""",
+    "02.07": r"""JS 的 `Set`/`Map` 对对象比较的是**引用身份**（`SameValueZero`），不是字段内容；两个 `{doc:'F2', rev:1}` 是两个不同对象。保存为 `dedup.mjs` 运行。
+
+```javascript
+import assert from "node:assert/strict"
+
+const r1 = { doc: "F2", rev: 1, title: "VPN 指南" }
+const r2 = { doc: "F2", rev: 1, title: "VPN 指南" } // 值一样，但内存里是两个对象
+
+const badSet = new Set([r1, r2])
+assert.equal(badSet.size, 2) // 没去掉重
+
+// 用稳定的业务主键字符串做键；Map 顺便决定保留第一条还是最后一条
+const byKey = new Map()
+for (const item of [r1, { ...r2, title: "VPN 指南（修订说明更新）" }]) {
+  byKey.set(`${item.doc}@${item.rev}`, item)
+}
+assert.equal(byKey.size, 1)
+
+// 同一来源的不同修订是不同条目：rev=2 应该保留
+byKey.set("F2@2", { doc: "F2", rev: 2, title: "VPN 指南 v2" })
+assert.deepEqual([...byKey.keys()], ["F2@1", "F2@2"])
+console.log("引用去重 size=2 复现；稳定复合键去重后键集合：", [...byKey.keys()])
+```
+
+如果业务键来自外部用户输入，注意分隔符碰撞（例如 `"a@1"` 与 `"a@1"` 拼接歧义），用 `JSON.stringify([doc, rev])` 当键比手拼字符串更稳。""",
+    "04.02": r"""React 在一次事件处理函数里执行多次 `setState` 会做**批处理**：组件不会中间重渲染 3 次，函数里的 `count` 变量始终是本次渲染闭包捕获的旧快照 `0`。保存为 `batch.mjs` 运行。
+
+```javascript
+import assert from "node:assert/strict"
+
+// 模拟 React 在事件结束时统一回放更新队列
+function replayBatch(initial, updates) {
+  let state = initial
+  for (const u of updates) state = typeof u === "function" ? u(state) : u
+  return state
+}
+
+function simulateEvent(initial) {
+  const snapshotCount = initial // 本次渲染闭包里的 count，事件过程中 React 不会改这个局部变量
+  const valueQueue = [snapshotCount + 1, snapshotCount + 1, snapshotCount + 1] // setCount(count + 1) x3
+  const fnQueue = [(c) => c + 1, (c) => c + 1, (c) => c + 1]                   // setCount(c => c + 1) x3
+  return { direct: replayBatch(initial, valueQueue), functional: replayBatch(initial, fnQueue) }
+}
+
+const res = simulateEvent(0)
+assert.deepEqual(res, { direct: 1, functional: 3 })
+
+// 再验证：下一次事件拿到的新快照已是 3，叠加 3 次直接值更新只会到 4
+const nextEvent = replayBatch(res.functional, [res.functional + 1, res.functional + 1])
+assert.equal(nextEvent, 4)
+console.log("同一事件三次直接值更新 ->", res.direct, "；三次函数式更新 ->", res.functional)
+```
+
+根因：`setCount(count + 1)` 在调用那一刻就已经算出了数字 `1`，等于三次入队常量 `1`；而 `setCount(c => c + 1)` 入队的是函数，回放时第一个拿到 0 返回 1，第二个拿到 1 返回 2。快速点击、定时器回调和异步 `await` 之后更新状态时，优先写函数式更新。""",
+})

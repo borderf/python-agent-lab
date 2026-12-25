@@ -6,7 +6,7 @@
 
 > 这一周是**整章的终极挑战**：你将不再把 LLM 当黑盒，而是亲手把 Transformer 的每一个齿轮拼起来。完成它，你看 Claude / GPT 的眼神都不一样了。
 
-## 0. 为什么必须从零写一遍
+## 为什么必须从零写一遍
 
 读 100 篇 RAG 综述不如自己训出一个 GPT 的那个下午。原因：
 
@@ -390,7 +390,7 @@ Of Lancaster the doom which my brother...
 
 ### 13.2 LLMs-from-scratch (Sebastian Raschka)
 
-仓库：`rasbt/LLMs-from-scratch`。**章节式教学**（含 BPE、SFT、LoRA、DPO），中文社区翻译多。和本周联动学最佳。
+仓库：`rasbt/LLMs-from-scratch`。**章节式教学**（含 BPE、SFT、LoRA、DPO），中文社区翻译多。和当前课的 GPT 实现对照着学最佳。
 
 ## 14. 推理优化简介（了解即可）
 
@@ -425,7 +425,8 @@ llama.cpp + GGUF 让 70B 模型在你笔记本上跑成为可能。
 4. **加 KV Cache**：让 generate 速度翻倍
 5. **跑 Karpathy 的 GPT-2 复现**：扩到 124M 参数
 
-## 17. Checklist
+<details>
+<summary>原课自测清单（选做）</summary>
 
 - [ ] PyTorch 五件套熟练
 - [ ] 能口述 Q/K/V/softmax/causal mask
@@ -438,6 +439,8 @@ llama.cpp + GGUF 让 70B 模型在你笔记本上跑成为可能。
 - [ ] LLMs-from-scratch 至少跑完前 5 章
 - [ ] 推理优化 5 个名词能解释
 - [ ] 5000 字博客发布
+
+</details>
 
 <details>
 <summary>原课阶段小结存档（课序已按主线重排，此处仅供回看，可跳过）</summary>
