@@ -1,14 +1,39 @@
 # 15 CPython源码导读
 
-> Python 与工程化　·　深入　·　本课焦点：把源码观察变成可验证的结论　·　首轮约 1.5 小时，精读约 3.5 小时
+> Python 与工程化　·　深入　·　本课焦点：把源码观察变成可验证的结论　·　首轮约 1 小时，精读约 2.5 小时
 
-**两段代码都让列表多一项，旁观者看到的一样吗？** 先令 `x = [1]`、`y = x`。一轮执行 `x.append(2)`，另一轮从头执行 `x = x + [2]`。先打印 y，再读字节码。
+## 引子 · 两段代码都让列表多一项，旁观者看到的一样吗？
+
+先令 `x = [1]`、`y = x`。一轮执行 `x.append(2)`，另一轮从头执行 `x = x + [2]`。先打印 y，再读字节码。
 
 **学到什么程度**　读源码要能解释一次实测现象。对象头字段、操作码编号和具体扩容系数无需背诵。
 
-**这一课的主线**　这门课是理解 Python“为什么这么表现”的钥匙，但不要求通读 C 源码。抓住一条主线就够了：源码先编成字节码，字节码在循环里操作对象，对象靠引用计数活着、靠扩容和哈希维持速度，而引用计数必须加锁保护——这一条链就是 GIL、内存管理和容器性能的共同根因。
+## 第一层 · 先把旁观者的视角固定下来
 
-## 1. CPython 是什么？🐍
+```python
+import dis
+
+def observe(append):
+    x = [1]
+    y = x
+    if append:
+        x.append(2)
+    else:
+        x = x + [2]
+    return x, y, x is y
+
+print(observe(True))
+print(observe(False))
+dis.dis(observe)
+```
+
+第一轮 y 也变成了 `[1, 2]`。第二轮加法生成新列表，赋值只把 x 指过去，y 仍指向旧列表。现在带着“有没有把结果重新存回局部名字 x”去找指令，就不用从第一条操作码开始背。
+
+## 第二层 · 在执行路径里找那次写回
+
+先看源代码如何变成指令，再对照上面的分支。只找针对 x 的存储，跳过创建列表时两条路径共有的第一次赋值。
+
+### CPython 是什么？🐍
 
 你天天用的 `python`，其实是 **CPython** —— 用 C 语言写的 Python 解释器，由 Guido 等核心开发者维护。还有 PyPy（用 Python 写的、带 JIT）、Jython（跑在 JVM 上）、MicroPython 等等。本章只讲 CPython，因为它是事实标准。
 
@@ -18,7 +43,7 @@
 > # CPython
 > ```
 
-## 2. 整体架构：从 .py 到机器执行 🛤️
+### 整体架构：从 .py 到机器执行 🛤️
 
 ```
 你的 .py 源码
@@ -44,9 +69,7 @@
 
 **类比**：CPython 就是一台**专门为 Python 设计的虚拟机**。Java 有 JVM，Python 有 CPython VM。
 
-## 3. 用 `dis` 看字节码：理解从这里开始 🔍
-
-第一轮 y 也变成了 `[1, 2]`。第二轮加法生成新列表，赋值只把 x 指过去，y 仍指向旧列表。现在带着“有没有把结果重新存回局部名字 x”去找指令，就不用从第一条操作码开始背。
+### 用 `dis` 看字节码：理解从这里开始 🔍
 
 ```python
 import dis
@@ -78,7 +101,7 @@ dis.dis(add)
 
 > 💡 **划重点**：CPython 是**栈式虚拟机**——所有运算都在一个"操作数栈"上做：压栈、弹栈、运算、压栈。这是为什么 `LOAD_FAST` 比 `LOAD_GLOBAL` 快——前者直接数组下标，后者要查 dict。
 
-### 🎯 动手练习 10.1
+#### 🎯 动手练习 10.1
 看下面三段代码的字节码，比较谁更快：
 
 ```python
@@ -110,29 +133,11 @@ CPython 执行 Python 文件分两步：编译器先把源码编译成字节码�
 
 把视角放到内存上：CPython 里每个对象（哪怕是 int、list）外面都包一层统一的 C 结构头，里面存类型指针和引用计数，所以 Python 的整数比 C 的整数大得多、也慢得多——这叫装箱开销，也是 NumPy 这类库快的原因（数据在 C 层连续存放、循环在 C 层跑，不进 Python 求值循环）。后面 list 的底层数组、dict 的哈希表、引用计数与 GIL，全都是围绕这层“带引用计数的对象头”展开的。
 
-<details>
-<summary>按需查阅 · 4. 下载源码 + 目录速览 🗺️</summary>
+## 第三层 · 对象没换，存放元素的空间够用吗
 
-```bash
-git clone --depth 1 https://github.com/python/cpython.git
-cd cpython
-```
+对象身份保持稳定，内部存放引用的数组仍可能搬家。用 `id(x)` 和 `x.__sizeof__()` 分别追踪它们，记录后者跳变的位置。大小变化本身无法证明数据一定搬到了另一个地址。
 
-| 目录 | 内容 | 重要程度 |
-|------|------|---------|
-| `Include/` | 公开头文件 `.h`，定义 PyObject、PyListObject 等 | ⭐⭐⭐ |
-| `Objects/` | 内置类型实现：list/dict/tuple/str/int 都在这里 | ⭐⭐⭐⭐⭐ |
-| `Python/` | 解释器核心：ceval.c（执行循环）、import.c | ⭐⭐⭐⭐ |
-| `Modules/` | 标准库 C 实现：os / itertools / _hashlib | ⭐⭐⭐ |
-| `Lib/` | 纯 Python 写的标准库：collections / functools | ⭐⭐⭐⭐ |
-| `Parser/` | 词法 + 语法分析 | ⭐⭐ |
-| `Doc/` | 文档源码 | ⭐ |
-
-> 💡 **入门最佳路线**：先读 `Objects/listobject.c` —— 里面没复杂宏，是最适合"第一次读 C 源码"的文件。
-
-</details>
-
-## 5. PyListObject：list 在 C 里长啥样 📚
+### PyListObject：list 在 C 里长啥样 📚
 
 `Include/cpython/listobject.h`：
 
@@ -161,7 +166,7 @@ PyListObject
 - 为什么 list 越大越占内存？因为每个元素都要单独分配一个 PyObject。
 - 为什么 NumPy 数组比 list 快？因为它是**连续的原始 double**，没指针、没 PyObject 头。
 
-## 6. list 扩容策略：为什么是 1.125 倍 📈
+### list 扩容策略：为什么是 1.125 倍 📈
 
 `Objects/listobject.c` 的 `list_resize`：
 
@@ -189,7 +194,7 @@ new_allocated = (newsize + newsize // 8 + 6) & ~3      # ~3 = 对齐到 4 的倍
 
 > 💡 **均摊复杂度**：虽然单次扩容是 O(n)（要 memcpy），但每个元素被 copy 的总次数有上界，**均摊到每次 append 仍是 O(1)**。
 
-### 实际测试
+#### 实际测试
 
 ```python
 import sys
@@ -207,119 +212,13 @@ for i in range(40):
 
 用一个教学模型，假设容量每次翻倍。从容量 1 追加到 8 个元素，扩容时需要搬 1、2、4 个引用，合计 7 次。加上每个元素本身的写入，总工作量仍与元素个数同阶。某一次触发扩容可能很慢，均摊 O(1) 描述的是整段操作。CPython 具体增长规则随实现而异，翻倍只用于解释这个结论。
 
-## 7. PyDictObject：哈希表 + 保序 🔑
+## 第四层 · 旧对象什么时候才能释放
 
-`Objects/dictobject.c` 是 CPython 最复杂、最优雅的代码之一。
+第二条路径已经改写 x，为什么旧列表还在？沿着 y 这条引用追下去，再考虑 y 也离开作用域时会发生什么。
 
-### 哈希表基础回顾
+### 内存管理：引用计数 + 分代 GC 🧹
 
-| 冲突解决方式 | 例子 | CPython 用 |
-|------------|------|-----------|
-| **链地址法**（每个槽是个链表） | Java HashMap | ❌ |
-| **开放寻址**（撞了就找下一个空位） | Python | ✅ |
-
-CPython 用**伪随机探测**（`perturb` 变量），让冲突分布更均匀。
-
-### PEP 468：dict 保持插入顺序
-
-Python 3.7+ dict 默认有序。秘密在于**两层结构**：
-
-```c
-struct _dictkeysobject {
-    Py_ssize_t dk_size;            // 哈希索引表
-    Py_ssize_t dk_indices[];       // 紧凑索引：[0, 1, 2, ...]
-    PyDictKeyEntry dk_entries[];   // 真正的 (key, hash, value) 数组，按插入顺序
-};
-```
-
-**类比**：图书馆 = 书架 + 目录卡片。
-- `dk_entries` = 书架（按入库时间摆放）
-- `dk_indices` = 卡片（按字母索引指向书架位置）
-
-冲突时只动卡片，不动书架，所以插入顺序保持。
-
-### 性能关键：hash 函数
-
-```python
-print(hash("abc"))                # 整数
-print(hash((1, 2, 3)))             # tuple 可哈希
-# print(hash([1, 2]))              # 报错：list 不可哈希
-```
-
-> 💡 **划重点**：字典键需要可哈希，且相等的键必须有相同的哈希值。`list` 不可哈希，`tuple` 的每一项都可哈希时才可作键。试比较 `hash((1, 2))` 和 `hash(([1], 2))`。
-
-### 🎯 动手练习 10.2
-解释为什么这段代码会出 bug：
-
-```python
-key = [1, 2, 3]
-d = {tuple(key): "v"}
-key.append(4)
-print(d.get(tuple(key)))   # None
-```
-
-<details>
-<summary>👀 参考答案</summary>
-
-两次调用 `tuple(key)` 得到的元组分别是 `(1, 2, 3)` 和 `(1, 2, 3, 4)`。原字典仍以第一个元组为键。两个元组不相等，即使哈希碰巧相同也不会匹配。再试 `d[(1, 2, 3)]` 验证原值还在。
-</details>
-
-## 8. ceval.c：字节码执行循环 🔄
-
-`Python/ceval.c` 有 5000+ 行，核心是一个巨型 switch：
-
-```c
-// 简化版
-for (;;) {
-    opcode = NEXTOP();
-    switch (opcode) {
-        case LOAD_FAST: {
-            value = GETLOCAL(oparg);
-            PUSH(value);
-            DISPATCH();
-        }
-        case BINARY_OP: {
-            right = POP();
-            left = POP();
-            res = PyNumber_Add(left, right);
-            PUSH(res);
-            DISPATCH();
-        }
-        case RETURN_VALUE:
-            return POP();
-        // ... 100+ 种 opcode
-    }
-}
-```
-
-3.11 引入 **specializing adaptive interpreter**——遇到稳定的类型（比如总是 int + int），自动把 `BINARY_OP` 替换成更快的专用版本。这是 3.11 比 3.10 快 25% 的核心原因。
-
-## 9. GIL：在源码里长这样 🔐
-
-`Python/ceval_gil.c`：
-
-```c
-static int
-take_gil(PyThreadState *tstate)
-{
-    MUTEX_LOCK(gil->mutex);
-    while (_Py_atomic_load_relaxed(&gil->locked)) {
-        // 自旋 + 条件变量等
-        COND_TIMED_WAIT(gil->cond, gil->mutex, INTERVAL);
-    }
-    _Py_atomic_store_relaxed(&gil->locked, 1);
-    MUTEX_UNLOCK(gil->mutex);
-    return 1;
-}
-```
-
-每跑约 100 条字节码或遇到 IO，会调 `drop_gil` 让出。
-
-> 🚀 **重大新闻**：PEP 703（3.13+ 实验性 `--without-gil` 编译选项）正在推进**移除 GIL**。未来几年 Python 多线程会真正能跑满多核。
-
-## 10. 内存管理：引用计数 + 分代 GC 🧹
-
-### 引用计数（主力）
+#### 引用计数（主力）
 
 每个 PyObject 都有 `ob_refcnt` 字段：
 
@@ -342,7 +241,7 @@ print(sys.getrefcount(a))    # 2
 
 **原则**：refcnt = 0 立刻释放。
 
-### 分代 GC（处理循环引用）
+#### 分代 GC（处理循环引用）
 
 ```python
 a = []; b = []
@@ -360,96 +259,11 @@ gc.collect()                  # 手动触发
 
 **机制串讲 · 扩容、哈希、引用计数、GIL 串成一条因果链**
 
-把第 5–10 节连起来看，它们的共同点是如何在“内存”和“速度”之间做交易。list 底层是连续指针数组，预留一些空位（扩容系数约 1.125 倍）才能让 append 摊还下来接近 O(1)——如果每加一个元素就重新申请刚好大小的内存，n 次 append 就是 O(n²) 的拷贝。dict 用开放寻址的哈希表换平均 O(1) 查找，并用额外索引数组保住插入顺序；这些结构都不可避免地消耗比理论数据更多的内存。
+容器扩容时，预留空间可以减少搬动元素的次数。list 底层是连续指针数组，预留一些空位（扩容系数约 1.125 倍）才能让 append 摊还下来接近 O(1)——如果每加一个元素就重新申请刚好大小的内存，n 次 append 就是 O(n²) 的拷贝。dict 用开放寻址的哈希表换平均 O(1) 查找，并用额外索引数组保住插入顺序；这些结构都不可避免地消耗比理论数据更多的内存。
 
 内存回收这一头，引用计数让对象引用归零时立刻释放内存，简单且及时；但它解不开循环引用（A 引用 B、B 又引用 A，计数永远不为 0），所以再配一个定期扫描容器的分代 GC 处理循环垃圾。而这一切为什么和 GIL 绑在一起？因为引用计数是改对象头上的同一个计数变量，如果没有全局锁保证改计数不被多线程打断，对象可能被提前释放或被重复释放造成段错误——去掉 GIL 难就难在不能只删一把锁，得给所有对象换上昂贵的原子计数或新的内存管理方案。理解到这一层，GIL 就不再是“Python 作者随手加的脑残设定”。
 
-## 11. 实战：写一篇博客《Python list 的扩容策略与时间复杂度》📝
-
-**任务**：2000 字 + 内存布局图。
-
-### 推荐结构
-1. **引子**（200 字）：从一段 `for i in range(N): lst.append(i)` 开始，问读者"这是 O(n) 还是 O(n²)？"
-2. **list 内存布局**（400 字）：画 PyListObject 三字段图，说明指针数组。
-3. **扩容公式与曲线**（500 字）：贴 `list_resize` 公式，给出 0→1→4→8→16…的表，画扩容曲线。
-4. **均摊分析**（400 字）：证明每次 append 均摊 O(1)。
-5. **对比 Java/C++**（300 字）：1.5 倍 / 2 倍 / 1.125 倍的取舍。
-6. **实测代码**（200 字）：用 `sys.getsizeof` 实测画图。
-
-### 内存布局图（ASCII 即可）
-
-```
-┌─────────────────────────────────────┐
-│ PyListObject                        │
-├─────────────────────────────────────┤
-│ ob_refcnt = 1                       │
-│ ob_type   = &PyList_Type            │
-│ ob_size   = 3   (实际元素数)         │
-│ allocated = 4   (已分配空间)         │
-│ ob_item ─────► [p0, p1, p2, _ ]    │
-└─────────────────────────────────────┘
-                    │   │   │
-                    ▼   ▼   ▼
-                   42  "x" 3.14
-                 (PyLong/PyUnicode/PyFloat)
-```
-
-### 🎯 验收清单
-- [ ] 字数 ≥ 2000
-- [ ] 至少 1 张内存布局图
-- [ ] 至少 1 段 `sys.getsizeof` 实测代码 + 输出
-- [ ] 引用了 `Objects/listobject.c` 的真实公式
-- [ ] 解释了"为什么是 1.125 倍"
-
-<details>
-<summary>原课自测清单（选做）</summary>
-
-- [ ] 能画出 CPython 的 5 阶段流程图
-- [ ] 用 `dis` 读过至少 3 个函数的字节码
-- [ ] 在本机克隆了 cpython 仓库
-- [ ] 读完了 `Objects/listobject.c`（至少看懂 `list_resize`）
-- [ ] 知道 dict 怎么保持插入顺序（双层结构）
-- [ ] 能解释引用计数 vs 分代 GC 的分工
-- [ ] 知道 GIL 在 `ceval_gil.c`
-- [ ] 写完了 list 扩容博客 ≥ 2000 字
-
-</details>
-
-## 🐛 常见误区
-
-| 误区 | 真相 |
-|------|------|
-| "GIL 让多线程毫无用处" | IO 密集场景多线程仍然有用 |
-| "dict 是 O(1) 永远成立" | 极端 hash 冲突会退化到 O(n) |
-| "list 越大越慢插末尾" | 末尾 append 均摊 O(1)，跟大小无关 |
-| "del x 立即释放内存" | 仅 refcnt-1，归 0 才释放 |
-| "Python 没编译" | 有！.pyc 就是字节码，只是没编译到机器码 |
-
-<details>
-<summary>补充阅读（选做）</summary>
-
-- 《CPython Internals》Anthony Shaw —— **强烈推荐**，系统讲源码
-- 《Python 源码剖析》陈儒 —— 中文经典（基于 2.5，思想仍受用）
-- CPython 官方开发文档：https://devguide.python.org/
-- Brandt Bucher - "Specializing the Python Interpreter"：https://www.youtube.com/watch?v=shQtrn1v7sQ
-- PEP 659（自适应解释器）：https://peps.python.org/pep-0659/
-- PEP 703（无 GIL）：https://peps.python.org/pep-0703/
-
-</details>
-
-## 🎓 第 01 章总结
-
-恭喜你！你已经走过：
-
-```
-W01 语法 → W02 数据结构 → W03 函数 → W04 OOP → W05 装饰器
-       → W06 生成器 → W07 并发 → W08 类型 → W09 工程化 → W10 源码
-```
-
-10 周下来，你不再是"用 Python 写脚本的人"，而是"理解 Python 怎么跑"的人。
-
-
-🐍 **Python，到此为止。但你只是刚刚开始。**
+把结论写成三句，分别记录 Python 层能观察到的行为、这个解释器的实现、换版本需要复测的部分。
 
 ## 要点复盘
 
@@ -806,6 +620,253 @@ star 数:
 - 直觉：PyLongObject 用多个数字位存任意精度整数；小整数 [-5, 256] 在启动时缓存复用。
 - 卡点：用 `is` 比较整数在小整数上碰巧成立；大整数每次新建对象。
 - 自测：解释为什么 `a = 256; b = 256; a is b` 为 True，而 257 的结果不保证。
+
+</details>
+
+<details>
+<summary>选读 · 原课补充讲解、速查与练习</summary>
+
+这门课是理解 Python“为什么这么表现”的钥匙，但不要求通读 C 源码。抓住一条主线就够了：源码先编成字节码，字节码在循环里操作对象，对象靠引用计数活着、靠扩容和哈希维持速度，而引用计数必须加锁保护——这一条链就是 GIL、内存管理和容器性能的共同根因。
+
+
+**4. 下载源码 + 目录速览 🗺️**
+
+
+```bash
+git clone --depth 1 https://github.com/python/cpython.git
+cd cpython
+```
+
+| 目录 | 内容 | 重要程度 |
+|------|------|---------|
+| `Include/` | 公开头文件 `.h`，定义 PyObject、PyListObject 等 | ⭐⭐⭐ |
+| `Objects/` | 内置类型实现：list/dict/tuple/str/int 都在这里 | ⭐⭐⭐⭐⭐ |
+| `Python/` | 解释器核心：ceval.c（执行循环）、import.c | ⭐⭐⭐⭐ |
+| `Modules/` | 标准库 C 实现：os / itertools / _hashlib | ⭐⭐⭐ |
+| `Lib/` | 纯 Python 写的标准库：collections / functools | ⭐⭐⭐⭐ |
+| `Parser/` | 词法 + 语法分析 | ⭐⭐ |
+| `Doc/` | 文档源码 | ⭐ |
+
+> 💡 **入门最佳路线**：先读 `Objects/listobject.c` —— 里面没复杂宏，是最适合"第一次读 C 源码"的文件。
+
+
+**7. PyDictObject：哈希表 + 保序 🔑**
+
+
+`Objects/dictobject.c` 是 CPython 最复杂、最优雅的代码之一。
+
+
+**哈希表基础回顾**
+
+
+| 冲突解决方式 | 例子 | CPython 用 |
+|------------|------|-----------|
+| **链地址法**（每个槽是个链表） | Java HashMap | ❌ |
+| **开放寻址**（撞了就找下一个空位） | Python | ✅ |
+
+CPython 用**伪随机探测**（`perturb` 变量），让冲突分布更均匀。
+
+
+**PEP 468：dict 保持插入顺序**
+
+
+Python 3.7+ dict 默认有序。秘密在于**两层结构**：
+
+```c
+struct _dictkeysobject {
+    Py_ssize_t dk_size;            // 哈希索引表
+    Py_ssize_t dk_indices[];       // 紧凑索引：[0, 1, 2, ...]
+    PyDictKeyEntry dk_entries[];   // 真正的 (key, hash, value) 数组，按插入顺序
+};
+```
+
+**类比**：图书馆 = 书架 + 目录卡片。
+- `dk_entries` = 书架（按入库时间摆放）
+- `dk_indices` = 卡片（按字母索引指向书架位置）
+
+冲突时只动卡片，不动书架，所以插入顺序保持。
+
+
+**性能关键：hash 函数**
+
+
+```python
+print(hash("abc"))                # 整数
+print(hash((1, 2, 3)))             # tuple 可哈希
+# print(hash([1, 2]))              # 报错：list 不可哈希
+```
+
+> 💡 **划重点**：字典键需要可哈希，且相等的键必须有相同的哈希值。`list` 不可哈希，`tuple` 的每一项都可哈希时才可作键。试比较 `hash((1, 2))` 和 `hash(([1], 2))`。
+
+
+**🎯 动手练习 10.2**
+
+解释为什么这段代码会出 bug：
+
+```python
+key = [1, 2, 3]
+d = {tuple(key): "v"}
+key.append(4)
+print(d.get(tuple(key)))   # None
+```
+
+**👀 参考答案**
+
+两次调用 `tuple(key)` 得到的元组分别是 `(1, 2, 3)` 和 `(1, 2, 3, 4)`。原字典仍以第一个元组为键。两个元组不相等，即使哈希碰巧相同也不会匹配。再试 `d[(1, 2, 3)]` 验证原值还在。
+
+
+**8. ceval.c：字节码执行循环 🔄**
+
+
+`Python/ceval.c` 有 5000+ 行，核心是一个巨型 switch：
+
+```c
+// 简化版
+for (;;) {
+    opcode = NEXTOP();
+    switch (opcode) {
+        case LOAD_FAST: {
+            value = GETLOCAL(oparg);
+            PUSH(value);
+            DISPATCH();
+        }
+        case BINARY_OP: {
+            right = POP();
+            left = POP();
+            res = PyNumber_Add(left, right);
+            PUSH(res);
+            DISPATCH();
+        }
+        case RETURN_VALUE:
+            return POP();
+        // ... 100+ 种 opcode
+    }
+}
+```
+
+3.11 引入 **specializing adaptive interpreter**——遇到稳定的类型（比如总是 int + int），自动把 `BINARY_OP` 替换成更快的专用版本。这是 3.11 比 3.10 快 25% 的核心原因。
+
+
+**9. GIL：在源码里长这样 🔐**
+
+
+`Python/ceval_gil.c`：
+
+```c
+static int
+take_gil(PyThreadState *tstate)
+{
+    MUTEX_LOCK(gil->mutex);
+    while (_Py_atomic_load_relaxed(&gil->locked)) {
+        // 自旋 + 条件变量等
+        COND_TIMED_WAIT(gil->cond, gil->mutex, INTERVAL);
+    }
+    _Py_atomic_store_relaxed(&gil->locked, 1);
+    MUTEX_UNLOCK(gil->mutex);
+    return 1;
+}
+```
+
+每跑约 100 条字节码或遇到 IO，会调 `drop_gil` 让出。
+
+> 🚀 **重大新闻**：PEP 703（3.13+ 实验性 `--without-gil` 编译选项）正在推进**移除 GIL**。未来几年 Python 多线程会真正能跑满多核。
+
+
+**11. 实战：写一篇博客《Python list 的扩容策略与时间复杂度》📝**
+
+
+**任务**：2000 字 + 内存布局图。
+
+
+**推荐结构**
+
+1. **引子**（200 字）：从一段 `for i in range(N): lst.append(i)` 开始，问读者"这是 O(n) 还是 O(n²)？"
+2. **list 内存布局**（400 字）：画 PyListObject 三字段图，说明指针数组。
+3. **扩容公式与曲线**（500 字）：贴 `list_resize` 公式，给出 0→1→4→8→16…的表，画扩容曲线。
+4. **均摊分析**（400 字）：证明每次 append 均摊 O(1)。
+5. **对比 Java/C++**（300 字）：1.5 倍 / 2 倍 / 1.125 倍的取舍。
+6. **实测代码**（200 字）：用 `sys.getsizeof` 实测画图。
+
+
+**内存布局图（ASCII 即可）**
+
+
+```
+┌─────────────────────────────────────┐
+│ PyListObject                        │
+├─────────────────────────────────────┤
+│ ob_refcnt = 1                       │
+│ ob_type   = &PyList_Type            │
+│ ob_size   = 3   (实际元素数)         │
+│ allocated = 4   (已分配空间)         │
+│ ob_item ─────► [p0, p1, p2, _ ]    │
+└─────────────────────────────────────┘
+                    │   │   │
+                    ▼   ▼   ▼
+                   42  "x" 3.14
+                 (PyLong/PyUnicode/PyFloat)
+```
+
+
+**🎯 验收清单**
+
+- [ ] 字数 ≥ 2000
+- [ ] 至少 1 张内存布局图
+- [ ] 至少 1 段 `sys.getsizeof` 实测代码 + 输出
+- [ ] 引用了 `Objects/listobject.c` 的真实公式
+- [ ] 解释了"为什么是 1.125 倍"
+
+
+**原课自测清单**
+
+
+- [ ] 能画出 CPython 的 5 阶段流程图
+- [ ] 用 `dis` 读过至少 3 个函数的字节码
+- [ ] 在本机克隆了 cpython 仓库
+- [ ] 读完了 `Objects/listobject.c`（至少看懂 `list_resize`）
+- [ ] 知道 dict 怎么保持插入顺序（双层结构）
+- [ ] 能解释引用计数 vs 分代 GC 的分工
+- [ ] 知道 GIL 在 `ceval_gil.c`
+- [ ] 写完了 list 扩容博客 ≥ 2000 字
+
+
+**🐛 常见误区**
+
+
+| 误区 | 真相 |
+|------|------|
+| "GIL 让多线程毫无用处" | IO 密集场景多线程仍然有用 |
+| "dict 是 O(1) 永远成立" | 极端 hash 冲突会退化到 O(n) |
+| "list 越大越慢插末尾" | 末尾 append 均摊 O(1)，跟大小无关 |
+| "del x 立即释放内存" | 仅 refcnt-1，归 0 才释放 |
+| "Python 没编译" | 有！.pyc 就是字节码，只是没编译到机器码 |
+
+
+**补充阅读**
+
+
+- 《CPython Internals》Anthony Shaw —— **强烈推荐**，系统讲源码
+- 《Python 源码剖析》陈儒 —— 中文经典（基于 2.5，思想仍受用）
+- CPython 官方开发文档：https://devguide.python.org/
+- Brandt Bucher - "Specializing the Python Interpreter"：https://www.youtube.com/watch?v=shQtrn1v7sQ
+- PEP 659（自适应解释器）：https://peps.python.org/pep-0659/
+- PEP 703（无 GIL）：https://peps.python.org/pep-0703/
+
+
+**🎓 第 01 章总结**
+
+
+恭喜你！你已经走过：
+
+```
+W01 语法 → W02 数据结构 → W03 函数 → W04 OOP → W05 装饰器
+       → W06 生成器 → W07 并发 → W08 类型 → W09 工程化 → W10 源码
+```
+
+10 周下来，你不再是"用 Python 写脚本的人"，而是"理解 Python 怎么跑"的人。
+
+
+🐍 **Python，到此为止。但你只是刚刚开始。**
 
 </details>
 

@@ -230,7 +230,7 @@ ENTRIES = {
         "time": "50 分钟",
         "prereq": ["f:02", "k:01/W04"],
         "principles": [
-            "装饰器本质是**高阶函数**：`@deco` 等价于 `fn = deco(fn)`；带参数装饰器多一层闭包（`retry(times=3)` 返回真正的 decorator）。`@wraps` 把原函数的 `__name__`/`__doc__`/`__wrapped__` 复制到包装函数，避免元数据丢失。",
+            "装饰器本质是**高阶函数**：`@deco` 等价于 `fn = deco(fn)`；带参数装饰器多一层闭包（`retry(times=3)` 返回真正的 decorator）。`@wraps` 复制原函数的名字和文档等信息，并让包装器的 `__wrapped__` 指向原函数。",
             "上下文管理器协议是 `__enter__` 返回绑定值、`__exit__(exc_type, exc, tb)` 负责清理；`__exit__` 返回真值会**吞掉异常**，通常应返回 `None/False` 让异常继续传播，清理放 `try/finally`。",
             "`@contextmanager` 把生成器变成上下文管理器：`yield` 之前是进入逻辑，之后是退出逻辑；必须把清理放在 `finally` 中，否则代码块抛异常时清理不会执行（原课 `bad_timer` 正是反例）。",
         ],

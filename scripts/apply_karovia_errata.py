@@ -267,12 +267,15 @@ add_corrections("07-AI基础-Prompt与LLM/W04-RAG完整实现.md", [
      "引用 `[n]` 对应候选列表的第 n 项。点击时读取这一项的 `page` 和 `source`，避免把候选序号误当作 PDF 页码。"),
     ("## 18. 实战：完整 RAG 系统", """## 18. 实战：对接 RAG 检索与流式界面
 
-这是接口骨架。需要自己提供 `pipeline`、配置模型客户端，并将同源 `/api/ask` 代理到 FastAPI。下文用单行 JSON 和 LF 换行发送 SSE 事件。仓库可直接运行的 `examples.helpdesk` 另有只读 `/ask` 接口，返回普通 JSON。"""),
+先沿着一条请求读完下面两个文件。前端把问题放入 JSON，后端选出 top，流中先发送答复片段，再发送来源列表。注意最后的 citations 包含全部入选候选，尚未证明每条都支持回答。把返回的编号与候选和原文逐一核对，才能展示为已核验的引用。
+
+这是接口骨架，仅适合用公开的模拟材料演示传输。上传、检索和返回来源前还需自行实现身份校验、文件限制与资料授权。需要自己提供 `pipeline`、配置模型客户端，并将同源 `/api/ask` 代理到 FastAPI。下文用单行 JSON 和 LF 换行发送 SSE 事件。仓库可直接运行的 `examples.helpdesk` 另有只读 `/ask` 接口，返回普通 JSON。"""),
     ("from fastapi.responses import StreamingResponse\nimport voyageai, anthropic\nfrom pipeline",
-     "from fastapi.responses import StreamingResponse\nfrom pydantic import BaseModel, Field\nimport anthropic\nimport json\nfrom pipeline"),
+     "from fastapi.responses import StreamingResponse\nfrom pydantic import BaseModel, ConfigDict, Field\nimport anthropic\nimport json\nfrom pipeline"),
     ("async def upload(file: UploadFile):\n    text = parse(await file.read(), file.filename)",
      "def upload(file: UploadFile):\n    text = parse(file.file.read(), file.filename)"),
     ('@app.post("/ask")\nasync def ask(q: str):', '''class Query(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True, extra="forbid")
     q: str = Field(min_length=1, max_length=200)
 
 @app.post("/api/ask")
@@ -495,6 +498,12 @@ add_corrections("00-学习方法论/01-环境配置完全指南.md", [
      "先确认 Python、Git 和 Node 的版本。brew、lsb_release、uv、pnpm 仅在安装了相应工具的环境中检查。"),
     ("- [ ] 我用 uv 装了 Python 3.12", "- [ ] 我能在虚拟环境运行 Python 3.12"),
     ("- [ ] 我装了 pnpm", "- [ ] 我能运行 npm，遇到要求 pnpm 的示例时再安装它"),
+])
+
+
+add_corrections("05-后端开发-FastAPI-Node/W04-WebSocket与SSE.md", [
+    (r"SSE = HTTP 响应永远不结束，每条事件一行 `data: ...\n\n`。浏览器原生 `EventSource` 自动重连。",
+     "SSE 通过 HTTP 响应连续发送事件，一个事件可以包含多行 `data:`。解析器读到空行才分发事件，流结束时未完成的事件会被丢弃。浏览器原生 `EventSource` 在连接断开后通常会尝试重连。一次性问答应约定完成事件，收到后主动关闭连接。参见 [HTML 事件流解析规则](https://html.spec.whatwg.org/multipage/server-sent-events.html#parsing-an-event-stream)。"),
 ])
 
 

@@ -1,20 +1,322 @@
 # 72 LangGraph源码导读
 
-> Agent、工具与可靠执行　·　深入　·　本课焦点：用源码解释重放　·　首轮约 1 小时，精读约 2.5 小时
+> Agent、工具与可靠执行　·　深入　·　本课焦点：用源码解释重放　·　首轮约 1 小时，精读约 2 小时
 
-**从源码怎么判断一段代码会不会执行两次？** 在包含人工确认的节点画三条线，分别标记中断前、恢复后和业务提交后。把“图记录到哪儿了”与“外部系统写到哪儿了”画在两列。
+## 引子 · 从源码怎么判断一段代码会不会执行两次？
+
+在包含人工确认的节点画三条线，分别标记中断前、恢复后和业务提交后。把“图记录到哪儿了”与“外部系统写到哪儿了”画在两列。
 
 **学到什么程度**　能从源码找到状态何时可见、何时保存和恢复。无需通读全部调度实现。
 
-**阅读提示**
+<details>
+<summary>版本说明与示例差异</summary>
 
 - 原文可能引用 `langgraph/prebuilt/__init__.py` 等旧路径；当前版本入口与模块拆分已变化，务必按本地安装版本核对源码。
 
-## 一句话开场
+</details>
+
+## 第一层 · 用一次可复现实验确定阅读起点
+
+在仓库环境运行下方代码，先找到本机实际加载的中断函数。记录版本、文件和起始行。教材里提到的目录若有差异，按本机输出追。
+```python
+from importlib.metadata import version
+import inspect
+from langgraph.types import interrupt
+
+print(version("langgraph"))
+print(inspect.getsourcefile(interrupt), inspect.getsourcelines(interrupt)[1])
+```
+
+先在安装版本里找到触发中断的函数，再从调用栈追到负责保存状态和调度下一步的地方。恢复时观察节点入口日志是否重复。若写入后还没保存进度就退出，恢复点落在写入之前，业务动作就可能再次执行。
+
+## 第二层 · 节点调用了谁，谁又决定下一步
+
+### StateGraph 内部
+
+#### 3.1 add_node 做了什么
+
+打开 `graph/state.py` 找 `def add_node`：
+
+```python
+def add_node(self, node, action=None, *, metadata=None, input=None, retry=None):
+    if isinstance(node, str):
+        name, action = node, action
+    else:
+        action = node
+        name = getattr(action, "name", None) or action.__name__
+    self.nodes[name] = StateNodeSpec(
+        runnable=coerce_to_runnable(action),
+        metadata=metadata or {},
+        input=input or self.schema,
+        retry_policy=retry,
+    )
+```
+
+关键：所有 node 被包成 `Runnable`（LangChain 的统一抽象，提供 invoke / batch / stream / astream）。
+
+#### 3.2 add_edge / add_conditional_edges
+
+```python
+self.edges.add((source, target))  # 普通边
+self.branches[source][name] = Branch(condition, ends, then)  # 条件边
+```
+
+存的是「图的拓扑」，没有任何执行逻辑。
+
+#### 3.3 compile 的产物
+
+```python
+def compile(self, checkpointer=None, interrupt_before=None, interrupt_after=None, ...):
+    self._validate()
+    return CompiledStateGraph(
+        builder=self,
+        nodes={k: PregelNode(...) for k, v in self.nodes.items()},
+        channels=self._build_channels(),
+        ...
+    )
+```
+
+`CompiledStateGraph` 才是真正可跑的对象，继承自 `Pregel`。它做了：
+
+- 把每个 node 变成 `PregelNode`（含 channels_in / channels_out / triggers / writers）
+- 把 state schema 变成 channels（每个字段一个 channel）
+- 把边变成 channel 订阅关系
+
+记住：**StateGraph 是搭积木，CompiledStateGraph / Pregel 才是引擎**。
+
+### Pregel 模型简介
+
+Pregel 是 Google 2010 年提出的图计算模型（论文："Pregel: A System for Large-Scale Graph Processing"），核心思想叫 **BSP（Bulk Synchronous Parallel）**：
+
+```
+loop:
+    1. 收消息（每个顶点收上一轮发来的消息）
+    2. 顶点计算（基于自身状态 + 消息）
+    3. 发消息（给邻居）
+    4. 同步屏障（所有顶点都做完，才进入下一轮）
+直到没有顶点活跃
+```
+
+每一轮叫 **superstep**。LangGraph 把每个 node 当作一个顶点，channel 当作消息通道。
+
+为什么这么设计？
+
+- 同步屏障让并行执行可预测（不会出现"A 还没跑完，B 就读到一半数据"）
+- 容易做 checkpoint（每个 superstep 之间状态一致）
+- 容易做 streaming（一个 superstep 一个事件）
+
+### Pregel 在 LangGraph 中的实现
+
+#### 5.1 主循环 PregelLoop
+
+`pregel/loop.py`，简化伪代码：
+
+```python
+class PregelLoop:
+    async def tick(self) -> bool:
+        # 1. 选出本轮要跑的 task
+        self.tasks = prepare_next_tasks(
+            self.checkpoint, self.channels, self.nodes, self.step,
+        )
+        if not self.tasks:
+            return False  # 没活了，退出
+        # 2. 执行（可并发）
+        async for fut in run_with_retry(self.tasks):
+            await self.put_writes(fut.id, fut.writes)
+        # 3. 应用写入到 channels（同步屏障）
+        apply_writes(self.checkpoint, self.channels, self.tasks)
+        # 4. 持久化 checkpoint
+        if self.checkpointer:
+            await self.checkpointer.aput(self.config, self.checkpoint, ...)
+        self.step += 1
+        return True
+```
+
+外层：
+
+```python
+while await self.tick():
+    pass
+```
+
+#### 5.2 PregelExecutableTask
+
+```python
+@dataclass
+class PregelExecutableTask:
+    name: str
+    input: Any
+    proc: Runnable
+    writes: list  # 节点产生的 channel 写入
+    triggers: Sequence[str]
+    retry_policy: RetryPolicy | None
+    id: str
+    path: tuple
+```
+
+每个 task = 「这一轮要跑的某个节点的某次实例」。同一节点可能被 fan-out 多次（map-reduce 场景）。
+
+#### 5.3 prepare_next_tasks
+
+`pregel/algo.py`：
+
+- 看每个节点 `triggers`（订阅的 channel）有没有"被更新过"
+- 有更新 → 该节点入选本轮 task
+- 通过 `Send` 包发起的 fan-out 也在这里展开
+
+把同一步的两个节点画在一行。若其中一个先返回，另一个是否马上读到它刚写的内容？先预测，再找数据什么时候从待提交变成可读。
+
+### 同一步里先完成的写入，会立刻被另一节点读到吗？
+
+在采用分步更新的图中，设开始时 count 为 0，A 与 B 同一步都读到 0，分别提交加一的增量。加法合并后下一步能看到 2。若 B 必须依据 A 计算出的新值做判断，应通过依赖把 B 放到后一步。在自己安装的版本跟踪读取、写入暂存和合并三个位置，别用日志打印顺序推断可见性。
+
+### Channel：节点间通信
+
+#### 6.1 LastValue
+
+`channels/last_value.py`：每次 update 覆盖前值。这是最常见的字段类型。
+
+```python
+class LastValue(BaseChannel):
+    def update(self, values):
+        if not values: return False
+        if len(values) > 1:
+            raise InvalidUpdateError("LastValue 只能收一个写入")
+        self.value = values[-1]
+        return True
+    def get(self): return self.value
+```
+
+如果两个并行 node 都写同一个 LastValue 字段 → 报错。这就是为什么「并行写 messages 必须用 reducer」。
+
+#### 6.2 Topic
+
+`channels/topic.py`：append 模式，所有写入都保留。`messages` 字段就是 Topic（叫 `add_messages`）。
+
+```python
+class Topic(BaseChannel):
+    def update(self, values):
+        self.values.extend(values)
+        return True
+```
+
+#### 6.3 BinaryOperatorAggregate
+
+`channels/binop.py`：用任意二元算子聚合（求和 / 取最大 / 拼接）。
+
+```python
+from operator import add
+counter: Annotated[int, add]   # 多个写入会被加起来
+```
+
+#### 6.4 Context
+
+把"运行时依赖"（如 db connection）注入到节点，不参与 checkpoint。
+
+## 第三层 · 恢复时究竟重跑了哪一段
+
+### 中断（interrupt）实现
+
+人工审批 / 长任务暂停 必备。
+
+#### 7.1 静态 interrupt
+
+`compile(interrupt_before=["payment"])`：在执行 `payment` 节点前 PregelLoop 直接 break，把状态保存。下次 `invoke(None, config)` 时从 checkpoint 恢复继续跑。
+
+#### 7.2 动态 interrupt
+
+```python
+from langgraph.types import interrupt
+def node(state):
+    answer = interrupt({"question": "你确认转账吗？"})
+    return {"confirmed": answer}
+```
+
+源码里：`interrupt()` 抛出 `GraphInterrupt` 异常 → PregelLoop catch → 标记任务挂起 → 持久化 → 等待 `Command(resume=...)` 注入。
+
+阅读时找：`pregel/_runner.py` 中的 `GraphInterrupt` 处理分支。
+
+### Checkpointer 设计
+
+#### 8.1 数据模型
+
+```python
+class Checkpoint(TypedDict):
+    v: int
+    id: str           # 当前 checkpoint id
+    ts: str           # ISO 时间
+    channel_values: dict
+    channel_versions: dict
+    versions_seen: dict[node, dict[channel, version]]
+    pending_sends: list
+```
+
+#### 8.2 父子关系
+
+每个 checkpoint 通过 `parent_checkpoint_id` 指向上一个，形成链。同一个 thread 是一条链，分叉（fork）会产生子链——这就是 time-travel debugging 的基础。
+
+#### 8.3 存储后端
+
+- `MemorySaver`：内存（开发用）
+- `SqliteSaver` / `AsyncSqliteSaver`：单机持久化
+- `PostgresSaver`：生产
+- 字段：`checkpoints` 表 + `writes` 表（增量写入，避免每次复制全量 state）
+
+#### 8.4 序列化
+
+`checkpoint/serde/jsonplus.py`：基于 msgpack，支持 datetime / set / Pydantic 等扩展。每个对象前缀类型 tag，解码时按 tag 还原。
+
+如果你存了自定义类，没注册 serde → 反序列化失败 → 一定要看这块代码。
+
+只在自己的实验节点入口、中断后和写入后记录事件。分别对比拒绝、通过和恢复的顺序。把“节点从头执行”和“业务库新增一行”画成两列，逐行核对。
+
+## 第四层 · 把发现写成下次还能用的测试
+
+### 边读边记笔记
+
+强烈建议用 Obsidian / 你的 vault：
+
+- 每个核心类一篇笔记（StateGraph / Pregel / PregelLoop / Channel / Checkpoint）
+- 每篇含：作用 / 关键方法 / 关键字段 / 我画的时序图 / 我的疑问
+- 搭一个 graph view，看看依赖关系
+
+笔记越啰嗦越好，三个月后回头你会感谢自己。
+
+把容易随版本改变的行号放进阅读记录。测试只断言恢复后可见的行为，例如按同一请求号查询只能得到一份业务回执。
+
+## 要点复盘
+
+- 读 LangGraph 源码前先锁定版本：`pip show langgraph` 看版本，再 checkout 到对应 tag/commit。当前 `main` 的 `libs/langgraph/langgraph/pregel/__init__.py` 只有 4 行 re-export（`from langgraph.pregel.main import NodeBuilder, Pregel`），直接在旧路径找实现会扑空。
+- 核心抽象：Pregel 超步（super-step）执行模型——每个超步激活一批节点并行执行，更新通道（channels）状态，再决定下一超步激活哪些节点；checkpoint 在超步边界持久化，`interrupt` 通过抛出特殊中断信号暂停。
+- 源码阅读方法：从 `StateGraph.compile()` → `Pregel.stream/invoke` → 通道与 checkpoint saver 接口，沿一条最小图执行链读；不要从目录第一行开始通读。
+
+<details>
+<summary>难点复盘 · 试着解释案例中发生了什么</summary>
+
+**难点 1 · Pregel 超步**
+
+- 直觉：每个 superstep 并行执行被激活的节点，读取上一步 channel 的值，写入更新；全部完成后进入下一步，类似 BSP 同步屏障。
+- 卡点：以为节点之间随意并发读写；同一步内的节点看到的是上一步的状态。
+- 自测：两个并行节点同时更新同一个没有 reducer 的字段，会发生什么？
+
+**难点 2 · channel 是状态容器**
+
+- 直觉：每个 State 字段对应一个 channel，类型决定合并方式：LastValue 覆盖、Topic 累积、BinaryOperator 用 reducer。
+- 卡点：把 reducer 当成函数调用；它决定的是"多份写入怎么合并"。
+
+</details>
+
+<details>
+<summary>选读 · 原课补充讲解、速查与练习</summary>
+
+**一句话开场**
+
 
 会用框架的人多，懂框架的人少。这一课我们一起把 LangGraph 拆开看，搞懂它的"图执行引擎"是怎么写的——既能让你写 bug 时一眼看出根因，也是面试 Agent 工程师的硬通货。
 
-## 1. 为什么读源码
+
+**1. 为什么读源码**
+
 
 类比：开车的人多，懂发动机原理的人少。但能修车、能改装、能造车的人，永远是更稀缺的。
 
@@ -25,7 +327,9 @@
 - 设计自己 Agent SDK 时有「最佳实践参考」（第 73 课 我们就要造一个）
 - 面试时谈源码，比谈使用经验高一档
 
-## 2. 准备工作
+
+**2. 准备工作**
+
 
 ```bash
 git clone https://github.com/langchain-ai/langgraph.git
@@ -67,242 +371,9 @@ prebuilt/
 
 阅读心法：**先 demo 再源码**。先用框架跑通最小例子，再把那个例子的执行流程"在源码里走一遍"。
 
-## 3. StateGraph 内部
 
-### 3.1 add_node 做了什么
+**9. 流式实现**
 
-打开 `graph/state.py` 找 `def add_node`：
-
-```python
-def add_node(self, node, action=None, *, metadata=None, input=None, retry=None):
-    if isinstance(node, str):
-        name, action = node, action
-    else:
-        action = node
-        name = getattr(action, "name", None) or action.__name__
-    self.nodes[name] = StateNodeSpec(
-        runnable=coerce_to_runnable(action),
-        metadata=metadata or {},
-        input=input or self.schema,
-        retry_policy=retry,
-    )
-```
-
-关键：所有 node 被包成 `Runnable`（LangChain 的统一抽象，提供 invoke / batch / stream / astream）。
-
-### 3.2 add_edge / add_conditional_edges
-
-```python
-self.edges.add((source, target))  # 普通边
-self.branches[source][name] = Branch(condition, ends, then)  # 条件边
-```
-
-存的是「图的拓扑」，没有任何执行逻辑。
-
-### 3.3 compile 的产物
-
-```python
-def compile(self, checkpointer=None, interrupt_before=None, interrupt_after=None, ...):
-    self._validate()
-    return CompiledStateGraph(
-        builder=self,
-        nodes={k: PregelNode(...) for k, v in self.nodes.items()},
-        channels=self._build_channels(),
-        ...
-    )
-```
-
-`CompiledStateGraph` 才是真正可跑的对象，继承自 `Pregel`。它做了：
-
-- 把每个 node 变成 `PregelNode`（含 channels_in / channels_out / triggers / writers）
-- 把 state schema 变成 channels（每个字段一个 channel）
-- 把边变成 channel 订阅关系
-
-记住：**StateGraph 是搭积木，CompiledStateGraph / Pregel 才是引擎**。
-
-## 4. Pregel 模型简介
-
-先在安装版本里找到触发中断的函数，再从调用栈追到负责保存状态和调度下一步的地方。恢复时观察节点入口日志是否重复。若写入后还没保存进度就退出，恢复点落在写入之前，业务动作就可能再次执行。
-
-Pregel 是 Google 2010 年提出的图计算模型（论文："Pregel: A System for Large-Scale Graph Processing"），核心思想叫 **BSP（Bulk Synchronous Parallel）**：
-
-```
-loop:
-    1. 收消息（每个顶点收上一轮发来的消息）
-    2. 顶点计算（基于自身状态 + 消息）
-    3. 发消息（给邻居）
-    4. 同步屏障（所有顶点都做完，才进入下一轮）
-直到没有顶点活跃
-```
-
-每一轮叫 **superstep**。LangGraph 把每个 node 当作一个顶点，channel 当作消息通道。
-
-为什么这么设计？
-
-- 同步屏障让并行执行可预测（不会出现"A 还没跑完，B 就读到一半数据"）
-- 容易做 checkpoint（每个 superstep 之间状态一致）
-- 容易做 streaming（一个 superstep 一个事件）
-
-## 5. Pregel 在 LangGraph 中的实现
-
-### 5.1 主循环 PregelLoop
-
-`pregel/loop.py`，简化伪代码：
-
-```python
-class PregelLoop:
-    async def tick(self) -> bool:
-        # 1. 选出本轮要跑的 task
-        self.tasks = prepare_next_tasks(
-            self.checkpoint, self.channels, self.nodes, self.step,
-        )
-        if not self.tasks:
-            return False  # 没活了，退出
-        # 2. 执行（可并发）
-        async for fut in run_with_retry(self.tasks):
-            await self.put_writes(fut.id, fut.writes)
-        # 3. 应用写入到 channels（同步屏障）
-        apply_writes(self.checkpoint, self.channels, self.tasks)
-        # 4. 持久化 checkpoint
-        if self.checkpointer:
-            await self.checkpointer.aput(self.config, self.checkpoint, ...)
-        self.step += 1
-        return True
-```
-
-外层：
-
-```python
-while await self.tick():
-    pass
-```
-
-### 5.2 PregelExecutableTask
-
-```python
-@dataclass
-class PregelExecutableTask:
-    name: str
-    input: Any
-    proc: Runnable
-    writes: list  # 节点产生的 channel 写入
-    triggers: Sequence[str]
-    retry_policy: RetryPolicy | None
-    id: str
-    path: tuple
-```
-
-每个 task = 「这一轮要跑的某个节点的某次实例」。同一节点可能被 fan-out 多次（map-reduce 场景）。
-
-### 5.3 prepare_next_tasks
-
-`pregel/algo.py`：
-
-- 看每个节点 `triggers`（订阅的 channel）有没有"被更新过"
-- 有更新 → 该节点入选本轮 task
-- 通过 `Send` 包发起的 fan-out 也在这里展开
-
-## 6. Channel：节点间通信
-
-### 6.1 LastValue
-
-`channels/last_value.py`：每次 update 覆盖前值。这是最常见的字段类型。
-
-```python
-class LastValue(BaseChannel):
-    def update(self, values):
-        if not values: return False
-        if len(values) > 1:
-            raise InvalidUpdateError("LastValue 只能收一个写入")
-        self.value = values[-1]
-        return True
-    def get(self): return self.value
-```
-
-如果两个并行 node 都写同一个 LastValue 字段 → 报错。这就是为什么「并行写 messages 必须用 reducer」。
-
-### 6.2 Topic
-
-`channels/topic.py`：append 模式，所有写入都保留。`messages` 字段就是 Topic（叫 `add_messages`）。
-
-```python
-class Topic(BaseChannel):
-    def update(self, values):
-        self.values.extend(values)
-        return True
-```
-
-### 6.3 BinaryOperatorAggregate
-
-`channels/binop.py`：用任意二元算子聚合（求和 / 取最大 / 拼接）。
-
-```python
-from operator import add
-counter: Annotated[int, add]   # 多个写入会被加起来
-```
-
-### 6.4 Context
-
-把"运行时依赖"（如 db connection）注入到节点，不参与 checkpoint。
-
-### 同一步里先完成的写入，会立刻被另一节点读到吗？
-
-在采用分步更新的图中，设开始时 count 为 0，A 与 B 同一步都读到 0，分别提交加一的增量。加法合并后下一步能看到 2。若 B 必须依据 A 计算出的新值做判断，应通过依赖把 B 放到后一步。在自己安装的版本跟踪读取、写入暂存和合并三个位置，别用日志打印顺序推断可见性。
-
-## 7. 中断（interrupt）实现
-
-人工审批 / 长任务暂停 必备。
-
-### 7.1 静态 interrupt
-
-`compile(interrupt_before=["payment"])`：在执行 `payment` 节点前 PregelLoop 直接 break，把状态保存。下次 `invoke(None, config)` 时从 checkpoint 恢复继续跑。
-
-### 7.2 动态 interrupt
-
-```python
-from langgraph.types import interrupt
-def node(state):
-    answer = interrupt({"question": "你确认转账吗？"})
-    return {"confirmed": answer}
-```
-
-源码里：`interrupt()` 抛出 `GraphInterrupt` 异常 → PregelLoop catch → 标记任务挂起 → 持久化 → 等待 `Command(resume=...)` 注入。
-
-阅读时找：`pregel/_runner.py` 中的 `GraphInterrupt` 处理分支。
-
-## 8. Checkpointer 设计
-
-### 8.1 数据模型
-
-```python
-class Checkpoint(TypedDict):
-    v: int
-    id: str           # 当前 checkpoint id
-    ts: str           # ISO 时间
-    channel_values: dict
-    channel_versions: dict
-    versions_seen: dict[node, dict[channel, version]]
-    pending_sends: list
-```
-
-### 8.2 父子关系
-
-每个 checkpoint 通过 `parent_checkpoint_id` 指向上一个，形成链。同一个 thread 是一条链，分叉（fork）会产生子链——这就是 time-travel debugging 的基础。
-
-### 8.3 存储后端
-
-- `MemorySaver`：内存（开发用）
-- `SqliteSaver` / `AsyncSqliteSaver`：单机持久化
-- `PostgresSaver`：生产
-- 字段：`checkpoints` 表 + `writes` 表（增量写入，避免每次复制全量 state）
-
-### 8.4 序列化
-
-`checkpoint/serde/jsonplus.py`：基于 msgpack，支持 datetime / set / Pydantic 等扩展。每个对象前缀类型 tag，解码时按 tag 还原。
-
-如果你存了自定义类，没注册 serde → 反序列化失败 → 一定要看这块代码。
-
-## 9. 流式实现
 
 `Pregel.astream`：
 
@@ -323,7 +394,9 @@ stream_mode 几种：
 
 底层用 Python 的 async generator + 协程，把 LLM 流式 token 也透传出来。
 
-## 10. 阅读路线推荐
+
+**10. 阅读路线推荐**
+
 
 按这个顺序读最好懂：
 
@@ -336,7 +409,9 @@ stream_mode 几种：
 7. `prebuilt/chat_agent_executor.py`（看官方 ReAct 怎么写，0.5 小时）
 8. `pregel/_runner.py`（最难，留到最后）
 
-### 关键 commit 推荐
+
+**关键 commit 推荐**
+
 
 - 加入 Pregel 模型的初版 commit（搜 commit message "pregel"）
 - 引入 interrupt 的 commit
@@ -344,19 +419,13 @@ stream_mode 几种：
 
 不必每行都懂，**先看主线，跳过细枝末节**。
 
-## 11. 边读边记笔记
 
-强烈建议用 Obsidian / 你的 vault：
+**12. 实战：给 _runner.py 加中文注释 + 写博客**
 
-- 每个核心类一篇笔记（StateGraph / Pregel / PregelLoop / Channel / Checkpoint）
-- 每篇含：作用 / 关键方法 / 关键字段 / 我画的时序图 / 我的疑问
-- 搭一个 graph view，看看依赖关系
 
-笔记越啰嗦越好，三个月后回头你会感谢自己。
 
-## 12. 实战：给 _runner.py 加中文注释 + 写博客
+**12.1 加注释**
 
-### 12.1 加注释
 
 fork 一份 langgraph，在 `pregel/_runner.py` 的每个函数 / 关键分支加中文注释。例：
 
@@ -374,7 +443,9 @@ async def arun_with_retry(task, retry_policy, ...):
 
 PR 不一定能合并（项目主语为英文），但你的注释版可以放自己 GitHub 仓库。
 
-### 12.2 写博客
+
+**12.2 写博客**
+
 
 主题建议（任选一）：
 
@@ -385,7 +456,9 @@ PR 不一定能合并（项目主语为英文），但你的注释版可以放�
 
 每篇配 3-5 张时序图 / 流程图。这种博客在中文 AI 社群极少，很容易出圈。
 
-## 13. 练习
+
+**13. 练习**
+
 
 1. 画 Pregel 一次 superstep 的时序图（含 prepare_next_tasks → run → apply_writes → checkpoint）
 2. 给一个最小 demo（2 个节点，1 条边）打断点，单步看 PregelLoop 是怎么跑的
@@ -393,8 +466,9 @@ PR 不一定能合并（项目主语为英文），但你的注释版可以放�
 4. 用 SqliteSaver 跑同一个 graph，停下来，重启进程恢复 → 观察 thread / checkpoint 表的变化
 5. 把你的注释版 fork push 到 GitHub，README 写阅读顺序
 
-<details>
-<summary>原课自测清单（选做）</summary>
+
+**原课自测清单**
+
 
 - [ ] 能口述 Pregel 模型的三步循环
 - [ ] 看过 `pregel/loop.py` 的 tick 方法源码
@@ -403,28 +477,6 @@ PR 不一定能合并（项目主语为英文），但你的注释版可以放�
 - [ ] 在自己的 LangGraph 里读懂过一次 trace
 - [ ] 完成 _runner.py 中文注释
 - [ ] 写完一篇源码博客并发出去
-
-</details>
-
-## 要点复盘
-
-- 读 LangGraph 源码前先锁定版本：`pip show langgraph` 看版本，再 checkout 到对应 tag/commit。当前 `main` 的 `libs/langgraph/langgraph/pregel/__init__.py` 只有 4 行 re-export（`from langgraph.pregel.main import NodeBuilder, Pregel`），直接在旧路径找实现会扑空。
-- 核心抽象：Pregel 超步（super-step）执行模型——每个超步激活一批节点并行执行，更新通道（channels）状态，再决定下一超步激活哪些节点；checkpoint 在超步边界持久化，`interrupt` 通过抛出特殊中断信号暂停。
-- 源码阅读方法：从 `StateGraph.compile()` → `Pregel.stream/invoke` → 通道与 checkpoint saver 接口，沿一条最小图执行链读；不要从目录第一行开始通读。
-
-<details>
-<summary>难点复盘 · 试着解释案例中发生了什么</summary>
-
-**难点 1 · Pregel 超步**
-
-- 直觉：每个 superstep 并行执行被激活的节点，读取上一步 channel 的值，写入更新；全部完成后进入下一步，类似 BSP 同步屏障。
-- 卡点：以为节点之间随意并发读写；同一步内的节点看到的是上一步的状态。
-- 自测：两个并行节点同时更新同一个没有 reducer 的字段，会发生什么？
-
-**难点 2 · channel 是状态容器**
-
-- 直觉：每个 State 字段对应一个 channel，类型决定合并方式：LastValue 覆盖、Topic 累积、BinaryOperator 用 reducer。
-- 卡点：把 reducer 当成函数调用；它决定的是"多份写入怎么合并"。
 
 </details>
 

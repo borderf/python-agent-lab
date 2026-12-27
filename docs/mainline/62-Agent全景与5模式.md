@@ -1,18 +1,24 @@
 # 62 Agent全景与5模式
 
-> Agent、工具与可靠执行　·　主课　·　本课焦点：给问题选择最小执行方式　·　含验收约 3 小时
+> Agent、工具与可靠执行　·　主课　·　本课焦点：给问题选择最小执行方式　·　含验收约 2.5 小时
 
-**一个能查制度的服务台，需要自己规划步骤吗？** 问入口只需检索和引用。要提交申请时，审批顺序已经确定。只有“为什么等了三天”这种问题，下一步才可能取决于刚刚查到的状态。
+## 引子 · 一个能查制度的服务台，需要自己规划步骤吗？
+
+问入口只需检索和引用。要提交申请时，审批顺序已经确定。只有“为什么等了三天”这种问题，下一步才可能取决于刚刚查到的状态。
 
 **学到什么程度**　能根据任务的不确定性选择流程，并用同一组输入证明增加自主决策的价值。模式名称不用背全。
 
-## 一、谁决定下一步做什么
+## 第一层 · 拿掉规划器，先做一条能回答的问题
+
+把“VPN 在哪申请”拆成取资料、核对适用范围、展示原文。即使不用模型选择顺序，也能写出每一步的输入和输出。再把“帮我申请”加进来，标出要等人确认的位置。
+
+### 谁决定下一步做什么
 
 普通问答接口接收问题，返回一条答案。要调查一张迟迟未批的申请，系统可能先读工单，再根据结果决定查审批链、查询补件要求，或请用户核对编号。这里把允许模型根据观察结果选择下一步动作的应用称为 Agent。
 
 一次循环有三个参与者。模型提出动作，执行程序根据身份与权限检查并调用工具，业务系统提供可核对的结果。应用把结果写回当前任务状态，下一轮才知道前一步发生了什么。若模型说“已经完成”却拿不出回执，程序仍应按未确认处理。
 
-## 二、Agent vs Workflow，分支多就需要模型吗
+### Agent vs Workflow，分支多就需要模型吗
 
 “审批中就查当前节点，已办结就取回执”虽然有两个分支，规则仍能提前写下来。甚至可以在等待外部状态时循环三次。这样的工作流可以有条件、重试和并行，也可以在固定位置调用模型总结文本。
 
@@ -57,30 +63,17 @@
 - **Plan-and-Execute**：先让模型生成完整计划（步骤 DAG），再按计划执行节点（执行阶段可用强模型/执行器， replan 只在失败时触发）。优点是全局结构清晰、可并行无依赖节点、能预估总成本；缺点是初始计划可能基于错误假设，需要**重规划（Replan）触发器**（关键前置假设被工具结果证伪时才 replan，不要每步都重新规划让目标漂移）。
 - **确定性 Workflow**：步骤和分支由代码固定（如“先分类 → 根据类别走固定规则分支 → 只有需要自由文本总结的一步调 LLM”）。Anthropic《Building Effective Agents》最核心的工程建议就是：**能写成确定性工作流的，不要先上自主 Agent**；自主循环只用在“路径无法预先枚举且价值足够高”的任务上。
 
-<details>
-<summary>按需查阅 · 三、Agent 的兴起时间线</summary>
-
-| 时间 | 节点 | 意义 |
-|---|---|---|
-| 2022.11 | ChatGPT 发布 | LLM 进入大众视野 |
-| 2023.06 | OpenAI Function Calling | LLM 第一次能调工具 |
-| 2023.10 | AutoGPT / BabyAGI 火爆 | 第一波"自主 Agent"，但很玩具 |
-| 2024.04 | Claude Tool Use 正式版 | 工具调用成为基础能力 |
-| 2024.10 | Anthropic 发布 Computer Use | Agent 能直接操作电脑 |
-| 2024.11 | **MCP 协议发布** | 工具集成的统一标准 |
-| 2025.03 | Claude Code、Cursor Agent、Devin | 编码 Agent 进入生产 |
-| 2025.06 | OpenAI Agents SDK / Claude Agent SDK | 官方 Agent 抽象 |
-| 2026.01 | 长任务自主 Agent（数小时连续工作）| 当前前沿 |
-
-</details>
-
-## 四、Anthropic 5 大模式（Building Effective Agents）
+## 第二层 · 当下一步取决于上一步的观察
 
 从“等了三天”开始画分支。先查本人可见的工单，若已办结就返回回执，若仍在审批就查当前节点，若查不到就停止并请用户核对编号。分支少且稳定时直接编码就够了。只有后续调查路径难以预先列全，才考虑让模型在受限工具里选下一步。
 
+把工单状态卡片扣在桌上，翻开以后才能选择下一步。若所有状态都能明确列完，固定分支依然适用。再加入一封描述含糊的邮件，试着指出哪一次判断才需要理解语言。
+
+### Anthropic 5 大模式（Building Effective Agents）
+
 > 出自 Anthropic 官方博客《Building Effective Agents》，是工业界事实标准。
 
-### 0. 基础原子：Augmented LLM
+#### 0. 基础原子：Augmented LLM
 
 LLM ＋ **检索 ＋ 工具 ＋ 记忆**。这是后面所有模式的"原子"。
 
@@ -106,7 +99,7 @@ response = client.messages.create(
 print(response)
 ```
 
-### 1. Prompt Chaining（顺序链）
+#### 1. Prompt Chaining（顺序链）
 
 把任务拆成有先后的几个 LLM 调用。
 
@@ -136,7 +129,7 @@ def write_blog(topic: str) -> str:
 **适合**：内容生成、翻译流水线、ETL 提示。
 **注意**：每一步可以加"门控检查"（例如大纲不合格就打回）。
 
-### 2. Routing（路由分诊）
+#### 2. Routing（路由分诊）
 
 先分类，再路由到不同的专门 prompt 或模型。
 
@@ -161,7 +154,7 @@ def route(user_msg: str):
 
 **适合**：客服分诊、多模型成本优化（简单问题走小模型）。
 
-### 3. Parallelization（并行）
+#### 3. Parallelization（并行）
 
 两种玩法：
 - **Sectioning**：任务切片，并行处理（翻译大文档 → 切段 → 并行）
@@ -187,7 +180,7 @@ async def parallel_review(code):
 
 **适合**：大文档分片、多视角评审、自洽性投票。
 
-### 4. Orchestrator-Workers（编排者-工人）
+#### 4. Orchestrator-Workers（编排者-工人）
 
 一个**大脑** LLM 拆任务 → 派给 N 个 worker LLM 并行执行 → 大脑汇总。
 
@@ -213,7 +206,7 @@ def orchestrator(goal: str):
 
 **适合**：研究报告、多文件代码改动、复杂调度。**Claude Code、Cursor 内部都用这个模式**。
 
-### 5. Evaluator-Optimizer（生成-评判循环）
+#### 5. Evaluator-Optimizer（生成-评判循环）
 
 生成 → 让另一个 LLM 评分 → 不达标就改 → 循环。
 
@@ -242,7 +235,7 @@ def write_with_review(prompt: str, max_rounds=3):
 
 **适合**：代码生成、文学润色、有"对错"标准的任务。
 
-### 终极模式：真·Agent（自主循环）
+#### 终极模式：真·Agent（自主循环）
 
 不固定流程，让 LLM 自己看 tool_use 决定下一步：
 
@@ -264,7 +257,27 @@ def agent_loop(user_msg, tools):
 
 **这就是 第 63 课 要展开手写的核心。**
 
-## 五、多 Agent 协作
+## 第三层 · 多做判断能解决多少新问题
+
+### 多一次模型判断，最少需要换回什么？
+
+假设一百个任务里，固定流程能解决 85 个。加一个动态路由后，原来失败的 15 个里有 8 个被修好，原来成功的又有 5 个走错分支。新版本净增 3 个成功任务。如果路由在每个任务上都执行，就多花了 100 次模型调用。试着只把能识别出的疑难请求交给路由，再重测新增成功、误分和调用成本。
+
+### Agent 设计黄金原则
+
+1. **简单优先**：能一个 prompt 解决，别上 chain；能 chain，别上 agent。
+2. **明确边界**：工具的输入/权限/副作用要清晰（写文件 vs 删文件分开）。
+3. **流式可观察**：每步都要能看见 LLM 在想什么、调了什么工具。
+4. **失败可恢复**：tool 错误不应让循环崩溃，要 catch + 反馈给 LLM。
+5. **成本可控**：设 token / 步数 / 时间 / 美元上限，超了停。
+6. **人在环上**：危险操作（删数据、付钱、发邮件）必须问人。
+7. **可重放**：保存所有 messages，便于复现 bug。
+
+把新解决、原本成功却改错、两版都失败的任务各挑一条复演。只有同时统计得到和失去的结果，才能判断是否值得多付一次调用开销。
+
+## 第四层 · 如果把工作交给两个助手
+
+### 多 Agent 协作
 
 不是只有"单 Agent + N 工具"，还有"**多个 Agent 互相协作**"。
 
@@ -294,63 +307,7 @@ def agent_loop(user_msg, tools):
 
 决策口诀：**先用最强单 Agent + 好工具跑基线并记录评测分与单次成本；只有证明多拆一个角色能在统计显著水平上提升目标指标、且提升幅度超过成本增长时，才保留拆分。**
 
-## 六、真实生产案例
-
-| 产品 | 用什么 |
-|---|---|
-| **Cursor** | 自研 Orchestrator-Workers + Tool Use，外加多模型路由 |
-| **Claude Code** | 单 Agent 主循环 + 子 Agent (Task tool) + 大量 tool |
-| **Devin** | 长程规划 + 浏览器/编辑器 tool + 自我反思 |
-| **Replit Agent** | 代码生成 + 沙箱执行 + Evaluator |
-| **Perplexity** | RAG + Routing + 简单 Agent |
-| **GitHub Copilot Workspace** | Workflow 主导（规划 → 实施 → PR）|
-| **Zapier Central** | Routing + Tool Use（接 N 个 SaaS） |
-
-## 七、Agent 设计黄金原则
-
-1. **简单优先**：能一个 prompt 解决，别上 chain；能 chain，别上 agent。
-2. **明确边界**：工具的输入/权限/副作用要清晰（写文件 vs 删文件分开）。
-3. **流式可观察**：每步都要能看见 LLM 在想什么、调了什么工具。
-4. **失败可恢复**：tool 错误不应让循环崩溃，要 catch + 反馈给 LLM。
-5. **成本可控**：设 token / 步数 / 时间 / 美元上限，超了停。
-6. **人在环上**：危险操作（删数据、付钱、发邮件）必须问人。
-7. **可重放**：保存所有 messages，便于复现 bug。
-
-### 多一次模型判断，最少需要换回什么？
-
-假设一百个任务里，固定流程能解决 85 个。加一个动态路由后，原来失败的 15 个里有 8 个被修好，原来成功的又有 5 个走错分支。新版本净增 3 个成功任务。如果路由在每个任务上都执行，就多花了 100 次模型调用。试着只把能识别出的疑难请求交给路由，再重测新增成功、误分和调用成本。
-
-## 八、本课实战：5 模式各做一个 Demo
-
-每个 demo < 100 行，全部跑通：
-
-| Demo | 模式 | 目标 |
-|---|---|---|
-| 1 | Prompt Chaining | "主题 → 大纲 → 文章 → 校对" 写博客 |
-| 2 | Routing | 客服分诊（退款/技术/咨询） |
-| 3 | Parallelization | 并行翻译 5 段文字 |
-| 4 | Orchestrator-Workers | 写一份"X 公司调研报告"（拆 5 个子题并行查） |
-| 5 | Evaluator-Optimizer | 生成代码 → 评判 → 改 → 直到 PASS |
-
-把代码放到 `demos/` 目录下，每个一个文件夹，附 README。
-
-<details>
-<summary>原课自测清单（选做）</summary>
-
-- [ ] 能用一句话讲清 Agent vs Workflow 区别
-- [ ] 5 大模式各能说出适用场景
-- [ ] 5 个 demo 都跑通
-- [ ] 读完 Anthropic《Building Effective Agents》原文
-- [ ] 看过至少 2 个生产 Agent（Claude Code / Cursor）的工作流截图
-
-</details>
-
-## 十、参考
-
-- Anthropic, *Building Effective Agents* (2024.12)
-- Anthropic Cookbook · Agents 章
-- LangChain, *Multi-Agent Systems* 文档
-- Claude Code 内部架构博客（Anthropic 2025）
+给两位助手各写一行允许查看的内容和必须交出的证据。如果两行完全一样，先试一次调用。接下来手写循环时，每增加一个分支都写明何时停止。
 
 <details>
 <summary>难点复盘 · 试着解释案例中发生了什么</summary>
@@ -365,6 +322,75 @@ def agent_loop(user_msg, tools):
 
 - 直觉：prompt chaining、routing、parallelization、orchestrator-workers、evaluator-optimizer 是组合 LLM 调用的编排模式，可按需叠加。
 - 卡点：把它们当成互斥框架；实际是设计积木。
+
+</details>
+
+<details>
+<summary>选读 · 原课补充讲解、速查与练习</summary>
+
+**三、Agent 的兴起时间线**
+
+
+| 时间 | 节点 | 意义 |
+|---|---|---|
+| 2022.11 | ChatGPT 发布 | LLM 进入大众视野 |
+| 2023.06 | OpenAI Function Calling | LLM 第一次能调工具 |
+| 2023.10 | AutoGPT / BabyAGI 火爆 | 第一波"自主 Agent"，但很玩具 |
+| 2024.04 | Claude Tool Use 正式版 | 工具调用成为基础能力 |
+| 2024.10 | Anthropic 发布 Computer Use | Agent 能直接操作电脑 |
+| 2024.11 | **MCP 协议发布** | 工具集成的统一标准 |
+| 2025.03 | Claude Code、Cursor Agent、Devin | 编码 Agent 进入生产 |
+| 2025.06 | OpenAI Agents SDK / Claude Agent SDK | 官方 Agent 抽象 |
+| 2026.01 | 长任务自主 Agent（数小时连续工作）| 当前前沿 |
+
+
+**六、真实生产案例**
+
+
+| 产品 | 用什么 |
+|---|---|
+| **Cursor** | 自研 Orchestrator-Workers + Tool Use，外加多模型路由 |
+| **Claude Code** | 单 Agent 主循环 + 子 Agent (Task tool) + 大量 tool |
+| **Devin** | 长程规划 + 浏览器/编辑器 tool + 自我反思 |
+| **Replit Agent** | 代码生成 + 沙箱执行 + Evaluator |
+| **Perplexity** | RAG + Routing + 简单 Agent |
+| **GitHub Copilot Workspace** | Workflow 主导（规划 → 实施 → PR）|
+| **Zapier Central** | Routing + Tool Use（接 N 个 SaaS） |
+
+
+**八、本课实战：5 模式各做一个 Demo**
+
+
+每个 demo < 100 行，全部跑通：
+
+| Demo | 模式 | 目标 |
+|---|---|---|
+| 1 | Prompt Chaining | "主题 → 大纲 → 文章 → 校对" 写博客 |
+| 2 | Routing | 客服分诊（退款/技术/咨询） |
+| 3 | Parallelization | 并行翻译 5 段文字 |
+| 4 | Orchestrator-Workers | 写一份"X 公司调研报告"（拆 5 个子题并行查） |
+| 5 | Evaluator-Optimizer | 生成代码 → 评判 → 改 → 直到 PASS |
+
+把代码放到 `demos/` 目录下，每个一个文件夹，附 README。
+
+
+**原课自测清单**
+
+
+- [ ] 能用一句话讲清 Agent vs Workflow 区别
+- [ ] 5 大模式各能说出适用场景
+- [ ] 5 个 demo 都跑通
+- [ ] 读完 Anthropic《Building Effective Agents》原文
+- [ ] 看过至少 2 个生产 Agent（Claude Code / Cursor）的工作流截图
+
+
+**十、参考**
+
+
+- Anthropic, *Building Effective Agents* (2024.12)
+- Anthropic Cookbook · Agents 章
+- LangChain, *Multi-Agent Systems* 文档
+- Claude Code 内部架构博客（Anthropic 2025）
 
 </details>
 

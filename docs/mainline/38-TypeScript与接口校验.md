@@ -1,47 +1,39 @@
 # 38 TypeScript 与接口校验
 
-> JavaScript 与浏览器　·　主课　·　本课焦点：拒绝伪造的引用结果　·　含验收约 3.5 小时
+> JavaScript 与浏览器　·　主课　·　本课焦点：拒绝伪造的引用结果　·　含验收约 2 小时
 
-**编辑器保证有来源，用户却点开一个空链接。** 服务器送来 `{status:'quote', source:null}`。给响应写上 `as Reply` 后编译器安静了，收到的值并没有改变。
+## 引子 · 编辑器保证有来源，用户却点开一个空链接。
+
+服务器送来 `{status:'quote', source:null}`。给响应写上 `as Reply` 后编译器安静了，收到的值并没有改变。
 
 **学到什么程度**　能在边界验证 unknown，在内部穷尽合法状态。复杂条件类型先按实际需求学。
 
-**阅读提示**
+<details>
+<summary>版本说明与示例差异</summary>
 
 - TypeScript 7 计划移除部分旧编译配置项（如过时的 `target: es5`/旧模块解析选项）；新项目直接用现代 `moduleResolution: bundler/nodenext` 与 `strict: true`，以官方迁移文档为准。
 
-> 💡 **本课目标**：从"会写 JS"升级到"写有类型的 JS"。让 IDE 当你的副驾驶，编译期发现 90% 的 bug。
+</details>
 
-**这一课的主线**　TS 的类型系统可以理解为“在编译期跑的另一种程序”：联合类型是数据可能取值，类型守卫是在分支里缩小范围，泛型是带参数的函数，条件类型与 infer 是类型层的 if 与变量解构。把握“类型在运行时被完全擦掉”这条底线，所有高级类型都有共同的用途。
+## 第一层 · 让错误在自己的电脑上出现
 
-## ❓ 一、为什么需要 TypeScript？
-
-> 📖 **类比**：JS 像没有质检的小作坊——东西做出来才知道哪里不对。TS 是给生产线加传感器，每一道工序都帮你检查。
-
-```javascript
-// JS：运行时才崩
-function getName(user) {
-  return user.name.toUpperCase();
-}
-getName(null);  // 💥 TypeError
+在 TypeScript 练习文件中写下以下代码。先猜编译器能检查到什么，再看运行时实际打印的对象。
+```ts
+type Quote = { status: "quote"; source: string }
+const raw: unknown = JSON.parse('{"status":"quote","source":null}')
+const claimed = raw as Quote
+console.log(claimed.source)
 ```
+输出依然是 null。把最后一行换成读取 `claimed.source.length`，假设才会暴露。接下来要把外部输入和已验证结果分开。
 
-```typescript
-function getName(user: { name: string } | null) {
-  return user?.name.toUpperCase();  // 强制处理 null
-}
-```
-
-**真实案例**：Airbnb 引入 TS 后，38% 的生产事故被编译器提前发现。
-
-## ⚙️ 二、安装 + tsconfig.json
+### 安装 + tsconfig.json
 
 ```bash
 pnpm add -D typescript tsx
 pnpm tsc --init   # 生成 tsconfig.json
 ```
 
-### 关键字段
+#### 关键字段
 
 ```json
 {
@@ -65,7 +57,7 @@ pnpm tsc --init   # 生成 tsconfig.json
 
 > ⚠️ `strict: true` 一上来就开！否则后期改一遍工程量惊人。
 
-## 🧱 三、基础类型
+### 基础类型
 
 ```typescript
 let s: string = '小明';
@@ -89,7 +81,7 @@ let tuple: [string, number] = ['张三', 18];
 let obj: { name: string; age?: number } = { name: '小明' };
 ```
 
-### any vs unknown
+#### any vs unknown
 
 ```typescript
 let a: any = 1;
@@ -102,24 +94,13 @@ if (typeof u === 'string') u.toUpperCase();  // ✅ 收窄后可用
 
 > 💡 **能用 unknown 就别用 any**。`unknown` 强制你做类型判断，安全得多。
 
-## 🏷️ 四、枚举 enum
+## 第二层 · 能否让非法组合根本写不出来
 
-```typescript
-enum Role { Admin, User, Guest }   // 0, 1, 2
-Role.Admin;     // 0
-Role[0];        // 'Admin'（反向映射）
+### 为什么给每个字段都加问号反而更难用？
 
-// 字符串枚举（推荐）
-enum Status { Pending = 'PENDING', Done = 'DONE' }
+若 status、source 都是可选字段，类型就允许“有引用状态却没有来源”。用联合类型分别描述三种状态，让 quote 分支必须有 source，另两种状态不展示链接。对已校验的 reply 用 switch 分支处理，默认分支写 `const missing: never = reply`。以后新增状态却忘记渲染时，编译器会指出哪一种还没处理。
 
-// const enum：编译时被替换成字面量，0 运行时开销
-const enum Color { Red, Blue }
-const c = Color.Red;   // 编译为 const c = 0;
-```
-
-> 💡 现代项目更喜欢用**字面量联合**：`type Status = 'pending' | 'done'`，更轻量。
-
-## ➕ 五、联合 | 与交叉 &
+### 联合 | 与交叉 &
 
 ```typescript
 type ID = string | number;        // 联合：是其中之一
@@ -131,13 +112,13 @@ function format(id: ID) {
 }
 ```
 
-### 为什么给每个字段都加问号反而更难用？
+先列三个状态。引用要带来源和原文，缺少资料和系统不可用则需要不同提示。按 status 分支后，只有一个分支可以访问来源。
 
-若 status、source 都是可选字段，类型就允许“有引用状态却没有来源”。用联合类型分别描述三种状态，让 quote 分支必须有 source，另两种状态不展示链接。对已校验的 reply 用 switch 分支处理，默认分支写 `const missing: never = reply`。以后新增状态却忘记渲染时，编译器会指出哪一种还没处理。
-
-## 🔍 六、类型守卫（缩窄）
+## 第三层 · 收到字节以后，谁兑现这份约定
 
 让入口先接收 unknown，确认它是非空对象，再读 status。进入 quote 分支后还要检查 source 的真实结构。假设契约要求非空字符串，就要验证它是字符串且去空格后有内容，才能交给显示组件。
+
+### 类型守卫（缩窄）
 
 ```typescript
 // 1. typeof
@@ -208,7 +189,10 @@ TS 主要采用**结构化类型（鸭子类型）**：对象只要具备目标�
 - 数组/返回类型通常是“协变”直觉：`Cat` 能用在期待 `Animal` 的位置；而函数参数位置相反（逆变）：一个能处理 `Animal` 的函数才能安全替代期待 `Cat` 参数的回调（TS 对方法参数有双变兼容的宽松历史包袱，严格模式下注意 `strictFunctionTypes`）。
 - **TS 7 版本提示**（截至 2026-12，TS 7.0 于 2026-07 发布）：Go 原生编译器落地后，`target: es5`、`moduleResolution: node/node10/classic`、`baseUrl` 等旧配置已移除，`types` 默认变为 `[]`、`rootDir` 默认 `./`。现代 Vite 项目保持 `ES2022`/`ESNext` + `moduleResolution: "Bundler"` 的方向，新建项目用 `tsc --init` 生成基线后按官方升级指南核对，不要把十年前老项目的 `tsconfig` 原样拷过来。
 
-## 📐 七、interface vs type
+把 `source` 从 null 依次换成空串、空格和 F2。若纯空格也应拒绝，字符串类型检查之后还要检查 trim 后的长度。用同一组输入核对下面的解析器。
+
+<details>
+<summary>按需展开 · interface vs type</summary>
 
 | 维度 | interface | type |
 |---|---|---|
@@ -231,7 +215,10 @@ type Status = 'a' | 'b';         // type 才能写联合
 - **库的公开 API** → interface（用户可扩展）
 - **内部工具类型 / 联合 / 工具组合** → type
 
-## 🧬 八、泛型 Generics（核心！）
+</details>
+
+<details>
+<summary>按需展开 · 泛型 Generics（核心！）</summary>
 
 ```typescript
 function identity<T>(x: T): T { return x; }
@@ -250,7 +237,9 @@ function getKey<T, K extends keyof T>(obj: T, key: K): T[K] {
 type ApiResp<T = unknown> = { code: number; data: T };
 ```
 
-### 实战：类型安全 EventEmitter
+
+**实战：类型安全 EventEmitter**
+
 
 ```typescript
 type Events = {
@@ -282,18 +271,10 @@ TS 基础类型那一节（string、number、enum、interface/type）都在做�
 
 泛型解决的是另一个常见问题：一个函数的返回值类型取决于传入参数的类型。`function first<T>(arr: T[]): T` 里的 `<T>` 像函数的“类型参数”，调用 `first([1, 2])` 时 T 被推断为 number，返回就是 number；如果只写 `unknown[]` 返回类型就退化成 unknown，丢失了信息。interface 和 type 大多数时候可以互换（interface 适合可扩展的对象/类契约、支持声明合并，type 能写联合和映射类型），记住它们都是编译期的结构约束，不是运行时的类。
 
-## 📞 九、函数重载
+</details>
 
-```typescript
-function fn(x: string): string;
-function fn(x: number): number;
-function fn(x: any): any { return x; }
-
-fn('hi');   // string
-fn(42);     // number
-```
-
-## 🤯 十、条件类型 + infer
+<details>
+<summary>按需展开 · 条件类型 + infer</summary>
 
 ```typescript
 type IsString<T> = T extends string ? true : false;
@@ -312,7 +293,9 @@ type N = ArrayElement<number[]>;     // number
 type Awaited<T> = T extends Promise<infer V> ? Awaited<V> : T;
 ```
 
-### 分布式条件类型
+
+**分布式条件类型**
+
 
 ```typescript
 type ToArray<T> = T extends any ? T[] : never;
@@ -320,25 +303,10 @@ type R = ToArray<string | number>;
 // = string[] | number[]（联合类型逐个分发）
 ```
 
-## 📝 十一、模板字面量类型
+</details>
 
-```typescript
-type Greet = `Hello, ${string}!`;
-const g: Greet = 'Hello, World!';
-
-// 大小写转换
-type Upper = Uppercase<'abc'>;       // 'ABC'
-
-// 路由参数提取
-type ExtractParam<T> = T extends `/:${infer P}/${infer R}`
-  ? P | ExtractParam<`/${R}`>
-  : T extends `/:${infer P}` ? P : never;
-
-type Params = ExtractParam<'/:userId/post/:postId'>;
-// 'userId' | 'postId'
-```
-
-## 🔧 十二、Mapped Types + 内置工具类型
+<details>
+<summary>按需展开 · Mapped Types + 内置工具类型</summary>
 
 ```typescript
 // 自己写一个 Partial
@@ -348,7 +316,9 @@ type MyPartial<T> = { [K in keyof T]?: T[K] };
 type MyReadonly<T> = { readonly [K in keyof T]: T[K] };
 ```
 
-### 用内置工具类型表达字段变化
+
+**用内置工具类型表达字段变化**
+
 
 | 工具 | 作用 |
 |---|---|
@@ -376,90 +346,6 @@ type UserMap = Record<string, User>;
 看到条件类型 `T extends U ? X : Y` 和 infer，很多人以为要学一套全新的魔法符号，其实它们和 JS 代码里的三元表达式、解构赋值一一对应：`extends ? :` 就是 if 判断，用来检查类型形状是否符合条件；`infer R` 就是解构赋值里“把匹配到的这个部分起个名字存成变量”——比如从函数类型里把返回值部分提取出来命名 R。Mapped Types 里的 `[K in keyof T]` 则是对对象类型的每个键做遍历映射，`Partial<T>`、`Pick<T, K>`、`Readonly<T>` 全是用这几块积木拼出来的普通小函数。
 
 把它们当成编程而不是背模板，`内置必背` 那几行就不需要死记：知道 Partial 的意思是“把每个属性值都包成 `原类型 | undefined`（对属性而言就是可选）”，ReturnType 的意思是“infer 出函数类型的返回值部分”，工具类型一推就写出来。最后仍要守住那条底线：这些类型在编译后被完全擦掉，运行时接口返回什么、表单提交什么，都要靠 Zod 之类的运行时 schema 校验兜底——TS 类型保证代码自洽，schema 保证外部数据可信，两者缺一不可。
-
-<details>
-<summary>按需查阅 · 🎀 十三、装饰器（实验性 → Stage 3）</summary>
-
-```typescript
-function log(target: any, key: string, desc: PropertyDescriptor) {
-  const orig = desc.value;
-  desc.value = function (...args: any[]) {
-    console.log(`call ${key}`, args);
-    return orig.apply(this, args);
-  };
-}
-
-class Api {
-  @log
-  get(id: number) { return { id }; }
-}
-```
-
-> ⚠️ 旧装饰器需要 `experimentalDecorators: true`；TS 5+ 的新版规范不需要，但语法略有差异。
-
-</details>
-
-## 🏋️ 十四、综合实战
-
-1. 完成 [type-challenges](https://github.com/type-challenges/type-challenges) easy 全部（13 题）+ medium 5 题
-2. 把 W8 的 mini-lodash 全量类型化（10 个函数都要类型安全）
-3. 写一个类型安全的 `pick(obj, ['a','b'])` —— 只能传 obj 里存在的 key
-
-```typescript
-function pick<T, K extends keyof T>(obj: T, keys: K[]): Pick<T, K> {
-  const out = {} as Pick<T, K>;
-  keys.forEach(k => out[k] = obj[k]);
-  return out;
-}
-const u = { id: 1, name: 'a', age: 18 };
-pick(u, ['id', 'name']);   // ✅
-pick(u, ['xxx']);          // ❌
-```
-
-## 📝 本课练习
-
-1. 写 `DeepReadonly<T>` 让对象嵌套全部 readonly
-2. 写 `DeepPartial<T>`
-3. 写 `Get<O, P>`：`Get<{a:{b:1}}, 'a.b'>` = `1`
-4. 用模板字面量实现一个 SQL 类型解析器（极简）
-
-### 参考：DeepReadonly
-
-```typescript
-type DeepReadonly<T> = {
-  readonly [K in keyof T]: T[K] extends object ? DeepReadonly<T[K]> : T[K];
-};
-```
-
-<details>
-<summary>原课自测清单（选做）</summary>
-
-- [ ] tsconfig 关键字段全懂
-- [ ] 知道 any/unknown/never 区别
-- [ ] 写得出泛型函数 + 约束
-- [ ] 用 infer 抓返回值类型
-- [ ] 解释分布式条件类型
-- [ ] 至少做完 type-challenges easy
-
-</details>
-
-## 🐛 常见错误
-
-| 现象 | 原因 |
-|---|---|
-| `Object is possibly 'null'` | 必须 `?.` 或类型守卫 |
-| `xx is of type 'unknown'` | 收窄后再用 |
-| 类型死循环 | 递归没有终止条件 |
-| as 强转后运行时崩 | as 只骗编译器，不改值 |
-| 泛型推导不对 | 加约束 `<T extends ...>` |
-
-<details>
-<summary>补充阅读（选做）</summary>
-
-- [TS 中文手册](https://www.typescriptlang.org/zh/docs/)
-- [Total TypeScript](https://www.totaltypescript.com/)（Matt Pocock）
-- [type-challenges](https://github.com/type-challenges/type-challenges)
-- 《Effective TypeScript》62 条建议
 
 </details>
 
@@ -524,6 +410,180 @@ function parseReply(value: unknown): Reply {
 - 直觉：typeof、instanceof、in、判别联合（共同的 kind 字段）能让编译器在分支里确定具体类型。
 - 卡点：`as` 只是告诉编译器"相信我"，不做运行时检查；自定义类型守卫返回类型谓词。
 - 自测：写出一个带 kind 字段的判别联合，并说明 switch 为什么能自动收窄。
+
+</details>
+
+<details>
+<summary>选读 · 原课补充讲解、速查与练习</summary>
+
+TS 的类型系统可以理解为“在编译期跑的另一种程序”：联合类型是数据可能取值，类型守卫是在分支里缩小范围，泛型是带参数的函数，条件类型与 infer 是类型层的 if 与变量解构。把握“类型在运行时被完全擦掉”这条底线，所有高级类型都有共同的用途。
+
+> 💡 **本课目标**：从"会写 JS"升级到"写有类型的 JS"。让 IDE 当你的副驾驶，编译期发现 90% 的 bug。
+
+
+**❓ 一、为什么需要 TypeScript？**
+
+
+> 📖 **类比**：JS 像没有质检的小作坊——东西做出来才知道哪里不对。TS 是给生产线加传感器，每一道工序都帮你检查。
+
+```javascript
+// JS：运行时才崩
+function getName(user) {
+  return user.name.toUpperCase();
+}
+getName(null);  // 💥 TypeError
+```
+
+```typescript
+function getName(user: { name: string } | null) {
+  return user?.name.toUpperCase();  // 强制处理 null
+}
+```
+
+**真实案例**：Airbnb 引入 TS 后，38% 的生产事故被编译器提前发现。
+
+
+**🏷️ 四、枚举 enum**
+
+
+```typescript
+enum Role { Admin, User, Guest }   // 0, 1, 2
+Role.Admin;     // 0
+Role[0];        // 'Admin'（反向映射）
+
+// 字符串枚举（推荐）
+enum Status { Pending = 'PENDING', Done = 'DONE' }
+
+// const enum：编译时被替换成字面量，0 运行时开销
+const enum Color { Red, Blue }
+const c = Color.Red;   // 编译为 const c = 0;
+```
+
+> 💡 现代项目更喜欢用**字面量联合**：`type Status = 'pending' | 'done'`，更轻量。
+
+
+**📞 九、函数重载**
+
+
+```typescript
+function fn(x: string): string;
+function fn(x: number): number;
+function fn(x: any): any { return x; }
+
+fn('hi');   // string
+fn(42);     // number
+```
+
+
+**📝 十一、模板字面量类型**
+
+
+```typescript
+type Greet = `Hello, ${string}!`;
+const g: Greet = 'Hello, World!';
+
+// 大小写转换
+type Upper = Uppercase<'abc'>;       // 'ABC'
+
+// 路由参数提取
+type ExtractParam<T> = T extends `/:${infer P}/${infer R}`
+  ? P | ExtractParam<`/${R}`>
+  : T extends `/:${infer P}` ? P : never;
+
+type Params = ExtractParam<'/:userId/post/:postId'>;
+// 'userId' | 'postId'
+```
+
+
+**🎀 十三、装饰器（实验性 → Stage 3）**
+
+
+```typescript
+function log(target: any, key: string, desc: PropertyDescriptor) {
+  const orig = desc.value;
+  desc.value = function (...args: any[]) {
+    console.log(`call ${key}`, args);
+    return orig.apply(this, args);
+  };
+}
+
+class Api {
+  @log
+  get(id: number) { return { id }; }
+}
+```
+
+> ⚠️ 旧装饰器需要 `experimentalDecorators: true`；TS 5+ 的新版规范不需要，但语法略有差异。
+
+
+**🏋️ 十四、综合实战**
+
+
+1. 完成 [type-challenges](https://github.com/type-challenges/type-challenges) easy 全部（13 题）+ medium 5 题
+2. 把 W8 的 mini-lodash 全量类型化（10 个函数都要类型安全）
+3. 写一个类型安全的 `pick(obj, ['a','b'])` —— 只能传 obj 里存在的 key
+
+```typescript
+function pick<T, K extends keyof T>(obj: T, keys: K[]): Pick<T, K> {
+  const out = {} as Pick<T, K>;
+  keys.forEach(k => out[k] = obj[k]);
+  return out;
+}
+const u = { id: 1, name: 'a', age: 18 };
+pick(u, ['id', 'name']);   // ✅
+pick(u, ['xxx']);          // ❌
+```
+
+
+**📝 本课练习**
+
+
+1. 写 `DeepReadonly<T>` 让对象嵌套全部 readonly
+2. 写 `DeepPartial<T>`
+3. 写 `Get<O, P>`：`Get<{a:{b:1}}, 'a.b'>` = `1`
+4. 用模板字面量实现一个 SQL 类型解析器（极简）
+
+
+**参考：DeepReadonly**
+
+
+```typescript
+type DeepReadonly<T> = {
+  readonly [K in keyof T]: T[K] extends object ? DeepReadonly<T[K]> : T[K];
+};
+```
+
+
+**原课自测清单**
+
+
+- [ ] tsconfig 关键字段全懂
+- [ ] 知道 any/unknown/never 区别
+- [ ] 写得出泛型函数 + 约束
+- [ ] 用 infer 抓返回值类型
+- [ ] 解释分布式条件类型
+- [ ] 至少做完 type-challenges easy
+
+
+**🐛 常见错误**
+
+
+| 现象 | 原因 |
+|---|---|
+| `Object is possibly 'null'` | 必须 `?.` 或类型守卫 |
+| `xx is of type 'unknown'` | 收窄后再用 |
+| 类型死循环 | 递归没有终止条件 |
+| as 强转后运行时崩 | as 只骗编译器，不改值 |
+| 泛型推导不对 | 加约束 `<T extends ...>` |
+
+
+**补充阅读**
+
+
+- [TS 中文手册](https://www.typescriptlang.org/zh/docs/)
+- [Total TypeScript](https://www.totaltypescript.com/)（Matt Pocock）
+- [type-challenges](https://github.com/type-challenges/type-challenges)
+- 《Effective TypeScript》62 条建议
 
 </details>
 

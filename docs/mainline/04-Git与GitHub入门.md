@@ -1,14 +1,18 @@
 # 04 Git与GitHub入门
 
-> 入门与开发环境　·　主课　·　本课焦点：用提交记录一次改动　·　含验收约 1 小时
+> 入门与开发环境　·　主课　·　本课焦点：用提交记录一次改动　·　含验收约 1.5 小时
 
-**同一份文件能同时显示已暂存和未暂存吗？** 在练习分支先加上“有资料要给出处”，暂存，再补一行“无资料要明确说明”。先猜现在提交会收进去几行。
+## 引子 · 同一份文件能同时显示已暂存和未暂存吗？
+
+在练习分支先加上“有资料要给出处”，暂存，再补一行“无资料要明确说明”。先猜现在提交会收进去几行。
 
 **学到什么程度**　能分清提交、分支与未提交改动。对象存储格式可以后学。
 
-> 不会 Git 的程序员就像不会保存文件的作家——所有努力都可能瞬间归零。
+## 第一层 · 让 Git 先有一个可以比较的起点
 
-## 一、什么是版本控制？📼
+请使用独立的练习目录。先确认 Git 能运行，给练习仓库配置提交者身份，再保存一份初始文件。
+
+### 什么是版本控制？📼
 
 想象三个场景：
 
@@ -23,9 +27,9 @@ Git 解决的就是这三件事：**存档、回滚、合并多人改动**。
 
 ⚠️ Git ≠ GitHub。Gitee、GitLab 都是类似 GitHub 的网站，底层用的都是 Git。
 
-## 二、Git 安装与初始配置 ⚙️
+### Git 安装与初始配置 ⚙️
 
-### 安装
+#### 安装
 
 ```bash
 # macOS（如果上一节装了 Xcode 工具就已经有）
@@ -35,7 +39,7 @@ brew install git
 sudo apt install git
 ```
 
-### 初始配置（只需做一次）
+#### 初始配置（只需做一次）
 
 ```bash
 git config --global user.name "你的名字"
@@ -46,15 +50,40 @@ git config --global core.editor "code --wait"   # 装了 VSCode 后再设
 
 > 这个邮箱要和后面 GitHub 注册邮箱一致，否则贡献统计不显示头像。
 
-### 验证
+#### 验证
 
 ```bash
 git config --list
 ```
 
-## 三、四大区域模型（必须看懂）🗺️
+在准备存放练习的文件夹中打开 PowerShell。下方命令以全新的子目录为例，已有同名文件夹时请换一个新名字。只配置本仓库的练习身份即可。
+```powershell
+git init rules-practice
+Set-Location rules-practice
+git config user.name "Learner"
+git config user.email "learner@example.invalid"
+New-Item -ItemType File -Path rules.txt
+git add -- rules.txt
+git commit -m "建立规则文件"
+git switch -c practice
+```
+运行 `git status --short`，没有输出就表示起点干净。下面两次编辑按引子的顺序做一遍即可。
+
+## 第二层 · 把同一个文件留在三个不同的时刻
+
+```powershell
+Add-Content -LiteralPath rules.txt -Value '有资料要给出处'
+git add -- rules.txt
+Add-Content -LiteralPath rules.txt -Value '无资料要明确说明'
+git status --short
+git diff --cached -- rules.txt
+git diff -- rules.txt
+```
+先只看状态里的两个 M。左边记暂存区相对上次提交的变化，右边记工作区相对暂存区的变化。
 
 把上次提交、暂存区和工作目录写成三列，新增行数依次是 0、1、2。`git diff` 比较后两列，只显示第二行。`git diff --cached` 比较前两列，只显示第一行。暂存保存的是执行 add 时的内容。
+
+### 四大区域模型（必须看懂）🗺️
 
 ```
 ┌─────────────┐  git add   ┌──────────┐  git commit  ┌──────────┐  git push   ┌──────────┐
@@ -71,9 +100,17 @@ git config --list
 | 本地仓库 | 你机器上的存档 | 自己的存档槽 |
 | 远程仓库 | GitHub 上的存档 | 云端备份 |
 
-## 四、核心 10 命令场景手册 📚
+## 第三层 · 只交付第一条规则，第二条去哪了
 
-### 1. `git init` —— 创建仓库
+在这个独立练习里运行 `git commit -m "记录引用要求"`。用 `git show HEAD:rules.txt` 读提交，再用 `Get-Content rules.txt` 读工作区。若两行都进了提交，回想一下你有没有再次执行 add。
+
+### 分支切回去，为什么改动也跟过去？
+
+在一个干净练习仓库，从同一提交创建两个分支。改一行但不提交，切到内容相同的分支时，那一行通常仍在。分支名指向提交，尚未提交的内容还在工作目录。若切换会覆盖本地修改，Git 通常会阻止操作。先看 `git status` 和差异，再决定把修改保存到哪个分支。
+
+### 核心 10 命令场景手册 📚
+
+#### 1. `git init` —— 创建仓库
 
 > 场景：你写了一个新项目，想用 Git 管理。
 
@@ -84,7 +121,7 @@ git init
 
 会生成隐藏的 `.git` 目录（这就是仓库本体，别删）。
 
-### 2. `git clone` —— 克隆别人的仓库
+#### 2. `git clone` —— 克隆别人的仓库
 
 > 场景：你想要别人在 GitHub 上的项目代码。
 
@@ -92,7 +129,7 @@ git init
 git clone https://github.com/torvalds/linux.git
 ```
 
-### 3. `git add` —— 加入暂存区
+#### 3. `git add` —— 加入暂存区
 
 > 场景：改完文件，告诉 Git "这次提交要带上它们"。
 
@@ -101,7 +138,7 @@ git add README.md           # 加单个文件
 git add .                   # 加全部改动
 ```
 
-### 4. `git commit` —— 存档
+#### 4. `git commit` —— 存档
 
 > 场景：到了一个里程碑，存一下。
 
@@ -109,7 +146,7 @@ git add .                   # 加全部改动
 git commit -m "feat: 添加登录页面"
 ```
 
-### 5. `git push` —— 推到远程
+#### 5. `git push` —— 推到远程
 
 > 场景：把本地存档传到 GitHub。
 
@@ -117,7 +154,7 @@ git commit -m "feat: 添加登录页面"
 git push origin main
 ```
 
-### 6. `git pull` —— 拉取远程更新
+#### 6. `git pull` —— 拉取远程更新
 
 > 场景：同事更新了代码，你要同步下来。
 
@@ -125,7 +162,7 @@ git push origin main
 git pull origin main
 ```
 
-### 7. `git branch` —— 分支管理
+#### 7. `git branch` —— 分支管理
 
 > 场景：你想在不影响主线的情况下试个新功能。
 
@@ -135,14 +172,14 @@ git branch feature/login    # 新建分支
 git branch -d old-branch    # 删除分支
 ```
 
-### 8. `git checkout` / `git switch` —— 切换分支
+#### 8. `git checkout` / `git switch` —— 切换分支
 
 ```bash
 git switch feature/login        # 切到分支
 git switch -c feature/signup    # 新建并切换
 ```
 
-### 9. `git merge` —— 合并分支
+#### 9. `git merge` —— 合并分支
 
 > 场景：feature 分支测好了，合到 main。
 
@@ -151,13 +188,13 @@ git switch main
 git merge feature/login
 ```
 
-### 10. `git log` —— 看历史
+#### 10. `git log` —— 看历史
 
 ```bash
 git log --oneline --graph --all    # 漂亮的图形化历史
 ```
 
-### 自我检查 ✅
+#### 自我检查 ✅
 
 ```bash
 mkdir git-test && cd git-test
@@ -170,12 +207,12 @@ git log
 
 看到一条提交记录就成功了。
 
-### 分支切回去，为什么改动也跟过去？
+## 第四层 · 让别人也能看懂这次提交
 
-在一个干净练习仓库，从同一提交创建两个分支。改一行但不提交，切到内容相同的分支时，那一行通常仍在。分支名指向提交，尚未提交的内容还在工作目录。若切换会覆盖本地修改，Git 通常会阻止操作。先看 `git status` 和差异，再决定把修改保存到哪个分支。
+现在单独提交第二条。想象审阅者只看到两次差异，他能分别给“有资料”和“没资料”写出验收问题吗？推送和拉取请求可以在本地验证通过后再做。
 
 <details>
-<summary>按需查阅 · 五、GitHub 注册 + SSH key 配置 🔐</summary>
+<summary>按需展开 · GitHub 注册 + SSH key 配置 🔐</summary>
 
 **1. 注册 GitHub**
 
@@ -236,7 +273,7 @@ gh auth login
 </details>
 
 <details>
-<summary>按需查阅 · 六、第一个 PR 实战 🎯</summary>
+<summary>按需展开 · 第一个 PR 实战 🎯</summary>
 
 PR = Pull Request = "请把我的改动合并到你的项目里"。开源协作的标准动作。
 
@@ -278,8 +315,36 @@ PR = Pull Request = "请把我的改动合并到你的项目里"。开源协作�
 
 </details>
 
+## 要点复盘
+
+- Git 的核心模型是**提交快照的有向无环图 + 分支指针**：提交不可变，分支只是可移动指针；理解这个模型后 rebase/merge/reset 就不再是背命令。
+- 回滚安全原则：不要对已共享的历史做 `push --force`；用新提交 revert 而不是改写历史；提交前看 `git diff --staged`，不把密钥与临时文件提交进仓库。
+
 <details>
-<summary>按需查阅 · 七、约定式提交规范 ✍️</summary>
+<summary>难点复盘 · 试着解释案例中发生了什么</summary>
+
+**难点 1 · 四个区域与"我明明改了"**
+
+- 直觉：工作区（改文件）到暂存区（git add）到本地仓库（git commit）到远程（git push）；commit 是整棵项目树的一个快照，不是一条 diff。
+- 卡点：add 了没 commit、commit 了没 push、push 前没拉，任何一步漏掉都会出现"改了却看不到"。
+- 自测：用 `git status` 和 `git log --oneline` 判断一次修改停在了哪一步。
+
+**难点 2 · 分支为什么很轻，冲突又是怎么来的**
+
+- 直觉：分支只是指向某个提交的可移动指针，HEAD 指向当前分支；创建分支几乎零成本。
+- 卡点：两个分支从同一祖先分叉后改了同一文件的同一区域，Git 无法替你猜保留哪边，只能标记冲突让人决定。
+- 自测：为什么"先 pull 再 push"能减少冲突，却不能消除语义冲突？
+
+</details>
+
+<details>
+<summary>选读 · 原课补充讲解、速查与练习</summary>
+
+> 不会 Git 的程序员就像不会保存文件的作家——所有努力都可能瞬间归零。
+
+
+**七、约定式提交规范 ✍️**
+
 
 让你的提交信息一眼能看懂：
 
@@ -299,11 +364,13 @@ PR = Pull Request = "请把我的改动合并到你的项目里"。开源协作�
 | test | 测试 | `test: 添加登录用例` |
 | chore | 杂项 | `chore: 升级依赖` |
 
-</details>
 
-## 八、常见报错解决方案 🚨
+**八、常见报错解决方案 🚨**
 
-### merge conflict（合并冲突）
+
+
+**merge conflict（合并冲突）**
+
 
 ```
 CONFLICT (content): Merge conflict in xxx.txt
@@ -326,7 +393,9 @@ git add xxx.txt
 git commit
 ```
 
-### detached HEAD（游离状态）
+
+**detached HEAD（游离状态）**
+
 
 意思是你切到了某个具体的 commit，不在任何分支上。修了东西也保不下来。
 
@@ -336,7 +405,9 @@ git commit
 git switch -c temp-branch    # 创建分支保住改动
 ```
 
-### `! [rejected] main -> main (fetch first)`
+
+**`! [rejected] main -> main (fetch first)`**
+
 
 **原因：** 远程有你本地没有的提交。
 
@@ -347,12 +418,15 @@ git pull --rebase origin main
 git push origin main
 ```
 
-### 不小心 commit 了密钥/密码
+
+**不小心 commit 了密钥/密码**
+
 
 ⚠️ 立刻去服务商**重置那个密钥**！Git 历史里清掉很麻烦，公开仓库等于已泄露。
 
-<details>
-<summary>原课自测清单（选做）</summary>
+
+**原课自测清单**
+
 
 - [ ] 能讲清楚 工作区/暂存区/本地仓库/远程仓库 四个区域
 - [ ] 会用 init / add / commit / push / pull
@@ -362,28 +436,6 @@ git push origin main
 - [ ] 完成了人生第一个 PR
 - [ ] 提交信息会用约定式规范
 - [ ] 遇到 merge conflict 不慌
-
-</details>
-
-## 要点复盘
-
-- Git 的核心模型是**提交快照的有向无环图 + 分支指针**：提交不可变，分支只是可移动指针；理解这个模型后 rebase/merge/reset 就不再是背命令。
-- 回滚安全原则：不要对已共享的历史做 `push --force`；用新提交 revert 而不是改写历史；提交前看 `git diff --staged`，不把密钥与临时文件提交进仓库。
-
-<details>
-<summary>难点复盘 · 试着解释案例中发生了什么</summary>
-
-**难点 1 · 四个区域与"我明明改了"**
-
-- 直觉：工作区（改文件）到暂存区（git add）到本地仓库（git commit）到远程（git push）；commit 是整棵项目树的一个快照，不是一条 diff。
-- 卡点：add 了没 commit、commit 了没 push、push 前没拉，任何一步漏掉都会出现"改了却看不到"。
-- 自测：用 `git status` 和 `git log --oneline` 判断一次修改停在了哪一步。
-
-**难点 2 · 分支为什么很轻，冲突又是怎么来的**
-
-- 直觉：分支只是指向某个提交的可移动指针，HEAD 指向当前分支；创建分支几乎零成本。
-- 卡点：两个分支从同一祖先分叉后改了同一文件的同一区域，Git 无法替你猜保留哪边，只能标记冲突让人决定。
-- 自测：为什么"先 pull 再 push"能减少冲突，却不能消除语义冲突？
 
 </details>
 

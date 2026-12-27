@@ -1,202 +1,22 @@
 # 34 CSS基础与Flex-Grid
 
-> JavaScript 与浏览器　·　主课　·　本课焦点：让长引用在窄屏可读　·　含验收约 3 小时
+> JavaScript 与浏览器　·　主课　·　本课焦点：让长引用在窄屏可读　·　含验收约 2 小时
 
-**两栏宽度加起来刚好，长工单号为什么还能撑出滚动条？** 先把答案换成几个短词，再粘贴一整串没有空格的编号。只改内容就能重现，说明要检查内容允许缩到多窄。
+## 引子 · 两栏宽度加起来刚好，长工单号为什么还能撑出滚动条？
+
+先把答案换成几个短词，再粘贴一整串没有空格的编号。只改内容就能重现，说明要检查内容允许缩到多窄。
 
 **学到什么程度**　能从开发者工具算出溢出的原因。布局算法的完整规范可以后读。
 
-> 学习目标：能不查文档写出居中、两栏、三栏、卡片网格等任意布局。
+## 第一层 · 先查一个输入框的宽度
 
-**这一课的主线**　CSS 干的事只有两步：先用选择器决定“这条规则管哪些盒子”，再给这些盒子的尺寸、位置和排列赋值。盒模型定义一个盒子由哪几层组成，Flex 和 Grid 定义一盒盒子的内部怎么分配空间。把选择器、盒模型、布局三段当成“选人 → 量人 → 排座位”的过程就不乱了。
+外框宽 320 像素，输入框指定 100%，左右内边距各 16，边框各 1。先预测最外侧会停在 320 还是 354。
 
-## 一、CSS 是什么？
+### 给输入框设置百分之百宽度，为何还多出三十四像素？
 
-### 1.1 一个比喻
+父元素内容区宽 320px，输入框显式使用 content-box，宽度 100%，左右内边距各 16px，边框各 1px。外框实际宽 `320 + 32 + 2 = 354px`。换成 border-box 后外框才是 320px，内容剩 286px。若仍发生横向滚动，再检查外边距和长文本的最小宽度。
 
-HTML 给你"素颜的人"，CSS 是化妆师。
-HTML 给你"毛坯房"，CSS 是装修队。
-
-```
-素颜：<h1>张三</h1>
-化妆：h1 { color: red; font-size: 32px; }
-       ↓
-   ╔═══════╗
-   ║ 张三  ║   <- 大、红、加粗
-   ╚═══════╝
-```
-
-### 1.2 三种引入方式
-
-```html
-<!-- 1. 行内（不推荐，难维护） -->
-<h1 style="color: red;">标题</h1>
-
-<!-- 2. 内部 -->
-<style>
-  h1 { color: red; }
-</style>
-
-<!-- 3. 外部 ✅ 推荐 -->
-<link rel="stylesheet" href="style.css">
-```
-
-> 永远用**外部 css 文件**：缓存可复用、关注点分离、团队协作友好。
-
-## 二、选择器全集
-
-<details>
-<summary>速查手册：2.1 基础选择器 · 用到再查，不必背</summary>
-
-**2.1 基础选择器**
-
-
-```css
-/* 标签 */         h1     { color: red; }
-/* 类 */           .box   { color: red; }
-/* ID */           #app   { color: red; }   /* 一页只用一次 */
-/* 属性 */         input[type="email"] { border: 1px solid blue; }
-/* 通用 */         *      { box-sizing: border-box; }
-```
-
-</details>
-
-<details>
-<summary>速查手册：2.2 组合选择器 · 用到再查，不必背</summary>
-
-**2.2 组合选择器**
-
-
-```css
-.parent .child     /* 后代（任意层级） */
-.parent > .child   /* 直接子元素 */
-h1 + p             /* h1 后紧跟的 p（兄弟） */
-h1 ~ p             /* h1 之后的所有 p */
-```
-
-</details>
-
-<details>
-<summary>速查手册：2.3 伪类（状态） · 用到再查，不必背</summary>
-
-**2.3 伪类（状态）**
-
-
-```css
-a:hover            /* 鼠标悬停 */
-input:focus        /* 输入框聚焦 */
-button:active      /* 按下瞬间 */
-li:nth-child(odd)  /* 奇数行 */
-li:first-child
-li:last-child
-input:checked      /* 勾选状态 */
-input:disabled
-```
-
-</details>
-
-<details>
-<summary>速查手册：2.4 伪元素（虚构内容） · 用到再查，不必背</summary>
-
-**2.4 伪元素（虚构内容）**
-
-
-```css
-p::first-letter { font-size: 2em; }     /* 段首字母 */
-p::first-line   { font-weight: bold; }  /* 段首行 */
-.btn::before    { content: "▶ "; }      /* 在元素前插入内容 */
-.btn::after     { content: " ←"; }
-::selection     { background: yellow; } /* 选中时高亮 */
-```
-
-</details>
-
-### 2.5 现代选择器（必学）
-
-```css
-/* :has() — 如果包含什么 */
-.card:has(img) { padding: 0; }
-
-/* :is() — 简写多个选择器 */
-:is(h1, h2, h3) { font-family: serif; }
-
-/* :where() — 像 :is() 但优先级为 0 */
-:where(h1, h2) { margin: 0; }
-
-/* :not() — 排除 */
-li:not(.active) { color: gray; }
-```
-
-### 2.6 优先级（specificity）计算
-
-公式：`(行内, ID, 类/属性/伪类, 标签/伪元素)` 比大小，越左权重越高。
-
-| 选择器 | 优先级 |
-|--------|--------|
-| `h1` | 0,0,0,1 |
-| `.btn` | 0,0,1,0 |
-| `#app` | 0,1,0,0 |
-| `style="..."` | 1,0,0,0 |
-| `!important` | 直接核武器（避免使用） |
-
-```css
-.btn { color: red; }       /* 0,0,1,0 */
-button.btn { color: blue; } /* 0,0,1,1 ← 赢 */
-```
-
-### 2.7 继承与级联
-
-**继承**：`color`/`font-*`/`line-height` 等会从父元素传给子元素，但 `border`/`margin` 不会。
-
-**级联**：同优先级时，**后写的覆盖先写的**。
-
-## 三、颜色与单位
-
-<details>
-<summary>速查手册：3.1 颜色表示法 · 用到再查，不必背</summary>
-
-**3.1 颜色表示法**
-
-
-```css
-color: red;                  /* 关键字 */
-color: #ff0000;              /* 十六进制 */
-color: #f00;                 /* 缩写 */
-color: rgb(255, 0, 0);       /* RGB */
-color: rgba(255, 0, 0, 0.5); /* 带透明度 */
-color: hsl(0, 100%, 50%);    /* 色相-饱和-亮度 */
-color: oklch(0.7 0.2 30);    /* 现代颜色（感知均匀） */
-```
-
-| 何时用 |  |
-|--------|--|
-| `#hex` | 设计稿给的颜色 |
-| `rgba` | 需要透明度 |
-| `hsl` | 调"同色不同亮"很方便 |
-| `oklch` | 2025+ 推荐，颜色过渡更自然 |
-
-</details>
-
-### 3.2 单位
-
-| 单位 | 含义 | 何时用 |
-|------|------|--------|
-| `px` | 像素（绝对） | 边框、阴影 |
-| `em` | 相对父元素 font-size | 内边距 |
-| `rem` | 相对根（html）font-size | **首选**字号、间距 |
-| `%` | 相对父元素 | 宽度 |
-| `vw` / `vh` | 视口宽/高 1% | 全屏布局 |
-| `dvh` | 动态视口高（解决手机地址栏） | 全屏 hero |
-| `ch` | 一个 "0" 字符宽 | 文章宽度（约 65ch 最佳阅读） |
-
-```css
-html { font-size: 16px; }
-.title { font-size: 2rem; }   /* = 32px */
-.body  { max-width: 65ch; }    /* ~65 个字符宽 */
-.hero  { height: 100dvh; }     /* 占满屏幕 */
-```
-
-## 四、盒模型
+### 盒模型
 
 每个元素都是一个**盒子**，由内到外四层：
 
@@ -220,7 +40,7 @@ html { font-size: 16px; }
 }
 ```
 
-### 4.1 致命陷阱：默认 box-sizing
+#### 4.1 致命陷阱：默认 box-sizing
 
 默认 `content-box`：`width=200px` 是**内容**宽度，加上 padding+border 实际占 244px。
 
@@ -236,17 +56,463 @@ html { font-size: 16px; }
 
 `border-box` 让 `width` 包含 padding 和 border，所见即所得。
 
-### 给输入框设置百分之百宽度，为何还多出三十四像素？
-
-父元素内容区宽 320px，输入框显式使用 content-box，宽度 100%，左右内边距各 16px，边框各 1px。外框实际宽 `320 + 32 + 2 = 354px`。换成 border-box 后外框才是 320px，内容剩 286px。若仍发生横向滚动，再检查外边距和长文本的最小宽度。
-
 **机制串讲 · CSS 的两步：先决定哪条规则赢，再决定盒子怎么摆**
 
 觉得 CSS 玄学的人，往往只记样式表里的属性名，没看到浏览器在后台做的两步计算。第一步是样式计算（cascade）：一个 `<a>` 标签可能同时被 5 条选择器命中，浏览器按来源与重要性、选择器优先级、书写顺序排个序，再从父元素继承可继承属性（如 color、font-family），算出这个元素每个 CSS 属性的唯一最终值。所以优先级不是“越写越复杂”，而是仲裁冲突的规则——能用类选择器就用类选择器，尽量不用 id 和 `!important` 把优先级推死，否则后面覆盖只能不断加码。
 
 第二步是布局（layout）：算完属性后，每个元素都生成一个盒子，内容被 margin、border、padding 一层层包住；`box-sizing: border-box` 让 width 指“边框外到边框外”，否则 width 只指内容宽度，加 padding 后实际占地变大。相邻上下 margin 会合并（取较大值而不是相加），这是浏览器减少空白缝隙的设计；Flex、Grid、定位只是决定“这一堆盒子在父容器里放在哪”的不同规则——先认清单个盒子的尺寸，再看容器怎么排它们，CSS 就有了秩序。
 
-## 五、显示模式
+## 第二层 · 一行能放下，为什么放到两栏又溢出了
+
+在 640 像素的容器里放宽 160 的侧栏和 16 的间距。主栏理论上剩 464。把普通句子换成长编号，观察哪一项的最小尺寸挡住了收缩。
+
+### Flexbox 完全指南
+
+> 一维布局神器（横或纵）。**写法**：父元素加 `display: flex`。
+
+#### 7.1 容器属性
+
+```css
+.container {
+  display: flex;
+  flex-direction: row;       /* row(默认) | column | row-reverse */
+  flex-wrap: wrap;           /* nowrap(默认) | wrap */
+  justify-content: center;   /* 主轴对齐 */
+  align-items: center;       /* 交叉轴对齐 */
+  gap: 16px;                 /* 项目间距 */
+}
+```
+
+#### 7.2 justify-content（主轴）视图
+
+```
+flex-start  : [A][B][C]·····
+center      : ····[A][B][C]····
+flex-end    : ·····[A][B][C]
+space-between: [A]···[B]···[C]
+space-around : ·[A]··[B]··[C]·
+space-evenly : ··[A]··[B]··[C]··
+```
+
+#### 7.3 align-items（交叉轴）
+
+```
+stretch (默认):       flex-start:        center:         flex-end:
+┌──┐┌──┐┌──┐         ┌──┐┌──┐┌──┐       ····           ····
+│  ││  ││  │ 拉满高    │AA││BB││CC│      [A][B][C]      ····
+│  ││  ││  │         └──┘└──┘└──┘       ····          [A][B][C]
+└──┘└──┘└──┘
+```
+
+#### 7.4 项目属性
+
+```css
+.item {
+  flex-grow: 1;     /* 剩余空间分配比例（0=不分） */
+  flex-shrink: 1;   /* 空间不够时收缩比例 */
+  flex-basis: auto; /* 初始大小 */
+  flex: 1;          /* 缩写：1 1 0 = 自动平分剩余空间 */
+  align-self: end;  /* 单独覆盖 align-items */
+  order: 2;         /* 重新排序，数字越小越靠前 */
+}
+```
+
+#### 7.5 万能居中（一行解决）
+
+```css
+.center {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  height: 100vh;
+}
+```
+
+#### 7.6 动手任务 1：导航栏
+
+让 logo 在左，菜单在右，所有项垂直居中。
+
+```html
+<nav class="nav">
+  <div class="logo">MySite</div>
+  <ul class="menu">
+    <li>首页</li><li>博客</li><li>关于</li>
+  </ul>
+</nav>
+```
+
+<details>
+<summary>答案</summary>
+
+```css
+.nav {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 16px 24px;
+}
+.menu {
+  display: flex;
+  gap: 24px;
+  list-style: none;
+}
+```
+</details>
+
+### Grid 完全指南
+
+> 二维布局神器（横+纵同时）。
+
+#### 8.1 基础
+
+```css
+.grid {
+  display: grid;
+  grid-template-columns: 200px 1fr 100px;   /* 三列：固定/弹性/固定 */
+  grid-template-rows: 80px auto 60px;       /* 三行 */
+  gap: 16px;
+}
+```
+
+```
+┌──────┬───────────────┬──────┐
+│ 200px│      1fr      │ 100px│  80px
+├──────┼───────────────┼──────┤
+│      │               │      │  auto
+├──────┼───────────────┼──────┤
+│      │               │      │  60px
+└──────┴───────────────┴──────┘
+```
+
+`fr` = fraction，**剩余空间的份数**。
+
+#### 8.2 区域命名（最直观）
+
+```css
+.layout {
+  display: grid;
+  grid-template-columns: 200px 1fr;
+  grid-template-rows: 60px 1fr 40px;
+  grid-template-areas:
+    "header header"
+    "side   main"
+    "footer footer";
+}
+.header { grid-area: header; }
+.side   { grid-area: side; }
+.main   { grid-area: main; }
+.footer { grid-area: footer; }
+```
+
+直接画图！⭐⭐⭐⭐⭐
+
+#### 8.3 自适应卡片网格（神技）
+
+```css
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 16px;
+}
+```
+
+效果：每张卡至少 240px，能放几张就放几张，剩余平分。**不写媒体查询自动响应式！**
+
+| 函数 | 作用 |
+|------|------|
+| `repeat(3, 1fr)` | 重复 3 次 |
+| `repeat(auto-fit, ...)` | 能塞几个塞几个，剩余空间填满 |
+| `repeat(auto-fill, ...)` | 同上但留空槽位 |
+| `minmax(200px, 1fr)` | 最小 200，最大 1fr |
+
+#### 8.4 项目跨多格
+
+```css
+.featured {
+  grid-column: 1 / 3;       /* 占 1-3 列 */
+  grid-row: span 2;          /* 跨 2 行 */
+}
+```
+
+#### 8.5 place-items 速写
+
+```css
+.center {
+  display: grid;
+  place-items: center;     /* 一句话居中 */
+  height: 100vh;
+}
+```
+
+**机制串讲 · Flex 是一维分空间，Grid 是二维画轨道**
+
+Flex 和 Grid 的属性表很多，分清一维和二维马上就能选对工具。Flex 容器只关心一条主轴：一行或一列元素在主轴方向怎么分配剩余空间（grow/shrink）和怎么对齐，交叉轴方向再做对齐；所以导航栏、按钮行、卡片内部“左图标右文字”用 Flex 最自然。`flex: 1` 这类简写背后就是 grow、shrink、basis 三个参数——理解“先按 basis 放基础尺寸，剩余空间按比例分或不够按 shrink 缩”，`flex-shrink: 0` 为什么能防止图标被挤扁就清楚了。
+
+Grid 反过来先画轨道线：容器先定义几行几列、每条轨道多宽（`1fr` 表示扣除固定尺寸后的剩余空间占比），项目再往轨道里放，需要跨格就用 grid-column/grid-area 指定跨度。所以整体页面骨架（侧栏加主区加顶栏）用 Grid 一目了然，卡片内部元素对齐用 Flex 很顺手——两者经常嵌套使用，而不是二选一。响应式只是给不同屏幕宽度下的同一套盒子规则换参数（媒体查询在窄屏改 flex-direction 或 grid-template-columns），先把移动小屏的默认样式写好，再往大屏加规则，代码量最少。
+
+在网格里试 `grid-template-columns: minmax(0, 1fr) 16rem`，让正文轨道可以收缩。接着给内容加 `overflow-wrap: anywhere`，允许长编号换行。只做前一步，格子小了，字仍可能溢出。
+
+## 第三层 · 允许缩窄之后，文字该往哪里去
+
+```css
+.answer { display: grid; grid-template-columns: minmax(0, 1fr) 10rem; gap: 1rem; }
+.answer > article { overflow-wrap: anywhere; }
+@media (max-width: 32rem) { .answer { grid-template-columns: 1fr; } }
+```
+让 article 和 aside 成为 .answer 的直接子元素。先移除换行规则，再移除媒体查询，对照“内容越界”和“栏数不合适”两类问题。
+
+### 媒体查询 @media
+
+#### 9.1 移动优先（推荐）
+
+**先写小屏，再用 min-width 加桌面样式**：
+
+```css
+/* 默认：移动端 */
+.container { padding: 16px; }
+
+/* 平板及以上 */
+@media (min-width: 768px) {
+  .container { padding: 32px; }
+}
+
+/* 桌面 */
+@media (min-width: 1024px) {
+  .container { padding: 48px; max-width: 1200px; margin: 0 auto; }
+}
+```
+
+<details>
+<summary>速查手册：9.2 常用断点 · 用到再查，不必背</summary>
+
+**9.2 常用断点**
+
+
+| 断点 | 设备 |
+|------|------|
+| 640px | sm 大手机 |
+| 768px | md 平板 |
+| 1024px | lg 笔记本 |
+| 1280px | xl 桌面 |
+
+</details>
+
+## 要点复盘
+
+- 盒模型 `box-sizing: border-box` 让宽高包含 padding/border，避免布局计算失控；常规流、浮动、定位、Flex、Grid 各有适用场景，优先 Flex/Grid 而不是绝对定位堆页面。
+- Flex 是**一维**布局（主轴 `justify-content` + 交叉轴 `align-items`，子项 `flex-grow/shrink/basis`），Grid 是**二维**布局（`grid-template-columns/rows` + `fr` 单位 + `gap`）；响应式用相对单位与媒体查询/容器查询。
+
+<details>
+<summary>难点复盘 · 试着解释案例中发生了什么</summary>
+
+**难点 1 · 层叠和优先级怎么算**
+
+- 直觉：先看来源与重要性，再比选择器优先级（内联 > id > class/属性/伪类 > 元素），相同优先级后写的胜；继承来的样式优先级最低。
+- 卡点：用 !important 掩盖结构问题；误以为继承样式能覆盖直接样式。
+- 自测：比较 `.nav a`、`#nav a`、`a:hover` 的优先级，说明为什么。
+
+**难点 2 · 盒模型和 margin 塌陷**
+
+- 直觉：content-box 的 width 不含 padding 和 border，border-box 包含；相邻块级元素的上下 margin 会合并取较大值。
+- 卡点：没设 box-sizing 导致宽度溢出；父子 margin 塌陷；BFC 可以阻止。
+- 自测：`box-sizing: border-box` 下 width 100px、padding 10px 的实际内容宽度是多少？
+
+</details>
+
+<details>
+<summary>选读 · 原课补充讲解、速查与练习</summary>
+
+CSS 干的事只有两步：先用选择器决定“这条规则管哪些盒子”，再给这些盒子的尺寸、位置和排列赋值。盒模型定义一个盒子由哪几层组成，Flex 和 Grid 定义一盒盒子的内部怎么分配空间。把选择器、盒模型、布局三段当成“选人 → 量人 → 排座位”的过程就不乱了。
+
+> 学习目标：能不查文档写出居中、两栏、三栏、卡片网格等任意布局。
+
+
+**一、CSS 是什么？**
+
+
+
+**1.1 一个比喻**
+
+
+HTML 给你"素颜的人"，CSS 是化妆师。
+HTML 给你"毛坯房"，CSS 是装修队。
+
+```
+素颜：<h1>张三</h1>
+化妆：h1 { color: red; font-size: 32px; }
+       ↓
+   ╔═══════╗
+   ║ 张三  ║   <- 大、红、加粗
+   ╚═══════╝
+```
+
+
+**1.2 三种引入方式**
+
+
+```html
+<!-- 1. 行内（不推荐，难维护） -->
+<h1 style="color: red;">标题</h1>
+
+<!-- 2. 内部 -->
+<style>
+  h1 { color: red; }
+</style>
+
+<!-- 3. 外部 ✅ 推荐 -->
+<link rel="stylesheet" href="style.css">
+```
+
+> 永远用**外部 css 文件**：缓存可复用、关注点分离、团队协作友好。
+
+
+**二、选择器全集**
+
+
+
+**2.1 基础选择器**
+
+
+```css
+/* 标签 */         h1     { color: red; }
+/* 类 */           .box   { color: red; }
+/* ID */           #app   { color: red; }   /* 一页只用一次 */
+/* 属性 */         input[type="email"] { border: 1px solid blue; }
+/* 通用 */         *      { box-sizing: border-box; }
+```
+
+
+**2.2 组合选择器**
+
+
+```css
+.parent .child     /* 后代（任意层级） */
+.parent > .child   /* 直接子元素 */
+h1 + p             /* h1 后紧跟的 p（兄弟） */
+h1 ~ p             /* h1 之后的所有 p */
+```
+
+
+**2.3 伪类（状态）**
+
+
+```css
+a:hover            /* 鼠标悬停 */
+input:focus        /* 输入框聚焦 */
+button:active      /* 按下瞬间 */
+li:nth-child(odd)  /* 奇数行 */
+li:first-child
+li:last-child
+input:checked      /* 勾选状态 */
+input:disabled
+```
+
+
+**2.4 伪元素（虚构内容）**
+
+
+```css
+p::first-letter { font-size: 2em; }     /* 段首字母 */
+p::first-line   { font-weight: bold; }  /* 段首行 */
+.btn::before    { content: "▶ "; }      /* 在元素前插入内容 */
+.btn::after     { content: " ←"; }
+::selection     { background: yellow; } /* 选中时高亮 */
+```
+
+
+**2.5 现代选择器（必学）**
+
+
+```css
+/* :has() — 如果包含什么 */
+.card:has(img) { padding: 0; }
+
+/* :is() — 简写多个选择器 */
+:is(h1, h2, h3) { font-family: serif; }
+
+/* :where() — 像 :is() 但优先级为 0 */
+:where(h1, h2) { margin: 0; }
+
+/* :not() — 排除 */
+li:not(.active) { color: gray; }
+```
+
+
+**2.6 优先级（specificity）计算**
+
+
+公式：`(行内, ID, 类/属性/伪类, 标签/伪元素)` 比大小，越左权重越高。
+
+| 选择器 | 优先级 |
+|--------|--------|
+| `h1` | 0,0,0,1 |
+| `.btn` | 0,0,1,0 |
+| `#app` | 0,1,0,0 |
+| `style="..."` | 1,0,0,0 |
+| `!important` | 直接核武器（避免使用） |
+
+```css
+.btn { color: red; }       /* 0,0,1,0 */
+button.btn { color: blue; } /* 0,0,1,1 ← 赢 */
+```
+
+
+**2.7 继承与级联**
+
+
+**继承**：`color`/`font-*`/`line-height` 等会从父元素传给子元素，但 `border`/`margin` 不会。
+
+**级联**：同优先级时，**后写的覆盖先写的**。
+
+
+**三、颜色与单位**
+
+
+
+**3.1 颜色表示法**
+
+
+```css
+color: red;                  /* 关键字 */
+color: #ff0000;              /* 十六进制 */
+color: #f00;                 /* 缩写 */
+color: rgb(255, 0, 0);       /* RGB */
+color: rgba(255, 0, 0, 0.5); /* 带透明度 */
+color: hsl(0, 100%, 50%);    /* 色相-饱和-亮度 */
+color: oklch(0.7 0.2 30);    /* 现代颜色（感知均匀） */
+```
+
+| 何时用 |  |
+|--------|--|
+| `#hex` | 设计稿给的颜色 |
+| `rgba` | 需要透明度 |
+| `hsl` | 调"同色不同亮"很方便 |
+| `oklch` | 2025+ 推荐，颜色过渡更自然 |
+
+
+**3.2 单位**
+
+
+| 单位 | 含义 | 何时用 |
+|------|------|--------|
+| `px` | 像素（绝对） | 边框、阴影 |
+| `em` | 相对父元素 font-size | 内边距 |
+| `rem` | 相对根（html）font-size | **首选**字号、间距 |
+| `%` | 相对父元素 | 宽度 |
+| `vw` / `vh` | 视口宽/高 1% | 全屏布局 |
+| `dvh` | 动态视口高（解决手机地址栏） | 全屏 hero |
+| `ch` | 一个 "0" 字符宽 | 文章宽度（约 65ch 最佳阅读） |
+
+```css
+html { font-size: 16px; }
+.title { font-size: 2rem; }   /* = 32px */
+.body  { max-width: 65ch; }    /* ~65 个字符宽 */
+.hero  { height: 100dvh; }     /* 占满屏幕 */
+```
+
+
+**五、显示模式**
+
 
 | display | 特性 | 示例 |
 |---------|------|------|
@@ -261,7 +527,9 @@ span { display: block; }   /* 让 span 像 div 一样独占行 */
 img  { display: block; }   /* 去除图片底部莫名空隙 */
 ```
 
-## 六、定位 position
+
+**六、定位 position**
+
 
 | 值 | 行为 |
 |----|------|
@@ -298,7 +566,9 @@ absolute: 脱离文档流
 }
 ```
 
-### 6.1 z-index
+
+**6.1 z-index**
+
 
 数字越大越靠上，但**只对 position 不为 static 的元素生效**。
 
@@ -310,231 +580,13 @@ z-index: 1   ← 底层（header）
 
 > 🐛 坑：父元素 z-index=1 时，子元素 z-index=999 也飞不出父元素的"层"。叫**层叠上下文**。
 
-## 七、Flexbox 完全指南
 
-> 一维布局神器（横或纵）。**写法**：父元素加 `display: flex`。
-
-### 7.1 容器属性
-
-```css
-.container {
-  display: flex;
-  flex-direction: row;       /* row(默认) | column | row-reverse */
-  flex-wrap: wrap;           /* nowrap(默认) | wrap */
-  justify-content: center;   /* 主轴对齐 */
-  align-items: center;       /* 交叉轴对齐 */
-  gap: 16px;                 /* 项目间距 */
-}
-```
-
-### 7.2 justify-content（主轴）视图
-
-```
-flex-start  : [A][B][C]·····
-center      : ····[A][B][C]····
-flex-end    : ·····[A][B][C]
-space-between: [A]···[B]···[C]
-space-around : ·[A]··[B]··[C]·
-space-evenly : ··[A]··[B]··[C]··
-```
-
-### 7.3 align-items（交叉轴）
-
-```
-stretch (默认):       flex-start:        center:         flex-end:
-┌──┐┌──┐┌──┐         ┌──┐┌──┐┌──┐       ····           ····
-│  ││  ││  │ 拉满高    │AA││BB││CC│      [A][B][C]      ····
-│  ││  ││  │         └──┘└──┘└──┘       ····          [A][B][C]
-└──┘└──┘└──┘
-```
-
-### 7.4 项目属性
-
-```css
-.item {
-  flex-grow: 1;     /* 剩余空间分配比例（0=不分） */
-  flex-shrink: 1;   /* 空间不够时收缩比例 */
-  flex-basis: auto; /* 初始大小 */
-  flex: 1;          /* 缩写：1 1 0 = 自动平分剩余空间 */
-  align-self: end;  /* 单独覆盖 align-items */
-  order: 2;         /* 重新排序，数字越小越靠前 */
-}
-```
-
-### 7.5 万能居中（一行解决）
-
-```css
-.center {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  height: 100vh;
-}
-```
-
-### 7.6 动手任务 1：导航栏
-
-让 logo 在左，菜单在右，所有项垂直居中。
-
-```html
-<nav class="nav">
-  <div class="logo">MySite</div>
-  <ul class="menu">
-    <li>首页</li><li>博客</li><li>关于</li>
-  </ul>
-</nav>
-```
-
-<details>
-<summary>答案</summary>
-
-```css
-.nav {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 16px 24px;
-}
-.menu {
-  display: flex;
-  gap: 24px;
-  list-style: none;
-}
-```
-</details>
-
-## 八、Grid 完全指南
-
-在网格里试 `grid-template-columns: minmax(0, 1fr) 16rem`，让正文轨道可以收缩。接着给内容加 `overflow-wrap: anywhere`，允许长编号换行。只做前一步，格子小了，字仍可能溢出。
-
-> 二维布局神器（横+纵同时）。
-
-### 8.1 基础
-
-```css
-.grid {
-  display: grid;
-  grid-template-columns: 200px 1fr 100px;   /* 三列：固定/弹性/固定 */
-  grid-template-rows: 80px auto 60px;       /* 三行 */
-  gap: 16px;
-}
-```
-
-```
-┌──────┬───────────────┬──────┐
-│ 200px│      1fr      │ 100px│  80px
-├──────┼───────────────┼──────┤
-│      │               │      │  auto
-├──────┼───────────────┼──────┤
-│      │               │      │  60px
-└──────┴───────────────┴──────┘
-```
-
-`fr` = fraction，**剩余空间的份数**。
-
-### 8.2 区域命名（最直观）
-
-```css
-.layout {
-  display: grid;
-  grid-template-columns: 200px 1fr;
-  grid-template-rows: 60px 1fr 40px;
-  grid-template-areas:
-    "header header"
-    "side   main"
-    "footer footer";
-}
-.header { grid-area: header; }
-.side   { grid-area: side; }
-.main   { grid-area: main; }
-.footer { grid-area: footer; }
-```
-
-直接画图！⭐⭐⭐⭐⭐
-
-### 8.3 自适应卡片网格（神技）
-
-```css
-.cards {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-  gap: 16px;
-}
-```
-
-效果：每张卡至少 240px，能放几张就放几张，剩余平分。**不写媒体查询自动响应式！**
-
-| 函数 | 作用 |
-|------|------|
-| `repeat(3, 1fr)` | 重复 3 次 |
-| `repeat(auto-fit, ...)` | 能塞几个塞几个，剩余空间填满 |
-| `repeat(auto-fill, ...)` | 同上但留空槽位 |
-| `minmax(200px, 1fr)` | 最小 200，最大 1fr |
-
-### 8.4 项目跨多格
-
-```css
-.featured {
-  grid-column: 1 / 3;       /* 占 1-3 列 */
-  grid-row: span 2;          /* 跨 2 行 */
-}
-```
-
-### 8.5 place-items 速写
-
-```css
-.center {
-  display: grid;
-  place-items: center;     /* 一句话居中 */
-  height: 100vh;
-}
-```
-
-**机制串讲 · Flex 是一维分空间，Grid 是二维画轨道**
-
-Flex 和 Grid 的属性表很多，分清一维和二维马上就能选对工具。Flex 容器只关心一条主轴：一行或一列元素在主轴方向怎么分配剩余空间（grow/shrink）和怎么对齐，交叉轴方向再做对齐；所以导航栏、按钮行、卡片内部“左图标右文字”用 Flex 最自然。`flex: 1` 这类简写背后就是 grow、shrink、basis 三个参数——理解“先按 basis 放基础尺寸，剩余空间按比例分或不够按 shrink 缩”，`flex-shrink: 0` 为什么能防止图标被挤扁就清楚了。
-
-Grid 反过来先画轨道线：容器先定义几行几列、每条轨道多宽（`1fr` 表示扣除固定尺寸后的剩余空间占比），项目再往轨道里放，需要跨格就用 grid-column/grid-area 指定跨度。所以整体页面骨架（侧栏加主区加顶栏）用 Grid 一目了然，卡片内部元素对齐用 Flex 很顺手——两者经常嵌套使用，而不是二选一。响应式只是给不同屏幕宽度下的同一套盒子规则换参数（媒体查询在窄屏改 flex-direction 或 grid-template-columns），先把移动小屏的默认样式写好，再往大屏加规则，代码量最少。
-
-## 九、媒体查询 @media
-
-### 9.1 移动优先（推荐）
-
-**先写小屏，再用 min-width 加桌面样式**：
-
-```css
-/* 默认：移动端 */
-.container { padding: 16px; }
-
-/* 平板及以上 */
-@media (min-width: 768px) {
-  .container { padding: 32px; }
-}
-
-/* 桌面 */
-@media (min-width: 1024px) {
-  .container { padding: 48px; max-width: 1200px; margin: 0 auto; }
-}
-```
-
-<details>
-<summary>速查手册：9.2 常用断点 · 用到再查，不必背</summary>
-
-**9.2 常用断点**
+**十、本课大实战**
 
 
-| 断点 | 设备 |
-|------|------|
-| 640px | sm 大手机 |
-| 768px | md 平板 |
-| 1024px | lg 笔记本 |
-| 1280px | xl 桌面 |
 
-</details>
+**10.1 复刻 GitHub 主页（简化版）**
 
-## 十、本课大实战
-
-### 10.1 复刻 GitHub 主页（简化版）
 
 ```html
 <!DOCTYPE html>
@@ -636,14 +688,17 @@ Grid 反过来先画轨道线：容器先定义几行几列、每条轨道多宽
 
 保存为 `github.html` 双击打开看效果。
 
-### 10.2 Frontend Mentor
+
+**10.2 Frontend Mentor**
+
 
 去 [frontendmentor.io](https://www.frontendmentor.io) 注册，做 2 个 newbie 项目（免费）：
 - QR code component
 - Order summary card
 
-<details>
-<summary>原课自测清单（选做）</summary>
+
+**原课自测清单**
+
 
 - [ ] 能背出选择器优先级公式
 - [ ] 项目第一行写 `* { box-sizing: border-box; }`
@@ -653,9 +708,9 @@ Grid 反过来先画轨道线：容器先定义几行几列、每条轨道多宽
 - [ ] 一行代码用 grid 写自适应卡片
 - [ ] 写了至少 1 个完整页面
 
-</details>
 
-## 🐛 本课常见错误
+**🐛 本课常见错误**
+
 
 | 现象 | 原因 | 解决 |
 |------|------|------|
@@ -667,8 +722,9 @@ Grid 反过来先画轨道线：容器先定义几行几列、每条轨道多宽
 | 图片下面有空白 | img 默认 inline | `img { display: block; }` |
 | flex 子项不收缩 | flex-shrink 默认 1 但内容太长 | `min-width: 0` |
 
-<details>
-<summary>补充阅读（选做）</summary>
+
+**补充阅读**
+
 
 - MDN CSS：https://developer.mozilla.org/zh-CN/docs/Web/CSS
 - Flexbox 游戏：https://flexboxfroggy.com
@@ -676,28 +732,6 @@ Grid 反过来先画轨道线：容器先定义几行几列、每条轨道多宽
 - 小抄：https://css-tricks.com/snippets/css/a-guide-to-flexbox/
 - 配色：https://coolors.co
 - Frontend Mentor：https://www.frontendmentor.io
-
-</details>
-
-## 要点复盘
-
-- 盒模型 `box-sizing: border-box` 让宽高包含 padding/border，避免布局计算失控；常规流、浮动、定位、Flex、Grid 各有适用场景，优先 Flex/Grid 而不是绝对定位堆页面。
-- Flex 是**一维**布局（主轴 `justify-content` + 交叉轴 `align-items`，子项 `flex-grow/shrink/basis`），Grid 是**二维**布局（`grid-template-columns/rows` + `fr` 单位 + `gap`）；响应式用相对单位与媒体查询/容器查询。
-
-<details>
-<summary>难点复盘 · 试着解释案例中发生了什么</summary>
-
-**难点 1 · 层叠和优先级怎么算**
-
-- 直觉：先看来源与重要性，再比选择器优先级（内联 > id > class/属性/伪类 > 元素），相同优先级后写的胜；继承来的样式优先级最低。
-- 卡点：用 !important 掩盖结构问题；误以为继承样式能覆盖直接样式。
-- 自测：比较 `.nav a`、`#nav a`、`a:hover` 的优先级，说明为什么。
-
-**难点 2 · 盒模型和 margin 塌陷**
-
-- 直觉：content-box 的 width 不含 padding 和 border，border-box 包含；相邻块级元素的上下 margin 会合并取较大值。
-- 卡点：没设 box-sizing 导致宽度溢出；父子 margin 塌陷；BFC 可以阻止。
-- 自测：`box-sizing: border-box` 下 width 100px、padding 10px 的实际内容宽度是多少？
 
 </details>
 

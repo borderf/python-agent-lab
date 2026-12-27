@@ -1,38 +1,26 @@
 # 22 Redis全集
 
-> 后端、数据库与部署　·　主课　·　本课焦点：定义缓存的有效范围　·　含验收约 2 小时
+> 后端、数据库与部署　·　主课　·　本课焦点：定义缓存的有效范围　·　含验收约 1.5 小时
 
-**员工刚调岗，旧制度还能在缓存里待十分钟。** 如果命中就直接返回，撤权何时才生效？把缓存有效期设成一分钟，只是把这段暴露时间缩短了。
+## 引子 · 员工刚调岗，旧制度还能在缓存里待十分钟。
+
+如果命中就直接返回，撤权何时才生效？把缓存有效期设成一分钟，只是把这段暴露时间缩短了。
 
 **学到什么程度**　能判断原子操作覆盖哪些步骤，以及数据库和缓存之间可能出现的旧读。集群内部选举可延后。
 
-**缓存三兄弟别混名，练习不强制起 Redis**：缓存穿透是查“根本不存在的数据”，每次都绕过缓存打库（用空值短 TTL 或布隆过滤器挡）；缓存击穿是**单个热点 key** 恰好过期、所有请求同时回源（用单飞互斥锁或逻辑过期重建）；缓存雪崩是**大量 key 同时过期**（给 TTL 加随机抖动、分批预热）。本仓库未安装 redis 包，下面的键设计与撤权练习先用 Python 字典模拟缓存即可，重点是想清楚键里必须带租户与权限/语料版本。
+## 第一层 · 先做一个会返回旧结果的缓存
 
-## 一、Redis 的位置
+把缓存看成字典。服务端第一次算出答案后留下副本，第二次查同一个键时可以跳过计算。若键只有问题文本，换了提问者会命中哪一份？
+
+### Redis 的位置
 
 **类比**：PostgreSQL 是仓库，又大又结构化但拿东西要走过去；Redis 是你桌上的便利贴，**速度极快但容量小**。99% 的高并发场景缺的不是数据库，是**缓存层**。
 
 Redis 还能干别的：分布式锁、限流、排行榜、消息队列、地理位置、签到、计数器…… 是后端工程师的瑞士军刀。
 
-## 二、安装
+### 5 种基本数据类型
 
-```bash
-docker run -d --name redis -p 6379:6379 \
-  -v redisdata:/data \
-  redis:7-alpine redis-server --appendonly yes
-```
-
-```bash
-docker exec -it redis redis-cli
-127.0.0.1:6379> PING
-PONG
-```
-
-带密码起：`redis-server --requirepass devpass`，连：`redis-cli -a devpass`。
-
-## 三、5 种基本数据类型
-
-### 1. String（万能选手）
+#### 1. String（万能选手）
 
 ```bash
 SET name "alice"
@@ -46,7 +34,7 @@ SET key val NX EX 30   # 不存在才设置 + 30s 过期（分布式锁基础）
 
 **用途**：缓存对象（JSON 序列化存）、计数器、分布式锁、限流。
 
-### 2. List（双端链表）
+#### 2. List（双端链表）
 
 ```bash
 LPUSH q "task1" "task2"   # 左推
@@ -59,7 +47,7 @@ LLEN q
 
 **用途**：消息队列（粗糙版）、最近 N 条记录（LPUSH + LTRIM）、时间线。
 
-### 3. Hash（对象）
+#### 3. Hash（对象）
 
 ```bash
 HSET user:1 name alice age 30 city beijing
@@ -70,7 +58,7 @@ HINCRBY user:1 age 1
 
 **用途**：用对象式缓存代替"整个 JSON 反复序列化"。
 
-### 4. Set（无序集合）
+#### 4. Set（无序集合）
 
 ```bash
 SADD tags "go" "rust" "python"
@@ -83,7 +71,7 @@ SDIFF   tags1 tags2     # 差集
 
 **用途**：标签、共同好友、去重。
 
-### 5. Sorted Set / ZSET（排行榜杀器）
+#### 5. Sorted Set / ZSET（排行榜杀器）
 
 ```bash
 ZADD lb 100 alice 90 bob 95 carol
@@ -96,30 +84,13 @@ ZRANGEBYSCORE lb 80 100
 
 **用途**：排行榜、延迟队列（用时间戳作 score）、按时间窗的最近 N 条。
 
-## 四、高级类型
-
-| 类型 | 命令前缀 | 典型场景 |
-|---|---|---|
-| **Stream** | XADD/XREAD/XGROUP | Kafka 风格消息流，支持消费组 |
-| **HyperLogLog** | PFADD/PFCOUNT | 海量 UV 估算（误差 0.81%，内存 12KB） |
-| **Bitmap** | SETBIT/GETBIT | 签到、活跃用户位图（1 亿用户只 12MB） |
-| **Geo** | GEOADD/GEORADIUS | "附近的人"、外卖派单 |
-| **Bitfield** | BITFIELD | 多个紧凑整数共用 string |
-
-```bash
-# 签到 bitmap
-SETBIT signin:202606:alice 18 1     # 6/19 签到
-GETBIT signin:202606:alice 18
-BITCOUNT signin:202606:alice         # 当月签到天数
-
-# Geo
-GEOADD bj 116.4 39.9 "tiananmen"
-GEORADIUS bj 116.4 39.9 5 km WITHCOORD WITHDIST
-```
-
-## 五、过期与淘汰
+## 第二层 · 十分钟后自动删除，能保证现在安全吗
 
 先按最新权限确定能访问的资料集合，再去对应范围取结果。制度修订改变内容版本，调岗改变可见范围，两者要分开处理。让缓存里的旧值继续存在，再看已撤权用户能否取到它。
+
+用四张卡片代表甲乙两组各自的 v1 和 v2。先固定组别换版本，再固定版本换组别。若有两张不该共享结果的卡片用了同一个键，把缺少的条件补上。
+
+### 过期与淘汰
 
 ```bash
 EXPIRE key 60
@@ -140,27 +111,15 @@ PERSIST key
 
 `maxmemory 2gb` + `maxmemory-policy allkeys-lfu` 是常用缓存配置。
 
-## 六、持久化
+## 第三层 · 删除正确的键，旧内容又从哪里回来
 
-| 方式 | 原理 | 优点 | 缺点 |
-|---|---|---|---|
-| **RDB** | 周期性快照 dump.rdb | 文件小、恢复快 | 丢数据可能多 |
-| **AOF** | 追加每条写命令到日志 | 几乎不丢 | 文件大、恢复慢 |
-| **混合**（推荐） | RDB + 增量 AOF | 兼顾两者 | 7.0+ 默认 |
+### 删过缓存，旧值是怎么回来的？
 
-`appendonly yes` + `appendfsync everysec`：每秒 fsync，最多丢 1 秒数据。
+A 未命中缓存，从数据库读出 v1 后暂停。B 提交 v2 并删除缓存。A 恢复执行，把手里的 v1 填回原键。每条 Redis 命令都能原子完成，跨系统的先后关系仍然出了问题。若读取方从可信位置获得当前版本，并按版本取键，A 回填的 v1 就不会覆盖 v2。还要检查“当前版本”本身何时更新。
 
-## 七、高可用
+### 事务、乐观锁、Lua
 
-- **主从复制**：`REPLICAOF master_ip 6379`，从可读不可写
-- **Sentinel**（哨兵）：监控 + 自动故障切换，3 个哨兵起步
-- **Cluster**：原生分片，16384 个 slot 分到 N 个节点，支持横向扩展
-
-小项目主从够，中型加哨兵，大型上 Cluster。
-
-## 八、事务、乐观锁、Lua
-
-### MULTI / EXEC
+#### MULTI / EXEC
 
 ```bash
 MULTI
@@ -171,7 +130,7 @@ EXEC
 
 注意：Redis 事务**不是 ACID**！EXEC 期间命令打包发送但**不能回滚**，不能中途看结果再决定。
 
-### WATCH 乐观锁
+#### WATCH 乐观锁
 
 ```bash
 WATCH balance
@@ -181,7 +140,7 @@ DECRBY balance 50
 EXEC               # 如果中间 balance 被别人改了，EXEC 返回 nil
 ```
 
-### Lua（原子执行，工程首选）
+#### Lua（原子执行，工程首选）
 
 ```lua
 -- decr_if_enough.lua
@@ -199,41 +158,15 @@ redis-cli --eval decr_if_enough.lua balance , 50
 
 **原子保证**：脚本期间 Redis 单线程不会插其他命令。
 
-### 删过缓存，旧值是怎么回来的？
+让慢请求在写回前再次核对版本，或写回旧版本专用的键。重演相同的交错顺序，确认新读取者不会访问它。
 
-A 未命中缓存，从数据库读出 v1 后暂停。B 提交 v2 并删除缓存。A 恢复执行，把手里的 v1 填回原键。每条 Redis 命令都能原子完成，跨系统的先后关系仍然出了问题。若读取方从可信位置获得当前版本，并按版本取键，A 回填的 v1 就不会覆盖 v2。还要检查“当前版本”本身何时更新。
+## 第四层 · 如果大家同时读不到缓存
 
-## 九、Pub/Sub vs Stream
+**缓存三兄弟别混名，练习不强制起 Redis**：缓存穿透是查“根本不存在的数据”，每次都绕过缓存打库（用空值短 TTL 或布隆过滤器挡）；缓存击穿是**单个热点 key** 恰好过期、所有请求同时回源（用单飞互斥锁或逻辑过期重建）；缓存雪崩是**大量 key 同时过期**（给 TTL 加随机抖动、分批预热）。本仓库未安装 redis 包，下面的键设计与撤权练习先用 Python 字典模拟缓存即可，重点是想清楚键里必须带租户与权限/语料版本。
 
-- **Pub/Sub**：广播，订阅者掉线消息丢，无持久化
-- **Stream**：消息持久化、消费组、ACK，类似 Kafka 简化版
+### 应用模式（重点）
 
-新代码优先用 Stream。
-
-## 十、客户端
-
-**Python (redis-py)**：
-
-```python
-import redis.asyncio as redis
-
-r = redis.Redis(host="localhost", port=6379, decode_responses=True)
-await r.set("k", "v", ex=60)
-v = await r.get("k")
-```
-
-**Node (ioredis)**：
-
-```ts
-import Redis from "ioredis";
-const r = new Redis();
-await r.set("k", "v", "EX", 60);
-const v = await r.get("k");
-```
-
-## 十一、应用模式（重点）
-
-### 1. 分布式锁（SETNX + 过期 + Lua 释放）
+#### 1. 分布式锁（SETNX + 过期 + Lua 释放）
 
 ```python
 import uuid
@@ -261,7 +194,7 @@ async def release(token):
 
 **生产建议**：直接用 **Redlock** 库或 [redis-py-lock]，别从零造。
 
-### 2. 限流（令牌桶 / 滑动窗口 Lua）
+#### 2. 限流（令牌桶 / 滑动窗口 Lua）
 
 ```lua
 -- KEYS[1] = key, ARGV[1] = capacity, ARGV[2] = rate(per sec), ARGV[3] = now
@@ -280,7 +213,7 @@ else
 end
 ```
 
-### 3. 排行榜
+#### 3. 排行榜
 
 ```python
 await r.zincrby("lb:202606", 1, "alice")     # 加分
@@ -288,7 +221,7 @@ top10 = await r.zrevrange("lb:202606", 0, 9, withscores=True)
 my_rank = await r.zrevrank("lb:202606", "alice")
 ```
 
-### 4. 延迟队列
+#### 4. 延迟队列
 
 ```python
 # 投递：score = 执行时间戳
@@ -305,7 +238,7 @@ while True:
     await asyncio.sleep(1)
 ```
 
-### 5. 短链
+#### 5. 短链
 
 ```python
 import hashlib, base64
@@ -317,28 +250,7 @@ def shorten(url):
     return code
 ```
 
-## 十二、本课实战
-
-写一个 `redis-toolbox` 项目，包含 4 个子模块：
-
-1. **限流器**：FastAPI 中间件，令牌桶 Lua，QPS 限 10
-2. **分布式锁**：上面那段，写单测验证 100 并发只有 1 个拿到
-3. **排行榜**：CLI 程序，加分 + 查询 Top10 + 查我名次
-4. **延迟队列**：`enqueue(payload, delay_sec)` + worker，验证 60 秒后消费到
-
-加 README，附性能测试结果（locust 跑限流接口）。
-
-<details>
-<summary>原课自测清单（选做）</summary>
-
-- [ ] 5 种基本类型每种说出 2 个真实业务用法
-- [ ] 写得出"加锁、释放锁"完整 Lua
-- [ ] 知道 Pub/Sub 和 Stream 何时选哪个
-- [ ] RDB / AOF / 混合 区别清晰
-- [ ] 哨兵和 Cluster 区别讲得清
-- [ ] 限流、排行榜、延迟队列三个 demo 跑通
-
-</details>
+测两种负载，千人问同一个热门问题、千人各问一个不存在的问题。观察实际打到数据库的次数，解释合并同键请求在哪个实验里才有帮助。
 
 ## 要点复盘
 
@@ -361,6 +273,129 @@ def shorten(url):
 - 直觉：穿透是查根本不存在的数据；击穿是单个热点 key 过期瞬间大量请求打到数据库；雪崩是大量 key 同时过期。
 - 卡点：三种问题对策不同：空值缓存或布隆过滤器、互斥重建或逻辑过期、随机 TTL 或多级缓存。
 - 自测：给三种场景各配一个最直接的对策，并说明理由。
+
+</details>
+
+<details>
+<summary>选读 · 原课补充讲解、速查与练习</summary>
+
+**二、安装**
+
+
+```bash
+docker run -d --name redis -p 6379:6379 \
+  -v redisdata:/data \
+  redis:7-alpine redis-server --appendonly yes
+```
+
+```bash
+docker exec -it redis redis-cli
+127.0.0.1:6379> PING
+PONG
+```
+
+带密码起：`redis-server --requirepass devpass`，连：`redis-cli -a devpass`。
+
+
+**四、高级类型**
+
+
+| 类型 | 命令前缀 | 典型场景 |
+|---|---|---|
+| **Stream** | XADD/XREAD/XGROUP | Kafka 风格消息流，支持消费组 |
+| **HyperLogLog** | PFADD/PFCOUNT | 海量 UV 估算（误差 0.81%，内存 12KB） |
+| **Bitmap** | SETBIT/GETBIT | 签到、活跃用户位图（1 亿用户只 12MB） |
+| **Geo** | GEOADD/GEORADIUS | "附近的人"、外卖派单 |
+| **Bitfield** | BITFIELD | 多个紧凑整数共用 string |
+
+```bash
+# 签到 bitmap
+SETBIT signin:202606:alice 18 1     # 6/19 签到
+GETBIT signin:202606:alice 18
+BITCOUNT signin:202606:alice         # 当月签到天数
+
+# Geo
+GEOADD bj 116.4 39.9 "tiananmen"
+GEORADIUS bj 116.4 39.9 5 km WITHCOORD WITHDIST
+```
+
+
+**六、持久化**
+
+
+| 方式 | 原理 | 优点 | 缺点 |
+|---|---|---|---|
+| **RDB** | 周期性快照 dump.rdb | 文件小、恢复快 | 丢数据可能多 |
+| **AOF** | 追加每条写命令到日志 | 几乎不丢 | 文件大、恢复慢 |
+| **混合**（推荐） | RDB + 增量 AOF | 兼顾两者 | 7.0+ 默认 |
+
+`appendonly yes` + `appendfsync everysec`：每秒 fsync，最多丢 1 秒数据。
+
+
+**七、高可用**
+
+
+- **主从复制**：`REPLICAOF master_ip 6379`，从可读不可写
+- **Sentinel**（哨兵）：监控 + 自动故障切换，3 个哨兵起步
+- **Cluster**：原生分片，16384 个 slot 分到 N 个节点，支持横向扩展
+
+小项目主从够，中型加哨兵，大型上 Cluster。
+
+
+**九、Pub/Sub vs Stream**
+
+
+- **Pub/Sub**：广播，订阅者掉线消息丢，无持久化
+- **Stream**：消息持久化、消费组、ACK，类似 Kafka 简化版
+
+新代码优先用 Stream。
+
+
+**十、客户端**
+
+
+**Python (redis-py)**：
+
+```python
+import redis.asyncio as redis
+
+r = redis.Redis(host="localhost", port=6379, decode_responses=True)
+await r.set("k", "v", ex=60)
+v = await r.get("k")
+```
+
+**Node (ioredis)**：
+
+```ts
+import Redis from "ioredis";
+const r = new Redis();
+await r.set("k", "v", "EX", 60);
+const v = await r.get("k");
+```
+
+
+**十二、本课实战**
+
+
+写一个 `redis-toolbox` 项目，包含 4 个子模块：
+
+1. **限流器**：FastAPI 中间件，令牌桶 Lua，QPS 限 10
+2. **分布式锁**：上面那段，写单测验证 100 并发只有 1 个拿到
+3. **排行榜**：CLI 程序，加分 + 查询 Top10 + 查我名次
+4. **延迟队列**：`enqueue(payload, delay_sec)` + worker，验证 60 秒后消费到
+
+加 README，附性能测试结果（locust 跑限流接口）。
+
+
+**原课自测清单**
+
+
+- [ ] 5 种基本类型每种说出 2 个真实业务用法
+- [ ] 写得出"加锁、释放锁"完整 Lua
+- [ ] 知道 Pub/Sub 和 Stream 何时选哪个
+- [ ] RDB / AOF / 混合 区别清晰
+- [ ] 哨兵和 Cluster 区别讲得清
+- [ ] 限流、排行榜、延迟队列三个 demo 跑通
 
 </details>
 

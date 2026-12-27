@@ -1,32 +1,18 @@
 # 28 JavaScript 语法与类型
 
-> JavaScript 与浏览器　·　主课　·　本课焦点：保持旧消息不被改写　·　含验收约 2.5 小时
+> JavaScript 与浏览器　·　主课　·　本课焦点：保持旧消息不被改写　·　含验收约 2 小时
 
-**用 const 保存草稿，为什么标题还能被改？** 执行 `const a = {title:'VPN'}; const b = a; b.title = '邮箱'`。分别读 a 和 b 的标题，看看哪个名字换过指向。
+## 引子 · 用 const 保存草稿，为什么标题还能被改？
+
+执行 `const a = {title:'VPN'}; const b = a; b.title = '邮箱'`。分别读 a 和 b 的标题，看看哪个名字换过指向。
 
 **学到什么程度**　能预测表单值会走哪条转换路径。罕见的相等比较题可跳过。
 
+## 第一层 · 先看哪个值发生了变化
+
 **运行环境别纠结**：本课与后面 JS 原理练习大多可用 Node 22 原生 `.mjs` 直接运行（自带 ES Module、`fetch`、`AbortController` 和 `node --test`），不需要先装构建工具。读代码时留意“不可变更新”只浅拷贝一层的边界：`{...obj}` 只复制顶层属性，嵌套的数组或对象仍是同一引用，这正是本课共享引用练习要抓的问题。
 
-> 本课目标：把 JS 当 Python 的"远房表哥"看待——长得像但脾气怪。会写第一行 JS、理解 7 种原始类型、看懂 `==` 的坑、能用数组对象模板字符串写小程序。
-
-**这一课的主线**　这一课的逻辑链是：JS 值分两类（原始值按值复制，对象按引用共享）→ 因为老代码兼容才有了宽松的隐式转换 → 所以日常统一用 const 与严格相等避开坑 → 数组和对象存进内存后，要用 JSON 这种文本格式在程序之间搬运。每一节都在解释上一节留下的麻烦。
-
-<details>
-<summary>按需查阅 · 一段简史（5 分钟读懂）</summary>
-
-- **1995**：Brendan Eich 用 10 天写出 JS（最初叫 Mocha → LiveScript → JavaScript，蹭 Java 热度）
-- **2009 ES5**：严格模式 / JSON / Array.map 等
-- **2015 ES6 (ES2015)**：里程碑！`let/const` / 箭头函数 / class / Promise / 模板字符串
-- **2017 async/await**
-- **2020+ ES2020-2024**：可选链 `?.`、空值合并 `??`、顶层 await、`#` 私有字段……
-- **现状**：每年 6 月发新版本，本教程基于 ES2024+
-
-> 类比：Python 也有 2→3 的大跨越，JS 的 ES5→ES6 类似。本教程**只教 ES6+**，老语法（var、function 表达式继承）只在"为什么不用"时提及。
-
-</details>
-
-## 1. 运行环境：浏览器 vs Node.js
+### 运行环境：浏览器 vs Node.js
 
 | 维度 | 浏览器 | Node.js |
 |------|--------|---------|
@@ -38,45 +24,7 @@
 
 > 类比：Python 只有一个解释器，JS 有"两个家"。同一段 `console.log(1+1)` 两边都能跑，但 `document.body` 只在浏览器有，`fs.readFile` 只在 Node 有。
 
-## 2. 三种"第一个 JS 程序"
-
-### 方式 A：浏览器 Console（最快）
-打开 Chrome → F12 → Console 选项卡 → 输入：
-
-```javascript
-console.log('Hello, JS!');  // 输出: Hello, JS!
-1 + 1                       // 直接显示 2
-```
-
-### 方式 B：HTML 文件
-新建 `hello.html`：
-
-```html
-<!DOCTYPE html>
-<html>
-<body>
-  <h1 id="title">未变</h1>
-  <script>
-    document.getElementById('title').textContent = 'JS 改了我！';
-    console.log('页面加载完成');
-  </script>
-</body>
-</html>
-```
-
-双击打开，标题会变成 "JS 改了我！"。
-
-### 方式 C：Node.js
-新建 `hello.js`：
-
-```javascript
-console.log('Hello from Node');
-console.log(`Node 版本: ${process.version}`);
-```
-
-终端运行：`node hello.js`
-
-## 3. 变量声明：`const` 优先，`let` 次之，`var` 禁用
+### 变量声明：`const` 优先，`let` 次之，`var` 禁用
 
 ```javascript
 const PI = 3.14;       // 常量，不能再赋值
@@ -101,96 +49,21 @@ user.name = 'Jerry';   // ✅ 改屋里的人
 // user = { name: 'X' }; // ❌ 换门牌号，禁止
 ```
 
-## 4. 7 种原始类型（Primitive Types）
-
-```javascript
-typeof 42              // 'number'    数字（整浮共用）
-typeof 'hi'            // 'string'    字符串
-typeof true            // 'boolean'   布尔
-typeof undefined       // 'undefined' 未定义
-typeof null            // 'object'    ⚠️ 历史 Bug！实际是 null 类型
-typeof Symbol('x')     // 'symbol'    ES6 唯一标识
-typeof 9007199254740993n // 'bigint'  大整数（末尾 n）
-typeof {}              // 'object'    对象（非原始）
-typeof []              // 'object'    数组也是 object
-typeof function(){}    // 'function'  函数（特殊 object）
+在同一个文件里运行下面的例子。第一行输出比较两个对象的身份，第二行输出比较它们内部的标签列表。
+```js
+const draft = { title: "VPN", tags: ["申请"] }
+const copy = { ...draft }
+copy.title = "邮箱"
+copy.tags.push("草稿")
+console.log(draft.title, copy === draft)
+console.log(draft.tags, copy.tags === draft.tags)
 ```
 
-> **类比 Python**：Python 有 `int / float / str / bool / None / bytes...`，JS 把整数浮点统一为 `number`（`0.1 + 0.2 !== 0.3` 这个浮点坑两边都有）。`null` 类似 `None`，但 JS 还多一个 `undefined`（"我都没赋值过"）。
+## 第二层 · 复制外层以后，为什么还有一个 true
 
-### `null` vs `undefined` 的微妙区别
+两个名字都指向原对象，改属性时无需重新赋值给任何名字。换成 `const b = {...a}` 从头做一次，两个标题就可以独立变化。若对象里还有标签数组，回想第 07 课的浅拷贝，先预测再试。
 
-```javascript
-let a;            // 声明没赋值 → undefined
-let b = null;     // 主动表示"空" → null
-console.log(a == b);   // true  （宽松相等，特例）
-console.log(a === b);  // false （严格相等，类型不同）
-```
-
-约定：函数没返回值 → `undefined`；你想表达"故意为空" → `null`。
-
-## 5. 隐式转换：JS 头号坑
-
-JS 会偷偷做类型转换，这是 Python 不会做的（Python `'1' + 1` 直接报错，JS 给你 `'11'`）。
-
-```javascript
-'5' + 3        // '53'   字符串拼接
-'5' - 3        // 2      减法触发转数字
-true + 1       // 2      true→1
-[] + []        // ''     空数组转空字符串
-[] + {}        // '[object Object]'
-```
-
-### 经典坑题：`[] == ![]` 为什么是 `true`？
-
-```javascript
-[] == ![]      // true ?!
-```
-
-拆解：
-1. `![]` → `!true` → `false`（空数组转 boolean 为 true，取反 false）
-2. 变成 `[] == false`
-3. 宽松相等遇到 boolean，先转 number：`[] == 0`
-4. `[]` 转 number：先 `toString()` → `''`，再 `Number('')` → `0`
-5. `0 == 0` → `true`
-
-> 教训：**永远用 `===`**，本教程从此告别 `==`。
-
-### 空输入怎么变成了合法数字？
-
-`Number('')` 和 `Number('  ')` 都是 0，`Number('0')` 也是 0。若先转换，再检查是否大于等于零，没填与明确填写零就无法区分。先检查原始字符串去掉空白后的长度，再转换并用 `Number.isFinite` 核对。重试次数还需检查整数和范围，与第 13 课的后端约定保持一致。
-
-**机制串讲 · 隐式转换不用背：记住一条“先转原始值”的入口**
-
-JS 的坑多来自设计早期想对初学者宽容（比如表单 input 拿到的永远是字符串，直接相加却期望是数字），结果是 `+` 运算符被赋予了双重身份：两边只要有一边是字符串就做拼接，否则尝试转数字相加；而 `==` 在两边类型不同时会先尝试把对象转成原始值再比较。这就是为什么 `[] == ![]` 为 true：`![]` 先变成 `false`，左边 `[]` 转成原始值是空字符串 `""`，比较变成 `"" == 0`，最后两边都转成数字 0 等于 0——沿着规则推一遍，比把坑题背下来可靠得多。
-
-理解这一点，变量声明与类型选择的建议就有了统一理由：日常用 `const` 减少重新赋值，用 `===` 拒绝类型自动转换，用 `Number()`/`String()` 显式转换（并检查转换结果是不是 NaN）替代隐式猜测。JS 类型系统的问题不在规则多，而在“规则在你没注意时自动执行”。
-
-## 6. `===` 严格相等（必背）
-
-```javascript
-1 === '1'       // false  类型不同
-1 === 1         // true
-NaN === NaN     // false  ⚠️ NaN 不等于自己！用 Number.isNaN(x) 检测
-0 === -0        // true
-```
-
-## 7. 模板字符串
-
-```javascript
-const name = 'Tom', age = 18;
-const s = `我叫 ${name}，今年 ${age + 1} 岁`;
-// 多行无需 \n
-const html = `
-  <div>
-    <p>${name}</p>
-  </div>
-`;
-```
-
-> 类比 Python f-string：`f'我叫 {name}'` ↔ `` `我叫 ${name}` ``。
-
-## 8. 数组（Array）
+### 数组（Array）
 
 ```javascript
 const arr = [1, 2, 3, 'mix', true];
@@ -210,9 +83,7 @@ arr.splice(1, 2);     // 删除 index=1 起 2 个，改原数组
 
 > 类比 Python list：`append/pop/insert/del/[1:3]` 一一对应。`map/filter` 类似 Python 的列表推导和 `filter()`。
 
-## 9. 对象字面量 `{}`（≈ Python dict）
-
-两个名字都指向原对象，改属性时无需重新赋值给任何名字。换成 `const b = {...a}` 从头做一次，两个标题就可以独立变化。若对象里还有标签数组，回想第 07 课的浅拷贝，先预测再试。
+### 对象字面量 `{}`（≈ Python dict）
 
 ```javascript
 const user = {
@@ -242,7 +113,89 @@ b.tags.push("network");
 
 React 状态更新依赖浅层引用比较（`Object.is`）判断是否重渲染。直接 `state.items.push(x)` 改的是原数组，引用没变，React 可能认为状态没变而跳过渲染。不可变更新要创建新容器（浅拷贝 `[...items, x]` 或 `structuredClone` 深拷贝），同时保持未改动子对象引用不变，让 `memo` 能省掉无关组件重渲染。
 
-## 10. JSON
+用 `{ ...draft, tags: [...draft.tags] }` 重新构造副本。重跑整个文件，原稿的标签应该只剩“申请”。把“换掉属性”和“修改属性所指对象”分开看。
+
+## 第三层 · 从输入框读来的值，和你想保存的一样吗
+
+输入框里的 `"0"`、空字符串和数字 0，都可能让一次宽松比较产生误判。先在控制台打印值和 `typeof`，再决定何时转换。
+
+### 7 种原始类型（Primitive Types）
+
+```javascript
+typeof 42              // 'number'    数字（整浮共用）
+typeof 'hi'            // 'string'    字符串
+typeof true            // 'boolean'   布尔
+typeof undefined       // 'undefined' 未定义
+typeof null            // 'object'    ⚠️ 历史 Bug！实际是 null 类型
+typeof Symbol('x')     // 'symbol'    ES6 唯一标识
+typeof 9007199254740993n // 'bigint'  大整数（末尾 n）
+typeof {}              // 'object'    对象（非原始）
+typeof []              // 'object'    数组也是 object
+typeof function(){}    // 'function'  函数（特殊 object）
+```
+
+> **类比 Python**：Python 有 `int / float / str / bool / None / bytes...`，JS 把整数浮点统一为 `number`（`0.1 + 0.2 !== 0.3` 这个浮点坑两边都有）。`null` 类似 `None`，但 JS 还多一个 `undefined`（"我都没赋值过"）。
+
+#### `null` vs `undefined` 的微妙区别
+
+```javascript
+let a;            // 声明没赋值 → undefined
+let b = null;     // 主动表示"空" → null
+console.log(a == b);   // true  （宽松相等，特例）
+console.log(a === b);  // false （严格相等，类型不同）
+```
+
+约定：函数没返回值 → `undefined`；你想表达"故意为空" → `null`。
+
+### 隐式转换：JS 头号坑
+
+JS 会偷偷做类型转换，这是 Python 不会做的（Python `'1' + 1` 直接报错，JS 给你 `'11'`）。
+
+```javascript
+'5' + 3        // '53'   字符串拼接
+'5' - 3        // 2      减法触发转数字
+true + 1       // 2      true→1
+[] + []        // ''     空数组转空字符串
+[] + {}        // '[object Object]'
+```
+
+#### 经典坑题：`[] == ![]` 为什么是 `true`？
+
+```javascript
+[] == ![]      // true ?!
+```
+
+拆解：
+1. `![]` → `!true` → `false`（空数组转 boolean 为 true，取反 false）
+2. 变成 `[] == false`
+3. 宽松相等遇到 boolean，先转 number：`[] == 0`
+4. `[]` 转 number：先 `toString()` → `''`，再 `Number('')` → `0`
+5. `0 == 0` → `true`
+
+> 教训：**永远用 `===`**，本教程从此告别 `==`。
+
+**机制串讲 · 隐式转换不用背：记住一条“先转原始值”的入口**
+
+JS 的坑多来自设计早期想对初学者宽容（比如表单 input 拿到的永远是字符串，直接相加却期望是数字），结果是 `+` 运算符被赋予了双重身份：两边只要有一边是字符串就做拼接，否则尝试转数字相加；而 `==` 在两边类型不同时会先尝试把对象转成原始值再比较。这就是为什么 `[] == ![]` 为 true：`![]` 先变成 `false`，左边 `[]` 转成原始值是空字符串 `""`，比较变成 `"" == 0`，最后两边都转成数字 0 等于 0——沿着规则推一遍，比把坑题背下来可靠得多。
+
+理解这一点，变量声明与类型选择的建议就有了统一理由：日常用 `const` 减少重新赋值，用 `===` 拒绝类型自动转换，用 `Number()`/`String()` 显式转换（并检查转换结果是不是 NaN）替代隐式猜测。JS 类型系统的问题不在规则多，而在“规则在你没注意时自动执行”。
+
+### `===` 严格相等（必背）
+
+```javascript
+1 === '1'       // false  类型不同
+1 === 1         // true
+NaN === NaN     // false  ⚠️ NaN 不等于自己！用 Number.isNaN(x) 检测
+0 === -0        // true
+```
+
+### 空输入怎么变成了合法数字？
+
+`Number('')` 和 `Number('  ')` 都是 0，`Number('0')` 也是 0。若先转换，再检查是否大于等于零，没填与明确填写零就无法区分。先检查原始字符串去掉空白后的长度，再转换并用 `Number.isFinite` 核对。重试次数还需检查整数和范围，与第 13 课的后端约定保持一致。
+
+## 第四层 · 发给服务器的副本还保留什么
+
+### JSON
 
 ```javascript
 const obj = { name: 'Tom', tags: ['a', 'b'] };
@@ -254,87 +207,11 @@ const back = JSON.parse(str);      // 还原对象
 
 **机制串讲 · 原始值、引用值与 JSON 是“内存里的数据”和“文本数据”的分界**
 
-第 3–10 节串起来就是一条数据形态链：原始值（string、number、boolean、undefined、null、bigint、symbol）赋值或传参时复制的是值本身，`let b = a` 之后改 b 不影响 a；对象和数组赋值时复制的是引用，两个变量指向堆上同一个对象——这一点和 Python 的可变/不可变完全对应。`const` 只锁定变量里的那个引用不变（不能让它改指向别的对象），不锁住对象里面的属性，所以 `const u = {}; u.x = 1` 合法。
+原始值（string、number、boolean、undefined、null、bigint、symbol）赋值或传参时复制的是值本身，`let b = a` 之后改 b 不影响 a；对象和数组赋值时复制的是引用，两个变量指向堆上同一个对象——这一点和 Python 的可变/不可变完全对应。`const` 只锁定变量里的那个引用不变（不能让它改指向别的对象），不锁住对象里面的属性，所以 `const u = {}; u.x = 1` 合法。
 
 JSON 则是把这种内存对象转成纯文本交换格式的协议：它只认识对象、数组、字符串、数字、布尔和 null，不认识 undefined、函数、Symbol，也不保留类实例的原型方法——`JSON.stringify` 会静默丢掉 undefined 属性和函数，Date 变成字符串，解析回来就是普通对象。这就是为什么从后端 API 拿到的 JSON 要重新包一层类实例或做校验（第 38 课 Zod 会接棒），以及深拷贝用 `structuredClone` 比 `JSON.parse(JSON.stringify(x))` 更稳（后者走 JSON 会丢类型）。
 
-## 11. 严格模式 `'use strict'`
-
-文件首行加上 `'use strict';` 或用 ES Module（自动严格）。变量必须声明、`this` 不再指 window 等，少踩坑。
-
-## 12. 本课练习
-
-### 练习 1：温度转换
-```javascript
-function c2f(c) {
-  return c * 9 / 5 + 32;
-}
-console.log(c2f(0));   // 32
-console.log(c2f(100)); // 212
-```
-
-### 练习 2：判断闰年
-```javascript
-const isLeap = y => (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0;
-console.log(isLeap(2024));  // true
-console.log(isLeap(1900));  // false
-```
-
-### 练习 3：迷你计算器
-```javascript
-function calc(a, op, b) {
-  const ops = {
-    '+': (x, y) => x + y,
-    '-': (x, y) => x - y,
-    '*': (x, y) => x * y,
-    '/': (x, y) => y === 0 ? NaN : x / y,
-  };
-  return ops[op]?.(a, b) ?? '不支持的运算符';
-}
-console.log(calc(3, '+', 4)); // 7
-console.log(calc(10, '/', 0)); // NaN
-```
-
-### 练习 4：ASCII 抽象画
-```javascript
-for (let i = 1; i <= 5; i++) {
-  console.log('*'.repeat(i));
-}
-// *
-// **
-// ***
-// ****
-// *****
-```
-
-<details>
-<summary>原课自测清单（选做）</summary>
-
-- [ ] 在浏览器 Console、HTML、Node 三种方式各跑过一段 JS
-- [ ] 能说清 `const/let/var` 区别，并解释为什么禁用 `var`
-- [ ] 能默写 7 种原始类型
-- [ ] 看到 `==` 立即换成 `===`
-- [ ] 拆解过 `[] == ![]` 的转换过程
-- [ ] 熟练用模板字符串、数组方法、对象字面量
-
-</details>
-
-## 常见错误
-
-1. **`var` 提升**：`console.log(x); var x = 1;` 不报错却得 `undefined`——禁用即可
-2. **`typeof null === 'object'`**：判 null 用 `x === null`
-3. **`NaN === NaN` 是 false**：用 `Number.isNaN(x)`
-4. **数组判断**：`typeof [] === 'object'`，应使用 `Array.isArray(x)`
-5. **JSON 不能含函数和 undefined**
-
-<details>
-<summary>补充阅读（选做）</summary>
-
-- MDN：https://developer.mozilla.org/zh-CN/docs/Web/JavaScript
-- 现代 JavaScript 教程：https://zh.javascript.info/
-- 阮一峰 ES6 入门：https://es6.ruanyifeng.com/
-
-</details>
+对原稿做一次 JSON 往返，重新比较标签数组的身份。这个例子能工作，再给对象加一个值为 undefined 的字段，检查它能否原样回来。
 
 <details>
 <summary>难点复盘 · 试着解释案例中发生了什么</summary>
@@ -350,6 +227,181 @@ for (let i = 1; i <= 5; i++) {
 - 直觉：== 会先做类型转换再比较，规则复杂且反直觉（空串 == 0、null == undefined）；=== 不做转换。
 - 卡点：NaN 与任何值都不相等，包括自己；判断用 Number.isNaN。
 - 自测：说出 `[] == false` 的结果和原因，并说明为什么业务代码禁用 ==。
+
+</details>
+
+<details>
+<summary>选读 · 原课补充讲解、速查与练习</summary>
+
+这一课的逻辑链是：JS 值分两类（原始值按值复制，对象按引用共享）→ 因为老代码兼容才有了宽松的隐式转换 → 所以日常统一用 const 与严格相等避开坑 → 数组和对象存进内存后，要用 JSON 这种文本格式在程序之间搬运。每一节都在解释上一节留下的麻烦。
+
+> 本课目标：把 JS 当 Python 的"远房表哥"看待——长得像但脾气怪。会写第一行 JS、理解 7 种原始类型、看懂 `==` 的坑、能用数组对象模板字符串写小程序。
+
+
+**一段简史（5 分钟读懂）**
+
+
+- **1995**：Brendan Eich 用 10 天写出 JS（最初叫 Mocha → LiveScript → JavaScript，蹭 Java 热度）
+- **2009 ES5**：严格模式 / JSON / Array.map 等
+- **2015 ES6 (ES2015)**：里程碑！`let/const` / 箭头函数 / class / Promise / 模板字符串
+- **2017 async/await**
+- **2020+ ES2020-2024**：可选链 `?.`、空值合并 `??`、顶层 await、`#` 私有字段……
+- **现状**：每年 6 月发新版本，本教程基于 ES2024+
+
+> 类比：Python 也有 2→3 的大跨越，JS 的 ES5→ES6 类似。本教程**只教 ES6+**，老语法（var、function 表达式继承）只在"为什么不用"时提及。
+
+
+**2. 三种"第一个 JS 程序"**
+
+
+
+**方式 A：浏览器 Console（最快）**
+
+打开 Chrome → F12 → Console 选项卡 → 输入：
+
+```javascript
+console.log('Hello, JS!');  // 输出: Hello, JS!
+1 + 1                       // 直接显示 2
+```
+
+
+**方式 B：HTML 文件**
+
+新建 `hello.html`：
+
+```html
+<!DOCTYPE html>
+<html>
+<body>
+  <h1 id="title">未变</h1>
+  <script>
+    document.getElementById('title').textContent = 'JS 改了我！';
+    console.log('页面加载完成');
+  </script>
+</body>
+</html>
+```
+
+双击打开，标题会变成 "JS 改了我！"。
+
+
+**方式 C：Node.js**
+
+新建 `hello.js`：
+
+```javascript
+console.log('Hello from Node');
+console.log(`Node 版本: ${process.version}`);
+```
+
+终端运行：`node hello.js`
+
+
+**7. 模板字符串**
+
+
+```javascript
+const name = 'Tom', age = 18;
+const s = `我叫 ${name}，今年 ${age + 1} 岁`;
+// 多行无需 \n
+const html = `
+  <div>
+    <p>${name}</p>
+  </div>
+`;
+```
+
+> 类比 Python f-string：`f'我叫 {name}'` ↔ `` `我叫 ${name}` ``。
+
+
+**11. 严格模式 `'use strict'`**
+
+
+文件首行加上 `'use strict';` 或用 ES Module（自动严格）。变量必须声明、`this` 不再指 window 等，少踩坑。
+
+
+**12. 本课练习**
+
+
+
+**练习 1：温度转换**
+
+```javascript
+function c2f(c) {
+  return c * 9 / 5 + 32;
+}
+console.log(c2f(0));   // 32
+console.log(c2f(100)); // 212
+```
+
+
+**练习 2：判断闰年**
+
+```javascript
+const isLeap = y => (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0;
+console.log(isLeap(2024));  // true
+console.log(isLeap(1900));  // false
+```
+
+
+**练习 3：迷你计算器**
+
+```javascript
+function calc(a, op, b) {
+  const ops = {
+    '+': (x, y) => x + y,
+    '-': (x, y) => x - y,
+    '*': (x, y) => x * y,
+    '/': (x, y) => y === 0 ? NaN : x / y,
+  };
+  return ops[op]?.(a, b) ?? '不支持的运算符';
+}
+console.log(calc(3, '+', 4)); // 7
+console.log(calc(10, '/', 0)); // NaN
+```
+
+
+**练习 4：ASCII 抽象画**
+
+```javascript
+for (let i = 1; i <= 5; i++) {
+  console.log('*'.repeat(i));
+}
+// *
+// **
+// ***
+// ****
+// *****
+```
+
+
+**原课自测清单**
+
+
+- [ ] 在浏览器 Console、HTML、Node 三种方式各跑过一段 JS
+- [ ] 能说清 `const/let/var` 区别，并解释为什么禁用 `var`
+- [ ] 能默写 7 种原始类型
+- [ ] 看到 `==` 立即换成 `===`
+- [ ] 拆解过 `[] == ![]` 的转换过程
+- [ ] 熟练用模板字符串、数组方法、对象字面量
+
+
+**常见错误**
+
+
+1. **`var` 提升**：`console.log(x); var x = 1;` 不报错却得 `undefined`——禁用即可
+2. **`typeof null === 'object'`**：判 null 用 `x === null`
+3. **`NaN === NaN` 是 false**：用 `Number.isNaN(x)`
+4. **数组判断**：`typeof [] === 'object'`，应使用 `Array.isArray(x)`
+5. **JSON 不能含函数和 undefined**
+
+
+**补充阅读**
+
+
+- MDN：https://developer.mozilla.org/zh-CN/docs/Web/JavaScript
+- 现代 JavaScript 教程：https://zh.javascript.info/
+- 阮一峰 ES6 入门：https://es6.ruanyifeng.com/
 
 </details>
 

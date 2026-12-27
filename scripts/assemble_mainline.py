@@ -183,6 +183,14 @@ def in_context(line):
     line = re.sub(r"（(?:手算)?(?:见)?(?:原理 \d\d(?:/\d\d)?|第 \d\d 篇(?:详推|原理|公式|能力隔离)?)）", "", line)
     line = re.sub(r"，(?:见)?原理 (?:18|09|08/ai-core 02)(?=）)", "", line)
     for old, new in (
+        ("（详见原课 08 W10 顶部导学）", ""),
+        ("（详见第 5 节）", ""),
+        ("原课 08 W12", "原课的 mini-agent-sdk 示例"),
+        ("原课 08 W05", "旧版 MCP 示例"),
+        ("原课 W09", "原课早期评测"),
+        ("原课 W10 未锁版本", "旧版示例未锁版本"),
+        ("第 18 节演示前后端协议", "本课扩展示例演示前后端协议"),
+        ("本站已把第 14 节替换为", "本课改用"),
         ("（详见 W05）", ""), ("详见 W03。", "工具调用课会展开这个例子。"),
         ("第 11 篇的“原请求号查状态 / 幂等键重放”", "先用原请求号查询状态，再用同一幂等键重放"),
         ("估算公式见第 16 篇 `L = λW`", "稳态下平均占用连接数约为每秒借用次数乘以平均持有秒数，即 `L = λW`"),
@@ -423,6 +431,103 @@ def narrative_archive(key, sections):
             + inner + "\n\n</details>")
 
 
+
+def load_progression():
+    """每课一段 Markdown。@数字引用本课按原顺序编号的二级节，指令仅在围栏外生效。"""
+    lessons = {}
+    for path in sorted(Path(__file__).with_name("progression").glob("*.md")):
+        key = None
+        for line, code in lines(path.read_text(encoding="utf-8")):
+            if not code and line.startswith("# "):
+                key = line[2:].strip()
+                if key in lessons:
+                    raise ValueError(f"{path} 重复课号 {key}")
+                lessons[key] = []
+            elif key:
+                lessons[key].append((line, code))
+    return lessons
+
+
+PROGRESSION = load_progression()
+
+
+def layered_lesson(key, sections, attach, mech_attach, notes):
+    """作者指定讲解顺序，未点名的原课材料仍留在同一页，按题目展开。"""
+    case, depth = CASES[key], DEPTH[key]
+    question, context = case.opening.removeprefix("**").split("**", 1)
+    chunks = ["## 引子 · " + question, context.strip(), "**学到什么程度**　" + depth.target]
+    if notes:
+        chunks.append(fold_reference("版本说明与示例差异", notes))
+
+    used, pending, layer = set(), [], 0
+    def flush():
+        if pending:
+            chunks.append("\n".join(pending).strip())
+            pending.clear()
+
+    for line, code in PROGRESSION[key]:
+        if code or not line.startswith(("## ", "@")):
+            pending.append(line)
+            continue
+        flush()
+        if line.startswith("## "):
+            layer += 1
+            chunks.append("## 第" + "一二三四五六七八九"[layer-1] + "层 · " + line[3:])
+        elif line == "@case":
+            chunks.append(case.walkthrough)
+        elif line == "@depth":
+            chunks.extend(["### " + depth.question, depth.explanation])
+        elif line == "@guide":
+            chunks.append(nested(GUIDES[key]).replace("## ", "### ", 1) if GUIDES[key].startswith("## ") else GUIDES[key])
+        else:
+            optional = line.startswith("@more ")
+            indices = line[6:] if optional else line[1:]
+            for i in map(int, indices.split()):
+                if i in used or i <= 0 or i >= len(sections):
+                    raise ValueError(f"{key} 重复或无效章节 {i}")
+                used.add(i)
+                h, body = sections[i]
+                name = re.sub(r"^[^\w`]*\s*(?:[一二三四五六七八九十\d]+[.、]\s*)?", "", display_h2(h))
+                if optional:
+                    if h in attach:
+                        raise ValueError(f"{key} 核心原理不能被折起 {h}")
+                    extra = "\n\n".join([body, *mech_attach.get(h, [])])
+                    chunks.append(fold_reference("按需展开 · " + name, flatten_details_html(extra)))
+                    continue
+                body = fold_reference_subsections(body, REFERENCE_H3.get(key, []))
+                chunks.extend(["### " + name, nested(body), *attach.get(h, []), *mech_attach.get(h, [])])
+    flush()
+    if layer < 3 or sum(line == "@guide" for line, _ in PROGRESSION[key]) != int(key in GUIDES):
+        raise ValueError(f"{key} 缺少讲解层次或导学")
+    missing = (set(attach) | set(mech_attach)) - {None} - {sections[i][0] for i in used}
+    if missing:
+        raise ValueError(f"{key} 原理没有随相应的小节讲解 {missing}")
+    chunks.extend(mech_attach.get(None, []))
+    if None in attach:
+        chunks += ["## 原理复盘", *attach[None]]
+    elif not attach and key != "00.00" and OVERLAY_START in read(key):
+        chunks += ["## 要点复盘", intro_note(key, "核心原理（先懂再写）")]
+    for spec in COMPANIONS.get(key, []):
+        chunks.append(companion(spec))
+    chunks.append(fold_reference("难点复盘 · 试着解释案例中发生了什么", CONCEPTS[key]))
+    extras = []
+    if key in MAPS:
+        extras.append(MAPS[key])
+    if key not in REPLACED_INTROS:
+        extras.append(sections[0][1])
+    for i, (h, body) in enumerate(sections[1:], 1):
+        if i in used:
+            continue
+        label = fold_kind(h) or display_h2(h)
+        extras.extend(["### " + label, body])
+    if any(extras):
+        archive = flatten_details_html("\n\n".join(extras))
+        chunks.append(fold_reference("选读 · 原课补充讲解、速查与练习", archive))
+    if None in chunks:
+        raise ValueError(f"{key} 存在无法展示的折叠资料")
+    return chunks
+
+
 def render(key):
     index = KEYS.index(key)
     sections = split(key)
@@ -496,62 +601,8 @@ def render(key):
         for spec in COMPANIONS.get(key, []):
             chunks.append(companion(spec))
     else:
-        chunks = [f"# {number(key)} {title(key)}", subtitle, case.opening,
-                  "**学到什么程度**　" + depth.target]
-        if key == "09.06":
-            chunks.append("先读下方的拆解示范，再挑一个产品展开。卡片保留了原课的观察与推测，提到的技术方案仅供设计练习，不能据此断定产品内部实现。")
-        if notes:
-            chunks.append("**阅读提示**\n\n" + notes)
-        if key in GUIDES:
-            chunks.append(GUIDES[key])
-        if key not in REPLACED_INTROS:
-            chunks.append(sections[0][1])
-        if key in MAPS:
-            chunks.append("**这一课的主线**　" + MAPS[key])
-        # 先示范案例拆解，再浏览产品卡片。
-        lesson_sections = sections[1:]
-        if key == "09.06":
-            lesson_sections.sort(key=lambda pair: pair[0] != anchor)
-        for h, body in lesson_sections:
-            if ARCHIVE_HEADING.search(h):
-                chunks.append("<details>\n<summary>原课阶段小结存档（课序已按主线重排，此处仅供回看，可跳过）</summary>\n\n"
-                              + body + "\n\n</details>")
-                chunks.extend(mech_attach.get(h, []))
-                continue
-            kind_label = fold_kind(h)
-            if kind_label:
-                chunks.append(f"<details>\n<summary>{kind_label}（选做）</summary>\n\n{body}\n\n</details>")
-                chunks.extend(mech_attach.get(h, []))
-                continue
-            if h in ref_h2 and not attach.get(h):
-                label_h = re.sub(r"^0\.\s+", "", h)
-                block = fold_reference(f"按需查阅 · {label_h}", body)
-                if block is not None:
-                    chunks.append(block)
-                    chunks.extend(mech_attach.get(h, []))
-                    continue
-            body = fold_reference_subsections(body, REFERENCE_H3.get(key, []))
-            chunks.append("## " + (heading(h) if key == "00.00" else display_h2(h)))
-            if h == anchor:
-                chunks.append(case.walkthrough)
-            chunks.append(body)
-            if h == topics[0]:
-                chunks += ["### " + depth.question, depth.explanation]
-            chunks.extend(attach.get(h, []))
-            chunks.extend(mech_attach.get(h, []))
-
-        if None in mech_attach:
-            chunks += list(mech_attach[None])
-
-        if None in attach:
-            chunks += ["## 原理复盘", *attach[None]]
-        if not attach and key != "00.00" and OVERLAY_START in read(key):
-            chunks += ["## 要点复盘", intro_note(key, "核心原理（先懂再写）")]
-        for spec in COMPANIONS.get(key, []):
-            chunks.append(companion(spec))
-
-        chunks.append("<details>\n<summary>难点复盘 · 试着解释案例中发生了什么</summary>\n\n"
-                      + CONCEPTS[key] + "\n\n</details>")
+        chunks = [f"# {number(key)} {title(key)}", subtitle]
+        chunks.extend(layered_lesson(key, sections, attach, mech_attach, notes))
     chunks += ["## 本课验收", task]
     chunks.append("<details>\n<summary>先自己做，再展开核对过程与结果</summary>\n\n"
                   + (case.check or SOLUTIONS[key]) + "\n\n</details>")
@@ -596,8 +647,8 @@ def contents():
               f"- **第一次写程序**　从第 01 课顺读。先练会导入制度，再把查询做成接口，到 {link('05.02', '第 20 课')} 交付第一个只读版本。\n"
               f"- **已有 Java 或 Web 后端经验**　先用第 07、10、12、13 课检查 Python 引用、重试与清理、并发和校验。用第 16–27 课的验收检查接口、事务与权限，能独立完成就进 {link('07.01', '第 53 课')}。前端按下面两阶段的建议选读，做跨语言接入时回到 {link('java', '第 76 课')}。\n"
               f"- **已有可用的问答接口**　从 {link('06.05', '第 55 课')} 对照检索结果。能解释拒答和越权后，再到 {link('07.03', '第 61 课')} 让模型调用工具。",
-              "先看课首的「学到什么程度」。合上答案，预测一个改变条件后的结果，再用代码或事实核对。能解释原因、独立完成「本课验收」，就可以进入下一课。各阶段末尾可展开逐课对照。遇到「工程实践」「核心进阶」要动手做。标记「深入」的整课首轮可以先看案例和验收，速查、加练和选做实战留到需要时。",
-              "第 07、10、11、12、18、32、55、59、63、64 课（引用与哈希、闭包与装饰器、生成器、并发与协程、索引与 MVCC、JS 事件循环、混合检索、Transformer、有界 Agent 循环、LangGraph）采用问题驱动长讲：整课是一条连贯叙事，被上一层的不足逼着走到下一层；原课分节讲义和速查表完整保留在每课的折叠存档里，需要时随时展开。",
+              "先看课首的引子，预测答案。按层读下去，每次只改变一个条件，再用输出或事实核对。能解释原因、独立完成「本课验收」，就可以进入下一课。各阶段末尾可展开逐课对照。遇到「工程实践」「核心进阶」要动手做。标记「深入」的整课首轮可以先看案例和验收。",
+              "原课的扩展材料和练习按主题保留在同页。初读时只展开当前实验需要的安装说明与速查表。每次暂停就记下最后一次输入、实际结果和还有哪个条件没试，继续时从下一层接着做。",
               f"按每周 12 小时安排，深入课略读时约 **{first_total:g} 小时**（{round(first_total / 12):g} 周），全量精读与验收约 **{full_total:g} 小时**（{round(full_total / 12):g} 周）。估算按展开正文计算，不含折叠资料和独立项目耗时。",
               "每个项目版本留下一条失败输入、修复前后对比和复现命令。记录中分开写清仓库提供了什么、你独立实现了什么、还有什么没验证。"]
     for name, keys, goal in STAGES:
@@ -611,7 +662,7 @@ def contents():
         if name == "JavaScript 与浏览器":
             rows.append("后端方向先读 28–30、32–33、35、38。用同一个提问框验证旧请求不会覆盖新结果、缺少来源的响应不会被渲染成有效引用。")
         if name == "React 与流式交互":
-            rows.append("先做 42–43 的消息列表和 47 的流式显示，再用 44–46、48 检查取消、换账号和重复提交。49–52 可以等遇到服务端渲染或性能问题时再回来。")
+            rows.append("从消息列表和状态更新开始，接着处理清理、切换账号与确认表单，再接入流式显示并用浏览器测试验证。第 49–52 课进一步解释服务端渲染、性能与组件实现。")
         rows.append("\n".join(f"- {link(k)}{'　深入' if k in DEEP else ''}　{EXERCISES[k][0]}" for k in klist))
         targets = "\n".join(f"- **{number(k)} {title(k)}**　{DEPTH[k].target}" for k in klist)
         rows.append("<details>\n<summary>本阶段逐课对照 · 哪些原理现在就要掌握</summary>\n\n"
@@ -637,7 +688,7 @@ def validate():
     assert set(CONCEPTS) == set(CASES) == set(DEPTH) == set(KEYS), "每课都必须有案例、学习边界和难点复盘"
     assert {k for k, c in CASES.items() if not c.check} == set(SOLUTIONS), "每课保留一份验收参考"
     assert set(MAPS) == set(MECHANISMS) and not set(MAPS).difference(KEYS), "机制串讲课号不匹配"
-    assert not set(NARRATIVES).difference(KEYS), "长讲课号不匹配"
+    assert set(PROGRESSION) == set(KEYS) - set(NARRATIVES), "分层讲解需覆盖所有其余课次"
     for key, body in NARRATIVES.items():
         assert "## 引子" in body and "@@CASE@@" in body and "@@DEPTH@@" in body, key
         assert "<details" not in body, key

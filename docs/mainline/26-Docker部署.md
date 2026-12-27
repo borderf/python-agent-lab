@@ -1,16 +1,16 @@
 # 26 Docker部署
 
-> 后端、数据库与部署　·　主课　·　本课焦点：说明如何从空机器启动服务　·　含验收约 2.5 小时
+> 后端、数据库与部署　·　主课　·　本课焦点：说明如何从空机器启动服务　·　含验收约 1.5 小时
 
-**只改一行提示语，为什么又下载了一遍依赖？** 如果先复制整个项目再安装依赖，提示语文件一变，后面的安装步骤也可能失去缓存。
+## 引子 · 只改一行提示语，为什么又下载了一遍依赖？
+
+如果先复制整个项目再安装依赖，提示语文件一变，后面的安装步骤也可能失去缓存。
 
 **学到什么程度**　能判断环境、数据和网络各自的边界。镜像仓库与发布平台按需选。
 
-**镜像里的 Python 环境**：主仓库锁定 Python 3.12 与 requirements。Dockerfile 无论用 `pip install -r requirements.txt` 还是 `uv sync --frozen`，都要先复制依赖清单安装依赖、再复制业务代码，利用镜像层缓存。务必写 `.dockerignore` 排除 `.venv`、`.env` 和 `.git`：本机 Windows 的 `.venv` 打进 Linux 镜像会直接跑不起来，`.env` 打进去则会把密钥永久留在镜像层里。
+## 第一层 · 先分清构建时和启动时
 
-> 类比：**集装箱**。古代船运每家货物形状不同，装卸要重新摆放，又慢又乱。集装箱标准化之后，码头机器一抓一放——管它是袜子还是冰箱。Docker 就是软件的集装箱：你的应用 + 依赖 + 系统库都打成一个标准包，谁的机器都能跑。
-
-## 1. 镜像 vs 容器
+### 镜像 vs 容器
 
 - **镜像（Image）**：只读模板。"菜谱 + 食材"。
 - **容器（Container）**：镜像运行起来的实例。"做出来的那盘菜"。
@@ -18,7 +18,11 @@
 
 镜像是分层的：每条 Dockerfile 指令产生一层。多个镜像可共享底层（Linux base），所以拉镜像比看起来快。
 
-## 2. Dockerfile 全语法
+**镜像里的 Python 环境**：主仓库锁定 Python 3.12 与 requirements。Dockerfile 无论用 `pip install -r requirements.txt` 还是 `uv sync --frozen`，都要先复制依赖清单安装依赖、再复制业务代码，利用镜像层缓存。务必写 `.dockerignore` 排除 `.venv`、`.env` 和 `.git`：本机 Windows 的 `.venv` 打进 Linux 镜像会直接跑不起来，`.env` 打进去则会把密钥永久留在镜像层里。
+
+把“安装依赖”和“读一份制度文件”写到两个时间点。一次构建可以启动许多容器，哪一步应该随每次部署而变化？
+
+### Dockerfile 全语法
 
 ```dockerfile
 FROM python:3.13-slim AS base
@@ -63,64 +67,11 @@ CMD ["uv", "run", "uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "800
 - `CMD` vs `ENTRYPOINT`：`ENTRYPOINT ["python"]` + `CMD ["main.py"]` = `python main.py`，且参数可被 `docker run` 覆盖。简单场景只写 `CMD` 即可。
 - `HEALTHCHECK`：Docker 自动探活，结合 compose 决定服务是否 ready。
 
-## 3. 多阶段构建（必学）
+## 第二层 · 改一个文件，沿着构建步骤往后找
 
-构建期 vs 运行期分离，把编译产物拷出来，丢掉编译器：
+先复制依赖清单和锁文件，按锁文件安装第三方包，再复制业务源码。连续构建两次，第二次只改提示语，观察安装步骤是否命中缓存。若安装项目本身还需要源码，把那一步放到复制源码之后。
 
-```dockerfile
-# ----- Stage 1: 构建 -----
-FROM python:3.13-slim AS builder
-
-ENV UV_LINK_MODE=copy
-WORKDIR /app
-RUN apt-get update && apt-get install -y --no-install-recommends build-essential libpq-dev \
-    && rm -rf /var/lib/apt/lists/*
-RUN pip install uv
-
-COPY pyproject.toml uv.lock ./
-RUN uv sync --frozen --no-dev
-
-# ----- Stage 2: 运行 -----
-FROM python:3.13-slim AS runtime
-
-ENV PATH="/app/.venv/bin:$PATH" PYTHONUNBUFFERED=1
-WORKDIR /app
-
-# 只装运行时需要的系统库（不要 build-essential）
-RUN apt-get update && apt-get install -y --no-install-recommends libpq5 curl \
-    && rm -rf /var/lib/apt/lists/*
-
-COPY --from=builder /app/.venv /app/.venv
-COPY . .
-
-USER 1000:1000   # 不用 root 跑业务进程
-EXPOSE 8000
-HEALTHCHECK CMD curl -f http://localhost:8000/health || exit 1
-CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
-```
-
-效果：单阶段镜像 ~600MB → 多阶段 ~150MB。
-
-Node/Hono 同理：
-
-```dockerfile
-FROM node:22-alpine AS builder
-WORKDIR /app
-COPY package.json pnpm-lock.yaml ./
-RUN corepack enable && pnpm install --frozen-lockfile
-COPY . .
-RUN pnpm build
-
-FROM node:22-alpine AS runtime
-WORKDIR /app
-COPY --from=builder /app/dist ./dist
-COPY --from=builder /app/node_modules ./node_modules
-COPY package.json .
-USER node
-CMD ["node", "dist/index.js"]
-```
-
-## 4. .dockerignore 必写
+### .dockerignore 必写
 
 ```
 .git
@@ -138,9 +89,7 @@ dist
 
 不写的话 `COPY . .` 会把上百兆文件塞进镜像 + context，构建巨慢。
 
-## 5. 缓存层优化
-
-先复制依赖清单和锁文件，按锁文件安装第三方包，再复制业务源码。连续构建两次，第二次只改提示语，观察安装步骤是否命中缓存。若安装项目本身还需要源码，把那一步放到复制源码之后。
+### 缓存层优化
 
 Docker 按指令缓存：上面没变的层复用，下面失效。**把变得最少的放上面**：
 
@@ -152,7 +101,24 @@ Docker 按指令缓存：上面没变的层复用，下面失效。**把变得�
 
 99% 改代码不会让前 3 步重跑，构建几秒搞定。
 
-## 6. docker compose（多服务编排）
+再做一次对照，只修改依赖清单。这次安装步骤应该重新执行。若两次改动总会触发相同工作，检查第一次 COPY 带进了哪些文件。
+
+## 第三层 · 镜像没有变化，文件为何消失了
+
+### 镜像里有文件，挂载后为什么看不见？
+
+假设构建时把示例制度复制到 `/app/data`。运行时把宿主机一个空目录绑定挂载到同一路径，进程看到的就是这个空目录。去掉挂载重建容器，镜像里的文件又可见。把只读样例、可更新的数据和临时输出分开设路径，才能明确哪些内容要随镜像升级，哪些要随部署保留。
+
+### Volumes / Networks / Env / Secrets
+
+- **Volumes**：数据持久化（PG 数据、上传文件）。命名卷比 bind mount 更可控。
+- **Networks**：默认 compose 建一个，服务之间用服务名互通（`http://api:8000`）。
+- **Env**：`env_file:` 指 `.env`，**永远不要**把 `.env` 提交到 git。`.env.example` 留模板。
+- **Secrets**：生产用 `docker secret` 或平台级（Fly secrets / GH Actions secrets），不要写在 compose 里。
+
+## 第四层 · 从容器里能访问，宿主机呢
+
+### docker compose（多服务编排）
 
 `compose.yml`：
 
@@ -218,18 +184,98 @@ docker compose down       # 保留卷
 docker compose down -v    # 删卷（清数据）
 ```
 
-## 7. Volumes / Networks / Env / Secrets
+区分应用在容器内监听的地址与宿主机发布的端口。只供本机练习时，将宿主机端口绑定到 127.0.0.1。用同一条查询分别验证启动、访问和重启后的数据。
 
-- **Volumes**：数据持久化（PG 数据、上传文件）。命名卷比 bind mount 更可控。
-- **Networks**：默认 compose 建一个，服务之间用服务名互通（`http://api:8000`）。
-- **Env**：`env_file:` 指 `.env`，**永远不要**把 `.env` 提交到 git。`.env.example` 留模板。
-- **Secrets**：生产用 `docker secret` 或平台级（Fly secrets / GH Actions secrets），不要写在 compose 里。
+## 要点复盘
 
-### 镜像里有文件，挂载后为什么看不见？
+- 容器镜像分层缓存：把依赖声明（`pyproject.toml`/`requirements.txt`）放前面、源码放后面，先装依赖再复制源码提高缓存命中；用多阶段构建减小镜像、固定基础镜像版本/摘要、以非 root 用户运行。
+- 配置与密钥通过环境变量/Secret 注入，不写进镜像与仓库；`docker compose` 编排 API + 数据库 + Redis 时用健康检查（`depends_on: condition: service_healthy`）与持久化卷，优雅关闭处理 SIGTERM。
+- 容器安全：绝不把 `/var/run/docker.sock` 挂载进业务容器（等于给容器宿主机 root 权限）；限制容器权限与网络出站；生产数据库迁移与应用启动分离，避免多副本同时跑迁移。
 
-假设构建时把示例制度复制到 `/app/data`。运行时把宿主机一个空目录绑定挂载到同一路径，进程看到的就是这个空目录。去掉挂载重建容器，镜像里的文件又可见。把只读样例、可更新的数据和临时输出分开设路径，才能明确哪些内容要随镜像升级，哪些要随部署保留。
+<details>
+<summary>难点复盘 · 试着解释案例中发生了什么</summary>
 
-## 8. 反向代理：Nginx vs Caddy
+**难点 1 · 为什么改一行代码会让依赖重新安装**
+
+- 直觉：镜像按层缓存，某层变了，它和它之后的所有层都失效；COPY 源码放在装依赖之前，每次改代码都会重装依赖。
+- 卡点：没有先 COPY 依赖清单再安装；COPY . 把无关文件也带进构建上下文。
+- 自测：调整 Dockerfile 指令顺序，让"只改业务代码"时依赖层仍然命中缓存。
+
+**难点 2 · 容器里的数据为什么丢了**
+
+- 直觉：容器可写层随容器删除而消失；需要持久化的数据放 volume，配置放环境变量或 secret。
+- 卡点：把数据库文件写在容器里；把密钥打进镜像。
+- 自测：为什么 compose down 之后数据库数据还在或不在，取决于什么？
+
+</details>
+
+<details>
+<summary>选读 · 原课补充讲解、速查与练习</summary>
+
+> 类比：**集装箱**。古代船运每家货物形状不同，装卸要重新摆放，又慢又乱。集装箱标准化之后，码头机器一抓一放——管它是袜子还是冰箱。Docker 就是软件的集装箱：你的应用 + 依赖 + 系统库都打成一个标准包，谁的机器都能跑。
+
+
+**3. 多阶段构建（必学）**
+
+
+构建期 vs 运行期分离，把编译产物拷出来，丢掉编译器：
+
+```dockerfile
+# ----- Stage 1: 构建 -----
+FROM python:3.13-slim AS builder
+
+ENV UV_LINK_MODE=copy
+WORKDIR /app
+RUN apt-get update && apt-get install -y --no-install-recommends build-essential libpq-dev \
+    && rm -rf /var/lib/apt/lists/*
+RUN pip install uv
+
+COPY pyproject.toml uv.lock ./
+RUN uv sync --frozen --no-dev
+
+# ----- Stage 2: 运行 -----
+FROM python:3.13-slim AS runtime
+
+ENV PATH="/app/.venv/bin:$PATH" PYTHONUNBUFFERED=1
+WORKDIR /app
+
+# 只装运行时需要的系统库（不要 build-essential）
+RUN apt-get update && apt-get install -y --no-install-recommends libpq5 curl \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY --from=builder /app/.venv /app/.venv
+COPY . .
+
+USER 1000:1000   # 不用 root 跑业务进程
+EXPOSE 8000
+HEALTHCHECK CMD curl -f http://localhost:8000/health || exit 1
+CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
+```
+
+效果：单阶段镜像 ~600MB → 多阶段 ~150MB。
+
+Node/Hono 同理：
+
+```dockerfile
+FROM node:22-alpine AS builder
+WORKDIR /app
+COPY package.json pnpm-lock.yaml ./
+RUN corepack enable && pnpm install --frozen-lockfile
+COPY . .
+RUN pnpm build
+
+FROM node:22-alpine AS runtime
+WORKDIR /app
+COPY --from=builder /app/dist ./dist
+COPY --from=builder /app/node_modules ./node_modules
+COPY package.json .
+USER node
+CMD ["node", "dist/index.js"]
+```
+
+
+**8. 反向代理：Nginx vs Caddy**
+
 
 **Caddy** 更省事，自动 Let's Encrypt：
 
@@ -258,7 +304,9 @@ app.example.com {
 
 Nginx 同样能做但要手动管证书（certbot）+ 写更多配置。新项目首选 Caddy。
 
-## 9. CI/CD：GitHub Actions
+
+**9. CI/CD：GitHub Actions**
+
 
 `.github/workflows/deploy.yml`：
 
@@ -313,8 +361,9 @@ jobs:
 
 `cache-from/to: gha` 让构建跨 PR 共享缓存，CI 从 5 分钟降到 1 分钟。
 
-<details>
-<summary>按需查阅 · 10. 部署平台对比</summary>
+
+**10. 部署平台对比**
+
 
 | 平台 | 类型 | 上手 | 适合 |
 |---|---|---|---|
@@ -329,9 +378,9 @@ jobs:
 
 教学路径：MVP 用 Fly/Railway，规模上来再考虑 AWS/GCP。
 
-</details>
 
-## 11. 部署到 Fly.io（实战）
+**11. 部署到 Fly.io（实战）**
+
 
 ```bash
 brew install flyctl
@@ -376,14 +425,18 @@ flyctl certs add api.example.com    # 然后 DNS 加 CNAME
 
 WebSocket、SSE 在 Fly 都原生支持。`min_machines_running=1` 防止冷启动。
 
-## 12. 蓝绿 / 金丝雀（概念）
+
+**12. 蓝绿 / 金丝雀（概念）**
+
 
 - **蓝绿**：两套环境（蓝旧 / 绿新），切流量瞬时；要双倍资源
 - **金丝雀**：先把 5% 流量打给新版本，盯指标 → 50% → 100%
 
 云平台多内置（Fly machines、AWS CodeDeploy、Argo Rollouts）。新手上线知道有这玩意，先用平台默认滚动更新即可。
 
-## 13. 监控与告警
+
+**13. 监控与告警**
+
 
 - **可用性**：UptimeRobot / Better Stack 每分钟探活
 - **错误率**：Sentry（第 23 课）
@@ -393,7 +446,9 @@ WebSocket、SSE 在 Fly 都原生支持。`min_machines_running=1` 防止冷启�
 
 入门最少装两个：UptimeRobot（免费）+ Sentry（已学）。
 
-## 实战：把 Conduit + 聊天后端部署上线
+
+**实战：把 Conduit + 聊天后端部署上线**
+
 
 里程碑：
 1. `docker compose up -d` 本地一键起 api + worker + db + redis + caddy
@@ -403,8 +458,9 @@ WebSocket、SSE 在 Fly 都原生支持。`min_machines_running=1` 防止冷启�
 5. 浏览器打开 https://api.<你域名>/docs 能用
 6. UptimeRobot 加监控，故意停一下 Fly machine 看告警
 
-<details>
-<summary>原课自测清单（选做）</summary>
+
+**原课自测清单**
+
 
 - [ ] 写过多阶段 Dockerfile（API 镜像 ≤ 200MB）
 - [ ] `.dockerignore` 完整
@@ -415,29 +471,6 @@ WebSocket、SSE 在 Fly 都原生支持。`min_machines_running=1` 防止冷启�
 - [ ] WebSocket 在线上能正常连
 - [ ] Sentry / UptimeRobot 告警链路打通
 - [ ] 写一份 README，新人 5 分钟能跑起本地环境
-
-</details>
-
-## 要点复盘
-
-- 容器镜像分层缓存：把依赖声明（`pyproject.toml`/`requirements.txt`）放前面、源码放后面，先装依赖再复制源码提高缓存命中；用多阶段构建减小镜像、固定基础镜像版本/摘要、以非 root 用户运行。
-- 配置与密钥通过环境变量/Secret 注入，不写进镜像与仓库；`docker compose` 编排 API + 数据库 + Redis 时用健康检查（`depends_on: condition: service_healthy`）与持久化卷，优雅关闭处理 SIGTERM。
-- 容器安全：绝不把 `/var/run/docker.sock` 挂载进业务容器（等于给容器宿主机 root 权限）；限制容器权限与网络出站；生产数据库迁移与应用启动分离，避免多副本同时跑迁移。
-
-<details>
-<summary>难点复盘 · 试着解释案例中发生了什么</summary>
-
-**难点 1 · 为什么改一行代码会让依赖重新安装**
-
-- 直觉：镜像按层缓存，某层变了，它和它之后的所有层都失效；COPY 源码放在装依赖之前，每次改代码都会重装依赖。
-- 卡点：没有先 COPY 依赖清单再安装；COPY . 把无关文件也带进构建上下文。
-- 自测：调整 Dockerfile 指令顺序，让"只改业务代码"时依赖层仍然命中缓存。
-
-**难点 2 · 容器里的数据为什么丢了**
-
-- 直觉：容器可写层随容器删除而消失；需要持久化的数据放 volume，配置放环境变量或 secret。
-- 卡点：把数据库文件写在容器里；把密钥打进镜像。
-- 自测：为什么 compose down 之后数据库数据还在或不在，取决于什么？
 
 </details>
 

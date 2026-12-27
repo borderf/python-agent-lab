@@ -1,97 +1,24 @@
 # 65 LangGraph 持久化与审批恢复
 
-> Agent、工具与可靠执行　·　主课　·　本课焦点：从崩溃窗口推导幂等需求　·　含验收约 4 小时
+> Agent、工具与可靠执行　·　主课　·　本课焦点：从崩溃窗口推导幂等需求　·　含验收约 3.5 小时
 
-**员工已经收到工单号，流程却显示还没完成。** 设工单刚写入数据库，程序就在保存下一份检查点前退出。恢复时图只看见旧进度，业务库却已经有了一条成功记录。
+## 引子 · 员工已经收到工单号，流程却显示还没完成。
+
+设工单刚写入数据库，程序就在保存下一份检查点前退出。恢复时图只看见旧进度，业务库却已经有了一条成功记录。
 
 **学到什么程度**　必须能解释恢复后哪些代码会重跑、哪些批准仍有效、哪些副作用需要去重。框架存储细节可后学。
 
+## 第一层 · 谁记得工作流走到了哪里
+
+用两张纸分别扮演图的存储和业务库。第一张写“下一步建单”，第二张写“R7 已创建”。模拟断电后只把第一张给恢复程序看。它将选择哪个节点？
+
 **恢复不是从某一行接着跑**　恢复时包含 `interrupt()` 的节点会从头开始。先确认决定，再写业务回执，且同一请求能重复提交。后文的本地实验会关闭 SQLite 连接再重建图，模拟恢复。参见 [LangGraph 恢复语义](https://docs.langchain.com/oss/python/langgraph/interrupts)。
 
-> 入门会画图，进阶才能上线。本课覆盖**子图、并行、Send、Checkpointer、人工审批、Streaming、Studio**，并落地一个完整的客服 Agent。
-
-## 一、子图（Subgraph）：把图当节点
-
-复杂 Agent 经常嵌套：主图里某一步本身就是另一张图。
-
-```python
-# 子图：研究小工
-class ResearchState(TypedDict):
-    question: str
-    answer: str
-
-rg = StateGraph(ResearchState)
-rg.add_node("search", search_node)
-rg.add_node("summarize", summarize_node)
-rg.add_edge(START, "search")
-rg.add_edge("search", "summarize")
-rg.add_edge("summarize", END)
-research_subgraph = rg.compile()
-
-# 主图直接把子图当节点用
-class MainState(TypedDict):
-    question: str
-    answer: str
-    final: str
-
-mg = StateGraph(MainState)
-mg.add_node("research", research_subgraph)   # 子图作节点
-mg.add_node("polish", polish_node)
-mg.add_edge(START, "research")
-mg.add_edge("research", "polish")
-mg.add_edge("polish", END)
-main_app = mg.compile()
-```
-
-**状态自动按字段名映射**——主图和子图共有的字段会传递。如果字段名不同，用 `add_node("research", research_subgraph, input_keys=..., output_keys=...)` 显式映射。
-
-## 二、并行节点（fan-out / fan-in）
-
-只要从一个节点连出**多条边到不同节点**，它们就并行执行。
-
-```python
-g.add_edge("split", "translate_en")
-g.add_edge("split", "translate_jp")
-g.add_edge("split", "translate_es")
-# 三条边后再汇合
-g.add_edge("translate_en", "merge")
-g.add_edge("translate_jp", "merge")
-g.add_edge("translate_es", "merge")
-```
-
-`merge` 节点只会**等三个都跑完**才执行（同步屏障）。
-
-## 三、Send API：动态 fan-out
-
-并行边数**写死**。如果运行时才知道要派多少个 worker，用 `Send`：
-
-```python
-from langgraph.types import Send
-
-def orchestrator(state):
-    # LLM 拆任务返回 N 个子任务，N 不定
-    subtasks = decompose(state["goal"])
-    # 关键：返回一个 list[Send]
-    return [Send("worker", {"task": t}) for t in subtasks]
-
-g.add_node("orchestrator", orchestrator)
-g.add_node("worker", worker_node)
-g.add_node("merge", merge_node)
-g.add_edge(START, "orchestrator")
-g.add_conditional_edges("orchestrator", lambda s: "merge")  # 也可省
-g.add_edge("worker", "merge")  # 所有 worker 都汇到 merge
-g.add_edge("merge", END)
-```
-
-`Send(node_name, partial_state)` 表示"派一个 worker 实例，初始 state 是这个"。**这是 Orchestrator-Workers 模式的官方实现**。
-
-## 四、Checkpointer：持久化与时间旅行
-
-按时间重演。第一次提交用请求号 R7，业务库把 R7、批准范围、参数摘要和回执一起保存。恢复后再次到达写入节点，先核对同一身份和批准内容。R7 对应同一申请就取回原回执，参数变了则报冲突。并发重放还要靠数据库唯一约束和事务兜底。
+### Checkpointer：持久化与时间旅行
 
 Checkpointer 在图执行过程中保存状态快照。内存版仅适合当前进程，SQLite 等持久化实现才能在关闭连接或进程退出后重新读取。外部业务写入仍需单独保证幂等。
 
-### InMemory（开发用）
+#### InMemory（开发用）
 
 ```python
 from langgraph.checkpoint.memory import MemorySaver
@@ -102,7 +29,7 @@ app.invoke({"messages": [...]}, config=config)
 # 同一 thread_id 再 invoke，会接着上次跑
 ```
 
-### SQLite（本地持久化）
+#### SQLite（本地持久化）
 
 ```python
 from langgraph.checkpoint.sqlite import SqliteSaver
@@ -112,7 +39,7 @@ saver = SqliteSaver(sqlite3.connect("agent.db", check_same_thread=False))
 app = graph.compile(checkpointer=saver)
 ```
 
-### Postgres（生产）
+#### Postgres（生产）
 
 ```python
 from langgraph.checkpoint.postgres import PostgresSaver
@@ -121,7 +48,7 @@ saver.setup()  # 首次建表
 app = graph.compile(checkpointer=saver)
 ```
 
-### 时间旅行
+#### 时间旅行
 
 ```python
 # 列出所有 checkpoint
@@ -150,7 +77,11 @@ app.invoke(None, config=target.config)  # 从那一步重跑
 
 现代持久化 Agent 框架（LangGraph、Temporal、DBOS 等）通常在底层把两种思想结合：持久化日志/任务队列 + 定期快照加速恢复，外加每次执行的确定性约束。
 
-## 五、Human-in-the-Loop：interrupt
+## 第二层 · 先让同一次批准经历重启
+
+在仓库根目录执行 `python -m examples.approval_lab`。第一次选拒绝，第二次批准。观察“等待确认”出现以后，程序会关闭并重开检查点连接，随后才交付决定。临时目录在演示结束时清理。
+
+### Human-in-the-Loop：interrupt
 
 危险操作前暂停等人：
 
@@ -179,10 +110,6 @@ app.invoke(Command(resume="approve"), config=config)
 ```
 
 **没有 Checkpointer 就没有 interrupt**——状态必须存得下才能暂停。
-
-### 暂停时批准的是哪一版申请？
-
-等待审批时保存草稿号 D7、版本 2 和目标账号。等待期间用户把目标改了，草稿变成版本 3。即使恢复时收到严格的布尔真值，也只表示此前那次确认通过。执行前重新读取当前草稿，比较批准绑定的内容与权限。发现变化就重新请求批准。检查点用于恢复执行位置，不能代替这次业务核对。
 
 ### 原理 · 节点从头重放（Replay）原理：为什么 `interrupt()` 前的代码会再执行一遍
 
@@ -252,7 +179,39 @@ def approve_node(state):
 - 同理，代码里的 `datetime.now()`、随机数 `uuid4()`/`random.random()` 若在决定分支逻辑的节点中，必须生成后存入状态/事件记录，重放时从状态读取固定值，不要重新取当前时间或随机数。
 - 恢复时用的代码版本最好与挂起时兼容（如步骤名称/顺序 schema 版本化），否则旧 checkpoint 用新代码重放也可能走错分支。这就是为什么 LangGraph checkpoint 记录 graph 版本信息，生产上升级图拓扑时要做迁移或新旧版本并行路由。
 
-## 六、Streaming：4 种模式
+### 暂停时批准的是哪一版申请？
+
+等待审批时保存草稿号 D7、版本 2 和目标账号。等待期间用户把目标改了，草稿变成版本 3。即使恢复时收到严格的布尔真值，也只表示此前那次确认通过。执行前重新读取当前草稿，比较批准绑定的内容与权限。发现变化就重新请求批准。检查点用于恢复执行位置，不能代替这次业务核对。
+
+把 `True`、`False` 和字符串 `"false"` 写成三张输入卡。普通真值判断会把非空字符串当真。对照仓库里的 `choice is True`，推断哪一张能真正进入写入节点。
+
+## 第三层 · 已经批准的动作，为什么仍要防重复
+
+按时间重演。第一次提交用请求号 R7，业务库把 R7、批准范围、参数摘要和回执一起保存。恢复后再次到达写入节点，先核对同一身份和批准内容。R7 对应同一申请就取回原回执，参数变了则报冲突。并发重放还要靠数据库唯一约束和事务兜底。
+
+下面只隔离写入环节，用模拟工单库验证崩溃后的第二次投递。跳过审批直接调用 issue 只适合这个局部实验。
+```python
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from examples.approval_lab import issue
+
+with TemporaryDirectory() as folder:
+    ledger = Path(folder) / "business.db"
+    req = {"request_id": "R7", "category": "vpn", "approved": True}
+    assert issue(ledger, req) == 1
+    assert issue(ledger, req) == 1
+    try:
+        issue(ledger, {**req, "category": "email"})
+    except ValueError as exc:
+        print(exc)
+    else:
+        raise AssertionError("不同申请复用了原回执")
+```
+第二次仍只有一行，第三次必须报告冲突。这里的实现仅保存请求号和类别。真实项目还要限定租户、用户并核对批准时的参数。把刚才纸上的完整设计与实际保存的两列区分开。
+
+## 第四层 · 用户看到了进度，业务一定完成了吗
+
+### Streaming：4 种模式
 
 ```python
 for chunk in app.stream(input, config=cfg, stream_mode="values"):
@@ -274,156 +233,7 @@ for kind, chunk in app.stream(input, config=cfg,
     print(kind, chunk)
 ```
 
-## 七、LangGraph Studio：可视化调试
-
-**Studio 是 LangGraph 团队做的桌面 / Web 应用**，把你的图渲染成可点击的流程图：
-
-- 看每一步的 state 变化
-- 改 state 后重跑
-- 时间旅行（点任意 checkpoint）
-- 直接编辑节点 prompt 试错
-
-启动方式（写一个 `langgraph.json` 后）：
-
-```bash
-pip install langgraph-cli
-langgraph dev   # 本地起 Studio
-```
-
-`langgraph.json` 例子：
-
-```json
-{
-  "dependencies": ["."],
-  "graphs": { "agent": "./my_agent.py:app" },
-  "env": ".env"
-}
-```
-
-## 八、LangGraph Cloud / Server（部署，简介）
-
-写完的 Graph 可以一键部署：
-
-- **LangGraph Server**：自托管的 FastAPI，含线程/checkpoint/调度
-- **LangGraph Cloud**：LangChain 官方托管版
-
-部署后自动暴露 REST：
-
-```
-POST /threads/{tid}/runs       # 跑一次
-POST /threads/{tid}/runs/stream # 流式跑
-GET  /threads/{tid}/state       # 看状态
-```
-
-**这一段了解即可**——本课不需要部署。
-
-## 九、本课实战：客服 Agent
-
-把上面所有特性串起来：
-
-### 需求
-
-- 用户来消息 → Agent 识别意图 → 走不同分支
-- 分支：FAQ / 工具调用 / 人工接管
-- 接 RAG 知识库（第 67 课 学的，先 mock）
-- 工具：查订单 / 退款 / 升级 VIP
-- 退款 > 500 元需要**人工审批**
-- 对话历史**持久化**到 SQLite，下次接着聊
-
-### 状态设计
-
-```python
-from typing import Annotated, TypedDict
-from langgraph.graph.message import add_messages
-
-class State(TypedDict):
-    messages: Annotated[list, add_messages]
-    intent: str          # faq/tool/human
-    user_id: str
-    pending_refund: dict # {"order_id": ..., "amount": ...}
-```
-
-### 图结构
-
-```
-START → classify → conditional:
-                   ├─ "faq"   → rag_answer → END
-                   ├─ "tool"  → tool_loop  → END
-                   └─ "human" → handoff_human → END
-```
-
-`tool_loop` 是子图（ReAct 模式），里面挂三个工具：
-
-```python
-@tool
-def get_order(order_id: str) -> str:
-    return f"订单 {order_id}: 已发货"
-
-@tool
-def refund(order_id: str, amount: float) -> str:
-    if amount > 500:
-        decision = interrupt({"action": "refund_high",
-                                "order_id": order_id,
-                                "amount": amount})
-        if decision != "approve":
-            return "用户拒绝退款"
-    return f"已退款 {amount} 元"
-
-@tool
-def upgrade_vip(user_id: str) -> str:
-    return f"{user_id} 已升级 VIP"
-```
-
-### 编译
-
-```python
-saver = SqliteSaver(sqlite3.connect("cs.db", check_same_thread=False))
-app = graph.compile(checkpointer=saver)
-```
-
-### 调用
-
-```python
-config = {"configurable": {"thread_id": "user-42"}}
-
-# 第一轮
-for c in app.stream(
-    {"messages": [{"role": "user", "content": "我想退款 800 元"}],
-     "user_id": "u42"},
-    config=config, stream_mode="updates"
-):
-    print(c)
-
-# 触发 interrupt 后
-app.invoke(Command(resume="approve"), config=config)
-```
-
-### 用 Studio 调试
-
-`langgraph dev` 启动后，浏览器里点开图，能看到：
-- classify 节点为啥判成 "tool"
-- refund 节点 interrupt 时的 state
-- 时间旅行回到 classify 改 prompt 重跑
-
-<details>
-<summary>原课自测清单（选做）</summary>
-
-- [ ] 子图嵌套跑通
-- [ ] Send API 派动态 worker 数
-- [ ] Checkpointer + 时间旅行实操过一次
-- [ ] interrupt + Command(resume=...) 走通
-- [ ] 4 种 stream_mode 都见过输出
-- [ ] LangGraph Studio 在本地起来过
-- [ ] 客服 Agent 可以连续对话、能持久化、能审批
-
-</details>
-
-## 十一、参考
-
-- LangGraph 文档 · *Subgraphs / Send / Persistence / Human-in-the-loop*
-- LangGraph 文档 · *Streaming*
-- LangGraph Studio 官方教程
-- LangGraph 开源仓库 · `examples/customer_support`
+分别在审批前、业务写入后、图保存新进度后暂停。每次只凭已落库的事实回答“能不能再次写入”和“现在能展示哪个单号”。流里的文字只能说明某个事件曾被发出。
 
 ## 原理复盘
 
@@ -506,6 +316,264 @@ python -m examples.approval_lab
 - 直觉：节点里调用 interrupt 会暂停并抛出中断信息，把控制权交给外部；外部用 Command(resume=...) 把人工决定注入并从断点继续。
 - 卡点：把 interrupt 当成普通异常处理；恢复前状态必须可序列化。
 - 自测：审批拒绝后，图应该怎么走？审批通过呢？
+
+</details>
+
+<details>
+<summary>选读 · 原课补充讲解、速查与练习</summary>
+
+> 入门会画图，进阶才能上线。本课覆盖**子图、并行、Send、Checkpointer、人工审批、Streaming、Studio**，并落地一个完整的客服 Agent。
+
+
+**一、子图（Subgraph）：把图当节点**
+
+
+复杂 Agent 经常嵌套：主图里某一步本身就是另一张图。
+
+```python
+# 子图：研究小工
+class ResearchState(TypedDict):
+    question: str
+    answer: str
+
+rg = StateGraph(ResearchState)
+rg.add_node("search", search_node)
+rg.add_node("summarize", summarize_node)
+rg.add_edge(START, "search")
+rg.add_edge("search", "summarize")
+rg.add_edge("summarize", END)
+research_subgraph = rg.compile()
+
+# 主图直接把子图当节点用
+class MainState(TypedDict):
+    question: str
+    answer: str
+    final: str
+
+mg = StateGraph(MainState)
+mg.add_node("research", research_subgraph)   # 子图作节点
+mg.add_node("polish", polish_node)
+mg.add_edge(START, "research")
+mg.add_edge("research", "polish")
+mg.add_edge("polish", END)
+main_app = mg.compile()
+```
+
+**状态自动按字段名映射**——主图和子图共有的字段会传递。如果字段名不同，用 `add_node("research", research_subgraph, input_keys=..., output_keys=...)` 显式映射。
+
+
+**二、并行节点（fan-out / fan-in）**
+
+
+只要从一个节点连出**多条边到不同节点**，它们就并行执行。
+
+```python
+g.add_edge("split", "translate_en")
+g.add_edge("split", "translate_jp")
+g.add_edge("split", "translate_es")
+# 三条边后再汇合
+g.add_edge("translate_en", "merge")
+g.add_edge("translate_jp", "merge")
+g.add_edge("translate_es", "merge")
+```
+
+`merge` 节点只会**等三个都跑完**才执行（同步屏障）。
+
+
+**三、Send API：动态 fan-out**
+
+
+并行边数**写死**。如果运行时才知道要派多少个 worker，用 `Send`：
+
+```python
+from langgraph.types import Send
+
+def orchestrator(state):
+    # LLM 拆任务返回 N 个子任务，N 不定
+    subtasks = decompose(state["goal"])
+    # 关键：返回一个 list[Send]
+    return [Send("worker", {"task": t}) for t in subtasks]
+
+g.add_node("orchestrator", orchestrator)
+g.add_node("worker", worker_node)
+g.add_node("merge", merge_node)
+g.add_edge(START, "orchestrator")
+g.add_conditional_edges("orchestrator", lambda s: "merge")  # 也可省
+g.add_edge("worker", "merge")  # 所有 worker 都汇到 merge
+g.add_edge("merge", END)
+```
+
+`Send(node_name, partial_state)` 表示"派一个 worker 实例，初始 state 是这个"。**这是 Orchestrator-Workers 模式的官方实现**。
+
+
+**七、LangGraph Studio：可视化调试**
+
+
+**Studio 是 LangGraph 团队做的桌面 / Web 应用**，把你的图渲染成可点击的流程图：
+
+- 看每一步的 state 变化
+- 改 state 后重跑
+- 时间旅行（点任意 checkpoint）
+- 直接编辑节点 prompt 试错
+
+启动方式（写一个 `langgraph.json` 后）：
+
+```bash
+pip install langgraph-cli
+langgraph dev   # 本地起 Studio
+```
+
+`langgraph.json` 例子：
+
+```json
+{
+  "dependencies": ["."],
+  "graphs": { "agent": "./my_agent.py:app" },
+  "env": ".env"
+}
+```
+
+
+**八、LangGraph Cloud / Server（部署，简介）**
+
+
+写完的 Graph 可以一键部署：
+
+- **LangGraph Server**：自托管的 FastAPI，含线程/checkpoint/调度
+- **LangGraph Cloud**：LangChain 官方托管版
+
+部署后自动暴露 REST：
+
+```
+POST /threads/{tid}/runs       # 跑一次
+POST /threads/{tid}/runs/stream # 流式跑
+GET  /threads/{tid}/state       # 看状态
+```
+
+**这一段了解即可**——本课不需要部署。
+
+
+**九、本课实战：客服 Agent**
+
+
+把上面所有特性串起来：
+
+
+**需求**
+
+
+- 用户来消息 → Agent 识别意图 → 走不同分支
+- 分支：FAQ / 工具调用 / 人工接管
+- 接 RAG 知识库（第 67 课 学的，先 mock）
+- 工具：查订单 / 退款 / 升级 VIP
+- 退款 > 500 元需要**人工审批**
+- 对话历史**持久化**到 SQLite，下次接着聊
+
+
+**状态设计**
+
+
+```python
+from typing import Annotated, TypedDict
+from langgraph.graph.message import add_messages
+
+class State(TypedDict):
+    messages: Annotated[list, add_messages]
+    intent: str          # faq/tool/human
+    user_id: str
+    pending_refund: dict # {"order_id": ..., "amount": ...}
+```
+
+
+**图结构**
+
+
+```
+START → classify → conditional:
+                   ├─ "faq"   → rag_answer → END
+                   ├─ "tool"  → tool_loop  → END
+                   └─ "human" → handoff_human → END
+```
+
+`tool_loop` 是子图（ReAct 模式），里面挂三个工具：
+
+```python
+@tool
+def get_order(order_id: str) -> str:
+    return f"订单 {order_id}: 已发货"
+
+@tool
+def refund(order_id: str, amount: float) -> str:
+    if amount > 500:
+        decision = interrupt({"action": "refund_high",
+                                "order_id": order_id,
+                                "amount": amount})
+        if decision != "approve":
+            return "用户拒绝退款"
+    return f"已退款 {amount} 元"
+
+@tool
+def upgrade_vip(user_id: str) -> str:
+    return f"{user_id} 已升级 VIP"
+```
+
+
+**编译**
+
+
+```python
+saver = SqliteSaver(sqlite3.connect("cs.db", check_same_thread=False))
+app = graph.compile(checkpointer=saver)
+```
+
+
+**调用**
+
+
+```python
+config = {"configurable": {"thread_id": "user-42"}}
+
+# 第一轮
+for c in app.stream(
+    {"messages": [{"role": "user", "content": "我想退款 800 元"}],
+     "user_id": "u42"},
+    config=config, stream_mode="updates"
+):
+    print(c)
+
+# 触发 interrupt 后
+app.invoke(Command(resume="approve"), config=config)
+```
+
+
+**用 Studio 调试**
+
+
+`langgraph dev` 启动后，浏览器里点开图，能看到：
+- classify 节点为啥判成 "tool"
+- refund 节点 interrupt 时的 state
+- 时间旅行回到 classify 改 prompt 重跑
+
+
+**原课自测清单**
+
+
+- [ ] 子图嵌套跑通
+- [ ] Send API 派动态 worker 数
+- [ ] Checkpointer + 时间旅行实操过一次
+- [ ] interrupt + Command(resume=...) 走通
+- [ ] 4 种 stream_mode 都见过输出
+- [ ] LangGraph Studio 在本地起来过
+- [ ] 客服 Agent 可以连续对话、能持久化、能审批
+
+
+**十一、参考**
+
+
+- LangGraph 文档 · *Subgraphs / Send / Persistence / Human-in-the-loop*
+- LangGraph 文档 · *Streaming*
+- LangGraph Studio 官方教程
+- LangGraph 开源仓库 · `examples/customer_support`
 
 </details>
 

@@ -2,22 +2,28 @@
 
 > React 与流式交互　·　深入　·　本课焦点：解释组件状态为什么会串行　·　首轮约 1 小时，精读约 3 小时
 
-**同一个错位问题，这次从渲染器内部看。** 上一轮实例依次是 A、B，B 的本地备注是“已核对”。下一轮需要 X、A、B。先替渲染器决定哪份旧状态要交给谁。
+## 引子 · 同一个错位问题，这次从渲染器内部看。
+
+上一轮实例依次是 A、B，B 的本地备注是“已核对”。下一轮需要 X、A、B。先替渲染器决定哪份旧状态要交给谁。
 
 **学到什么程度**　能区分组件身份和内部 Hook 顺序。完整复刻并发渲染器超出首轮目标。
 
-> 上一课把"骨架"立起来了：Element → Fiber → Commit。
-> 这一课往里塞**灵魂**：useState、useEffect、diff、优先级调度。
-> 写完你不仅会用 React，还能讲源码。
+## 第一层 · 先给旧树里的每个实例标上身份
 
-## 一、第 7 步：实现 useState
+在纸上写两列，左边 A、B，右边 X、A、B。把旧 B 的备注画在实例旁边，先连线，再写出哪一个需要新建。
 
-### 关键事实
+按序号匹配，旧 0 交给 X，旧 1 交给 A，B 重新创建。按稳定 ID 和类型匹配，则只有 X 需要新建。确定实例后，实例内部的 Hook 还要按固定调用顺序找回各自的状态。
+
+## 第二层 · 找回了组件，怎样找回它内部的第几个状态
+
+### 第 7 步：实现 useState
+
+#### 关键事实
 1. 每个**函数组件**对应一个 fiber，fiber 上挂一个 `hooks: Hook[]` 数组。
 2. 调用 `useState` 的**顺序**就是它在数组里的下标——所以 React 严禁条件调用 hook。
 3. 每次组件 rerender，hooks 数组重新建，但通过 `alternate` 指向上一次的 fiber，把旧值拿过来。
 
-### 数据结构
+#### 数据结构
 
 ```ts
 type Hook<T = any> = {
@@ -29,7 +35,7 @@ let wipFiber: Fiber | null = null
 let hookIndex = 0
 ```
 
-### 处理函数组件
+#### 处理函数组件
 
 ```ts
 function performUnitOfWork(fiber: Fiber): Fiber | null {
@@ -50,7 +56,7 @@ function updateFunctionComponent(fiber: Fiber) {
 }
 ```
 
-### useState 本体
+#### useState 本体
 
 ```ts
 export function useState<T>(initial: T): [T, (a: T | ((p: T) => T)) => void] {
@@ -91,7 +97,9 @@ export function useState<T>(initial: T): [T, (a: T | ((p: T) => T)) => void] {
 
 教学实现按调用次序保存状态。第一轮依次执行“是否展开、备注、颜色”三个 Hook，第二轮若用条件跳过备注，颜色就会读到第二个位置。实际 React 还可能直接报告 Hook 数量变化。应保持这些状态 Hook 的调用顺序，把判断移到返回内容或对应的逻辑里。
 
-## 二、第 8 步：实现 useEffect
+假设第一格保存文字，第二格保存备注。下一轮如果跳过第一格调用，第二个调用就可能读到第一格。即使列表身份正确，内部顺序也需要稳定。
+
+### 第 8 步：实现 useEffect
 
 ```ts
 type EffectHook = {
@@ -144,9 +152,9 @@ function runEffects(fiber: Fiber | null) {
 
 > 真实 React 把 effect 放到下一个浏览器空闲后异步跑（passive effect），我们这里同步跑只为教学。
 
-## 三、第 9 步：Diff 算法
+## 第三层 · 把纸面上的连线翻译为页面操作
 
-按序号匹配，旧 0 交给 X，旧 1 交给 A，B 重新创建。按稳定 ID 和类型匹配，则只有 X 需要新建。确定实例后，实例内部的 Hook 还要按固定调用顺序找回各自的状态。
+### 第 9 步：Diff 算法
 
 上一课 reconcileChildren 一律标 PLACEMENT——更新和删除都没处理。补上。
 
@@ -191,7 +199,7 @@ function reconcileChildren(wipFiber: Fiber, elements: Element[]) {
 }
 ```
 
-### 多节点 + key
+#### 多节点 + key
 
 上面是按下标 diff，**列表顺序变就翻车**：把第 3 项移到第 1 项 → 全部 unmount + 重建。
 真实 React 用 **key**：先按 key 建 map，再按新顺序找——能复用就移动 (`Placement`)，不能复用才删。
@@ -212,7 +220,7 @@ elements.forEach((el, i) => {
 // 剩下没匹配到的 oldMap 全部 DELETION
 ```
 
-### commit 增加 UPDATE / DELETION 分支
+#### commit 增加 UPDATE / DELETION 分支
 
 ```ts
 function commitWork(fiber: Fiber | null) {
@@ -257,7 +265,7 @@ function updateDom(dom: any, prev: Props, next: Props) {
 }
 ```
 
-## 四、第 10 步：Lane 模型（优先级调度）
+### 第 10 步：Lane 模型（优先级调度）
 
 > 用户输入比 setTimeout 重要，过渡动画又比埋点重要——React 用 **Lane（车道）** 表达优先级。
 
@@ -297,7 +305,11 @@ function scheduleUpdate(lane: number) {
 
 > 真实 React 在 `markRootUpdated` / `getNextLanes` 里做了非常细的位运算，配合 expirationTime 兜底"饥饿"。看 big-react 的 `react-reconciler/src/fiberLanes.ts` 是最佳路径。
 
-## 五、第 11 步：并发渲染（可中断）
+检查教学代码是否真的按 key 查找旧节点。如果仍按位置依次比较，把它当作对照组，单独列出需要按 key 和类型匹配、移动及删除的操作。
+
+## 第四层 · 再让渲染中途暂停
+
+### 第 11 步：并发渲染（可中断）
 
 我们已经写过 `workLoop` + `deadline.timeRemaining()`，所以**已经是并发的**。要让它"看起来更并发"，可加：
 
@@ -317,7 +329,7 @@ export function startTransition(fn: () => void) {
 // useState 的 setState 内：scheduleUpdate(currentLane)
 ```
 
-## 六、第 12 步：三类 Fiber
+### 第 12 步：三类 Fiber
 
 | Tag | 什么 | dom 字段 | 怎么处理 |
 | --- | --- | --- | --- |
@@ -327,7 +339,7 @@ export function startTransition(fn: () => void) {
 
 `commitWork` 找 `parentDom` 时要**跳过函数组件**——上面代码已处理。
 
-## 七、项目验收：跑一个小应用
+### 项目验收：跑一个小应用
 
 目标：用 mini-react 写下面应用并跑通。
 
@@ -372,60 +384,7 @@ MiniReact.render(<TodoApp />, document.getElementById('app')!)
 - 切换"空 / 列表"分支不报错（条件渲染）。
 - console 看到 effect 的 log（useEffect 工作）。
 
-## 八、写一篇博客《React Fiber 是什么，为什么需要它》
-
-要点提示（**一定要带图**）：
-1. 旧 stack reconciler 的卡顿现象——递归不可中断。
-2. 把递归改成链表 → 工作单元化。
-3. 工作单元 + `requestIdleCallback` → 时间切片。
-4. 双缓冲保证一致性。
-5. Lane 模型表达优先级，配合并发模式。
-6. 我自己写的 mini-react 跑通了 demo，附 GitHub 链接。
-
-<details>
-<summary>原课自测清单（选做）</summary>
-
-- [ ] useState 跑通（多次调用顺序对得上）
-- [ ] useEffect 跑通（依赖数组 + cleanup）
-- [ ] 三种 effectTag (PLACEMENT / UPDATE / DELETION) 都验证过
-- [ ] 列表加 key，故意打乱顺序仍然 OK
-- [ ] 能讲清楚 Lane 模型为什么用位图
-- [ ] 区分 HostRoot / HostComponent / FunctionComponent
-- [ ] TodoApp demo 完整跑通
-- [ ] 把 mini-react 仓库 push 到 GitHub
-- [ ] 博客《React Fiber 是什么》发出来
-
-</details>
-
-## 常见错误
-
-| 现象 | 原因 | 解法 |
-| --- | --- | --- |
-| `useState` 第二次返回还是初始值 | 没把 `oldHook` 从 `alternate` 取出来 | 检查 `wipFiber.alternate?.hooks?.[i]` |
-| 输入框输入字符就丢焦点 | 输入触发 rerender，整个 input 被重建 | diff 时同 type 必须复用 dom，不要新建 |
-| effect 永远不跑 cleanup | 没把上次的 `destroy` 通过 `oldHook` 传过来 | hook 上记 `destroy` 字段 |
-| 列表删一项跑飞 | 没处理 DELETION 或没用 key | 走 `deletions` 队列 + key map |
-| 函数组件挂到 DOM 报错 | `commitWork` 找父节点没跳过没 dom 的 fiber | `while(!p.dom) p = p.parent` |
-
-<details>
-<summary>补充阅读（选做）</summary>
-
-- big-react 课程：https://github.com/BetaSu/big-react （强烈推荐看完）
-- 卡颂《React 设计原理》：电子书或纸质
-- A Cartoon Intro to Fiber：https://www.youtube.com/watch?v=ZCuYPiUIONs
-- React 源码导读：https://react.iamkasong.com/
-- React Lane 模型源码：`packages/react-reconciler/src/ReactFiberLane.js`
-
-</details>
-
-## 第 04 章 完结语
-
-到这里，第 04 章 React 全部结束。你应当已经做到：
-1. 能用 React + TS + 路由 + 状态库 写出生产级 SPA。
-2. 能用 Next.js 写 SSR/SSG/RSC + Server Actions 全栈应用。
-3. 能写测试（70%+ 覆盖）+ 跑 CI。
-4. 能用 Profiler 定位性能问题并优化。
-5. 能手写 ~500 行 mini-react 跑通真实小应用。
+重复开头的插入，再删掉 X。用 B 的备注有没有保存来验收，不能只比较最终三段文字是不是都在。
 
 ## 要点复盘
 
@@ -446,6 +405,74 @@ MiniReact.render(<TodoApp />, document.getElementById('app')!)
 - 直觉：同层比较加 key 复用；类型不同直接替换；Lane 用位掩码表示优先级，高优先级更新可以打断低优先级渲染。
 - 卡点：以为并发渲染是多线程；它仍是单线程，只是在工作单元之间让出。
 - 自测：为什么说并发渲染是"可中断"，而不是"并行"？
+
+</details>
+
+<details>
+<summary>选读 · 原课补充讲解、速查与练习</summary>
+
+> 上一课把"骨架"立起来了：Element → Fiber → Commit。
+> 这一课往里塞**灵魂**：useState、useEffect、diff、优先级调度。
+> 写完你不仅会用 React，还能讲源码。
+
+
+**八、写一篇博客《React Fiber 是什么，为什么需要它》**
+
+
+要点提示（**一定要带图**）：
+1. 旧 stack reconciler 的卡顿现象——递归不可中断。
+2. 把递归改成链表 → 工作单元化。
+3. 工作单元 + `requestIdleCallback` → 时间切片。
+4. 双缓冲保证一致性。
+5. Lane 模型表达优先级，配合并发模式。
+6. 我自己写的 mini-react 跑通了 demo，附 GitHub 链接。
+
+
+**原课自测清单**
+
+
+- [ ] useState 跑通（多次调用顺序对得上）
+- [ ] useEffect 跑通（依赖数组 + cleanup）
+- [ ] 三种 effectTag (PLACEMENT / UPDATE / DELETION) 都验证过
+- [ ] 列表加 key，故意打乱顺序仍然 OK
+- [ ] 能讲清楚 Lane 模型为什么用位图
+- [ ] 区分 HostRoot / HostComponent / FunctionComponent
+- [ ] TodoApp demo 完整跑通
+- [ ] 把 mini-react 仓库 push 到 GitHub
+- [ ] 博客《React Fiber 是什么》发出来
+
+
+**常见错误**
+
+
+| 现象 | 原因 | 解法 |
+| --- | --- | --- |
+| `useState` 第二次返回还是初始值 | 没把 `oldHook` 从 `alternate` 取出来 | 检查 `wipFiber.alternate?.hooks?.[i]` |
+| 输入框输入字符就丢焦点 | 输入触发 rerender，整个 input 被重建 | diff 时同 type 必须复用 dom，不要新建 |
+| effect 永远不跑 cleanup | 没把上次的 `destroy` 通过 `oldHook` 传过来 | hook 上记 `destroy` 字段 |
+| 列表删一项跑飞 | 没处理 DELETION 或没用 key | 走 `deletions` 队列 + key map |
+| 函数组件挂到 DOM 报错 | `commitWork` 找父节点没跳过没 dom 的 fiber | `while(!p.dom) p = p.parent` |
+
+
+**补充阅读**
+
+
+- big-react 课程：https://github.com/BetaSu/big-react （强烈推荐看完）
+- 卡颂《React 设计原理》：电子书或纸质
+- A Cartoon Intro to Fiber：https://www.youtube.com/watch?v=ZCuYPiUIONs
+- React 源码导读：https://react.iamkasong.com/
+- React Lane 模型源码：`packages/react-reconciler/src/ReactFiberLane.js`
+
+
+**第 04 章 完结语**
+
+
+到这里，第 04 章 React 全部结束。你应当已经做到：
+1. 能用 React + TS + 路由 + 状态库 写出生产级 SPA。
+2. 能用 Next.js 写 SSR/SSG/RSC + Server Actions 全栈应用。
+3. 能写测试（70%+ 覆盖）+ 跑 CI。
+4. 能用 Profiler 定位性能问题并优化。
+5. 能手写 ~500 行 mini-react 跑通真实小应用。
 
 </details>
 

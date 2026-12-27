@@ -1,14 +1,18 @@
 # 47 WebSocket、SSE 与流式问答
 
-> React 与流式交互　·　主课　·　本课焦点：把任意网络块还原成事件　·　含验收约 2.5 小时
+> React 与流式交互　·　主课　·　本课焦点：把任意网络块还原成事件　·　含验收约 2 小时
 
-**收到一次网络数据，就能显示一条消息吗？** 假设发送端先后写了两个事件，浏览器却先读到 `data: 申`，下一次才读到“请”、空行和下一个完整事件。
+## 引子 · 收到一次网络数据，就能显示一条消息吗？
+
+假设发送端先后写了两个事件，浏览器却先读到 `data: 申`，下一次才读到“请”、空行和下一个完整事件。
 
 **学到什么程度**　必须掌握解码、分帧、中断与恢复。双向协作功能可以等有需求时再学。
 
-> 类比：HTTP 请求像"敲门递条子"——你问一句我答一句；WebSocket 像"装好对讲机"——挂着随时双向喊话；SSE 像"广播电台"——只有我说你听，但持续地说。
+## 第一层 · 先决定是谁需要主动说话
 
-## 1. 为什么要长连接
+一次提问后服务端持续发送文字，和聊天室里双方随时发言，所需的通信方向不同。先让服务台只发送回答。区分一个 HTTP 响应、一次读取和一个完整事件。
+
+### 为什么要长连接
 
 短轮询：每秒发一个 HTTP，浪费 + 实时性差。
 长轮询：服务端 hang 住直到有事。改善但仍每事一连。
@@ -20,175 +24,9 @@
 - 服务端单向推、走 HTTP/HTTPS、自动重连 → **SSE**（行情、AI 流式回复）
 - 偶尔一次推送 → 短轮询足够
 
-## 2. WebSocket 协议
+### SSE：服务端单向流
 
-握手是一次特殊的 HTTP 请求：
-
-```
-GET /ws HTTP/1.1
-Host: api.example.com
-Upgrade: websocket
-Connection: Upgrade
-Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==
-Sec-WebSocket-Version: 13
-```
-
-服务端回 101：
-
-```
-HTTP/1.1 101 Switching Protocols
-Upgrade: websocket
-Connection: Upgrade
-Sec-WebSocket-Accept: s3pPLMBiTxaQ9kYGzzhZRbK+xOo=
-```
-
-之后 TCP 连接不再说 HTTP，改说 WebSocket 帧（opcode + mask + payload）。
-
-## 3. FastAPI WebSocket 基础
-
-```python
-from fastapi import FastAPI, WebSocket, WebSocketDisconnect
-
-app = FastAPI()
-
-@app.websocket("/ws/echo")
-async def echo(ws: WebSocket):
-    await ws.accept()
-    try:
-        while True:
-            text = await ws.receive_text()
-            await ws.send_text(f"echo: {text}")
-    except WebSocketDisconnect:
-        print("bye")
-```
-
-浏览器测：
-
-```js
-const ws = new WebSocket("ws://localhost:8000/ws/echo");
-ws.onmessage = e => console.log(e.data);
-ws.onopen = () => ws.send("hi");
-```
-
-也能 `receive_json()` / `send_json()`。
-
-## 4. ConnectionManager：管理多客户端
-
-```python
-from collections import defaultdict
-from fastapi import WebSocket
-
-class ConnectionManager:
-    def __init__(self):
-        self.rooms: dict[str, set[WebSocket]] = defaultdict(set)
-
-    async def join(self, room: str, ws: WebSocket):
-        await ws.accept()
-        self.rooms[room].add(ws)
-
-    def leave(self, room: str, ws: WebSocket):
-        self.rooms[room].discard(ws)
-        if not self.rooms[room]:
-            del self.rooms[room]
-
-    async def broadcast(self, room: str, message: dict, exclude: WebSocket | None = None):
-        dead = []
-        for ws in self.rooms.get(room, set()):
-            if ws is exclude: continue
-            try:
-                await ws.send_json(message)
-            except Exception:
-                dead.append(ws)
-        for ws in dead:
-            self.leave(room, ws)
-
-manager = ConnectionManager()
-```
-
-## 5. 鉴权 + 房间聊天
-
-WebSocket 没法用普通 `Authorization` 头（浏览器原生 API 不让设），常见做法：
-- 拼到查询参数 `?token=`（注意日志泄漏）
-- 用 Cookie（同源情况下浏览器会带）
-- 连上后第一条消息发 token 鉴权
-
-```python
-from fastapi import Query, status
-
-async def ws_user(ws: WebSocket, token: str = Query(...)):
-    try:
-        uid = parse_token(token)
-    except Exception:
-        await ws.close(code=status.WS_1008_POLICY_VIOLATION)
-        return None
-    return uid
-
-@app.websocket("/ws/rooms/{room}")
-async def chat(ws: WebSocket, room: str, token: str = Query(...)):
-    uid = await ws_user(ws, token)
-    if uid is None: return
-    await manager.join(room, ws)
-    await manager.broadcast(room, {"type": "join", "user": uid})
-    try:
-        while True:
-            msg = await ws.receive_json()
-            await manager.broadcast(room, {"type": "msg", "from": uid, "text": msg["text"]})
-    except WebSocketDisconnect:
-        manager.leave(room, ws)
-        await manager.broadcast(room, {"type": "leave", "user": uid})
-```
-
-## 6. 心跳保活
-
-中间网关（Nginx / Cloudflare）默认 60s 没流量就断。两端都做 ping/pong：
-
-```python
-# 服务端：定期发 ping
-import asyncio
-async def ping_loop(ws: WebSocket):
-    while True:
-        await asyncio.sleep(20)
-        try: await ws.send_json({"type": "ping"})
-        except: break
-```
-
-客户端收到 `ping` 回 `pong`。WebSocket 协议层也有 ping/pong 帧，但 FastAPI 暴露起来略麻烦，应用层自己发更直观。
-
-## 7. Redis Pub/Sub：多机分发
-
-部署多副本时，房间里的连接散落在不同进程。用 Redis 做"广播总线"：
-
-```bash
-uv add "redis[hiredis]"
-```
-
-```python
-import asyncio, json
-from redis.asyncio import Redis
-
-redis = Redis.from_url("redis://localhost:6379")
-
-async def fan_out(room: str, message: dict):
-    await redis.publish(f"room:{room}", json.dumps(message))
-
-async def subscribe_loop():
-    pubsub = redis.pubsub()
-    await pubsub.psubscribe("room:*")
-    async for msg in pubsub.listen():
-        if msg["type"] != "pmessage": continue
-        room = msg["channel"].decode().split(":", 1)[1]
-        data = json.loads(msg["data"])
-        # 给本进程内该房间的连接全推一份
-        await manager.broadcast(room, data)
-```
-
-发消息走 `fan_out`，启动时 `asyncio.create_task(subscribe_loop())`。每个进程自己只管本地连接，跨进程靠 Redis。
-
-## 8. SSE：服务端单向流
-
-对手动读取的 UTF-8 字节流，先用同一个解码器持续解码，避免半个汉字变成乱码。再把新文本接到上次残留后，按行处理，到空行才派发事件。一次读取可能凑不齐一个事件，也可能同时凑齐两个。
-
-SSE = HTTP 响应永远不结束，每条事件一行 `data: ...\n\n`。浏览器原生 `EventSource` 自动重连。
+SSE 通过 HTTP 响应连续发送事件，一个事件可以包含多行 `data:`。解析器读到空行才分发事件，流结束时未完成的事件会被丢弃。浏览器原生 `EventSource` 在连接断开后通常会尝试重连。一次性问答应约定完成事件，收到后主动关闭连接。参见 [HTML 事件流解析规则](https://html.spec.whatwg.org/multipage/server-sent-events.html#parsing-an-event-stream)。
 
 ```python
 from fastapi import APIRouter
@@ -221,7 +59,29 @@ es.onmessage = e => console.log(JSON.parse(e.data));
 es.addEventListener("token", e => render(JSON.parse(e.data)));
 ```
 
-## 9. 实战：AI 流式回复（SSE）
+## 第二层 · 把一个汉字从字节中间切开
+
+用 Node 22 执行。第一块在“申”的第一个字节后结束。先预测分别解码和连续解码哪一组能还原原文。
+```js
+const wire = "data: 申\n\ndata: 请\n\n"
+const bytes = new TextEncoder().encode(wire)
+const parts = [bytes.slice(0, 7), bytes.slice(7)]
+console.log(parts.map(p => new TextDecoder().decode(p)).join("") === wire)
+const decoder = new TextDecoder()
+const text = parts.map(p => decoder.decode(p, {stream:true})).join("") + decoder.decode()
+console.log(text === wire, text.split("\n\n").filter(Boolean))
+```
+第一行是 false，第二行是 true 和两段数据。把切点从 7 改为 10，字节已完整，第一块仍缺事件结束的空行。这里只处理示例的 LF 换行，正式解析还要考虑 CRLF、多行 data 和不完整尾部。
+
+对手动读取的 UTF-8 字节流，先用同一个解码器持续解码，避免半个汉字变成乱码。再把新文本接到上次残留后，按行处理，到空行才派发事件。一次读取可能凑不齐一个事件，也可能同时凑齐两个。
+
+## 第三层 · 收齐一帧就算回答成功了吗
+
+### 一条流断开时，怎样知道回答完整了？
+
+假设协议依次发送两段文字、引用列表和完成事件。网络在第二段后结束，用户已经能读到整句话，却没有来源。把正常完成定义成“收到协议约定的结束标志，且引用校验通过”。普通连接关闭只说明没有更多字节。需要断点续传时，服务端还要保存可重放事件，客户端按事件编号去重。
+
+### 实战：AI 流式回复（SSE）
 
 调 Anthropic / OpenAI 的流式接口，把 token 转推到前端。下面用 Anthropic SDK 演示：
 
@@ -250,17 +110,13 @@ async def chat_stream(body: ChatIn):
 
 前端用 `EventSource` 或 fetch + ReadableStream（POST 用后者）。
 
-### 一条流断开时，怎样知道回答完整了？
-
-假设协议依次发送两段文字、引用列表和完成事件。网络在第二段后结束，用户已经能读到整句话，却没有来源。把正常完成定义成“收到协议约定的结束标志，且引用校验通过”。普通连接关闭只说明没有更多字节。需要断点续传时，服务端还要保存可重放事件，客户端按事件编号去重。
-
 ### 原理 · AI 前端核心链路：POST SSE 流解析与取消
 
 浏览器原生 `EventSource` 只支持 GET，且不能方便地携带自定义 `Authorization` Header。因此 AI 问答通常用：
 
 ```text
 fetch('/ask', { method: 'POST', headers, body: JSON.stringify(question), signal: controller.signal })
-  ↓ response.body.getReader() + TextDecoder({stream: true})
+  ↓ response.body.getReader() 读取字节，复用同一个 decoder.decode(chunk, {stream: true})
 字节块（可能把一个汉字拆在两个网络包里！）
   ↓ 流式 TextDecoder 拼回字符串，放进行缓冲区
 按空行切分 SSE 事件块 → 每块内按行解析 event: / data:（多行 data 用 \n 连接）
@@ -273,69 +129,79 @@ fetch('/ask', { method: 'POST', headers, body: JSON.stringify(question), signal:
 2. **网络 chunk ≠ SSE 事件边界**：一个 chunk 里可能有半条事件，也可能有 5 条完整事件。必须保留未遇到空行的尾部字符串拼接到下一轮，只有空行 `\n\n`（兼容 `\r\n\r\n`）才触发分发。
 3. **取消要前后端配合**：前端 `controller.abort()` 中止读取后，HTTP 连接关闭或收到取消信号，后端应尽快停止消费模型流并释放上游连接；后端写 SSE 循环里捕获断连/取消（`asyncio.CancelledError`）做好资源清理。对已经执行过的非幂等动作，取消网络读取≠回滚数据库事务（呼应第 11、13 篇）。
 
-## 10. WebSocket vs SSE vs Long Polling
+让服务端发出两个片段后分别正常结束、主动报错、直接断流。只有符合约定的完成事件才把界面标成完成。对 POST 请求用 fetch 读取流，原生 EventSource 的 GET 示例单独运行。
 
-| 场景 | 选 | 理由 |
-|---|---|---|
-| 双向高频（聊天 / 游戏） | WebSocket | 全双工 |
-| 服务端推为主（行情 / AI 流式） | SSE | 简单 + 自动重连 + HTTP 友好 |
-| 偶尔有事（评论数刷新） | 短轮询 | 实现成本最低 |
-| 浏览器不支持 WS（极少） | Long Polling | fallback |
+## 第四层 · 如果客户端也需要随时发消息
 
-SSE 优势常被低估：能复用 HTTP 中间件、CDN、鉴权；HTTP/2 下还能多路复用；Cloudflare / Nginx 默认放行。
+### WebSocket 协议
 
-## 11. 文件上传 + 静态文件
+握手是一次特殊的 HTTP 请求：
 
-```python
-from fastapi import UploadFile, File
-
-@router.post("/upload")
-async def upload(file: UploadFile = File(...)):
-    if file.size and file.size > 10 * 1024 * 1024:
-        raise HTTPException(413, "too large")
-    path = f"./uploads/{file.filename}"
-    with open(path, "wb") as f:
-        while chunk := await file.read(1024 * 1024):
-            f.write(chunk)
-    return {"path": path, "size": file.size}
+```
+GET /ws HTTP/1.1
+Host: api.example.com
+Upgrade: websocket
+Connection: Upgrade
+Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==
+Sec-WebSocket-Version: 13
 ```
 
-静态目录：
+服务端回 101：
 
-```python
-from fastapi.staticfiles import StaticFiles
-app.mount("/static", StaticFiles(directory="static"), name="static")
+```
+HTTP/1.1 101 Switching Protocols
+Upgrade: websocket
+Connection: Upgrade
+Sec-WebSocket-Accept: s3pPLMBiTxaQ9kYGzzhZRbK+xOo=
 ```
 
-大文件分片：前端切块（5MB / 块）+ 各自带 `chunk_index / total / upload_id`，全收到后合并。或直接走 S3 `multipart_upload` 让客户端直传，后端只签 URL。
+之后 TCP 连接不再说 HTTP，改说 WebSocket 帧（opcode + mask + payload）。
 
-## 实战：实时聊天 + AI 流式问答
+### FastAPI WebSocket 基础
 
-最少两端点：
-1. `WS /ws/rooms/{room}?token=` — 房间聊天，跨进程靠 Redis Pub/Sub
-2. `POST /chat/stream` — SSE 流式 AI 回复
+```python
+from fastapi import FastAPI, WebSocket, WebSocketDisconnect
 
-bonus：
-- WS 收到的消息持久化到 PostgreSQL（第 20 课 已学）
-- 上线时拉最近 50 条历史
-- "正在输入..." 提示（broadcast typing 事件）
+app = FastAPI()
 
-跑两个 uvicorn 进程（端口 8000 / 8001），前端连 8000，后端用 Redis 转发，两边都收到——这才叫"过了横向扩展这一关"。
+@app.websocket("/ws/echo")
+async def echo(ws: WebSocket):
+    await ws.accept()
+    try:
+        while True:
+            text = await ws.receive_text()
+            await ws.send_text(f"echo: {text}")
+    except WebSocketDisconnect:
+        print("bye")
+```
 
-<details>
-<summary>原课自测清单（选做）</summary>
+浏览器测：
 
-- [ ] 看懂 WebSocket 握手报文
-- [ ] FastAPI 写 echo / 房间聊天
-- [ ] ConnectionManager 处理掉队连接
-- [ ] WebSocket 鉴权（query / first message 任选）
-- [ ] 心跳保活逻辑两端都有
-- [ ] 跨两个进程跑 Redis Pub/Sub 广播
-- [ ] SSE clock 端点正常自动重连
-- [ ] AI 流式接口跑通，前端 token 一字一字出
-- [ ] 三种长连接选型能口述
+```js
+const ws = new WebSocket("ws://localhost:8000/ws/echo");
+ws.onmessage = e => console.log(e.data);
+ws.onopen = () => ws.send("hi");
+```
 
-</details>
+也能 `receive_json()` / `send_json()`。
+
+### 心跳保活
+
+中间网关（Nginx / Cloudflare）默认 60s 没流量就断。两端都做 ping/pong：
+
+```python
+# 服务端：定期发 ping
+import asyncio
+async def ping_loop(ws: WebSocket):
+    while True:
+        await asyncio.sleep(20)
+        try: await ws.send_json({"type": "ping"})
+        except: break
+```
+
+客户端收到 `ping` 回 `pong`。WebSocket 协议层也有 ping/pong 帧，但 FastAPI 暴露起来略麻烦，应用层自己发更直观。
+
+把需求改成客服与员工同时在线。写下双方都可能主动发出的消息，再选择连接方式。无论用哪一种，断线后都要根据消息编号或请求状态决定如何恢复。
 
 ## 原理复盘
 
@@ -369,6 +235,184 @@ bonus：
 - 直觉：反向代理和框架默认可能攒够缓冲再发；需要关闭缓冲（如 X-Accel-Buffering: no）并逐块 flush。
 - 卡点：本地能流式，部署到 Nginx 后变成一次性返回。
 - 自测：流式接口上线后变成整段返回，你会按哪几层排查？
+
+</details>
+
+<details>
+<summary>选读 · 原课补充讲解、速查与练习</summary>
+
+> 类比：HTTP 请求像"敲门递条子"——你问一句我答一句；WebSocket 像"装好对讲机"——挂着随时双向喊话；SSE 像"广播电台"——只有我说你听，但持续地说。
+
+
+**4. ConnectionManager：管理多客户端**
+
+
+```python
+from collections import defaultdict
+from fastapi import WebSocket
+
+class ConnectionManager:
+    def __init__(self):
+        self.rooms: dict[str, set[WebSocket]] = defaultdict(set)
+
+    async def join(self, room: str, ws: WebSocket):
+        await ws.accept()
+        self.rooms[room].add(ws)
+
+    def leave(self, room: str, ws: WebSocket):
+        self.rooms[room].discard(ws)
+        if not self.rooms[room]:
+            del self.rooms[room]
+
+    async def broadcast(self, room: str, message: dict, exclude: WebSocket | None = None):
+        dead = []
+        for ws in self.rooms.get(room, set()):
+            if ws is exclude: continue
+            try:
+                await ws.send_json(message)
+            except Exception:
+                dead.append(ws)
+        for ws in dead:
+            self.leave(room, ws)
+
+manager = ConnectionManager()
+```
+
+
+**5. 鉴权 + 房间聊天**
+
+
+WebSocket 没法用普通 `Authorization` 头（浏览器原生 API 不让设），常见做法：
+- 拼到查询参数 `?token=`（注意日志泄漏）
+- 用 Cookie（同源情况下浏览器会带）
+- 连上后第一条消息发 token 鉴权
+
+```python
+from fastapi import Query, status
+
+async def ws_user(ws: WebSocket, token: str = Query(...)):
+    try:
+        uid = parse_token(token)
+    except Exception:
+        await ws.close(code=status.WS_1008_POLICY_VIOLATION)
+        return None
+    return uid
+
+@app.websocket("/ws/rooms/{room}")
+async def chat(ws: WebSocket, room: str, token: str = Query(...)):
+    uid = await ws_user(ws, token)
+    if uid is None: return
+    await manager.join(room, ws)
+    await manager.broadcast(room, {"type": "join", "user": uid})
+    try:
+        while True:
+            msg = await ws.receive_json()
+            await manager.broadcast(room, {"type": "msg", "from": uid, "text": msg["text"]})
+    except WebSocketDisconnect:
+        manager.leave(room, ws)
+        await manager.broadcast(room, {"type": "leave", "user": uid})
+```
+
+
+**7. Redis Pub/Sub：多机分发**
+
+
+部署多副本时，房间里的连接散落在不同进程。用 Redis 做"广播总线"：
+
+```bash
+uv add "redis[hiredis]"
+```
+
+```python
+import asyncio, json
+from redis.asyncio import Redis
+
+redis = Redis.from_url("redis://localhost:6379")
+
+async def fan_out(room: str, message: dict):
+    await redis.publish(f"room:{room}", json.dumps(message))
+
+async def subscribe_loop():
+    pubsub = redis.pubsub()
+    await pubsub.psubscribe("room:*")
+    async for msg in pubsub.listen():
+        if msg["type"] != "pmessage": continue
+        room = msg["channel"].decode().split(":", 1)[1]
+        data = json.loads(msg["data"])
+        # 给本进程内该房间的连接全推一份
+        await manager.broadcast(room, data)
+```
+
+发消息走 `fan_out`，启动时 `asyncio.create_task(subscribe_loop())`。每个进程自己只管本地连接，跨进程靠 Redis。
+
+
+**10. WebSocket vs SSE vs Long Polling**
+
+
+| 场景 | 选 | 理由 |
+|---|---|---|
+| 双向高频（聊天 / 游戏） | WebSocket | 全双工 |
+| 服务端推为主（行情 / AI 流式） | SSE | 简单 + 自动重连 + HTTP 友好 |
+| 偶尔有事（评论数刷新） | 短轮询 | 实现成本最低 |
+| 浏览器不支持 WS（极少） | Long Polling | fallback |
+
+SSE 优势常被低估：能复用 HTTP 中间件、CDN、鉴权；HTTP/2 下还能多路复用；Cloudflare / Nginx 默认放行。
+
+
+**11. 文件上传 + 静态文件**
+
+
+```python
+from fastapi import UploadFile, File
+
+@router.post("/upload")
+async def upload(file: UploadFile = File(...)):
+    if file.size and file.size > 10 * 1024 * 1024:
+        raise HTTPException(413, "too large")
+    path = f"./uploads/{file.filename}"
+    with open(path, "wb") as f:
+        while chunk := await file.read(1024 * 1024):
+            f.write(chunk)
+    return {"path": path, "size": file.size}
+```
+
+静态目录：
+
+```python
+from fastapi.staticfiles import StaticFiles
+app.mount("/static", StaticFiles(directory="static"), name="static")
+```
+
+大文件分片：前端切块（5MB / 块）+ 各自带 `chunk_index / total / upload_id`，全收到后合并。或直接走 S3 `multipart_upload` 让客户端直传，后端只签 URL。
+
+
+**实战：实时聊天 + AI 流式问答**
+
+
+最少两端点：
+1. `WS /ws/rooms/{room}?token=` — 房间聊天，跨进程靠 Redis Pub/Sub
+2. `POST /chat/stream` — SSE 流式 AI 回复
+
+bonus：
+- WS 收到的消息持久化到 PostgreSQL（第 20 课 已学）
+- 上线时拉最近 50 条历史
+- "正在输入..." 提示（broadcast typing 事件）
+
+跑两个 uvicorn 进程（端口 8000 / 8001），前端连 8000，后端用 Redis 转发，两边都收到——这才叫"过了横向扩展这一关"。
+
+
+**原课自测清单**
+
+
+- [ ] 看懂 WebSocket 握手报文
+- [ ] FastAPI 写 echo / 房间聊天
+- [ ] ConnectionManager 处理掉队连接
+- [ ] WebSocket 鉴权（query / first message 任选）
+- [ ] 心跳保活逻辑两端都有
+- [ ] 跨两个进程跑 Redis Pub/Sub 广播
+- [ ] SSE clock 端点正常自动重连
+- [ ] AI 流式接口跑通，前端 token 一字一字出
+- [ ] 三种长连接选型能口述
 
 </details>
 

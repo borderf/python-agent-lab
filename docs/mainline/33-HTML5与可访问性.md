@@ -1,202 +1,39 @@
 # 33 HTML5与可访问性
 
-> JavaScript 与浏览器　·　主课　·　本课焦点：用键盘完成问答　·　含验收约 2.5 小时
+> JavaScript 与浏览器　·　主课　·　本课焦点：用键盘完成问答　·　含验收约 1.5 小时
 
-**鼠标能提问，键盘为什么不行？** 如果逻辑只绑在一个可点击的 div 上，按 Tab 可能根本到不了它。先不用鼠标，尝试把问题从输入框送出去。
+## 引子 · 鼠标能提问，键盘为什么不行？
+
+如果逻辑只绑在一个可点击的 div 上，按 Tab 可能根本到不了它。先不用鼠标，尝试把问题从输入框送出去。
 
 **学到什么程度**　能用键盘操作表单，并解释控件名称与提交值来自哪里。完整标签表可查。
 
-> 学习目标：能从零写出**结构清晰、对搜索引擎和盲人用户都友好**的网页。
+## 第一层 · 从一次完全不用鼠标的提交开始
 
-**这一课的主线**　HTML 不是给浏览器画像素用的标签清单，而是给整棵 DOM 树标注“每个部分扮演什么角色”。读屏软件、键盘导航、搜索引擎看的都是这棵树的语义角色，不看颜色好不好看。抓住这一点，标签、表单、无障碍和 SEO 就不再是四张背诵表。
-
-## 一、HTML 是什么？
-
-### 1.1 一个比喻
-
-打开一份 Word 简历，里面有：标题、姓名、工作经历、联系方式。这些"内容块"如果脱掉样式（字体、颜色），剩下的就是"结构"。
-
-**HTML 就是网页的结构层 / 骨架 / 简历的 Word 模板**。
-
-```
-┌─────────────────────────┐
-│  [标题] 张三的简历         │  <- h1
-│  [段落] 我是后端工程师...   │  <- p
-│  [列表] · Python          │  <- ul > li
-│         · JavaScript      │
-│  [按钮] 联系我             │  <- button
-└─────────────────────────┘
-       结构（HTML）
-+ 化妆（CSS）+ 行为（JS）= 网页
-```
-
-| 层 | 角色 | 类比 |
-|----|------|------|
-| HTML | 结构 / 内容 | 简历的文字内容 |
-| CSS | 样式 / 外观 | 字体颜色排版 |
-| JS | 行为 / 交互 | 点击按钮发邮件 |
-
-### 1.2 第一个 HTML 文件
-
-打开 VS Code，新建 `hello.html`，输入下面内容（敲 `!` 然后按 Tab，VS Code 会自动生成骨架）：
-
+把下面几行保存成 HTML。用 Tab 找到输入框，输入 VPN 并回车。只使用练习文字，观察地址栏中新增了哪个参数。
 ```html
-<!DOCTYPE html>
-<html lang="zh-CN">
-<head>
-  <meta charset="UTF-8">
-  <title>我的第一个网页</title>
-</head>
-<body>
-  <h1>你好，世界！</h1>
-  <p>这是我用 HTML 写的第一行字。</p>
-</body>
-</html>
+<form method="get">
+  <label for="q">问题</label>
+  <input id="q" name="question" required>
+  <button type="submit">提问</button>
+</form>
 ```
-
-保存后，**双击文件**或在文件管理器中"用浏览器打开"。你应该看到一个标题加一段文字。
-
-> 💡 提示：`.html` 文件本质就是文本文件，浏览器会按 HTML 规则把它"解码"为可视化页面。
-
-## 二、文档结构详解
-
-### 2.1 五大必备元素
-
-```html
-<!DOCTYPE html>           <- 告诉浏览器：我是 HTML5
-<html lang="zh-CN">       <- 根标签，lang 用于翻译/朗读
-  <head>...</head>        <- 头部：元信息（不显示）
-  <body>...</body>        <- 身体：可见内容
-</html>
-```
-
-<details>
-<summary>速查手册：2.2 head 里可选的"五件套" · 用到再查，不必背</summary>
-
-**2.2 head 里必装的"五件套"**
-
-
-```html
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>张三的个人主页 | 全栈工程师</title>
-  <meta name="description" content="张三的简历与作品集，专注 Python/Web 开发。">
-  <meta property="og:image" content="https://example.com/cover.png">
-</head>
-```
-
-| 标签 | 作用 | 不写的后果 |
-|------|------|-----------|
-| `charset=UTF-8` | 中文编码 | 中文乱码🀄→???? |
-| `viewport` | 移动端缩放 | 手机上字超小 |
-| `title` | 浏览器标签文字 | 显示文件名 |
-| `description` | 搜索引擎摘要 | 谷歌随机截一段 |
-| `og:image` | 微信/Twitter 分享卡片 | 分享只有链接没图 |
-
-</details>
-
-## 三、语义化标签全集
-
-### 3.1 什么叫"语义化"？
-
-非语义化（旧写法 ❌）：
-
-```html
-<div class="header">...</div>
-<div class="nav">...</div>
-<div class="content">...</div>
-```
-
-语义化（HTML5 ✅）：
-
-```html
-<header>...</header>
-<nav>...</nav>
-<main>...</main>
-```
-
-**好处**：搜索引擎能识别区块、屏幕阅读器能正确朗读、代码自己说话。
-
-### 3.2 页面骨架图
-
-```
-┌──────────────────────────────────┐
-│  <header>  网站标题 / Logo        │
-├──────┬───────────────────────────┤
-│ <nav>│  <main>                   │
-│      │   <article>               │
-│ 侧栏  │     <section>子区块       │
-│      │     <section>子区块       │
-│      │   </article>              │
-│      │   <aside>相关链接</aside>   │
-├──────┴───────────────────────────┤
-│  <footer>  版权 / 联系方式        │
-└──────────────────────────────────┘
-```
-
-<details>
-<summary>速查手册：3.3 完整对照表 · 用到再查，不必背</summary>
-
-**3.3 完整对照表**
-
-
-| 标签 | 用途 | 例子 |
-|------|------|------|
-| `<header>` | 页眉/标题区 | 网站 logo + 导航 |
-| `<nav>` | 导航条 | 主菜单 |
-| `<main>` | 主内容（每页只能 1 个） | 正文区 |
-| `<article>` | 独立成篇的内容 | 一篇博客 |
-| `<section>` | 主题分组 | "关于我"小节 |
-| `<aside>` | 边栏/相关 | 推荐文章 |
-| `<footer>` | 页脚 | 版权信息 |
-| `<figure>` | 图+说明 | 配图 |
-| `<figcaption>` | 图片说明文字 | "图1: 原理图" |
-| `<time>` | 时间 | `<time datetime="2026-06-19">今天</time>` |
-| `<mark>` | 高亮 | 像荧光笔涂的黄色 |
-
-</details>
-
-<details>
-<summary>速查手册：3.4 通用标签速查 · 用到再查，不必背</summary>
-
-**3.4 通用标签速查**
-
-
-```html
-<h1>一级标题</h1> ... <h6>六级</h6>   <!-- 一页只用 1 个 h1 -->
-<p>段落文字。</p>
-<a href="https://google.com">链接</a>
-<a href="mailto:me@x.com">发邮件</a>
-<img src="cat.jpg" alt="一只橘猫" />
-<br>  <!-- 换行 -->
-<hr>  <!-- 水平分割线 -->
-
-<ul>无序列表
-  <li>项 1</li>
-  <li>项 2</li>
-</ul>
-
-<ol>有序列表
-  <li>第 1 步</li>
-  <li>第 2 步</li>
-</ol>
-
-<div>块级容器（无语义）</div>
-<span>行内容器（无语义）</span>
-```
-
-> 🎯 **div vs span**：`div` 独占一行（像 `<p>`），`span` 跟文字混排。
-
-</details>
-
-## 四、表单 form
 
 让 `<label for="q">问题</label>` 对应 `<input id="q">`，与 `<button type="submit">提问</button>` 一起放在 form 内。把请求集中在表单提交事件里。这样点击按钮和在单行框里按回车会经过同一个入口。
 
+## 第二层 · 为什么看得见的值没有送出去
+
+依次只删除 name、只删除 id，每次从原例重新开始。观察提交参数和点击标签能否聚焦。这两件事依靠不同的属性。
+
+### 能看见输入值，为什么提交后取不到？
+
+`<label for="q">问题</label>` 里的 for 与控件 id 关联，让读屏和点击标签都能找到控件。浏览器构造表单数据时却用 name 作为字段名。给输入框保留 `id="q"`，再加 `name="question"`，用 `new FormData(form).get('question')` 查看。若先把控件设为 disabled 再取值，它通常不会出现在提交数据里。
+
+### 表单 form
+
 表单是"用户输入" → "数据提交到后端"的关键。
 
-### 4.1 基础结构
+#### 4.1 基础结构
 
 ```html
 <form action="/submit" method="POST">
@@ -233,7 +70,7 @@
 
 </details>
 
-### 4.3 校验属性
+#### 4.3 校验属性
 
 ```html
 <input type="text" required>                      <!-- 必填 -->
@@ -245,7 +82,7 @@
 
 校验失败时浏览器会自动弹出红框提示，**0 行 JS**。
 
-### 4.4 select / textarea / fieldset
+#### 4.4 select / textarea / fieldset
 
 ```html
 <fieldset>
@@ -266,7 +103,7 @@
 
 `fieldset + legend` 把相关字段视觉上"圈一起"，对屏幕阅读器极友好。
 
-### 4.5 动手任务 1
+#### 4.5 动手任务 1
 
 写一个登录表单：邮箱 + 密码 + "记住我" 勾选 + 登录按钮。要求邮箱必填且必须是邮箱格式。
 
@@ -289,7 +126,276 @@
 
 表单这一节也按“结构与状态”理解：form 本身不是按钮盒子，而是一组控件的数据提交边界（把 name 值打包成请求体）；input 的 type、required、pattern 这类 HTML 属性告诉浏览器校验规则，浏览器会在提交时跑原生约束校验并弹出提示，但这只是提升体验的“第一道关”，服务端仍然必须再校验一次（前端约束可以用 curl 绕过）。label 关联 for/id 则是把文本纳入控件的可访问名称，让读屏器读得出“这个框是干什么的”。
 
-## 五、表格
+## 第三层 · 提交后，如何让用户知道结果变了
+
+### 可访问性 a11y
+
+> 全球约 15% 人口（约 12 亿）有某种残障。a11y = accessibility（11 个字母在中间）。
+
+#### 7.1 五条铁律
+
+1. **每张 `<img>` 都要有 `alt`**（装饰图填空字符串 `alt=""`）
+2. **`<label>` 必须配 `<input>`**
+3. **按钮就用 `<button>`，链接就用 `<a>`**（不要用 `<div onclick>`）
+4. **键盘必须能用**（按 Tab 应能逐个聚焦）
+5. **颜色不是唯一信息源**（红色错误提示也要带 ✗ 图标）
+
+#### 7.2 ARIA 属性
+
+```html
+<!-- 没有可见文字的图标按钮 -->
+<button aria-label="关闭对话框">×</button>
+
+<!-- 用其他元素标注 -->
+<input id="search" aria-labelledby="search-label">
+<span id="search-label">搜索商品</span>
+
+<!-- 自定义 tab -->
+<div role="tablist">
+  <div role="tab" tabindex="0">概览</div>
+  <div role="tab" tabindex="-1">详情</div>
+</div>
+```
+
+| 属性 | 用途 |
+|------|------|
+| `aria-label` | 给元素一个朗读用的名字 |
+| `aria-labelledby` | 用别的元素当名字 |
+| `role` | 告诉屏幕阅读器"我是什么" |
+| `tabindex="0"` | 加入 Tab 顺序 |
+| `tabindex="-1"` | 不被 Tab 聚焦但可被代码聚焦 |
+
+#### 7.3 自我测试
+
+- 拔掉鼠标，只用 **Tab / Shift+Tab / Enter** 操作整个页面
+- macOS：`Cmd + F5` 开 VoiceOver
+- Windows：装 NVDA（免费）
+
+**机制串讲 · 无障碍、SEO 和可维护 DOM 考的是同一件事**
+
+为什么 a11y 和 SEO 放在一节课里一点都不凑巧：屏幕阅读器和搜索引擎爬虫都没有人眼，它们都不看 CSS 画出来的视觉排版，只看 DOM 树的语义结构和文本关系。标题层级（h1–h3）讲清内容提纲，语义标签讲清谁是导航谁是正文，img 的 alt 讲清图片表达什么信息，表单 label 讲清控件含义——同一份结构良好的 DOM，同时让读屏器用户和搜索引擎读懂了页面。
+
+ARIA 属性在这条链里的位置要摆正：它是“当原生 HTML 标签表达不了复杂组件角色时”的补充手段（比如自定义下拉菜单的 `role="combobox"`、`aria-expanded`），而不是越多越好。第一条原则永远是优先用原生 `<button>`、`<a>`、`<label>`，因为它们自带行为和键盘交互；滥用 ARIA 反而会把错误的角色告诉读屏器（记住业界常说：一个错的 ARIA 比没有 ARIA 更糟）。后面的 SEO 基础（robots、sitemap、分享卡片）本质上也是给爬虫和社交平台提供结构化元数据，属于同一类“给非视觉读者看的文本信息”。
+
+在表单下方预先放一个 `<p role="status"></p>`，给后续脚本更新“查询中”和“没有依据”。第一轮用键盘测焦点，第二轮再用读屏软件核对提示。焦点能到按钮只完成了前半段。
+
+## 要点复盘
+
+- 可访问性核心：所有交互用原生语义元素（`button`、`label`、`input`、`form`）优先，键盘可操作、焦点顺序合理、焦点可见、错误可被读屏器感知（`aria-live`/`aria-invalid`/`aria-describedby`）。
+- 流式输出的对话区域用 `aria-live="polite"` 让读屏器在内容稳定后播报，避免每来一个 token 就打断；提交按钮在加载时禁用并给出状态文本，防止重复提交。
+- 表单不只用 placeholder 当标签（输入后消失且读屏器不可靠），每个输入必须有显式 `label`；错误提示与字段用 `aria-describedby` 关联。
+
+<details>
+<summary>难点复盘 · 试着解释案例中发生了什么</summary>
+
+**难点 1 · 语义化标签的价值**
+
+- 直觉：header、nav、main、article、button 等标签给屏幕阅读器、搜索引擎和键盘用户提供结构；div 没有语义。
+- 卡点：用 div 加 onclick 代替 button，失去键盘聚焦与回车触发。
+- 自测：为什么可点击区域应该用 button 而不是 div？至少说出两点。
+
+**难点 2 · label 和表单控件**
+
+- 直觉：label 的 for 指向控件 id（或包裹控件），点击文字即可聚焦或切换控件，读屏也能读出名称。
+- 卡点：placeholder 不能替代 label；按钮默认 type 是 submit，在表单里会意外提交。
+- 自测：为什么表单里的普通按钮要写 type="button"？
+
+</details>
+
+<details>
+<summary>选读 · 原课补充讲解、速查与练习</summary>
+
+HTML 不是给浏览器画像素用的标签清单，而是给整棵 DOM 树标注“每个部分扮演什么角色”。读屏软件、键盘导航、搜索引擎看的都是这棵树的语义角色，不看颜色好不好看。抓住这一点，标签、表单、无障碍和 SEO 就不再是四张背诵表。
+
+> 学习目标：能从零写出**结构清晰、对搜索引擎和盲人用户都友好**的网页。
+
+
+**一、HTML 是什么？**
+
+
+
+**1.1 一个比喻**
+
+
+打开一份 Word 简历，里面有：标题、姓名、工作经历、联系方式。这些"内容块"如果脱掉样式（字体、颜色），剩下的就是"结构"。
+
+**HTML 就是网页的结构层 / 骨架 / 简历的 Word 模板**。
+
+```
+┌─────────────────────────┐
+│  [标题] 张三的简历         │  <- h1
+│  [段落] 我是后端工程师...   │  <- p
+│  [列表] · Python          │  <- ul > li
+│         · JavaScript      │
+│  [按钮] 联系我             │  <- button
+└─────────────────────────┘
+       结构（HTML）
++ 化妆（CSS）+ 行为（JS）= 网页
+```
+
+| 层 | 角色 | 类比 |
+|----|------|------|
+| HTML | 结构 / 内容 | 简历的文字内容 |
+| CSS | 样式 / 外观 | 字体颜色排版 |
+| JS | 行为 / 交互 | 点击按钮发邮件 |
+
+
+**1.2 第一个 HTML 文件**
+
+
+打开 VS Code，新建 `hello.html`，输入下面内容（敲 `!` 然后按 Tab，VS Code 会自动生成骨架）：
+
+```html
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <title>我的第一个网页</title>
+</head>
+<body>
+  <h1>你好，世界！</h1>
+  <p>这是我用 HTML 写的第一行字。</p>
+</body>
+</html>
+```
+
+保存后，**双击文件**或在文件管理器中"用浏览器打开"。你应该看到一个标题加一段文字。
+
+> 💡 提示：`.html` 文件本质就是文本文件，浏览器会按 HTML 规则把它"解码"为可视化页面。
+
+
+**二、文档结构详解**
+
+
+
+**2.1 五大必备元素**
+
+
+```html
+<!DOCTYPE html>           <- 告诉浏览器：我是 HTML5
+<html lang="zh-CN">       <- 根标签，lang 用于翻译/朗读
+  <head>...</head>        <- 头部：元信息（不显示）
+  <body>...</body>        <- 身体：可见内容
+</html>
+```
+
+
+**2.2 head 里必装的"五件套"**
+
+
+```html
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>张三的个人主页 | 全栈工程师</title>
+  <meta name="description" content="张三的简历与作品集，专注 Python/Web 开发。">
+  <meta property="og:image" content="https://example.com/cover.png">
+</head>
+```
+
+| 标签 | 作用 | 不写的后果 |
+|------|------|-----------|
+| `charset=UTF-8` | 中文编码 | 中文乱码🀄→???? |
+| `viewport` | 移动端缩放 | 手机上字超小 |
+| `title` | 浏览器标签文字 | 显示文件名 |
+| `description` | 搜索引擎摘要 | 谷歌随机截一段 |
+| `og:image` | 微信/Twitter 分享卡片 | 分享只有链接没图 |
+
+
+**三、语义化标签全集**
+
+
+
+**3.1 什么叫"语义化"？**
+
+
+非语义化（旧写法 ❌）：
+
+```html
+<div class="header">...</div>
+<div class="nav">...</div>
+<div class="content">...</div>
+```
+
+语义化（HTML5 ✅）：
+
+```html
+<header>...</header>
+<nav>...</nav>
+<main>...</main>
+```
+
+**好处**：搜索引擎能识别区块、屏幕阅读器能正确朗读、代码自己说话。
+
+
+**3.2 页面骨架图**
+
+
+```
+┌──────────────────────────────────┐
+│  <header>  网站标题 / Logo        │
+├──────┬───────────────────────────┤
+│ <nav>│  <main>                   │
+│      │   <article>               │
+│ 侧栏  │     <section>子区块       │
+│      │     <section>子区块       │
+│      │   </article>              │
+│      │   <aside>相关链接</aside>   │
+├──────┴───────────────────────────┤
+│  <footer>  版权 / 联系方式        │
+└──────────────────────────────────┘
+```
+
+
+**3.3 完整对照表**
+
+
+| 标签 | 用途 | 例子 |
+|------|------|------|
+| `<header>` | 页眉/标题区 | 网站 logo + 导航 |
+| `<nav>` | 导航条 | 主菜单 |
+| `<main>` | 主内容（每页只能 1 个） | 正文区 |
+| `<article>` | 独立成篇的内容 | 一篇博客 |
+| `<section>` | 主题分组 | "关于我"小节 |
+| `<aside>` | 边栏/相关 | 推荐文章 |
+| `<footer>` | 页脚 | 版权信息 |
+| `<figure>` | 图+说明 | 配图 |
+| `<figcaption>` | 图片说明文字 | "图1: 原理图" |
+| `<time>` | 时间 | `<time datetime="2026-06-19">今天</time>` |
+| `<mark>` | 高亮 | 像荧光笔涂的黄色 |
+
+
+**3.4 通用标签速查**
+
+
+```html
+<h1>一级标题</h1> ... <h6>六级</h6>   <!-- 一页只用 1 个 h1 -->
+<p>段落文字。</p>
+<a href="https://google.com">链接</a>
+<a href="mailto:me@x.com">发邮件</a>
+<img src="cat.jpg" alt="一只橘猫" />
+<br>  <!-- 换行 -->
+<hr>  <!-- 水平分割线 -->
+
+<ul>无序列表
+  <li>项 1</li>
+  <li>项 2</li>
+</ul>
+
+<ol>有序列表
+  <li>第 1 步</li>
+  <li>第 2 步</li>
+</ol>
+
+<div>块级容器（无语义）</div>
+<span>行内容器（无语义）</span>
+```
+
+> 🎯 **div vs span**：`div` 独占一行（像 `<p>`），`span` 跟文字混排。
+
+
+**五、表格**
+
 
 ```html
 <table>
@@ -314,9 +420,13 @@
 
 **注意**：表格用于**展示数据**，不要用于排版（那是 1999 年的事）。
 
-## 六、多媒体
 
-### 6.1 图片优化
+**六、多媒体**
+
+
+
+**6.1 图片优化**
+
 
 ```html
 <!-- 基础 -->
@@ -343,7 +453,9 @@
 | `srcset` | 自动选合适尺寸 |
 | `width/height` | 防止"加载时跳动"（CLS） |
 
-### 6.2 视频和音频
+
+**6.2 视频和音频**
+
 
 ```html
 <video src="movie.mp4" controls width="600" poster="cover.jpg"></video>
@@ -352,61 +464,10 @@
 
 `controls` 显示播放器、`poster` 是封面图。
 
-## 七、可访问性 a11y
 
-> 全球约 15% 人口（约 12 亿）有某种残障。a11y = accessibility（11 个字母在中间）。
+**八、SEO 基础**
 
-### 7.1 五条铁律
 
-1. **每张 `<img>` 都要有 `alt`**（装饰图填空字符串 `alt=""`）
-2. **`<label>` 必须配 `<input>`**
-3. **按钮就用 `<button>`，链接就用 `<a>`**（不要用 `<div onclick>`）
-4. **键盘必须能用**（按 Tab 应能逐个聚焦）
-5. **颜色不是唯一信息源**（红色错误提示也要带 ✗ 图标）
-
-### 7.2 ARIA 属性
-
-```html
-<!-- 没有可见文字的图标按钮 -->
-<button aria-label="关闭对话框">×</button>
-
-<!-- 用其他元素标注 -->
-<input id="search" aria-labelledby="search-label">
-<span id="search-label">搜索商品</span>
-
-<!-- 自定义 tab -->
-<div role="tablist">
-  <div role="tab" tabindex="0">概览</div>
-  <div role="tab" tabindex="-1">详情</div>
-</div>
-```
-
-| 属性 | 用途 |
-|------|------|
-| `aria-label` | 给元素一个朗读用的名字 |
-| `aria-labelledby` | 用别的元素当名字 |
-| `role` | 告诉屏幕阅读器"我是什么" |
-| `tabindex="0"` | 加入 Tab 顺序 |
-| `tabindex="-1"` | 不被 Tab 聚焦但可被代码聚焦 |
-
-### 7.3 自我测试
-
-- 拔掉鼠标，只用 **Tab / Shift+Tab / Enter** 操作整个页面
-- macOS：`Cmd + F5` 开 VoiceOver
-- Windows：装 NVDA（免费）
-
-### 能看见输入值，为什么提交后取不到？
-
-`<label for="q">问题</label>` 里的 for 与控件 id 关联，让读屏和点击标签都能找到控件。浏览器构造表单数据时却用 name 作为字段名。给输入框保留 `id="q"`，再加 `name="question"`，用 `new FormData(form).get('question')` 查看。若先把控件设为 disabled 再取值，它通常不会出现在提交数据里。
-
-**机制串讲 · 无障碍、SEO 和可维护 DOM 考的是同一件事**
-
-为什么 a11y 和 SEO 放在一节课里一点都不凑巧：屏幕阅读器和搜索引擎爬虫都没有人眼，它们都不看 CSS 画出来的视觉排版，只看 DOM 树的语义结构和文本关系。标题层级（h1–h3）讲清内容提纲，语义标签讲清谁是导航谁是正文，img 的 alt 讲清图片表达什么信息，表单 label 讲清控件含义——同一份结构良好的 DOM，同时让读屏器用户和搜索引擎读懂了页面。
-
-ARIA 属性在这条链里的位置要摆正：它是“当原生 HTML 标签表达不了复杂组件角色时”的补充手段（比如自定义下拉菜单的 `role="combobox"`、`aria-expanded`），而不是越多越好。第一条原则永远是优先用原生 `<button>`、`<a>`、`<label>`，因为它们自带行为和键盘交互；滥用 ARIA 反而会把错误的角色告诉读屏器（记住业界常说：一个错的 ARIA 比没有 ARIA 更糟）。后面的 SEO 基础（robots、sitemap、分享卡片）本质上也是给爬虫和社交平台提供结构化元数据，属于同一类“给非视觉读者看的文本信息”。
-
-<details>
-<summary>按需查阅 · 八、SEO 基础</summary>
 
 **8.1 robots.txt**
 
@@ -463,15 +524,19 @@ Sitemap: https://example.com/sitemap.xml
 
 谷歌看到后能在搜索结果里展示头像、职位等增强信息。
 
-</details>
 
-## 九、本课大实战：语义化简历页
+**九、本课大实战：语义化简历页**
 
-### 任务
+
+
+**任务**
+
 
 写一份完整简历页，包含个人信息、工作经历、项目、联系表单。
 
-### 完整答案
+
+**完整答案**
+
 
 ```html
 <!DOCTYPE html>
@@ -542,8 +607,9 @@ Sitemap: https://example.com/sitemap.xml
 
 把它保存为 `index.html`，浏览器打开。**没有任何样式**也应该结构清晰、可滚动、可点击锚链跳转。
 
-<details>
-<summary>原课自测清单（选做）</summary>
+
+**原课自测清单**
+
 
 - [ ] 能解释 HTML / CSS / JS 三层职责
 - [ ] head 里能背出五件套
@@ -554,9 +620,9 @@ Sitemap: https://example.com/sitemap.xml
 - [ ] 用 Tab 能走完整个页面
 - [ ] 写完了简历页
 
-</details>
 
-## 🐛 本课常见错误
+**🐛 本课常见错误**
+
 
 | 现象 | 原因 | 解决 |
 |------|------|------|
@@ -567,37 +633,15 @@ Sitemap: https://example.com/sitemap.xml
 | Tab 不到自定义按钮 | 用了 `<div onclick>` | 改成 `<button>` |
 | `<h1>` 用了好几个 | 滥用 | 一页 1 个 h1 |
 
-<details>
-<summary>补充阅读（选做）</summary>
+
+**补充阅读**
+
 
 - MDN HTML 参考：https://developer.mozilla.org/zh-CN/docs/Web/HTML
 - W3C 校验：https://validator.w3.org/
 - 可访问性自查工具：axe DevTools（Chrome 扩展）
 - Schema.org：https://schema.org/
 - HTML 模板生成：emmet 速记法（VS Code 自带）
-
-</details>
-
-## 要点复盘
-
-- 可访问性核心：所有交互用原生语义元素（`button`、`label`、`input`、`form`）优先，键盘可操作、焦点顺序合理、焦点可见、错误可被读屏器感知（`aria-live`/`aria-invalid`/`aria-describedby`）。
-- 流式输出的对话区域用 `aria-live="polite"` 让读屏器在内容稳定后播报，避免每来一个 token 就打断；提交按钮在加载时禁用并给出状态文本，防止重复提交。
-- 表单不只用 placeholder 当标签（输入后消失且读屏器不可靠），每个输入必须有显式 `label`；错误提示与字段用 `aria-describedby` 关联。
-
-<details>
-<summary>难点复盘 · 试着解释案例中发生了什么</summary>
-
-**难点 1 · 语义化标签的价值**
-
-- 直觉：header、nav、main、article、button 等标签给屏幕阅读器、搜索引擎和键盘用户提供结构；div 没有语义。
-- 卡点：用 div 加 onclick 代替 button，失去键盘聚焦与回车触发。
-- 自测：为什么可点击区域应该用 button 而不是 div？至少说出两点。
-
-**难点 2 · label 和表单控件**
-
-- 直觉：label 的 for 指向控件 id（或包裹控件），点击文字即可聚焦或切换控件，读屏也能读出名称。
-- 卡点：placeholder 不能替代 label；按钮默认 type 是 submit，在表单里会意外提交。
-- 自测：为什么表单里的普通按钮要写 type="button"？
 
 </details>
 

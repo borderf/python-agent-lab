@@ -1,83 +1,20 @@
 # 44 自定义Hook与Context
 
-> React 与流式交互　·　主课　·　本课焦点：清理过期的查询　·　含验收约 3 小时
+> React 与流式交互　·　主课　·　本课焦点：清理过期的查询　·　含验收约 1 小时
 
-**用户切走页面后，旧请求还在跑。谁负责收尾？** 每次显示工单详情就发起一次查询，从 T1 切换到 T2 时，旧组件可能卸载，也可能只是参数变化。
+## 引子 · 用户切走页面后，旧请求还在跑。谁负责收尾？
+
+每次显示工单详情就发起一次查询，从 T1 切换到 T2 时，旧组件可能卸载，也可能只是参数变化。
 
 **学到什么程度**　能判断哪些数据真的共享，哪些只是重复使用一段逻辑。状态库选型可以延后。
 
-## 什么时候该写自定义 Hook
+## 第一层 · 从第一次请求画到第一次清理
 
-判断公式：**两个组件里有 ≥3 行 useEffect / useState 写得几乎一样** → 抽成 `useXxx`。
-
-类比：自定义 Hook = 「**逻辑乐高块**」。组件不再为"怎么订阅 / 怎么发请求 / 怎么读 storage"操心，调用一句 `useFetch(url)` 即可。
-
-**两条命名约定**：
-1. 必须以 `use` 开头（让 ESLint 能识别 Hook 规则）
-2. 返回值要么是数组（位置无歧义时，模仿 useState），要么是对象（多个值时，避免顺序错）
-
-```tsx
-// 推荐
-const [data, loading] = useFetch(url)        // 简单
-const { data, loading, error, refetch } = useFetch(url)  // 字段多
-```
-
-## 1. useLocalStorage
-
-把 `useState` 持久化到 localStorage。
-
-```tsx
-// src/hooks/useLocalStorage.ts
-import { useState, useEffect } from 'react'
-
-export function useLocalStorage<T>(key: string, initial: T) {
-  const [value, setValue] = useState<T>(() => {
-    const raw = localStorage.getItem(key)
-    if (raw === null) return initial
-    try { return JSON.parse(raw) as T } catch { return initial }
-  })
-
-  useEffect(() => {
-    localStorage.setItem(key, JSON.stringify(value))
-  }, [key, value])
-
-  return [value, setValue] as const
-}
-```
-
-使用：
-
-```tsx
-const [theme, setTheme] = useLocalStorage<'light'|'dark'>('theme', 'light')
-```
-
-刷新后 theme 还在。
-
-## 2. useDebounce
-
-```tsx
-// src/hooks/useDebounce.ts
-import { useState, useEffect } from 'react'
-
-export function useDebounce<T>(value: T, delay = 300): T {
-  const [debounced, setDebounced] = useState(value)
-  useEffect(() => {
-    const id = setTimeout(() => setDebounced(value), delay)
-    return () => clearTimeout(id)
-  }, [value, delay])
-  return debounced
-}
-```
-
-```tsx
-const [q, setQ] = useState('')
-const dq = useDebounce(q, 400)
-useEffect(() => { /* 用 dq 发请求 */ }, [dq])
-```
-
-## 3. useFetch（loading / error / abort）
+只看 T1。组件进入时启动请求，离开时停止接收。现在让组件留在页面，把参数换成 T2。旧请求还能返回，却已经没有写入新页面的资格。
 
 让每次 effect 创建自己的 AbortController 和局部有效标记。清理时先把这一次标为失效，再发出取消。即使某个异步步骤不理会取消，写入前也能看见标记。
+
+### useFetch（loading / error / abort）
 
 ```tsx
 // src/hooks/useFetch.ts
@@ -114,7 +51,175 @@ export function useFetch<T>(url: string) {
 
 > 真实项目优先用 第 45 课 的 **TanStack Query**，缓存、重试、并发都帮你处理了。这个 hook 是"懂原理"用的。
 
-## 4. useEventListener
+## 第二层 · 两个页面都要查询，哪些逻辑可以搬走
+
+### 什么时候该写自定义 Hook
+
+判断公式：**两个组件里有 ≥3 行 useEffect / useState 写得几乎一样** → 抽成 `useXxx`。
+
+类比：自定义 Hook = 「**逻辑乐高块**」。组件不再为"怎么订阅 / 怎么发请求 / 怎么读 storage"操心，调用一句 `useFetch(url)` 即可。
+
+**两条命名约定**：
+1. 必须以 `use` 开头（让 ESLint 能识别 Hook 规则）
+2. 返回值要么是数组（位置无歧义时，模仿 useState），要么是对象（多个值时，避免顺序错）
+
+```tsx
+// 推荐
+const [data, loading] = useFetch(url)        // 简单
+const { data, loading, error, refetch } = useFetch(url)  // 字段多
+```
+
+### useDebounce
+
+```tsx
+// src/hooks/useDebounce.ts
+import { useState, useEffect } from 'react'
+
+export function useDebounce<T>(value: T, delay = 300): T {
+  const [debounced, setDebounced] = useState(value)
+  useEffect(() => {
+    const id = setTimeout(() => setDebounced(value), delay)
+    return () => clearTimeout(id)
+  }, [value, delay])
+  return debounced
+}
+```
+
+```tsx
+const [q, setQ] = useState('')
+const dq = useDebounce(q, 400)
+useEffect(() => { /* 用 dq 发请求 */ }, [dq])
+```
+
+把请求的建立、取消与状态更新收进一个 Hook。调用两次，给其中一个换参数，观察另一个是否也发起请求。共用函数和共用一份状态是两个决定。
+
+### 两个组件调用同一个 Hook，会共用输入框内容吗？
+
+如果 useDraft 内部创建 useState，两个组件各调一次就有两份状态。把函数抽到同一文件不会合并它们。若编辑器和预览必须同步，在共同父组件只调用一次，再把返回值往下传。层次很深时用 Context 传递同一份值，状态仍需有明确的所有者。
+
+## 第三层 · 当两个页面确实需要看同一份信息
+
+### Context = 跨层传值（再讲一次）
+
+```tsx
+const Ctx = createContext<Value | null>(null)
+
+function useCtx() {
+  const v = useContext(Ctx)
+  if (!v) throw new Error('必须在 Provider 内使用')
+  return v
+}
+```
+
+`useCtx` 自定义 hook 是经典模式——把"必须在 Provider 内"的检查塞进去，使用方不用每次写。
+
+### Context 性能陷阱
+
+⚠️ **Provider 的 value 引用变 → 所有消费者都重渲染**。
+
+错误：
+
+```tsx
+// 每次 Layout 重渲染都生成新对象
+<ThemeCtx.Provider value={{ theme, setTheme }}>
+```
+
+正确：
+
+```tsx
+const value = useMemo(() => ({ theme, setTheme }), [theme])
+return <ThemeCtx.Provider value={value}>...</ThemeCtx.Provider>
+```
+
+#### 7.1 拆分 Context
+
+读得多的"值"和读得少的"setter"分开：
+
+```tsx
+const ThemeValueCtx = createContext<'light'|'dark'>('light')
+const ThemeSetterCtx = createContext<(t: 'light'|'dark') => void>(() => {})
+```
+
+只读组件订阅 Value，按钮组件订阅 Setter——切主题不会让按钮重渲。
+
+#### 7.2 use-context-selector
+
+更精细：选 Context 中的某个字段，字段没变就不重渲：
+
+```bash
+pnpm add use-context-selector
+```
+
+```tsx
+import { useContextSelector } from 'use-context-selector'
+const theme = useContextSelector(Ctx, v => v.theme)   // 只订阅 theme
+```
+
+判断：**Context value 字段超过 3 个 + 字段更新频率不一样** → 用 selector 或 Zustand（第 45 课）。
+
+让用户名从同一个 Provider 读，输入草稿仍各自保存。只改草稿时检查另一个输入框，只换用户时检查两个页面。两次测试应体现不同的共享范围。
+
+## 要点复盘
+
+- 自定义 Hook 是**复用状态逻辑**的函数（以 `use` 开头、内部调用其他 Hook），不是复用 UI；每次调用都是独立的闭包与状态副本，不要在 Hook 之间共享可变模块级变量。
+- Context 解决跨层级传值，但每次 Provider 的 `value` 引用变化会让所有消费者重渲染：用稳定引用（`useMemo`）或拆分 Context；高频变化的状态不适合放 Context，考虑专门状态库。
+- 跨组件共享异步数据应交给服务端状态库（如 TanStack Query）处理缓存、重试、失效与乐观更新，不要手写 `useEffect + fetch` 大杂烩。
+
+<details>
+<summary>难点复盘 · 试着解释案例中发生了什么</summary>
+
+**难点 1 · 自定义 Hook 不共享状态**
+
+- 直觉：自定义 Hook 只是把逻辑抽出来复用，每个组件调用都有自己独立的一份 state。
+- 卡点：以为两个组件用同一个 useFetch 就共享数据；共享要提升状态或放 Context 与 store。
+- 自测：两个组件都调用 useLocalStorage('theme')，修改一个另一个会立刻变吗？为什么？
+
+**难点 2 · Context 为什么会引起多余渲染**
+
+- 直觉：Provider 的 value 引用变化会通知所有消费者重渲染；每次父组件渲染都新建对象就会一直变。
+- 卡点：把频繁变化的值和稳定值放同一个 Context；用 memo 稳定 value 或拆分 Context。
+- 自测：Context 里放 `{user, setUser}` 对象、每次渲染都新建，会发生什么？怎么优化？
+
+</details>
+
+<details>
+<summary>选读 · 原课补充讲解、速查与练习</summary>
+
+**1. useLocalStorage**
+
+
+把 `useState` 持久化到 localStorage。
+
+```tsx
+// src/hooks/useLocalStorage.ts
+import { useState, useEffect } from 'react'
+
+export function useLocalStorage<T>(key: string, initial: T) {
+  const [value, setValue] = useState<T>(() => {
+    const raw = localStorage.getItem(key)
+    if (raw === null) return initial
+    try { return JSON.parse(raw) as T } catch { return initial }
+  })
+
+  useEffect(() => {
+    localStorage.setItem(key, JSON.stringify(value))
+  }, [key, value])
+
+  return [value, setValue] as const
+}
+```
+
+使用：
+
+```tsx
+const [theme, setTheme] = useLocalStorage<'light'|'dark'>('theme', 'light')
+```
+
+刷新后 theme 还在。
+
+
+**4. useEventListener**
+
 
 绑监听器、自动解绑：
 
@@ -144,7 +249,9 @@ export function useEventListener<K extends keyof WindowEventMap>(
 useEventListener('keydown', e => { if (e.key === 'Escape') onClose() })
 ```
 
-## 5. useMediaQuery
+
+**5. useMediaQuery**
+
 
 响应式断点：
 
@@ -168,11 +275,13 @@ export function useMediaQuery(query: string) {
 const isMobile = useMediaQuery('(max-width: 768px)')
 ```
 
-### 🔧 动手 1：写 `useToggle`
+
+**🔧 动手 1：写 `useToggle`**
+
 
 要求：返回 `[value, toggle, setTrue, setFalse]`。
 
-<details><summary>答案</summary>
+**答案**
 
 ```tsx
 import { useState, useCallback } from 'react'
@@ -184,71 +293,10 @@ export function useToggle(initial = false) {
   return [v, toggle, setTrue, setFalse] as const
 }
 ```
-</details>
 
-## 6. Context = 跨层传值（再讲一次）
 
-```tsx
-const Ctx = createContext<Value | null>(null)
+**8. Theme Context 实战（暗黑模式）**
 
-function useCtx() {
-  const v = useContext(Ctx)
-  if (!v) throw new Error('必须在 Provider 内使用')
-  return v
-}
-```
-
-`useCtx` 自定义 hook 是经典模式——把"必须在 Provider 内"的检查塞进去，使用方不用每次写。
-
-### 两个组件调用同一个 Hook，会共用输入框内容吗？
-
-如果 useDraft 内部创建 useState，两个组件各调一次就有两份状态。把函数抽到同一文件不会合并它们。若编辑器和预览必须同步，在共同父组件只调用一次，再把返回值往下传。层次很深时用 Context 传递同一份值，状态仍需有明确的所有者。
-
-## 7. Context 性能陷阱
-
-⚠️ **Provider 的 value 引用变 → 所有消费者都重渲染**。
-
-错误：
-
-```tsx
-// 每次 Layout 重渲染都生成新对象
-<ThemeCtx.Provider value={{ theme, setTheme }}>
-```
-
-正确：
-
-```tsx
-const value = useMemo(() => ({ theme, setTheme }), [theme])
-return <ThemeCtx.Provider value={value}>...</ThemeCtx.Provider>
-```
-
-### 7.1 拆分 Context
-
-读得多的"值"和读得少的"setter"分开：
-
-```tsx
-const ThemeValueCtx = createContext<'light'|'dark'>('light')
-const ThemeSetterCtx = createContext<(t: 'light'|'dark') => void>(() => {})
-```
-
-只读组件订阅 Value，按钮组件订阅 Setter——切主题不会让按钮重渲。
-
-### 7.2 use-context-selector
-
-更精细：选 Context 中的某个字段，字段没变就不重渲：
-
-```bash
-pnpm add use-context-selector
-```
-
-```tsx
-import { useContextSelector } from 'use-context-selector'
-const theme = useContextSelector(Ctx, v => v.theme)   // 只订阅 theme
-```
-
-判断：**Context value 字段超过 3 个 + 字段更新频率不一样** → 用 selector 或 Zustand（第 45 课）。
-
-## 8. Theme Context 实战（暗黑模式）
 
 ```tsx
 // src/context/ThemeContext.tsx
@@ -298,7 +346,9 @@ function ThemeToggle() {
 }
 ```
 
-## 9. i18n Context 实战
+
+**9. i18n Context 实战**
+
 
 ```tsx
 // src/context/I18nContext.tsx
@@ -332,7 +382,9 @@ export const useI18n = () => {
 
 正式项目用 **react-i18next** 或 **lingui**——这里只学原理。
 
-## 10. Auth Context 实战
+
+**10. Auth Context 实战**
+
 
 ```tsx
 // src/context/AuthContext.tsx
@@ -376,7 +428,9 @@ export const useAuth = () => {
 }
 ```
 
-## 11. 综合实战：mini App
+
+**11. 综合实战：mini App**
+
 
 把三个 Context 套起来。
 
@@ -441,11 +495,13 @@ export default function App() {
 
 🎉 一个能切换主题、切换语言、登录登出的 mini App 就完工了——刷新页面状态都还在。
 
-### 🔧 动手 2
+
+**🔧 动手 2**
+
 
 加一个 `<RequireAuth>{children}</RequireAuth>` 组件：未登录时显示 "请先登录"。
 
-<details><summary>答案</summary>
+**答案**
 
 ```tsx
 import { useAuth } from './context/AuthContext'
@@ -455,51 +511,34 @@ export function RequireAuth({ children }: { children: React.ReactNode }) {
   return <>{children}</>
 }
 ```
-</details>
 
-<details>
-<summary>原课自测清单（选做）</summary>
 
-### ✅ Checklist
+**原课自测清单**
+
+
+
+**✅ Checklist**
+
 - [ ] 写过 ≥3 个自定义 Hook
 - [ ] 知道 Context value 必须用 useMemo
 - [ ] 会拆分 Context 优化性能
 - [ ] 跑通 Theme + i18n + Auth 三件套
 - [ ] 理解"什么逻辑该抽 Hook，什么不该"
 
-### 🐛 错误清单
+
+**🐛 错误清单**
+
 - "Cannot find Context" → 忘记用 Provider 包，或者 Provider 在子树外
 - 切主题时整个页面闪烁重渲 → value 没 useMemo
 - 自定义 Hook 不工作 → 没以 use 开头，或写在条件里
 - 自定义 Hook 死循环 → 依赖数组里放了"每次新引用"的对象
 
-### 📚 资源
+
+**📚 资源**
+
 - usehooks-ts：<https://usehooks-ts.com/> 现成 hook 仓库（学过原理后可以直接用）
 - react-i18next：<https://react.i18next.com/>
 - use-context-selector：<https://github.com/dai-shi/use-context-selector>
-
-</details>
-
-## 要点复盘
-
-- 自定义 Hook 是**复用状态逻辑**的函数（以 `use` 开头、内部调用其他 Hook），不是复用 UI；每次调用都是独立的闭包与状态副本，不要在 Hook 之间共享可变模块级变量。
-- Context 解决跨层级传值，但每次 Provider 的 `value` 引用变化会让所有消费者重渲染：用稳定引用（`useMemo`）或拆分 Context；高频变化的状态不适合放 Context，考虑专门状态库。
-- 跨组件共享异步数据应交给服务端状态库（如 TanStack Query）处理缓存、重试、失效与乐观更新，不要手写 `useEffect + fetch` 大杂烩。
-
-<details>
-<summary>难点复盘 · 试着解释案例中发生了什么</summary>
-
-**难点 1 · 自定义 Hook 不共享状态**
-
-- 直觉：自定义 Hook 只是把逻辑抽出来复用，每个组件调用都有自己独立的一份 state。
-- 卡点：以为两个组件用同一个 useFetch 就共享数据；共享要提升状态或放 Context 与 store。
-- 自测：两个组件都调用 useLocalStorage('theme')，修改一个另一个会立刻变吗？为什么？
-
-**难点 2 · Context 为什么会引起多余渲染**
-
-- 直觉：Provider 的 value 引用变化会通知所有消费者重渲染；每次父组件渲染都新建对象就会一直变。
-- 卡点：把频繁变化的值和稳定值放同一个 Context；用 memo 稳定 value 或拆分 Context。
-- 自测：Context 里放 `{user, setUser}` 对象、每次渲染都新建，会发生什么？怎么优化？
 
 </details>
 

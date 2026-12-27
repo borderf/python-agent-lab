@@ -1,63 +1,168 @@
 # 40 Tailwind与渲染原理
 
-> JavaScript 与浏览器　·　主课　·　本课焦点：判断布局开销来自哪里　·　含验收约 2.5 小时
+> JavaScript 与浏览器　·　主课　·　本课焦点：判断布局开销来自哪里　·　含验收约 1.5 小时
 
-**收到一千个字，页面也得更新一千次吗？** 同一段答复，可以每来一个字就改一次文本，也可以先存起来，按帧或按段显示。前者调用次数更多，实际布局次数还要测。
+## 引子 · 收到一千个字，页面也得更新一千次吗？
+
+同一段答复，可以每来一个字就改一次文本，也可以先存起来，按帧或按段显示。前者调用次数更多，实际布局次数还要测。
 
 **学到什么程度**　能在性能轨迹中验证一次布局优化。工具类和框架主题参数无需背诵。
 
-**阅读提示**
+<details>
+<summary>版本说明与示例差异</summary>
 
 - Tailwind CSS v4 起改为 CSS-first 配置（`@import "tailwindcss"`、`@theme`），不再强制要求 `tailwind.config.js`；按当前官方文档版本为准。
 
-> 学习目标：用 Tailwind 一天写完一周的页面 + 看懂浏览器是怎么把 HTML 变成像素的。
+</details>
 
-**这一课的主线**　把 Tailwind 和浏览器渲染放在一课其实很合理：Tailwind 负责“怎么写出最终生效的 CSS”，渲染管线负责“这些 CSS 最后怎么变成屏幕像素”。理解 Tailwind 只是生成普通 CSS、而布局与绘制才真正消耗浏览器时间，工具类和性能就不再各说各话。
+## 第一层 · 页面看起来一样，中间做了多少次工作
 
-## 一、为什么用 Tailwind？
+先做一张只有答案区域的页面，准备同一段一千字的文字。第一版循环追加字符，第二版一次写入。两版都记录写入次数，先猜布局次数会不会也差一千倍。
 
-### 1.1 痛点
+在同一个任务内连续写入，浏览器可能一起处理。若每次写完立刻读取布局尺寸，又可能迫使它提前计算。先固定数据到达节奏，分别记录写入次数和性能轨迹中的 Layout 事件。
 
-写普通 CSS 的真实日常：
+### 浏览器渲染管线
 
-```html
-<button class="primary-btn">提交</button>
+#### 10.1 全图
+
 ```
+HTML 文本
+   │
+   ▼
+[解析] ──→ DOM 树（Document Object Model）
+   │
+CSS 文本
+   │
+   ▼
+[解析] ──→ CSSOM 树（CSS Object Model）
+   │
+   ▼
+[合成] ──→ Render Tree（渲染树）
+   │
+   ▼
+[Layout 布局] —— 计算每个元素的大小、位置
+   │
+   ▼
+[Paint 绘制] —— 把元素画成像素
+   │
+   ▼
+[Composite 合成] —— 把多层叠加输出到屏幕
+```
+
+#### 10.2 关键渲染路径优化
+
+1. **CSS 是渲染阻塞资源**：`<link rel="stylesheet">` 不下载完不渲染
+   - 把首屏 CSS 内联在 `<head>`（Critical CSS）
+   - 非首屏 CSS 用 `media="print"` + JS 动态切换
+
+2. **JS 默认阻塞解析**：用 `defer` 或 `async`
+   ```html
+   <script src="app.js" defer></script>
+   ```
+
+3. **预加载关键资源**：
+   ```html
+   <link rel="preload" href="font.woff2" as="font" crossorigin>
+   ```
+
+### 原理 · 浏览器从 HTML 到像素：关键渲染路径
+
+```text
+HTML 字节 → 解码 → 词法解析 → DOM 树
+                                  ├──→ Render Tree（可见节点；display:none 不进入，visibility:hidden 进入）
+CSS 字节  → CSSOM 样式规则树 ─────┘
+                                        ↓
+                           Layout（排版：计算每个盒子几何位置与尺寸）
+                                        ↓
+                            Paint（绘制：填充颜色、文字、边框、阴影成绘制指令）
+                                        ↓
+                            Composite（合成：把分层位图按变换/透明度合成到屏幕）
+```
+
+区分四种性能开销，才不会把优化用错地方：
+
+- **重排（Layout / Reflow）**：几何属性改变（宽高、`top/left`、字体大小、DOM 插入）触发重新计算布局。频繁在循环里“改一点 DOM 再读 `offsetWidth`”会迫使浏览器同步重排（**布局抖动 layout thrashing**）。
+- **重绘（Repaint）**：外观变但几何不变（颜色、背景图），成本低于重排但仍需重画。
+- **合成（Composite）**：`transform` 和 `opacity` 通常只需合成层贴图变换（不触发排版重绘），适合做动画，所以 CSS 动画优先用 `transform: translateX(...)` 而不是改 `left`。
+- **脚本长任务（Long Task）**：单段 JS 跑超过 50ms 就会阻塞主线程，按钮点不动、流式文字卡顿。优化方向是拆分长任务（`scheduler.yield` / 分片调度）、减少无关组件渲染、长列表虚拟化，而不是盲目到处加 `useMemo`。
+
+可访问性与流式输出：AI 回复区域加 `aria-live="polite"` 时要控制播报频率（不要每来一个 token 就让屏幕阅读器重读整段，可按句/段播报或提供“朗读最新回复”按钮）；审批弹窗必须支持键盘 Escape 关闭、焦点锁定与关闭后焦点回到触发按钮。
+
+## 第二层 · 增加一行读取，为什么明显变慢
+
+### 测量尺寸为什么反过来拖慢页面？
+
+循环里先修改一张卡片的宽度，再读它的 offsetHeight。浏览器为了返回最新高度，可能要提前完成布局。若每一轮都这样交替，就很难合并工作。需要新高度时，先批量写入全部宽度，再集中读取高度。把两段实现放在相同数据量下比较 Layout 次数，并检查换行后的高度仍然正确。
+
+### 重排 / 重绘 / 合成
+
+| 阶段 | 触发什么 | 性能 |
+|------|----------|------|
+| **Layout（重排 reflow）** | 元素大小、位置、文档结构变化 | 💸 最贵 |
+| **Paint（重绘 repaint）** | 颜色、阴影、可见性变化 | 中等 |
+| **Composite（合成）** | transform / opacity 变化 | ⚡ 最便宜 |
+
+#### 11.1 触发清单
+
+**触发 Layout（避免高频）**：
+- `width / height / margin / padding`
+- `top / left / right / bottom`
+- `display / position`
+- `font-size`
+
+**只触发 Paint**：
+- `color / background-color`
+- `box-shadow / border-radius`
+- `visibility`
+
+**只触发 Composite**（GPU 加速）：
+- `transform`
+- `opacity`
+- `filter`
+
+#### 11.2 性能口诀
+
+> 动画用 `transform` 和 `opacity`，永远别用 `top/left`。
+
+❌ 卡顿写法：
+```css
+@keyframes move {
+  to { left: 200px; }   /* 每帧重排 */
+}
+```
+
+✅ 流畅写法：
+```css
+@keyframes move {
+  to { transform: translateX(200px); }   /* 只合成 */
+}
+```
+
+#### 11.3 will-change 提示
 
 ```css
-.primary-btn { ... 20 行 ... }
-.primary-btn:hover { ... }
-@media (min-width: 768px) { .primary-btn { ... } }
+.animated {
+  will-change: transform;  /* 预告浏览器：我要动了，提前准备 GPU 层 */
+}
 ```
 
-**问题**：
-- 起类名累（`.card-header-title-wrapper-inner`）
-- CSS 文件越写越大
-- 改一处怕影响别处
-- 不同人写出"五种按钮"
+⚠️ 只在**真要动的元素**用，滥用反而吃内存。
 
-### 1.2 Tailwind 的解决方案
+**机制串讲 · 渲染管线把“工具类、字体、图片、Web Vitals”串成一条链**
 
-```html
-<button class="px-4 py-2 bg-blue-500 hover:bg-blue-600 text-white rounded-md md:px-6">
-  提交
-</button>
-```
+把渲染过程沿时间排开。HTML 和 CSS 解析成 DOM 与 CSSOM → 算每个元素的最终样式 → 布局算出每个盒子的大小和坐标（重排）→ 绘制画出文字边框阴影像素（重绘）→ 合成把不同图层按顺序叠到屏幕。改颜色、透明度通常只需要重绘甚至只合成，改宽高、字体、布局位置一定会重排；JavaScript 里同步长任务一旦卡住主线程，上面这五步一步也走不了。
 
-**0 行 CSS**，直接在 HTML 里组合**工具类**（utility-first）。
+把后面的指标和优化手段挂到这条链上就能推出来：LCP（最大内容绘制）关心首屏大图和关键文本什么时候画出来，所以图片压缩、`next/image`、字体子集化与 `font-display: swap`（先用系统字体显示文字，字体到了再换）都是在缩短它；CLS（布局偏移）关心画面稳不稳，给图片预留 width/height 空间就是为了避免图片加载完把下面的文字顶下去；INP（交互响应）关心点击后下一次画面更新快不快，主线程别被大 JS 任务和长脚本占着。Web Vitals 不是另一张需要背的指标表，而是用户视角给这条渲染管线出的三道体检题。
 
-| 对比 | 传统 CSS | Tailwind |
-|------|---------|----------|
-| 起名 | 想很久 | 不需要 |
-| 改样式 | 跳两个文件 | 改一行 |
-| 删除组件 | CSS 残留 | HTML 删掉就完事 |
-| 包大小 | 越写越大 | PurgeCSS 只打包用到的 |
+让文字所在的区域有固定宽度，每次写完读取 `offsetHeight`。再试全部写完只读一次。在性能面板里分别数 Layout，比较脚本耗时和最后显示的文本。把“测量”本身也当成一个变量。
 
-> 你担心的"HTML 太长"在 VS Code 里有自动折行 + Tailwind 智能提示，写起来比传统 CSS 快 3 倍。
+## 第三层 · 把页面的变化写成能复用的规则
 
-## 二、安装与配置
+先列出容器宽度、间距、长词换行、加载中颜色四个需求。将稳定的布局交给样式，脚本只负责改变内容和状态。
 
-### 2.1 Vite 项目
+### 安装与配置
+
+#### 2.1 Vite 项目
 
 ```bash
 npm create vite@latest my-app
@@ -91,7 +196,7 @@ import './index.css';
 
 完成！`npm run dev` 启动。
 
-### 2.2 验证
+#### 2.2 验证
 
 ```html
 <h1 class="text-3xl font-bold text-blue-600">Hello Tailwind</h1>
@@ -99,7 +204,7 @@ import './index.css';
 
 如果字大、加粗、蓝色，就成了。
 
-## 三、工具类思维
+### 工具类思维
 
 <details>
 <summary>速查手册：3.1 间距类（spacing） · 用到再查，不必背</summary>
@@ -180,7 +285,7 @@ import './index.css';
 
 </details>
 
-## 四、响应式
+### 响应式
 
 加前缀切换断点：
 
@@ -205,7 +310,7 @@ import './index.css';
 
 **移动优先**：默认是手机样式，加前缀往大屏覆盖。
 
-## 五、状态前缀
+### 状态前缀
 
 ```html
 <button class="bg-blue-500 hover:bg-blue-600 active:bg-blue-700 focus:ring-2">
@@ -229,7 +334,130 @@ import './index.css';
 | `peer-checked:` | 兄弟勾选时生效 |
 
 <details>
-<summary>按需查阅 · 六、任意值</summary>
+<summary>按需展开 · 组件抽离 @apply</summary>
+
+如果一组类反复用，抽出来：
+
+```css
+@layer components {
+  .btn-primary {
+    @apply px-4 py-2 bg-blue-500 hover:bg-blue-600 text-white rounded-md;
+  }
+}
+```
+
+```html
+<button class="btn-primary">提交</button>
+```
+
+> 但建议**先组件化（React 组件）**而不是抽 CSS 类，更现代化。
+
+</details>
+
+<details>
+<summary>按需展开 · shadcn/ui 简介</summary>
+
+> 不是传统组件库，而是"复制粘贴的组件源码"。基于 Tailwind + Radix UI。
+
+```bash
+npx shadcn@latest init
+npx shadcn@latest add button card dialog input
+```
+
+它把组件源码**复制到你项目里**（`components/ui/button.tsx`），你想改就改，不依赖远程包。
+
+特点：
+- 完全可定制
+- 可访问性内置
+- 设计精致
+- 配合 Next.js 极佳
+
+业内 2025 年最流行的组件方案。
+
+**机制串讲 · Tailwind 的本质是“构建期生成普通 CSS”，复用靠组件而不是堆样式**
+
+Tailwind 经常被误解成一个像 Bootstrap 那样的运行时框架，其实它是纯构建期工具：构建时扫描你模板里出现的完整类名（例如 `flex items-center p-4`），去生成对应的普通 CSS 规则，没出现的类根本不会出现在产物里。这就解释了两个看似无关的现象：动态拼字符串类名（`bg-${color}-500`）为什么失效（源码里没写完整字符串，扫描器看不到）；不同工具类的优先级冲突怎么处理（靠合并类名或明确的样式顺序，而不是层层加 !important）。而响应式、状态前缀（`hover:`、`md:`）只是在类名前加断点或伪类条件，生成的仍是普通媒体查询和伪类 CSS。
+
+为什么 Tailwind 官方和社区倾向抽成 React 组件（比如 shadcn/ui 把组件源码复制进项目）而不是到处写 `@apply`？因为复用的真正单位是“结构 + 行为 + 样式”整体：抽成一个 `Button` 组件后，改一处类名所有按钮一起变，还能顺带复用 onClick、disabled、loading 行为；`@apply` 只是把一堆类名又塞回一个自定义 CSS 类里，绕了一圈反而失去了原子类组合的直观和死代码检测。
+
+</details>
+
+把长答复换成短答复再测一次。工具类能减少重复样式，是否减少布局工作仍要由时间线回答。
+
+<details>
+<summary>难点复盘 · 试着解释案例中发生了什么</summary>
+
+**难点 1 · Tailwind 类名为什么不能拼字符串**
+
+- 直觉：构建时扫描源码中的完整类名字面量生成 CSS；`bg-${color}-500` 这种运行时拼接扫不到。
+- 卡点：动态类名被漏生成；用完整映射表或 safelist 解决。
+- 自测：为什么 `className={"text-" + size}` 这种拼出来的类名可能不生效？怎么改？
+
+**难点 2 · 浏览器渲染管线**
+
+- 直觉：HTML 解析成 DOM、CSS 解析成 CSSOM，合成渲染树，布局算位置，绘制像素，最后合成上屏；CSS 阻塞渲染，同步脚本阻塞解析。
+- 卡点：把"重绘"和"重排"混为一谈；以为 JS 一定阻塞渲染。
+- 自测：说出触发重排的一次操作，以及只触发合成的一次操作。
+
+</details>
+
+<details>
+<summary>选读 · 原课补充讲解、速查与练习</summary>
+
+把 Tailwind 和浏览器渲染放在一课其实很合理：Tailwind 负责“怎么写出最终生效的 CSS”，渲染管线负责“这些 CSS 最后怎么变成屏幕像素”。理解 Tailwind 只是生成普通 CSS、而布局与绘制才真正消耗浏览器时间，工具类和性能就不再各说各话。
+
+> 学习目标：用 Tailwind 一天写完一周的页面 + 看懂浏览器是怎么把 HTML 变成像素的。
+
+
+**一、为什么用 Tailwind？**
+
+
+
+**1.1 痛点**
+
+
+写普通 CSS 的真实日常：
+
+```html
+<button class="primary-btn">提交</button>
+```
+
+```css
+.primary-btn { ... 20 行 ... }
+.primary-btn:hover { ... }
+@media (min-width: 768px) { .primary-btn { ... } }
+```
+
+**问题**：
+- 起类名累（`.card-header-title-wrapper-inner`）
+- CSS 文件越写越大
+- 改一处怕影响别处
+- 不同人写出"五种按钮"
+
+
+**1.2 Tailwind 的解决方案**
+
+
+```html
+<button class="px-4 py-2 bg-blue-500 hover:bg-blue-600 text-white rounded-md md:px-6">
+  提交
+</button>
+```
+
+**0 行 CSS**，直接在 HTML 里组合**工具类**（utility-first）。
+
+| 对比 | 传统 CSS | Tailwind |
+|------|---------|----------|
+| 起名 | 想很久 | 不需要 |
+| 改样式 | 跳两个文件 | 改一行 |
+| 删除组件 | CSS 残留 | HTML 删掉就完事 |
+| 包大小 | 越写越大 | PurgeCSS 只打包用到的 |
+
+> 你担心的"HTML 太长"在 VS Code 里有自动折行 + Tailwind 智能提示，写起来比传统 CSS 快 3 倍。
+
+
+**六、任意值**
+
 
 类没覆盖到的尺寸用方括号写：
 
@@ -241,10 +469,9 @@ import './index.css';
 
 任何 CSS 值都能塞进 `[]`。
 
-</details>
 
-<details>
-<summary>按需查阅 · 七、自定义主题</summary>
+**七、自定义主题**
+
 
 `tailwind.config.js`：
 
@@ -272,192 +499,9 @@ export default {
 
 之后就能用 `bg-brand-500`、`rounded-4xl`。
 
-</details>
 
-<details>
-<summary>按需查阅 · 八、组件抽离 @apply</summary>
+**十二、字体加载策略**
 
-如果一组类反复用，抽出来：
-
-```css
-@layer components {
-  .btn-primary {
-    @apply px-4 py-2 bg-blue-500 hover:bg-blue-600 text-white rounded-md;
-  }
-}
-```
-
-```html
-<button class="btn-primary">提交</button>
-```
-
-> 但建议**先组件化（React 组件）**而不是抽 CSS 类，更现代化。
-
-</details>
-
-<details>
-<summary>按需查阅 · 九、shadcn/ui 简介</summary>
-
-> 不是传统组件库，而是"复制粘贴的组件源码"。基于 Tailwind + Radix UI。
-
-```bash
-npx shadcn@latest init
-npx shadcn@latest add button card dialog input
-```
-
-它把组件源码**复制到你项目里**（`components/ui/button.tsx`），你想改就改，不依赖远程包。
-
-特点：
-- 完全可定制
-- 可访问性内置
-- 设计精致
-- 配合 Next.js 极佳
-
-业内 2025 年最流行的组件方案。
-
-</details>
-
-**机制串讲 · Tailwind 的本质是“构建期生成普通 CSS”，复用靠组件而不是堆样式**
-
-Tailwind 经常被误解成一个像 Bootstrap 那样的运行时框架，其实它是纯构建期工具：构建时扫描你模板里出现的完整类名（例如 `flex items-center p-4`），去生成对应的普通 CSS 规则，没出现的类根本不会出现在产物里。这就解释了两个看似无关的现象：动态拼字符串类名（`bg-${color}-500`）为什么失效（源码里没写完整字符串，扫描器看不到）；不同工具类的优先级冲突怎么处理（靠合并类名或明确的样式顺序，而不是层层加 !important）。而响应式、状态前缀（`hover:`、`md:`）只是在类名前加断点或伪类条件，生成的仍是普通媒体查询和伪类 CSS。
-
-为什么 Tailwind 官方和社区倾向抽成 React 组件（比如 shadcn/ui 把组件源码复制进项目）而不是到处写 `@apply`？因为复用的真正单位是“结构 + 行为 + 样式”整体：抽成一个 `Button` 组件后，改一处类名所有按钮一起变，还能顺带复用 onClick、disabled、loading 行为；`@apply` 只是把一堆类名又塞回一个自定义 CSS 类里，绕了一圈反而失去了原子类组合的直观和死代码检测。
-
-## 十、浏览器渲染管线
-
-在同一个任务内连续写入，浏览器可能一起处理。若每次写完立刻读取布局尺寸，又可能迫使它提前计算。先固定数据到达节奏，分别记录写入次数和性能轨迹中的 Layout 事件。
-
-### 10.1 全图
-
-```
-HTML 文本
-   │
-   ▼
-[解析] ──→ DOM 树（Document Object Model）
-   │
-CSS 文本
-   │
-   ▼
-[解析] ──→ CSSOM 树（CSS Object Model）
-   │
-   ▼
-[合成] ──→ Render Tree（渲染树）
-   │
-   ▼
-[Layout 布局] —— 计算每个元素的大小、位置
-   │
-   ▼
-[Paint 绘制] —— 把元素画成像素
-   │
-   ▼
-[Composite 合成] —— 把多层叠加输出到屏幕
-```
-
-### 10.2 关键渲染路径优化
-
-1. **CSS 是渲染阻塞资源**：`<link rel="stylesheet">` 不下载完不渲染
-   - 把首屏 CSS 内联在 `<head>`（Critical CSS）
-   - 非首屏 CSS 用 `media="print"` + JS 动态切换
-
-2. **JS 默认阻塞解析**：用 `defer` 或 `async`
-   ```html
-   <script src="app.js" defer></script>
-   ```
-
-3. **预加载关键资源**：
-   ```html
-   <link rel="preload" href="font.woff2" as="font" crossorigin>
-   ```
-
-### 原理 · 浏览器从 HTML 到像素：关键渲染路径
-
-```text
-HTML 字节 → 解码 → 词法解析 → DOM 树
-                                  ├──→ Render Tree（可见节点；display:none 不进入，visibility:hidden 进入）
-CSS 字节  → CSSOM 样式规则树 ─────┘
-                                        ↓
-                           Layout（排版：计算每个盒子几何位置与尺寸）
-                                        ↓
-                            Paint（绘制：填充颜色、文字、边框、阴影成绘制指令）
-                                        ↓
-                            Composite（合成：把分层位图按变换/透明度合成到屏幕）
-```
-
-区分四种性能开销，才不会把优化用错地方：
-
-- **重排（Layout / Reflow）**：几何属性改变（宽高、`top/left`、字体大小、DOM 插入）触发重新计算布局。频繁在循环里“改一点 DOM 再读 `offsetWidth`”会迫使浏览器同步重排（**布局抖动 layout thrashing**）。
-- **重绘（Repaint）**：外观变但几何不变（颜色、背景图），成本低于重排但仍需重画。
-- **合成（Composite）**：`transform` 和 `opacity` 通常只需合成层贴图变换（不触发排版重绘），适合做动画，所以 CSS 动画优先用 `transform: translateX(...)` 而不是改 `left`。
-- **脚本长任务（Long Task）**：单段 JS 跑超过 50ms 就会阻塞主线程，按钮点不动、流式文字卡顿。优化方向是拆分长任务（`scheduler.yield` / 分片调度）、减少无关组件渲染、长列表虚拟化，而不是盲目到处加 `useMemo`。
-
-可访问性与流式输出：AI 回复区域加 `aria-live="polite"` 时要控制播报频率（不要每来一个 token 就让屏幕阅读器重读整段，可按句/段播报或提供“朗读最新回复”按钮）；审批弹窗必须支持键盘 Escape 关闭、焦点锁定与关闭后焦点回到触发按钮。
-
-## 十一、重排 / 重绘 / 合成
-
-| 阶段 | 触发什么 | 性能 |
-|------|----------|------|
-| **Layout（重排 reflow）** | 元素大小、位置、文档结构变化 | 💸 最贵 |
-| **Paint（重绘 repaint）** | 颜色、阴影、可见性变化 | 中等 |
-| **Composite（合成）** | transform / opacity 变化 | ⚡ 最便宜 |
-
-### 11.1 触发清单
-
-**触发 Layout（避免高频）**：
-- `width / height / margin / padding`
-- `top / left / right / bottom`
-- `display / position`
-- `font-size`
-
-**只触发 Paint**：
-- `color / background-color`
-- `box-shadow / border-radius`
-- `visibility`
-
-**只触发 Composite**（GPU 加速）：
-- `transform`
-- `opacity`
-- `filter`
-
-### 11.2 性能口诀
-
-> 动画用 `transform` 和 `opacity`，永远别用 `top/left`。
-
-❌ 卡顿写法：
-```css
-@keyframes move {
-  to { left: 200px; }   /* 每帧重排 */
-}
-```
-
-✅ 流畅写法：
-```css
-@keyframes move {
-  to { transform: translateX(200px); }   /* 只合成 */
-}
-```
-
-### 11.3 will-change 提示
-
-```css
-.animated {
-  will-change: transform;  /* 预告浏览器：我要动了，提前准备 GPU 层 */
-}
-```
-
-⚠️ 只在**真要动的元素**用，滥用反而吃内存。
-
-### 测量尺寸为什么反过来拖慢页面？
-
-循环里先修改一张卡片的宽度，再读它的 offsetHeight。浏览器为了返回最新高度，可能要提前完成布局。若每一轮都这样交替，就很难合并工作。需要新高度时，先批量写入全部宽度，再集中读取高度。把两段实现放在相同数据量下比较 Layout 次数，并检查换行后的高度仍然正确。
-
-**机制串讲 · 渲染管线把“工具类、字体、图片、Web Vitals”串成一条链**
-
-第 10–14 节看似从 Tailwind 突然跳到了性能优化，其实是一条因果链：HTML 和 CSS 解析成 DOM 与 CSSOM → 算每个元素的最终样式 → 布局算出每个盒子的大小和坐标（重排）→ 绘制画出文字边框阴影像素（重绘）→ 合成把不同图层按顺序叠到屏幕。改颜色、透明度通常只需要重绘甚至只合成，改宽高、字体、布局位置一定会重排；JavaScript 里同步长任务一旦卡住主线程，上面这五步一步也走不了。
-
-把后面的指标和优化手段挂到这条链上就能推出来：LCP（最大内容绘制）关心首屏大图和关键文本什么时候画出来，所以图片压缩、`next/image`、字体子集化与 `font-display: swap`（先用系统字体显示文字，字体到了再换）都是在缩短它；CLS（布局偏移）关心画面稳不稳，给图片预留 width/height 空间就是为了避免图片加载完把下面的文字顶下去；INP（交互响应）关心点击后下一次画面更新快不快，主线程别被大 JS 任务和长脚本占着。Web Vitals 不是另一张需要背的指标表，而是用户视角给这条渲染管线出的三道体检题。
-
-<details>
-<summary>按需查阅 · 十二、字体加载策略</summary>
 
 ```css
 @font-face {
@@ -475,10 +519,9 @@ CSS 字节  → CSSOM 样式规则树 ─────┘
 | `fallback` | 稍等一下再用后备 |
 | `optional` | 网慢就放弃 |
 
-</details>
 
-<details>
-<summary>按需查阅 · 十三、图片优化</summary>
+**十三、图片优化**
+
 
 ```html
 <picture>
@@ -505,10 +548,9 @@ CSS 字节  → CSSOM 样式规则树 ─────┘
 | WebP | 60% | 现代浏览器 |
 | AVIF | 40% | 2024+ 浏览器 |
 
-</details>
 
-<details>
-<summary>按需查阅 · 十四、Web Vitals</summary>
+**十四、Web Vitals**
+
 
 谷歌官方核心三指标：
 
@@ -540,11 +582,13 @@ Chrome DevTools → Lighthouse → 跑分。
 - **Coverage** 面板：查看 CSS/JS 用了多少（删除未用代码）
 - **Network** 面板：看资源加载瀑布图
 
-</details>
 
-## 十五、本课大实战
+**十五、本课大实战**
 
-### 15.1 用 Tailwind 复刻 shadcn/ui 卡片
+
+
+**15.1 用 Tailwind 复刻 shadcn/ui 卡片**
+
 
 ```html
 <!DOCTYPE html>
@@ -579,7 +623,9 @@ Chrome DevTools → Lighthouse → 跑分。
 </html>
 ```
 
-### 15.2 性能挑战：让 Lighthouse 95+
+
+**15.2 性能挑战：让 Lighthouse 95+**
+
 
 新建一个商品列表页（10 张图 + 一段文字 + 几个按钮），跑 Lighthouse，按下面清单优化：
 
@@ -603,8 +649,9 @@ Best Practices: 100
 SEO:            100
 ```
 
-<details>
-<summary>原课自测清单（选做）</summary>
+
+**原课自测清单**
+
 
 - [ ] 能用 Tailwind 不查文档写完整页面
 - [ ] 知道响应式前缀 sm/md/lg
@@ -615,9 +662,9 @@ SEO:            100
 - [ ] 会读 Lighthouse 报告
 - [ ] Web Vitals 三大指标背得出
 
-</details>
 
-## 🐛 本课常见错误
+**🐛 本课常见错误**
+
 
 | 现象 | 原因 | 解决 |
 |------|------|------|
@@ -628,8 +675,9 @@ SEO:            100
 | LCP > 4s | 大图没优化 / 字体阻塞 | WebP + font-display:swap |
 | 动画掉帧 | 用 left/top 动画 | 改成 transform |
 
-<details>
-<summary>补充阅读（选做）</summary>
+
+**补充阅读**
+
 
 - Tailwind 官方：https://tailwindcss.com
 - 速查：https://nerdcave.com/tailwind-cheat-sheet
@@ -639,9 +687,9 @@ SEO:            100
 - 图片压缩：https://squoosh.app
 - 字体优化：https://fonts.google.com（带 `&display=swap` 参数）
 
-</details>
 
-## 🎓 第 03 章总结
+**🎓 第 03 章总结**
+
 
 恭喜！你完成了 **HTML/CSS/响应式/动画/Tailwind/性能** 的完整学习。
 
@@ -651,21 +699,6 @@ SEO:            100
 - 实现暗黑模式、动画、毛玻璃等现代视觉效果
 - 用 Tailwind 1 小时搭出精致界面
 - 把页面 Lighthouse 跑到 95+
-
-<details>
-<summary>难点复盘 · 试着解释案例中发生了什么</summary>
-
-**难点 1 · Tailwind 类名为什么不能拼字符串**
-
-- 直觉：构建时扫描源码中的完整类名字面量生成 CSS；`bg-${color}-500` 这种运行时拼接扫不到。
-- 卡点：动态类名被漏生成；用完整映射表或 safelist 解决。
-- 自测：为什么 `className={"text-" + size}` 这种拼出来的类名可能不生效？怎么改？
-
-**难点 2 · 浏览器渲染管线**
-
-- 直觉：HTML 解析成 DOM、CSS 解析成 CSSOM，合成渲染树，布局算位置，绘制像素，最后合成上屏；CSS 阻塞渲染，同步脚本阻塞解析。
-- 卡点：把"重绘"和"重排"混为一谈；以为 JS 一定阻塞渲染。
-- 自测：说出触发重排的一次操作，以及只触发合成的一次操作。
 
 </details>
 

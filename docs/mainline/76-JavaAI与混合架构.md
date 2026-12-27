@@ -1,16 +1,22 @@
 # 76 Java AI 与混合架构
 
-> 毕业项目与求职　·　深入　·　本课焦点：约定跨服务的失败语义　·　首轮约 1.5 小时，精读约 3.5 小时
+> 毕业项目与求职　·　深入　·　本课焦点：约定跨服务的失败语义　·　首轮约 1 小时，精读约 3 小时
 
-**Spring 收到 Python 服务的 409，应该自动再发一遍吗？** 假设双方约定 409 表示同一请求号对应了不同的申请。原样重发不会解决冲突，换个号重发还可能多建一张单。
+## 引子 · Spring 收到 Python 服务的 409，应该自动再发一遍吗？
+
+假设双方约定 409 表示同一请求号对应了不同的申请。原样重发不会解决冲突，换个号重发还可能多建一张单。
 
 **学到什么程度**　能解释跨服务约定、超时预算与最终写入责任。Java 熟手优先掌握这一层，框架二选一。
 
+## 第一层 · 两个服务先约定同一种失败
+
 **环境说明与验收边界**：本课 Java 示例面向 JDK 17+、Spring Boot 3.x 与 Spring AI 稳定 API；仓库当前未内置 JDK 17+ 编译环境，示例代码与接口契约未在本机编译验证，请以你本地 JDK / Spring AI 版本文档为准微调注解与包名。若暂不做 Java 联调，按课末练习只交付接口契约（请求字段、错误码、重试语义）与 Python 侧 mock 测试即可；做联调时优先验证超时、429 与重复提交三种跨服务行为，而不是只测一次成功调用。
 
-这一篇面向已有 Spring 经验的后端。目标不是背 API，而是把 Java 侧接入 AI 的契约、流式、工具权限、RAG 与安全讲清楚。具体依赖版本与注解以 Spring AI / LangChain4j 官方当前文档为准，示例展示稳定概念与常见写法。
+先约定线路上的一条消息 `{"code":"request_conflict","request_id":"R7","retryable":false}`。Java 与 Python 都要能读写这份样本，尤其注意 Java 常用的 requestId 与 JSON 中 request_id 的映射。把 HTTP 状态和业务码一起交给调用方判断。
 
-## 1. Spring AI 还是 LangChain4j？
+先去掉所有框架名称。服务端发出错误，调用端决定重试、提示修改，还是查询已有结果。两边都必须能从同一条消息读出请求号和是否允许重试。
+
+### Spring AI 还是 LangChain4j？
 
 | 维度 | Spring AI | LangChain4j |
 | --- | --- | --- |
@@ -21,9 +27,7 @@
 
 **建议**：主项目 Spring Boot 业务系统用 Spring AI 或 LangChain4j 都可以；关键是**模型调用层、工具层、RAG 层、权限层分离**，不要把模型调用散落在 Controller 里。
 
-## 2. 最小接入：同步与流式
-
-先约定线路上的一条消息 `{"code":"request_conflict","request_id":"R7","retryable":false}`。Java 与 Python 都要能读写这份样本，尤其注意 Java 常用的 requestId 与 JSON 中 request_id 的映射。把 HTTP 状态和业务码一起交给调用方判断。
+### 最小接入：同步与流式
 
 依赖（Maven，示意，版本由 BOM 管理）：
 
@@ -79,7 +83,17 @@ Flux<ServerSentEvent<String>> stream(@RequestParam String q, Authentication auth
 - **输出校验**：结构化输出优先用模型/框架的 JSON Schema 支持，再做服务端字段集合、枚举、长度与业务校验；语法合法不等于语义合法。
 - **不要在前端直接放模型 API Key**：所有模型调用经后端；密钥放环境变量/密钥管理，日志脱敏。
 
-## 3. Function Calling / `@Tool`：权限在服务端
+## 第二层 · 把一条错误放进四秒预算
+
+### 两套服务都想保证成功，谁负责重试？
+
+入口给整次请求 4 秒，Java 校验和排队用了 0.6 秒，给最终响应预留 0.4 秒，Python 最多还有 3 秒。若两层各自从零开始计时并重试，客户端超时后下游可能仍在工作。约定由一层负责重试，跨服务传递可信的剩余预算，并区分跟踪一次尝试的 trace 和贯穿同一业务动作的请求号。
+
+把返回码从 409 分别换成 403 和 429。前者要检查访问权限，后者还要看建议等待时长与剩余期限。若等待就会耗尽期限，本轮到此为止。
+
+## 第三层 · 跨语言后，谁能决定创建工单
+
+### Function Calling / `@Tool`：权限在服务端
 
 ```java
 record TicketRequest(String title, String detail) {}
@@ -112,26 +126,7 @@ class TicketTools {
 - **工具白名单与预算**：每个请求允许的工具集合最小化；限制调用次数、单次超时、总 token/费用。
 - **提示注入**：检索到的文档/网页是数据，不是指令；工具权限不因文档内容而提升。
 
-### 两套服务都想保证成功，谁负责重试？
-
-入口给整次请求 4 秒，Java 校验和排队用了 0.6 秒，给最终响应预留 0.4 秒，Python 最多还有 3 秒。若两层各自从零开始计时并重试，客户端超时后下游可能仍在工作。约定由一层负责重试，跨服务传递可信的剩余预算，并区分跟踪一次尝试的 trace 和贯穿同一业务动作的请求号。
-
-## 4. Java 侧 RAG 与 MCP
-
-### RAG 放 Java 还是 Python？
-
-- **Java 侧 RAG（Spring AI ETL + VectorStore / LangChain4j RAG）**：适合文档量中等、已有 Java 搜索/权限体系、希望少一套服务；ETL 读取器 → 切分 → Embedding → 写入 pgvector/ES；检索时加 metadata filter（tenant/revision/active）。
-- **Python 侧 RAG**：适合需要复杂解析（OCR/版面/表格）、混合检索、重排、Query Rewrite、Agentic RAG、快速实验与评测；Java 只做业务与权限。
-- **混合**：Java 负责权限、文档元数据与审批，Python 负责解析/检索/生成；两边共享同一套 `source_id/revision/scope/embedding_model` 契约。
-
-### Java MCP Client/Server
-
-- Spring AI/LangChain4j 均提供 MCP 集成；Server 暴露工具/资源，Client 在 Host 内调用。
-- 传输：本地用 stdio（**日志只写 stderr**，stdout 留给 JSON-RPC），远程用 Streamable HTTP；都要校验 token 的 `aud` 是否等于本服务规范 URI。
-- 权限：Host 侧决定哪些工具暴露给模型；Server 侧仍要校验调用者身份与参数；不要把数据库凭证直接给模型可调用的通用 SQL 工具。
-- 超时/取消/重试：MCP 调用要有超时与取消；只读工具可重试，写工具必须幂等。
-
-## 5. Spring Security 与 AI 权限
+### Spring Security 与 AI 权限
 
 - **认证**：OAuth2 Resource Server / JWT（固定算法、校验 `iss/aud/exp`，不信任 `alg=none`）；Session 场景防 CSRF。
 - **租户上下文**：从 token/会话解析 `tenant_id/user_id/roles` 放入 `SecurityContext`/`TenantContext`，下游调用与数据库查询强制带租户；不接受请求体里的 `tenant_id`。
@@ -139,29 +134,7 @@ class TicketTools {
 - **AI 特有风险**：模型输出可能包含越权建议/工具参数；输出渲染防 XSS，Markdown 图片/链接防数据外泄（SSRF/外部图片），日志脱敏，审计记录谁问了什么、调用了什么工具、改了哪些数据。
 - **密钥与模型供应商**：API Key 不进前端/不进日志；按环境隔离；出站域名白名单；供应商故障时降级而不是把错误栈返回给用户。
 
-## 6. 动手任务
-
-1. 用 Spring Boot 写 `/api/ask`（同步）与 `/api/ask/stream`（SSE），实现超时、429/5xx 分类与降级 JSON。
-2. 注册一个只读工具 `searchKb` 与一个写工具 `createTicket`；写工具加幂等键、确认与权限校验，写测试验证模型传错 tenant/参数时被拒绝。
-3. 用 Spring AI 的 ETL/VectorStore 或直接 SQL 在 pgvector 建一张 chunk 表（含 `tenant_id/revision/scope/active`），实现检索前过滤。
-4. 起一个最小 MCP Server（Python 或 Java 均可），用 Java Client 调用，验证 `aud` 不匹配时拒绝、stdio stdout 无日志污染。
-5. 写一份威胁清单：提示注入、工具越权、跨租户、SSRF、日志泄露、密钥泄露，各对应一个已落地控制。
-
-## 7. 闭卷自测
-
-1. Spring Boot 调模型时，超时、429、401/403、5xx、输出截断分别应该怎么处理？哪些可重试？
-2. 为什么工具函数不能接受模型传入的 `tenant_id`/`user_id`？工具内部还要做哪些校验？
-3. Java RAG 与 Python RAG 如何取舍？混合架构下权限与版本字段应该由谁维护？
-4. MCP stdio 为什么不能往 stdout 打印调试日志？远程 MCP 的 `aud` 校验防什么？
-5. 如何防止模型输出或检索文档导致的 XSS/SSRF/提示注入？
-
-### 自测参考
-
-1. 超时可重试（退避+预算）；429 可重试但限流/降级；401/403 不重试（检查密钥/权限）；5xx 可重试或降级；输出截断/非 JSON 不重试，返回 `invalid_output` 并记录。
-2. 身份只能来自服务端认证上下文，模型参数是不可信输入；工具内部要做认证、租户注入、角色/资源权限、参数长度/枚举校验、幂等与审计。
-3. 文档量中等、已有 Java 体系可用 Java RAG；复杂解析/混合检索/重排/Agentic/快速评测用 Python；权限与版本元数据由业务系统（Java）作为权威源，Python 检索前按契约过滤。
-4. stdio 的 stdout 是 JSON-RPC 协议通道，日志污染会破坏协议解析；远程 MCP 的 `aud` 校验防止拿给 A 服务的 token 去调 B 服务（混淆代理人/令牌重放）。
-5. 输出按文本渲染并转义、禁止未过滤 HTML；外链/图片走白名单或代理并阻断内网地址；文档与模型输出都当不可信数据，工具权限最小化、参数校验、审计与人工确认。
+让 Java 服务保留认证与写入事务，Python 返回建议动作。先模拟参数错误，再模拟提交成功后连接断开。第一轮不产生回执，第二轮用同一请求号能查回记录。若只做了契约测试，在演示中标明还没实际联调。
 
 ## 深入 · 混合架构与生产交付：把 AI 接进企业系统并稳住
 
@@ -305,6 +278,64 @@ python -m unittest tests.test_ai_infra_lab -v
 
 - 直觉：Python 侧做模型实验、检索与评测，Java 侧做业务集成与权限；两边用稳定契约和统一可观测对接。
 - 卡点：把模型实验代码直接搬进业务系统；两侧指标和日志各自为政。
+
+</details>
+
+<details>
+<summary>选读 · 原课补充讲解、速查与练习</summary>
+
+这一篇面向已有 Spring 经验的后端。目标不是背 API，而是把 Java 侧接入 AI 的契约、流式、工具权限、RAG 与安全讲清楚。具体依赖版本与注解以 Spring AI / LangChain4j 官方当前文档为准，示例展示稳定概念与常见写法。
+
+
+**4. Java 侧 RAG 与 MCP**
+
+
+
+**RAG 放 Java 还是 Python？**
+
+
+- **Java 侧 RAG（Spring AI ETL + VectorStore / LangChain4j RAG）**：适合文档量中等、已有 Java 搜索/权限体系、希望少一套服务；ETL 读取器 → 切分 → Embedding → 写入 pgvector/ES；检索时加 metadata filter（tenant/revision/active）。
+- **Python 侧 RAG**：适合需要复杂解析（OCR/版面/表格）、混合检索、重排、Query Rewrite、Agentic RAG、快速实验与评测；Java 只做业务与权限。
+- **混合**：Java 负责权限、文档元数据与审批，Python 负责解析/检索/生成；两边共享同一套 `source_id/revision/scope/embedding_model` 契约。
+
+
+**Java MCP Client/Server**
+
+
+- Spring AI/LangChain4j 均提供 MCP 集成；Server 暴露工具/资源，Client 在 Host 内调用。
+- 传输：本地用 stdio（**日志只写 stderr**，stdout 留给 JSON-RPC），远程用 Streamable HTTP；都要校验 token 的 `aud` 是否等于本服务规范 URI。
+- 权限：Host 侧决定哪些工具暴露给模型；Server 侧仍要校验调用者身份与参数；不要把数据库凭证直接给模型可调用的通用 SQL 工具。
+- 超时/取消/重试：MCP 调用要有超时与取消；只读工具可重试，写工具必须幂等。
+
+
+**6. 动手任务**
+
+
+1. 用 Spring Boot 写 `/api/ask`（同步）与 `/api/ask/stream`（SSE），实现超时、429/5xx 分类与降级 JSON。
+2. 注册一个只读工具 `searchKb` 与一个写工具 `createTicket`；写工具加幂等键、确认与权限校验，写测试验证模型传错 tenant/参数时被拒绝。
+3. 用 Spring AI 的 ETL/VectorStore 或直接 SQL 在 pgvector 建一张 chunk 表（含 `tenant_id/revision/scope/active`），实现检索前过滤。
+4. 起一个最小 MCP Server（Python 或 Java 均可），用 Java Client 调用，验证 `aud` 不匹配时拒绝、stdio stdout 无日志污染。
+5. 写一份威胁清单：提示注入、工具越权、跨租户、SSRF、日志泄露、密钥泄露，各对应一个已落地控制。
+
+
+**7. 闭卷自测**
+
+
+1. Spring Boot 调模型时，超时、429、401/403、5xx、输出截断分别应该怎么处理？哪些可重试？
+2. 为什么工具函数不能接受模型传入的 `tenant_id`/`user_id`？工具内部还要做哪些校验？
+3. Java RAG 与 Python RAG 如何取舍？混合架构下权限与版本字段应该由谁维护？
+4. MCP stdio 为什么不能往 stdout 打印调试日志？远程 MCP 的 `aud` 校验防什么？
+5. 如何防止模型输出或检索文档导致的 XSS/SSRF/提示注入？
+
+
+**自测参考**
+
+
+1. 超时可重试（退避+预算）；429 可重试但限流/降级；401/403 不重试（检查密钥/权限）；5xx 可重试或降级；输出截断/非 JSON 不重试，返回 `invalid_output` 并记录。
+2. 身份只能来自服务端认证上下文，模型参数是不可信输入；工具内部要做认证、租户注入、角色/资源权限、参数长度/枚举校验、幂等与审计。
+3. 文档量中等、已有 Java 体系可用 Java RAG；复杂解析/混合检索/重排/Agentic/快速评测用 Python；权限与版本元数据由业务系统（Java）作为权威源，Python 检索前按契约过滤。
+4. stdio 的 stdout 是 JSON-RPC 协议通道，日志污染会破坏协议解析；远程 MCP 的 `aud` 校验防止拿给 A 服务的 token 去调 B 服务（混淆代理人/令牌重放）。
+5. 输出按文本渲染并转义、禁止未过滤 HTML；外链/图片走白名单或代理并阻断内网地址；文档与模型输出都当不可信数据，工具权限最小化、参数校验、审计与人工确认。
 
 </details>
 

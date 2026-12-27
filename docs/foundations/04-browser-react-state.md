@@ -95,7 +95,7 @@ Effect 依赖数组与闭包：effect 函数闭包捕获哪次渲染的变量，
 
 ```text
 fetch('/ask', { method: 'POST', headers, body: JSON.stringify(question), signal: controller.signal })
-  ↓ response.body.getReader() + TextDecoder({stream: true})
+  ↓ response.body.getReader() 读取字节，复用同一个 decoder.decode(chunk, {stream: true})
 字节块（可能把一个汉字拆在两个网络包里！）
   ↓ 流式 TextDecoder 拼回字符串，放进行缓冲区
 按空行切分 SSE 事件块 → 每块内按行解析 event: / data:（多行 data 用 \n 连接）

@@ -2,15 +2,17 @@
 
 > 后端、数据库与部署　·　主课　·　本课焦点：用 SQL 保存工单　·　含验收约 2 小时
 
-**为什么报表说建了三张单，列表里却只有两张？** T1 有两条处理记录，T2 还没人接手。要显示每张单的进展，先想清楚结果里一行代表什么。
+## 引子 · 为什么报表说建了三张单，列表里却只有两张？
+
+T1 有两条处理记录，T2 还没人接手。要显示每张单的进展，先想清楚结果里一行代表什么。
 
 **学到什么程度**　能手算查询行数、NULL 和分组结果。数据库内部执行算法等慢查询出现再看。
 
-## 一、为什么这一部分很重要
+## 第一层 · 先决定一行代表一件什么事
 
-前 5 章你写的接口，所有数据都存在内存里或者 JSON 文件里，重启就没。**真实项目离不开数据库**：用户、订单、文章、评论，都得有个稳的地方放。这一周把 SQL 这门"40 多年没过时的语言"学透，后面 5 周才有根基。
+如果 T1 的两次处理都写回工单的同一列，第二次会覆盖第一次。拆成两张表，工单号在工单表只出现一次，在处理表可以多次出现。
 
-## 二、数据库到底是什么
+### 数据库到底是什么
 
 **类比**：把数据库想成"加了安全员的超大版 Excel"。
 
@@ -34,7 +36,10 @@
 
 **结论**：90% 的项目首选 PostgreSQL，必要时再加 Redis 缓存、Elasticsearch 搜索、MongoDB 存 schemaless 数据。
 
-## 三、安装 PostgreSQL（Docker 方式）
+练习可使用独立的 PostgreSQL 测试库。若暂时没有数据库，先用纸笔推演。第二层和第三层的查询还可以用 Python 自带的 SQLite 验证，在 `sqlite3.connect(":memory:")` 返回的连接上用 `execute(sql).fetchall()` 运行完整查询。后面的 PostgreSQL 专有语法仍需对应环境。
+
+<details>
+<summary>按需展开 · 安装 PostgreSQL（Docker 方式）</summary>
 
 ```bash
 docker run -d --name pg \
@@ -68,32 +73,9 @@ docker exec -it pg psql -U dev -d playground
 
 **图形客户端**：DBeaver（免费，全能）、TablePlus（颜值高，付费）、pgAdmin（官方）。
 
-<details>
-<summary>按需查阅 · 四、数据类型速查</summary>
-
-| 类型 | 说明 | 示例 |
-|---|---|---|
-| `integer` / `int` | 32 位整数 | `42` |
-| `bigint` | 64 位 | 大流水号 |
-| `numeric(10,2)` | 精确小数（钱必须用） | `199.99` |
-| `real` / `double precision` | 浮点（有精度问题） | 科学计算 |
-| `text` | 不限长度字符串 | 文章正文 |
-| `varchar(n)` | 限长字符串 | 用户名 |
-| `boolean` | true / false | 是否激活 |
-| `date` | 年月日 | `2026-06-19` |
-| `timestamp` / `timestamptz` | 时间戳，**带时区版本**优先 | `now()` |
-| `uuid` | 全局唯一 ID | `gen_random_uuid()` |
-| `jsonb` | 二进制 JSON，可索引 | `{"a":1}` |
-| `text[]` | 数组 | `ARRAY['a','b']` |
-
-**踩坑**：
-- 钱**永远不用 float**，用 `numeric`
-- 时间统一存 `timestamptz`，应用层显示再转时区
-- 字符串别写死 `varchar(20)`，业务一改就崩，用 `text` 配 CHECK 约束
-
 </details>
 
-## 五、DDL：建表改表
+### DDL：建表改表
 
 ```sql
 -- 建表
@@ -148,7 +130,7 @@ CREATE TABLE posts (
 
 多租户设计的核心不变量：**租户内的业务唯一性要用联合唯一约束 `(tenant_id, idempotency_key)`，而不是全局 `idempotency_key` 唯一**（否则两个互不相干的租户恰好用了相同单号会互相冲突），同时所有查询都必须带 `tenant_id` 条件。
 
-## 六、DML：增删改
+### DML：增删改
 
 ```sql
 -- 插入
@@ -177,7 +159,20 @@ ON CONFLICT (email) DO UPDATE
 
 `ON CONFLICT DO NOTHING` 是另一个常用变体，适合"有就跳过"。
 
-## 七、DQL：查询
+## 第二层 · 两张单如何变成三行
+
+先独立运行这条只读查询。WITH 给两组临时数据命名，VALUES 直接列出每一行，无需提前建表。先把结果写在纸上再执行。
+```sql
+WITH tickets(id) AS (VALUES ('T1'), ('T2')),
+     events(ticket, action) AS (VALUES ('T1','接收'), ('T1','处理'))
+SELECT t.id, e.action FROM tickets t
+LEFT JOIN events e ON e.ticket = t.id
+ORDER BY t.id, e.action;
+```
+
+从工单出发做左连接，纸上会出现 `(T1,记录甲)`、`(T1,记录乙)` 和 `(T2,NULL)`。`COUNT(*)` 得到 3，按工单主键去重得到 2。若要统计各单的处理次数，按工单分组后数非空的记录主键，才会得到 2 和 0。
+
+### DQL：查询
 
 ```sql
 SELECT id, username, created_at
@@ -199,32 +194,9 @@ LIMIT 20 OFFSET 40;
 | `ORDER BY x DESC NULLS LAST` | 排序 |
 | `LIMIT / OFFSET` | 分页 |
 
-## 八、聚合与分组
+### JOIN：多表的灵魂
 
-```sql
-SELECT
-  date_trunc('day', created_at) AS day,
-  count(*)            AS total,
-  count(DISTINCT author_id) AS authors,
-  avg(length(body))   AS avg_len
-FROM posts
-WHERE created_at > now() - interval '30 days'
-GROUP BY day
-HAVING count(*) > 10
-ORDER BY day;
-```
-
-**WHERE vs HAVING**：WHERE 在分组前过滤行，HAVING 在分组后过滤组。
-
-### 没人处理和处理耗时为零，平均值里有什么差别？
-
-三张单的处理分钟数是 0、10、NULL。`COUNT(*)` 是 3，`COUNT(minutes)` 是 2，`AVG(minutes)` 是 5。先用 COALESCE 把空值补成 0 再求平均就变成约 3.33。若 NULL 表示尚未办结，补零会让等待越久的积压单看起来处理越快。把已完成单的平均耗时和待处理数量分开报告。
-
-## 九、JOIN：多表的灵魂
-
-从工单出发做左连接，纸上会出现 `(T1,记录甲)`、`(T1,记录乙)` 和 `(T2,NULL)`。`COUNT(*)` 得到 3，按工单主键去重得到 2。若要统计各单的处理次数，按工单分组后数非空的记录主键，才会得到 2 和 0。
-
-### 先按条件配对，再处理没有匹配的行
+#### 先按条件配对，再处理没有匹配的行
 
 把上面的工单换成用户和文章。用户 1 没有文章，用户 2 有文章 P 和 Q。按作者编号做 INNER JOIN，得到 `(2,P)` 与 `(2,Q)` 两行。相同的用户编号可以出现多次，因为每一对满足条件的行都会产生一行结果。
 
@@ -250,7 +222,42 @@ FROM employees e
 LEFT JOIN employees m ON m.id = e.manager_id;
 ```
 
-## 十、子查询、CTE、窗口函数
+## 第三层 · 让每张单重新只占一行
+
+保留前两行数据定义，把 SELECT 及其后面的内容换成下面三行。先不要删掉两个计数中的任何一个。
+```sql
+SELECT t.id, COUNT(*), COUNT(e.action) FROM tickets t
+LEFT JOIN events e ON e.ticket = t.id
+GROUP BY t.id ORDER BY t.id;
+```
+T1 得到 2 和 2，T2 得到 1 和 0。左连接保留了 T2 那一行，但没有对应动作。若动作本身也允许为空，应改数处理记录中保证非空的主键。
+
+### 聚合与分组
+
+```sql
+SELECT
+  date_trunc('day', created_at) AS day,
+  count(*)            AS total,
+  count(DISTINCT author_id) AS authors,
+  avg(length(body))   AS avg_len
+FROM posts
+WHERE created_at > now() - interval '30 days'
+GROUP BY day
+HAVING count(*) > 10
+ORDER BY day;
+```
+
+**WHERE vs HAVING**：WHERE 在分组前过滤行，HAVING 在分组后过滤组。
+
+### 没人处理和处理耗时为零，平均值里有什么差别？
+
+三张单的处理分钟数是 0、10、NULL。`COUNT(*)` 是 3，`COUNT(minutes)` 是 2，`AVG(minutes)` 是 5。先用 COALESCE 把空值补成 0 再求平均就变成约 3.33。若 NULL 表示尚未办结，补零会让等待越久的积压单看起来处理越快。把已完成单的平均耗时和待处理数量分开报告。
+
+## 第四层 · 当报表还要筛选动作
+
+只统计“处理”时，把 `AND e.action = '处理'` 接到 ON 后，再试把条件放到 WHERE。第二版连 T2 那一行也删了。先决定报表要不要保留零记录工单，再选择过滤位置。
+
+### 子查询、CTE、窗口函数
 
 **子查询 + EXISTS**：
 
@@ -312,7 +319,58 @@ FROM exam;
 | LAG/LEAD | 取前/后 N 行 |
 | SUM/AVG OVER | 累计/分组聚合保留行 |
 
-## 十一、jsonb 与数组
+<details>
+<summary>难点复盘 · 试着解释案例中发生了什么</summary>
+
+**难点 1 · 为什么 NULL = NULL 不成立**
+
+- 直觉：NULL 表示未知，任何与未知的比较结果还是未知，只能用 IS NULL 判断。
+- 卡点：`NOT IN (子查询)` 里只要有一行 NULL，整个条件就可能永不成立；用 NOT EXISTS 更稳。
+- 自测：解释 `WHERE status != 'closed'` 为什么漏掉 status 为 NULL 的行。
+
+**难点 2 · LEFT JOIN 后加 WHERE 为什么变成了 INNER JOIN**
+
+- 直觉：LEFT JOIN 保留左表所有行，右表没匹配的列补 NULL；随后 WHERE 对右表列要求非空，就把这些行滤掉了。
+- 卡点：把右表的过滤条件写在 WHERE 而不是 ON 里。
+- 自测：要保留所有用户并只统计已支付订单，过滤条件应放 ON 还是 WHERE？
+
+</details>
+
+<details>
+<summary>选读 · 原课补充讲解、速查与练习</summary>
+
+**一、为什么这一部分很重要**
+
+
+前 5 章你写的接口，所有数据都存在内存里或者 JSON 文件里，重启就没。**真实项目离不开数据库**：用户、订单、文章、评论，都得有个稳的地方放。这一周把 SQL 这门"40 多年没过时的语言"学透，后面 5 周才有根基。
+
+
+**四、数据类型速查**
+
+
+| 类型 | 说明 | 示例 |
+|---|---|---|
+| `integer` / `int` | 32 位整数 | `42` |
+| `bigint` | 64 位 | 大流水号 |
+| `numeric(10,2)` | 精确小数（钱必须用） | `199.99` |
+| `real` / `double precision` | 浮点（有精度问题） | 科学计算 |
+| `text` | 不限长度字符串 | 文章正文 |
+| `varchar(n)` | 限长字符串 | 用户名 |
+| `boolean` | true / false | 是否激活 |
+| `date` | 年月日 | `2026-06-19` |
+| `timestamp` / `timestamptz` | 时间戳，**带时区版本**优先 | `now()` |
+| `uuid` | 全局唯一 ID | `gen_random_uuid()` |
+| `jsonb` | 二进制 JSON，可索引 | `{"a":1}` |
+| `text[]` | 数组 | `ARRAY['a','b']` |
+
+**踩坑**：
+- 钱**永远不用 float**，用 `numeric`
+- 时间统一存 `timestamptz`，应用层显示再转时区
+- 字符串别写死 `varchar(20)`，业务一改就崩，用 `text` 配 CHECK 约束
+
+
+**十一、jsonb 与数组**
+
 
 ```sql
 -- 包含
@@ -329,7 +387,9 @@ SELECT * FROM users WHERE 'admin' = ANY(tags);
 SELECT * FROM users WHERE tags && ARRAY['admin','vip'];   -- 交集非空
 ```
 
-## 十二、视图与物化视图
+
+**十二、视图与物化视图**
+
 
 ```sql
 -- 视图：每次查实时计算
@@ -345,15 +405,18 @@ SELECT date_trunc('day', created_at) AS d, count(*) FROM posts GROUP BY 1;
 REFRESH MATERIALIZED VIEW CONCURRENTLY mv_daily_stats;
 ```
 
-## 十三、本课练习
+
+**十三、本课练习**
+
 
 1. **LeetCode SQL 50 题**全做（Easy → Medium）
 2. **SQLZoo** 全部 9 关
 3. 设计博客系统 schema：`users / posts / comments / tags / post_tags`，写出建表 SQL，造 100 条假数据，写 10 条业务 SQL（最热文章、近 7 天活跃作者…）
 4. 用 jsonb 设计一个"动态表单提交"表，写 5 条查询
 
-<details>
-<summary>原课自测清单（选做）</summary>
+
+**原课自测清单**
+
 
 - [ ] 能在 5 分钟内用 Docker 起一个 PG，并用 psql 连上
 - [ ] 默写 8 种数据类型适用场景
@@ -362,23 +425,6 @@ REFRESH MATERIALIZED VIEW CONCURRENTLY mv_daily_stats;
 - [ ] 窗口函数能解决"组内 Top N"
 - [ ] jsonb 至少会 3 种查询写法
 - [ ] LeetCode SQL 通过 ≥ 30 道
-
-</details>
-
-<details>
-<summary>难点复盘 · 试着解释案例中发生了什么</summary>
-
-**难点 1 · 为什么 NULL = NULL 不成立**
-
-- 直觉：NULL 表示未知，任何与未知的比较结果还是未知，只能用 IS NULL 判断。
-- 卡点：`NOT IN (子查询)` 里只要有一行 NULL，整个条件就可能永不成立；用 NOT EXISTS 更稳。
-- 自测：解释 `WHERE status != 'closed'` 为什么漏掉 status 为 NULL 的行。
-
-**难点 2 · LEFT JOIN 后加 WHERE 为什么变成了 INNER JOIN**
-
-- 直觉：LEFT JOIN 保留左表所有行，右表没匹配的列补 NULL；随后 WHERE 对右表列要求非空，就把这些行滤掉了。
-- 卡点：把右表的过滤条件写在 WHERE 而不是 ON 里。
-- 自测：要保留所有用户并只统计已支付订单，过滤条件应放 ON 还是 WHERE？
 
 </details>
 

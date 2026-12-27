@@ -26,7 +26,7 @@ CASES = {
     "00.03": Case(
         "文件系统结构",
         "**为什么文件明明还在，命令却说找不到？** 在练习目录新建 `VPN 申请.txt`，写两行文字。先把它想成“从我站的位置走到这份文件”，再换一个起点试试。",
-        "在 PowerShell 运行 `$p = (Resolve-Path '.\\VPN 申请.txt').Path`，用 `$p` 看完整位置。执行 `Get-Content -LiteralPath $p -TotalCount 2` 后用 `Push-Location ..` 到上一级，再执行同一条读取命令。变量里的完整地址没有变。",
+        "在 PowerShell 运行 `$p = (Resolve-Path '.\\VPN 申请.txt').Path`，用 `$p` 看完整位置。再执行 `Get-Content -LiteralPath $p -TotalCount 2`。两次读到同样的文字。接下来保留这个变量，改变终端所在的位置。",
         "新位置里的 `.\\VPN 申请.txt` 指向父目录下的同名文件。即使碰巧有这份文件，读到的也可能是另一份。引号负责把含空格的名称当作一个参数。结束时用 `Pop-Location` 返回。",
     ),
     "00.02": Case(

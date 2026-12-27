@@ -1,16 +1,24 @@
 # 29 函数与this
 
-> JavaScript 与浏览器　·　主课　·　本课焦点：传递回调时保留调用者　·　含验收约 2 小时
+> JavaScript 与浏览器　·　主课　·　本课焦点：传递回调时保留调用者　·　含验收约 1.5 小时
 
-**直接点客户端的方法能查到数据，把方法交给按钮却出错了。** 如果 `client.ask()` 里面读了 `this.url`，把它拆成 `const ask = client.ask; ask()` 会保留哪个调用者？
+## 引子 · 直接点客户端的方法能查到数据，把方法交给按钮却出错了。
+
+如果 `client.ask()` 里面读了 `this.url`，把它拆成 `const ask = client.ask; ask()` 会保留哪个调用者？
 
 **学到什么程度**　分清普通调用、方法调用和箭头函数。手写完整 bind 可以后学。
 
-> 本课目标：把 JS 函数玩明白。重点是 `this` 的 5 种绑定（这是 JS 区别于 Python 的最大坑），以及箭头函数为何不绑 this。结束时你应该能手写 `myCall / myApply / myBind`。
+## 第一层 · 两种写法看起来只差一对括号
 
-**这一课的主线**　前半段函数写法、参数和解构都在说“函数是值，可以传来传去”；后半段的 this 恰恰是这个特点的副作用——函数一旦被单独拿出来调用，原来所属的对象就丢了。学完这一课你应该能用“调用点是谁”统一解释所有 this 现象，而不是背五种口诀。
+```js
+const client = { url: "/ask", ask() { return this.url } }
+const ask = client.ask
+console.log(client.ask())
+console.log(ask === client.ask)
+```
+两次拿到的是同一个函数。把最后一行换成 `console.log(ask())`，在 .mjs 文件中观察报错。既然函数没换，调用时少了谁？
 
-## 1. 函数声明 vs 函数表达式
+### 函数声明 vs 函数表达式
 
 ```javascript
 // 声明式：会被"提升"到顶部
@@ -30,27 +38,8 @@ const sub = function(a, b) { return a - b; };
 
 > **类比 Python**：Python 的 `def f():` 必须先定义后调用，类似 JS 的"表达式"。JS 的"声明式提升"是独有的小坑。
 
-## 2. 箭头函数
-
-```javascript
-const add = (a, b) => a + b;            // 单表达式自动 return
-const square = x => x * x;              // 单参数可省括号
-const log = () => console.log('hi');    // 无参数必须写 ()
-const make = x => ({ value: x });       // 返回对象字面量要套 ()
-```
-
-箭头函数 vs 普通函数 5 大区别：
-1. **没有自己的 `this`**（继承外层）
-2. **没有 `arguments`**（用 `...args` 替代）
-3. **不能用作构造函数**（`new` 会报错）
-4. **没有 `prototype`**
-5. **不能 `yield`**（不能写 generator）
-
-### 箭头函数究竟在哪一刻取得接收者？
-
-在对象的普通方法 `make(){ return () => this.url }` 中创建箭头函数。用 `const read = client.make()` 得到它，再用 `read.call(other)` 调用，读到的仍是 client 的地址。箭头函数沿定义时所在的作用域找 this，call 无法替换这个绑定。若随后修改 client.url，回调会读到新值，保存的并非旧网址字符串。
-
-## 3. 默认参数 + 剩余参数
+<details>
+<summary>按需展开 · 默认参数 + 剩余参数</summary>
 
 ```javascript
 function greet(name = '陌生人', greeting = '你好') {
@@ -68,7 +57,10 @@ sum(1, 2, 3, 4);          // 10
 
 > 类比 Python：`def greet(name='陌生人')` 一样，`*args` ↔ `...nums`。
 
-## 4. 解构赋值
+</details>
+
+<details>
+<summary>按需展开 · 解构赋值</summary>
 
 ```javascript
 // 数组解构
@@ -90,7 +82,10 @@ showUser({ name: 'Tom' });    // Tom 0
 
 > 类比 Python：`a, b, c = [1,2,3]` 类似数组解构。对象解构 Python 没有，是 JS 的便利之一。
 
-## 5. 高阶函数三剑客
+</details>
+
+<details>
+<summary>按需展开 · 高阶函数三剑客</summary>
 
 "高阶函数"= 接受函数为参数，或返回函数。
 
@@ -117,17 +112,21 @@ const result = nums
 
 **机制串讲 · 参数与解构是“怎么把值递给函数”，JS 默认参数每次调用才算**
 
-第 1–5 节讲的是函数作为“值”被传来传去时的包装细节：函数声明会被整体提升（执行前就能调用），函数表达式存在变量里所以受变量声明规则约束；箭头函数省掉了 `function` 关键字、写法紧凑，更重要的是它自己不创建 this（后面讲）。默认参数和剩余参数让函数接口有弹性，解构赋值让函数能直接从对象参数里挑需要的字段，减少 `opts.a`、`opts.b` 的重复书写。
+把函数作为参数传递时，先弄清它在何时创建。函数声明会被整体提升（执行前就能调用），函数表达式存在变量里所以受变量声明规则约束；箭头函数省掉了 `function` 关键字、写法紧凑，更重要的是它自己不创建 this（后面讲）。默认参数和剩余参数让函数接口有弹性，解构赋值让函数能直接从对象参数里挑需要的字段，减少 `opts.a`、`opts.b` 的重复书写。
 
 这里有一个和 Python 对照特别值得记的原理差异：Python 的默认参数在函数定义时只求值一次（所以可变默认列表会累积），JS 的默认参数表达式是在每次调用且该参数为 undefined 时重新求值的——`function f(x = Date.now())` 每次调用拿到的是当时的新时间，默认写 `{}` 或 `[]` 也不会跨调用共享同一个数组。高阶函数 map/filter/reduce 之所以在 JS 里天天用，是因为函数值传参没有额外仪式；它们的共同点是接收回调并决定“怎么遍历、怎么把结果收起来”，reduce 只是把“累加器 + 当前项”合并这一步抽象出来。
 
-## 6. `this` 的 5 种绑定（JS 最大坑）
+</details>
+
+## 第二层 · 把一次调用拆成函数和接收者
 
 看调用时点号左边是谁。普通方法被单独取出后，严格模式下独立调用的 this 是 undefined。把 `() => client.ask()` 交给按钮，回调执行时仍然明确通过 client 调用，就能取回原地址。
 
+### `this` 的 5 种绑定（JS 最大坑）
+
 > Python 的 `self` 必须显式写在第一个参数；JS 的 `this` 是隐式的，调用方式决定 `this` 指向。
 
-### 规则 1：默认绑定（普通调用）
+#### 规则 1：默认绑定（普通调用）
 ```javascript
 function show() { console.log(this); }
 show();
@@ -135,7 +134,7 @@ show();
 // 非严格 → window / global
 ```
 
-### 规则 2：隐式绑定（作为方法调用）
+#### 规则 2：隐式绑定（作为方法调用）
 ```javascript
 const user = {
   name: 'Tom',
@@ -146,7 +145,7 @@ const fn = user.hi;
 fn();             // undefined  this 丢了！
 ```
 
-### 规则 3：显式绑定（call / apply / bind）
+#### 规则 3：显式绑定（call / apply / bind）
 ```javascript
 function intro(city, hobby) {
   console.log(`${this.name} 来自 ${city}，喜欢 ${hobby}`);
@@ -165,7 +164,7 @@ bound('写代码');                            // 后续可继续传参
 | `apply` | ✅ | 数组 | 调用结果 |
 | `bind` | ❌ | 逐个 | 新函数 |
 
-### 规则 4：new 绑定
+#### 规则 4：new 绑定
 ```javascript
 function User(name) { this.name = name; }
 const u = new User('Tom');
@@ -173,7 +172,7 @@ const u = new User('Tom');
 console.log(u.name); // 'Tom'
 ```
 
-### 规则 5：箭头函数（继承外层）
+#### 规则 5：箭头函数（继承外层）
 ```javascript
 const obj = {
   name: 'Tom',
@@ -184,9 +183,33 @@ obj.fn1()();    // 'Tom'  内层箭头继承外层 fn1 的 this（=obj）
 obj.fn2();      // undefined  fn2 的外层是全局，没有 name
 ```
 
-### 优先级：new > 显式 > 隐式 > 默认
+#### 优先级：new > 显式 > 隐式 > 默认
 
-## 7. 手写 `myBind`（面试高频）
+## 第三层 · 注册回调时，到底固定了什么
+
+### 箭头函数
+
+```javascript
+const add = (a, b) => a + b;            // 单表达式自动 return
+const square = x => x * x;              // 单参数可省括号
+const log = () => console.log('hi');    // 无参数必须写 ()
+const make = x => ({ value: x });       // 返回对象字面量要套 ()
+```
+
+箭头函数 vs 普通函数 5 大区别：
+1. **没有自己的 `this`**（继承外层）
+2. **没有 `arguments`**（用 `...args` 替代）
+3. **不能用作构造函数**（`new` 会报错）
+4. **没有 `prototype`**
+5. **不能 `yield`**（不能写 generator）
+
+### 箭头函数究竟在哪一刻取得接收者？
+
+在对象的普通方法 `make(){ return () => this.url }` 中创建箭头函数。用 `const read = client.make()` 得到它，再用 `read.call(other)` 调用，读到的仍是 client 的地址。箭头函数沿定义时所在的作用域找 this，call 无法替换这个绑定。若随后修改 client.url，回调会读到新值，保存的并非旧网址字符串。
+
+对比 `client.ask.bind(client)` 和 `() => client.ask()`。注册后把 client.ask 换成一个新函数。前者仍持有原函数，后者等按钮被点时才读取属性。
+
+### 手写 `myBind`（面试高频）
 
 ```javascript
 Function.prototype.myBind = function(ctx, ...preArgs) {
@@ -222,94 +245,7 @@ Function.prototype.myCall = function(ctx, ...args) {
 
 优先级也不用死记：显式绑定和 bind 强行指定，肯定优先于点号左边的隐式对象；new 绑定连构造函数返回对象都能覆盖（构造器返回对象时用返回对象），排在最高。把 `const f = obj.m; f()` 里的函数拿出来看——赋值之后 f 就是一个普通函数，调用它的语句里没有 obj 点号，所以隐式绑定丢失，this 退回默认。写 `myBind` 时做的三件事（生成新函数、记录预设的 this 和参数、返回时用 apply 调用原函数）恰好就是把这条调用现场规则用代码实现一遍。
 
-<details>
-<summary>按需查阅 · 8. 立即执行函数 IIFE</summary>
-
-```javascript
-(function() {
-  console.log('我立即执行');
-})();
-
-(() => console.log('箭头版 IIFE'))();
-```
-
-历史用途：模块化（在没有模块系统的时代，靠 IIFE 隔离作用域）。今天用 ES Module 就行。
-
-</details>
-
-## 9. 实战练习
-
-### 练习 1：手写 EventEmitter（Node 同款）
-```javascript
-class EventEmitter {
-  constructor() { this.events = {}; }
-  on(name, fn) {
-    (this.events[name] ??= []).push(fn);
-  }
-  emit(name, ...args) {
-    (this.events[name] || []).forEach(fn => fn(...args));
-  }
-  off(name, fn) {
-    if (!this.events[name]) return;
-    this.events[name] = this.events[name].filter(f => f !== fn);
-  }
-}
-const bus = new EventEmitter();
-bus.on('msg', x => console.log('收到', x));
-bus.emit('msg', 'hello');   // 收到 hello
-```
-
-### 练习 2：this 谜题
-```javascript
-const obj = {
-  x: 10,
-  fn: function() { return this.x; },
-  arrow: () => this.x,
-};
-console.log(obj.fn());                    // 10
-console.log(obj.arrow());                 // undefined（this 指全局）
-const f = obj.fn;
-console.log(f());                          // undefined（默认绑定）
-console.log(obj.fn.call({ x: 99 }));       // 99
-```
-
-### 练习 3：链式调用计算器
-```javascript
-class Calc {
-  constructor(v = 0) { this.v = v; }
-  add(x) { this.v += x; return this; }
-  sub(x) { this.v -= x; return this; }
-  mul(x) { this.v *= x; return this; }
-  result() { return this.v; }
-}
-new Calc(10).add(5).sub(3).mul(2).result(); // 24
-```
-
-<details>
-<summary>原课自测清单（选做）</summary>
-
-- [ ] 能默写箭头函数 5 大特性
-- [ ] 看到任意函数能立即说出 `this` 指向
-- [ ] 手写过 `myBind` 至少一次（不看答案）
-- [ ] 能用 `map/filter/reduce` 链式处理数据
-- [ ] 理解解构 + 默认参数 + 剩余参数
-
-</details>
-
-## 常见错误
-
-1. **回调里 this 丢失**：`btn.onclick = obj.handle` → 用 `obj.handle.bind(obj)` 或箭头包裹
-2. **箭头函数当方法**：`obj = { fn: () => this.x }` 永远拿不到 obj
-3. **箭头函数当构造器**：`new (() => {})()` 直接报错
-4. **`forEach` 不能 break**：用 `for...of` 或 `some/every`
-
-<details>
-<summary>补充阅读（选做）</summary>
-
-- 你不知道的 JavaScript（上卷）第 2 部分 this
-- MDN this：https://developer.mozilla.org/zh-CN/docs/Web/JavaScript/Reference/Operators/this
-
-</details>
+把两种回调各调用一次，记录是哪一个改用了新逻辑。需要固定旧行为还是读取新行为，决定你选哪种写法。
 
 ## 要点复盘
 
@@ -330,6 +266,111 @@ new Calc(10).add(5).sub(3).mul(2).result(); // 24
 - 直觉：call 和 apply 立即调用并指定 this；bind 返回一个永久绑定 this 的新函数，可稍后调用。
 - 卡点：bind 之后再 call 改不了 this；bind 还能预置参数。
 - 自测：手写 myBind 时，为什么返回函数里要用 apply 而不是直接调用？
+
+</details>
+
+<details>
+<summary>选读 · 原课补充讲解、速查与练习</summary>
+
+前半段函数写法、参数和解构都在说“函数是值，可以传来传去”；后半段的 this 恰恰是这个特点的副作用——函数一旦被单独拿出来调用，原来所属的对象就丢了。学完这一课你应该能用“调用点是谁”统一解释所有 this 现象，而不是背五种口诀。
+
+> 本课目标：把 JS 函数玩明白。重点是 `this` 的 5 种绑定（这是 JS 区别于 Python 的最大坑），以及箭头函数为何不绑 this。结束时你应该能手写 `myCall / myApply / myBind`。
+
+
+**8. 立即执行函数 IIFE**
+
+
+```javascript
+(function() {
+  console.log('我立即执行');
+})();
+
+(() => console.log('箭头版 IIFE'))();
+```
+
+历史用途：模块化（在没有模块系统的时代，靠 IIFE 隔离作用域）。今天用 ES Module 就行。
+
+
+**9. 实战练习**
+
+
+
+**练习 1：手写 EventEmitter（Node 同款）**
+
+```javascript
+class EventEmitter {
+  constructor() { this.events = {}; }
+  on(name, fn) {
+    (this.events[name] ??= []).push(fn);
+  }
+  emit(name, ...args) {
+    (this.events[name] || []).forEach(fn => fn(...args));
+  }
+  off(name, fn) {
+    if (!this.events[name]) return;
+    this.events[name] = this.events[name].filter(f => f !== fn);
+  }
+}
+const bus = new EventEmitter();
+bus.on('msg', x => console.log('收到', x));
+bus.emit('msg', 'hello');   // 收到 hello
+```
+
+
+**练习 2：this 谜题**
+
+```javascript
+const obj = {
+  x: 10,
+  fn: function() { return this.x; },
+  arrow: () => this.x,
+};
+console.log(obj.fn());                    // 10
+console.log(obj.arrow());                 // undefined（this 指全局）
+const f = obj.fn;
+console.log(f());                          // undefined（默认绑定）
+console.log(obj.fn.call({ x: 99 }));       // 99
+```
+
+
+**练习 3：链式调用计算器**
+
+```javascript
+class Calc {
+  constructor(v = 0) { this.v = v; }
+  add(x) { this.v += x; return this; }
+  sub(x) { this.v -= x; return this; }
+  mul(x) { this.v *= x; return this; }
+  result() { return this.v; }
+}
+new Calc(10).add(5).sub(3).mul(2).result(); // 24
+```
+
+
+**原课自测清单**
+
+
+- [ ] 能默写箭头函数 5 大特性
+- [ ] 看到任意函数能立即说出 `this` 指向
+- [ ] 手写过 `myBind` 至少一次（不看答案）
+- [ ] 能用 `map/filter/reduce` 链式处理数据
+- [ ] 理解解构 + 默认参数 + 剩余参数
+
+
+**常见错误**
+
+
+1. **回调里 this 丢失**：`btn.onclick = obj.handle` → 用 `obj.handle.bind(obj)` 或箭头包裹
+2. **箭头函数当方法**：`obj = { fn: () => this.x }` 永远拿不到 obj
+3. **箭头函数当构造器**：`new (() => {})()` 直接报错
+4. **`forEach` 不能 break**：用 `for...of` 或 `some/every`
+
+
+**补充阅读**
+
+
+- 你不知道的 JavaScript（上卷）第 2 部分 this
+- MDN this：https://developer.mozilla.org/zh-CN/docs/Web/JavaScript/Reference/Operators/this
 
 </details>
 

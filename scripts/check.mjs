@@ -17,6 +17,15 @@ for (const [index, entry] of lessons.entries()) {
   const body = readFileSync("docs" + entry.link + ".md", "utf8")
   assert.ok(entry.link.startsWith("/mainline/" + String(index + 1).padStart(2, "0") + "-"))
   assert.ok(body.includes("## 本课验收") && !body.includes("**主线下一步**"), entry.link)
+  const lessonText = body.replace(/<details>[\s\S]*?<\/details>/g, "").split("## 本课验收")[0]
+  const layers = [...lessonText.matchAll(/^## 第(?:([一二三四五六七八九])层| (\d+) 步)/gm)]
+  assert.ok(lessonText.indexOf("## 引子") >= 0 && lessonText.indexOf("## 引子") < layers[0]?.index, entry.link)
+  assert.ok(layers.length >= 3, entry.link)
+  layers.forEach((match, i) => {
+    const n = match[2] ? Number(match[2]) : "一二三四五六七八九".indexOf(match[1]) + 1
+    assert.equal(n, i + 1, entry.link)
+  })
+  assert.doesNotMatch(body, /^@(?:case|depth|guide|more |\d+\b)/m, entry.link)
   for (const [, version] of body.matchAll(/^## 项目练习 · (V\d\.\d) /gm))
     milestones.push([version, index + 1])
   const internal = [...body.matchAll(/\]\(((?!https?:)[^)]+\.md)\)/g)].map(m => m[1])

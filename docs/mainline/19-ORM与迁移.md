@@ -2,11 +2,15 @@
 
 > 后端、数据库与部署　·　主课　·　本课焦点：识别隐藏的查询成本　·　含验收约 2.5 小时
 
-**工单页只打开一次，数据库为什么忙了十一回？** 列表先取十张单，模板逐行读申请人姓名。假定十位申请人不同，当前会话一个都没加载。
+## 引子 · 工单页只打开一次，数据库为什么忙了十一回？
+
+列表先取十张单，模板逐行读申请人姓名。假定十位申请人不同，当前会话一个都没加载。
 
 **学到什么程度**　能解释查询次数和迁移期间的新旧代码兼容性。多套 ORM 的 API 可按需查。
 
-## 一、ORM 是什么
+## 第一层 · 找出页面里哪一次读取会发 SQL
+
+### ORM 是什么
 
 **类比**：你在中国，对方在法国，ORM 是同声传译——你说 Python（对象），数据库听 SQL；它中间翻译。
 
@@ -33,17 +37,17 @@ UPDATE users SET name = 'alice' WHERE id = 1;
 
 **结论**：日常 CRUD 用 ORM，复杂报表/性能瓶颈处用裸 SQL（ORM 都支持 `text()` 转写）。
 
-## 二、SQLAlchemy 2.0 新风格
+### SQLAlchemy 2.0 新风格
 
 2.0 抛弃了老 `Query` API，全力推**Core + ORM 统一的 select() 风格**，也引入了 `Mapped[T]` 类型注解。
 
-### 安装
+#### 安装
 
 ```bash
 pip install "sqlalchemy[asyncio]>=2.0" asyncpg alembic
 ```
 
-### Engine + Session
+#### Engine + Session
 
 ```python
 # db.py
@@ -67,7 +71,7 @@ async def get_session():
         yield s
 ```
 
-### 模型定义
+#### 模型定义
 
 ```python
 # models.py
@@ -121,7 +125,7 @@ class PostTag(Base):
     tag_id:  Mapped[int] = mapped_column(ForeignKey("tags.id",  ondelete="CASCADE"), primary_key=True)
 ```
 
-### 关系类型
+#### 关系类型
 
 | 关系 | 模型写法 |
 |---|---|
@@ -130,7 +134,9 @@ class PostTag(Base):
 | **many-to-many** | 中间表 + `secondary=` |
 | **one-to-one** | `relationship(uselist=False)` 或外键加 unique |
 
-## 三、查询
+让列表先只显示单号，记录查询条数。再在每行加上申请人的姓名。代码只改了一个模板字段，数据库实际多做了什么？
+
+### 查询
 
 ```python
 from sqlalchemy import select, func
@@ -167,9 +173,11 @@ from sqlalchemy import text
 rows = await session.execute(text("SELECT * FROM users WHERE email = :e"), {"e": "a@x.com"})
 ```
 
-## 四、N+1 问题诊断与解决
+## 第二层 · 给延迟加载算一笔账
 
 在循环外画一条列表查询，循环里每次访问懒加载关系再画一条。把十个申请人 ID 收集起来，一次用 IN 查询，第二排十条就合成了一条。
+
+### N+1 问题诊断与解决
 
 **问题代码**：
 
@@ -207,44 +215,13 @@ stmt = select(User).options(joinedload(User.posts)).limit(20)
 - **事务内不做慢外部调用**：在数据库事务里同步调用大模型 20 秒，连接池连接会被占满，锁也一直不释放。把外部调用放在事务外，事务内只做校验与状态变更。
 - **连接池大小与 Little's Law 联动**：连接池不是越大越好（超过数据库 CPU/IO 承载反而上下文切换更多），稳态下平均占用连接数约为每秒借用次数乘以平均持有秒数，即 `L = λW`。
 
-## 五、Alembic 迁移
+把十张单改成同一位申请人，在新会话里重跑。若关系对应的对象已经在当前会话中，访问次数未必等于 SQL 次数。请以日志为准。
 
-```bash
-alembic init alembic
-```
+## 第三层 · 改成一次加载就结束了吗
 
-改 `alembic.ini` 的 `sqlalchemy.url`，改 `env.py` 把 `target_metadata = Base.metadata`。
+申请人只有一个，处理记录却可能有一百条。直接连接会把工单字段重复传一百次。比较两种方案时，同时数往返次数、实际行数和返回的唯一单号。
 
-### 自动生成
-
-```bash
-alembic revision --autogenerate -m "create users and posts"
-alembic upgrade head
-alembic downgrade -1
-alembic current
-alembic history
-```
-
-**重要**：autogenerate **不是万能**：
-- 改列类型：可能漏，要手工补
-- 列改名：会被识别成 drop + add，**数据会丢**！手动改成 `op.alter_column(...)`
-- 自定义类型 / 枚举：要手工处理
-
-### 数据迁移
-
-```python
-def upgrade():
-    op.add_column("users", sa.Column("display_name", sa.String(50)))
-    # 数据迁移
-    op.execute("UPDATE users SET display_name = username")
-    op.alter_column("users", "display_name", nullable=False)
-```
-
-### 为什么一次增加必填列会影响旧实例？
-
-旧代码插入工单时不会写新列。若直接加一个没有默认值的非空列，旧数据或旧写入就可能失败。先允许列为空，让新版本开始写入，分批补齐旧行，再等旧写入者退出并验证没有空值，最后收紧约束。回滚应用前也要检查旧代码是否还写得进去。
-
-## 六、连接池与读写分离
+### 连接池与读写分离
 
 ```python
 # 主库
@@ -268,64 +245,46 @@ class RoutedSession(AsyncSession):
 - `pool_pre_ping=True`：防"中间网络断了"
 - `pool_recycle=1800`：30 分钟回收一次
 
-<details>
-<summary>按需查阅 · 七、Drizzle ORM（Node 现代选择）</summary>
+## 第四层 · 要把新字段加到这些工单上
 
-```ts
-import { drizzle } from "drizzle-orm/node-postgres";
-import { pgTable, text, integer, timestamp } from "drizzle-orm/pg-core";
+### 为什么一次增加必填列会影响旧实例？
 
-export const users = pgTable("users", {
-  id: text("id").primaryKey(),
-  email: text("email").notNull().unique(),
-  createdAt: timestamp("created_at").defaultNow(),
-});
+旧代码插入工单时不会写新列。若直接加一个没有默认值的非空列，旧数据或旧写入就可能失败。先允许列为空，让新版本开始写入，分批补齐旧行，再等旧写入者退出并验证没有空值，最后收紧约束。回滚应用前也要检查旧代码是否还写得进去。
 
-const db = drizzle(pool);
-const list = await db.select().from(users).where(eq(users.email, "a@x.com")).limit(10);
+### Alembic 迁移
+
+```bash
+alembic init alembic
 ```
 
-特点：TypeScript 一等公民、SQL-like API、零运行时反射、支持 edge runtime。
+改 `alembic.ini` 的 `sqlalchemy.url`，改 `env.py` 把 `target_metadata = Base.metadata`。
 
-</details>
+#### 自动生成
 
-<details>
-<summary>按需查阅 · 八、ORM 对比表</summary>
+```bash
+alembic revision --autogenerate -m "create users and posts"
+alembic upgrade head
+alembic downgrade -1
+alembic current
+alembic history
+```
 
-| 工具 | 语言 | 特点 |
-|---|---|---|
-| **SQLAlchemy 2.0** | Python | 业界天花板，复杂查询表达力强 |
-| **Django ORM** | Python | 跟 Django 强绑定，写 web 极快 |
-| **Tortoise / SQLModel** | Python | 轻量，async 友好，复杂查询弱 |
-| **Prisma** | TS | schema → 自动生成类型 + client，DX 高 |
-| **Drizzle** | TS | SQL-like，性能好，无运行时反射 |
-| **TypeORM** | TS | 老牌，问题不少 |
-| **GORM** | Go | 生态最全 |
-| **sqlx / sqlc** | Go/Rust | 写 SQL + 生成类型，反 ORM 派 |
+**重要**：autogenerate **不是万能**：
+- 改列类型：可能漏，要手工补
+- 列改名：会被识别成 drop + add，**数据会丢**！手动改成 `op.alter_column(...)`
+- 自定义类型 / 枚举：要手工处理
 
-</details>
+#### 数据迁移
 
-## 九、本课实战：用 SQLAlchemy 2.0 + Alembic 重写 Conduit 模型层
+```python
+def upgrade():
+    op.add_column("users", sa.Column("display_name", sa.String(50)))
+    # 数据迁移
+    op.execute("UPDATE users SET display_name = username")
+    op.alter_column("users", "display_name", nullable=False)
+```
 
-W3 的 Conduit（你已经用裸 SQL 或 Tortoise 写过）改造成 SQLAlchemy 2.0：
-
-1. 模型：`User / Article / Comment / Tag / Follow / Favorite`
-2. Alembic 初始迁移 + 一次"加列"迁移演示
-3. 接口实现注意 N+1：列表接口加 `selectinload(Article.author).selectinload(...)`
-4. 用 pytest + httpx 跑通现有测试套件
-5. 用 `echo=True` 抓出每个接口实际 SQL，写一份"SQL 审计报告"附在 README
-
-<details>
-<summary>原课自测清单（选做）</summary>
-
-- [ ] 用 `Mapped[]` 写得出 4 种关系
-- [ ] 知道 selectinload vs joinedload 何时选哪个
-- [ ] N+1 问题能现场演示并修复
-- [ ] Alembic 自动迁移用过、改名场景手动改过
-- [ ] 连接池 4 个参数知道怎么调
-- [ ] Conduit 模型层用 ORM 重写跑通
-
-</details>
+在迁移测试里保留一条由旧程序写入的工单。新程序读得出它，旧程序在过渡期也写得进，才算完成双向验证。
 
 ## 原理复盘
 
@@ -372,6 +331,68 @@ ON CONFLICT (tenant_id, request_id) DO NOTHING;
 - 直觉：Python 类只是映射描述，数据库 schema 不会自动跟着改；要生成并执行迁移脚本，且迁移要有回滚路径。
 - 卡点：开发时用 create_all 建表，生产改字段却没迁移；迁移脚本进了版本库才可复现。
 - 自测：新增一个非空列时，为什么需要默认值或分步迁移？
+
+</details>
+
+<details>
+<summary>选读 · 原课补充讲解、速查与练习</summary>
+
+**七、Drizzle ORM（Node 现代选择）**
+
+
+```ts
+import { drizzle } from "drizzle-orm/node-postgres";
+import { pgTable, text, integer, timestamp } from "drizzle-orm/pg-core";
+
+export const users = pgTable("users", {
+  id: text("id").primaryKey(),
+  email: text("email").notNull().unique(),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+const db = drizzle(pool);
+const list = await db.select().from(users).where(eq(users.email, "a@x.com")).limit(10);
+```
+
+特点：TypeScript 一等公民、SQL-like API、零运行时反射、支持 edge runtime。
+
+
+**八、ORM 对比表**
+
+
+| 工具 | 语言 | 特点 |
+|---|---|---|
+| **SQLAlchemy 2.0** | Python | 业界天花板，复杂查询表达力强 |
+| **Django ORM** | Python | 跟 Django 强绑定，写 web 极快 |
+| **Tortoise / SQLModel** | Python | 轻量，async 友好，复杂查询弱 |
+| **Prisma** | TS | schema → 自动生成类型 + client，DX 高 |
+| **Drizzle** | TS | SQL-like，性能好，无运行时反射 |
+| **TypeORM** | TS | 老牌，问题不少 |
+| **GORM** | Go | 生态最全 |
+| **sqlx / sqlc** | Go/Rust | 写 SQL + 生成类型，反 ORM 派 |
+
+
+**九、本课实战：用 SQLAlchemy 2.0 + Alembic 重写 Conduit 模型层**
+
+
+W3 的 Conduit（你已经用裸 SQL 或 Tortoise 写过）改造成 SQLAlchemy 2.0：
+
+1. 模型：`User / Article / Comment / Tag / Follow / Favorite`
+2. Alembic 初始迁移 + 一次"加列"迁移演示
+3. 接口实现注意 N+1：列表接口加 `selectinload(Article.author).selectinload(...)`
+4. 用 pytest + httpx 跑通现有测试套件
+5. 用 `echo=True` 抓出每个接口实际 SQL，写一份"SQL 审计报告"附在 README
+
+
+**原课自测清单**
+
+
+- [ ] 用 `Mapped[]` 写得出 4 种关系
+- [ ] 知道 selectinload vs joinedload 何时选哪个
+- [ ] N+1 问题能现场演示并修复
+- [ ] Alembic 自动迁移用过、改名场景手动改过
+- [ ] 连接池 4 个参数知道怎么调
+- [ ] Conduit 模型层用 ORM 重写跑通
 
 </details>
 

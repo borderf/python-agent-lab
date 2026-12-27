@@ -1,42 +1,35 @@
 # 56 RAG 文档接入、版本与引用
 
-> 模型、检索与评测　·　主课　·　本课焦点：让每一条引用可追查　·　含验收约 6 小时
+> 模型、检索与评测　·　主课　·　本课焦点：让每一条引用可追查　·　含验收约 4.5 小时
 
-**同一句“我能申请吗”，为什么换个部门就要换证据？** 假设库里有公开申请说明 F2、乙部门专用补充 B1 和废止文件 OLD。先别调用模型。在纸上划掉这位员工不该看或已失效的资料。
+## 引子 · 同一句“我能申请吗”，为什么换个部门就要换证据？
+
+假设库里有公开申请说明 F2、乙部门专用补充 B1 和废止文件 OLD。先别调用模型。在纸上划掉这位员工不该看或已失效的资料。
 
 **学到什么程度**　必须追得回每条引用的文档、版本和原文位置，并能解释撤回后哪些数据要失效。
 
-**阅读提示**
+<details>
+<summary>版本说明与示例差异</summary>
 
-- 第 18 节演示前后端协议，`pipeline` 需要自己实现。示例使用同源 `POST /api/ask` 和单行 JSON 数据的 SSE 事件。仓库的 `POST /ask` 独立返回完整 JSON。离线检索对照运行 `python -m examples.rag_evolution_lab`，流式分帧测试运行 `node --test tests/test_web_principles.mjs`。
+- 本课扩展示例演示前后端协议，`pipeline` 需要自己实现。示例使用同源 `POST /api/ask` 和单行 JSON 数据的 SSE 事件。仓库的 `POST /ask` 独立返回完整 JSON。离线检索对照运行 `python -m examples.rag_evolution_lab`，流式分帧测试运行 `node --test tests/test_web_principles.mjs`。
 
-> RAG = **R**etrieval-**A**ugmented **G**eneration（检索增强生成）。一句话：**先查再答**。
+</details>
 
-## 为什么要 RAG
+## 第一层 · 先用三张卡走一遍查询
+
+把三张卡按 OLD、B1、F2 排好，只准拿两张。甲部门员工能拿到哪张？现在把废止和越权的卡翻面再取两张。两轮排序完全相同，最后能用的材料却变了。
+
+把纸上的划线翻译成两段程序。入库时给每个片段保留来源、版本、适用部门和生效状态。查询时从已验证身份得到可见范围，带着范围和生效条件检索，再把本次实际入选的编号交给生成步骤。
+
+假设只取前两条，全库排序恰好是 OLD、B1、F2。甲员工若先取两条再过滤，会一条不剩。先在允许的范围内检索，才能找回 F2。这个例子也解释了为什么排查错误时要保存每一步的候选编号。
+
+### 为什么要 RAG
 
 周一制度写“通过邮件申请”，周二改成“在内网提交”。即使模型参数一个都没变，只要查询时能取到周二的有效版本，就有机会按新规回答。这是检索增强生成（RAG）的出发点。
 
 把它拆成两个能单独检查的问题。先暂时关闭生成，只看返回的原文有没有周二的条款。接着把正确原文直接交给生成步骤，看它能否准确引用。如果第一步拿到过期材料，就查索引和版本。若已经拿到新规却仍回答邮件申请，再检查提示、裁剪和生成。这两次实验能把一句“模型答错了”缩小到具体环节。
 
-## 1. RAG vs Fine-tuning，怎么决定先改哪里
-
-制度每周更新时，先把有效内容、适用人群和版本管好，更新资料后重建受影响的索引并验证旧片段已经退出。需要知道“这张申请现在到哪一步”时，查的是交易系统里的当前状态，应调用有权限控制的查询接口。
-
-只有在信息已经正确提供、任务定义稳定，输出仍持续偏离要求时，再考虑训练。例如手头有大量已核验的工单分类样本，提示与少量示例始终分不清两个相邻类别，可以拿相同的保留题比较微调前后效果。
-
-两种方法还可以组合。用检索提供随时间变化的事实，用经过训练的分类器决定问题属于哪类。比较方案时要把索引维护、推理和训练分别计入成本。
-
-## 2. 类比：开卷考试
-
-LLM = 学霸（脑子好但不能现查）
-RAG = 给学霸一摞书 + 一个图书管理员
-管理员根据问题翻到最相关的几页递给学霸，学霸照着答。
-
-## 3. RAG 完整流水线（10 步）
-
-把纸上的划线翻译成两段程序。入库时给每个片段保留来源、版本、适用部门和生效状态。查询时从已验证身份得到可见范围，带着范围和生效条件检索，再把本次实际入选的编号交给生成步骤。
-
-假设只取前两条，全库排序恰好是 OLD、B1、F2。甲员工若先取两条再过滤，会一条不剩。先在允许的范围内检索，才能找回 F2。这个例子也解释了为什么排查错误时要保存每一步的候选编号。
+### RAG 完整流水线（10 步）
 
 ```
 PDF/Word/网页
@@ -61,7 +54,11 @@ Embedding 向量
 用户问题 → 7. 向量检索 → 8. 混合 BM25 → 9. 重排 → 10. 拼 prompt 生成
 ```
 
-## 4. 第 1 步：数据接入
+## 第二层 · 为了能翻面，写入时要留下什么
+
+先从一条制度里圈出标题、适用对象、正文和修订号。把“仅限乙部门”切到相邻块后，试问只拿到正文的程序还能不能正确过滤。需要继承到片段的约束要在切分时就保存。
+
+### 第 1 步：数据接入
 
 来源清单：
 - **PDF**：合同、论文、说明书
@@ -87,7 +84,7 @@ Embedding 向量
 
 **不变量：一个向量列里的向量必须来自同一个编码器（或经过严格评估的同一坐标空间版本）。** 换 embedding 模型时，不要直接 `UPDATE chunks SET embedding = new_embed(text)` 覆盖到一半让旧向量和新向量共存——查询向量是新版，库里一半是旧版，两边距离全部失真。正确做法是新增 `embedding_v2` 列或建 v2 索引集合，全量回填并跑评测后再切查询指针。
 
-## 5. 第 2 步：解析
+### 第 2 步：解析
 
 | 工具 | 适合 | 优点 | 坑 |
 |---|---|---|---|
@@ -108,11 +105,11 @@ def parse_pdf(path):
     return pages
 ```
 
-## 6. 第 3 步：切片（chunking）
+### 第 3 步：切片（chunking）
 
 四种策略：
 
-### 6.1 固定窗口
+#### 6.1 固定窗口
 
 ```python
 def fixed_chunks(text, size=500, overlap=50):
@@ -124,7 +121,7 @@ def fixed_chunks(text, size=500, overlap=50):
 
 简单但会切断句子。
 
-### 6.2 递归字符（最常用）
+#### 6.2 递归字符（最常用）
 
 ```python
 from langchain_text_splitters import RecursiveCharacterTextSplitter
@@ -137,7 +134,7 @@ chunks = splitter.split_text(text)
 
 按段→句→字逐级切，**首选**。
 
-### 6.3 语义切片
+#### 6.3 语义切片
 
 用 embedding 比较相邻句子相似度，相似度骤降处切。
 
@@ -149,7 +146,7 @@ breakpoints = [i for i, x in enumerate(sims) if x < threshold]
 
 慢但块更"内聚"。
 
-### 6.4 标题切（Markdown）
+#### 6.4 标题切（Markdown）
 
 ```python
 from langchain_text_splitters import MarkdownHeaderTextSplitter
@@ -178,7 +175,7 @@ splitter = MarkdownHeaderTextSplitter(headers_to_split_on=[
 3. **重叠（overlap）的作用与代价**：相邻块重叠 10%–20% 能缓解恰好跨边界的句子断裂，但重叠太多会让检索 Top-5 里 3 条都是同一段的重复变体，挤占证据多样性。可以用“检索命中子块 → 返回同文档相邻父段（父子块检索）”替代大重叠，前提是**父段与子块权限完全一致**（含两个部门不同密级的父段必须先按权限拆分，不能拼回去导致越权——本站 04 专门强调过）。
 4. **参数用评测选，不背数字**：500 字 / 50 重叠只是常见基线起点。在开发集上对比至少两组（如 300/50 与 600/80，加标题上下文 vs 不加），看 `Recall@k` 与最终答案正确率，再在保留集上复验。
 
-## 7. 第 4 步：元数据
+### 第 4 步：元数据
 
 每个 chunk 必须带：
 
@@ -195,10 +192,6 @@ splitter = MarkdownHeaderTextSplitter(headers_to_split_on=[
 ```
 
 后续过滤、引用、时效性都靠它。
-
-### 昨天能核对的引用，今天为什么跳到了另一段？
-
-假设引用只存“手册第 8 块”。编辑者在开头加了一段，重新切片后第 8 块可能已经换了内容。保留文档 ID、版本、定位信息和原文摘要值，才能知道答案当时依据什么。新请求只检索当前有效且可见的版本。用户点开旧答案时还要重新授权，若旧版已撤销或不允许查看，应显示来源已不可用，不能偷偷替换成新版同序号的段落。
 
 ### 原理 · 版本发布：蓝绿索引与原子指针切换
 
@@ -223,7 +216,25 @@ splitter = MarkdownHeaderTextSplitter(headers_to_split_on=[
 
 多租户向量表设计：优先单表共享 schema + 强制 `tenant_id` 条件（配 RLS 行级安全策略做第二道防线，由数据库根据会话变量拒绝跨租户行）；高合规客户可用独立 schema/独立数据库物理隔离。RLS 的好处是即使某个开发者新写了一条 SQL 忘了手写 `WHERE tenant_id = ...`，数据库引擎也会兜底拦截——这正是“纵深防御”。
 
-## 8. 第 5 步：向量化
+### 昨天能核对的引用，今天为什么跳到了另一段？
+
+假设引用只存“手册第 8 块”。编辑者在开头加了一段，重新切片后第 8 块可能已经换了内容。保留文档 ID、版本、定位信息和原文摘要值，才能知道答案当时依据什么。新请求只检索当前有效且可见的版本。用户点开旧答案时还要重新授权，若旧版已撤销或不允许查看，应显示来源已不可用，不能偷偷替换成新版同序号的段落。
+
+## 第三层 · 排名之前，先缩小可以参与竞争的范围
+
+下面用仓库的模拟资料检验访问范围，暂时忽略相似度。把代码放在仓库根目录运行。
+```python
+from examples.retrieval_lab import visible
+
+for scope in ("public", "org-a", "org-b"):
+    ids = {row["id"] for row in visible(scope)}
+    print(scope, sorted(ids))
+    assert "F2" in ids and "OLD" not in ids
+    assert ("B1" in ids) == (scope == "org-b")
+```
+这里的 scope 是测试输入。真实服务从已验证身份推导它。即使用户最终没看到越权片段，把它交给外部重排服务也已经暴露了内容。
+
+### 第 5 步：向量化
 
 主流 embedding 模型（2026）：
 
@@ -243,36 +254,7 @@ vecs = vo.embed(texts, model="voyage-3", input_type="document").embeddings
 
 注意：document 与 query 用**不同 input_type**，准确率明显提升。
 
-## 9. 第 6 步：向量库
-
-| 库 | 适合 |
-|---|---|
-| **pgvector** | 已用 Postgres，最省心 |
-| **Qdrant** | 独立部署，过滤强 |
-| **LanceDB** | 嵌入式，零运维 |
-| **Milvus** | 超大规模 |
-
-pgvector 示例：
-
-```sql
-CREATE EXTENSION vector;
-CREATE TABLE chunks (
-    id text primary key,
-    text text,
-    embedding vector(1024),
-    source text, page int, meta jsonb
-);
-CREATE INDEX ON chunks USING hnsw (embedding vector_cosine_ops);
-```
-
-```python
-import psycopg2
-cur.executemany("INSERT INTO chunks VALUES (%s,%s,%s,%s,%s,%s)",
-    [(c["id"], c["text"], c["vec"], c["source"], c["page"], json.dumps(c["meta"]))
-     for c in chunks])
-```
-
-## 10. 第 7 步：向量检索
+### 第 7 步：向量检索
 
 ```sql
 SELECT id, text, source, page,
@@ -285,27 +267,7 @@ LIMIT 20;
 
 `<=>` 是 cosine 距离。先取 top 20，留给后面重排。
 
-## 11. 第 8 步：混合检索 (BM25 + 向量 + RRF)
-
-向量擅长**语义**，BM25 擅长**关键词**（产品 ID、错误码）。混合最稳。
-
-```python
-def rrf(lists, k=60):
-    """Reciprocal Rank Fusion"""
-    scores = {}
-    for lst in lists:
-        for rank, doc_id in enumerate(lst):
-            scores[doc_id] = scores.get(doc_id, 0) + 1 / (k + rank)
-    return sorted(scores, key=scores.get, reverse=True)
-
-vec_top = vector_search(q)
-bm25_top = bm25_search(q)
-fused = rrf([vec_top, bm25_top])[:20]
-```
-
-Postgres 也支持 `ts_rank` 做 BM25 的近似。
-
-## 12. 第 9 步：重排 (Rerank)
+### 第 9 步：重排 (Rerank)
 
 混合检索后剩 20 条，用一个**交叉编码器**对每条 (query, chunk) 打分：
 
@@ -319,7 +281,9 @@ top = [fused[r.index] for r in out.results]
 
 或开源 `bge-reranker-v2-m3`。**重排是 RAG 提升幅度最大的一步**，能 +10-20% 命中率。
 
-## 13. 第 10 步：生成 + 引用
+## 第四层 · 检索命中以后，答案还可能错在哪里
+
+### 第 10 步：生成 + 引用
 
 ```python
 SYSTEM = """你是文档助手。只能根据 <context> 内的资料回答。
@@ -369,63 +333,15 @@ resp = client.messages.create(
 
 每次故障记录一行结构化归因：`{query_id, corpus_version, acl_ok, in_top20_recall, rank_after_rerank, prompt_contains_gold, citation_supported, root_cause_layer}`。没有这个表，你的“优化”全靠玄学。
 
-## 14. 进阶技巧
+拿同一张 F2 分别回答“入口在哪”和“报销多少”。第一题应展示出处，第二题缺少依据。再撤回 F2 试一次，检查新查询、旧引用和缓存各自会显示什么。
 
-### 14.1 HyDE（Hypothetical Document Embeddings）
-
-让模型先**假装回答**，用假答案去检索：
-
-```python
-fake_answer = llm("假设你知道答案，回答这个问题：" + q)
-top = vector_search(emb(fake_answer))
-```
-
-短问题 → 长假答案，向量更稳。
-
-### 14.2 父子文档
-
-切两套：小切片（精准查）+ 大切片（完整给）。查命中小，回填用大。
-
-### 14.3 Contextual Retrieval（Anthropic 2024）
-
-每个 chunk 入库前，让 LLM 加一段**它在原文中的上下文摘要**再 embed：
-
-```
-chunk_with_context = "本节属于《员工手册》第 3 章请假流程，描述年假天数计算规则。\n\n" + chunk_text
-```
-
-Anthropic 实测：召回错误率降 49%。配合 prompt cache 成本可控。
-
-### 14.4 GraphRAG (Microsoft)
-
-把文档抽成知识图谱，问"X 与 Y 的关系"这类多跳问题特别准。重型方案。
-
-### 14.5 多查询扩展
-
-让 LLM 把用户问题改写成 3-5 个不同表述并行检索：
-
-```
-请把以下问题改写成 4 个不同表述，输出 JSON 数组：
-{q}
-```
-
-## 15. 多轮对话 + RAG
-
-每轮先做**问题改写**：把当前问题 + 前几轮历史融合成自包含问题，再去检索。
-
-```python
-def rewrite(history, q):
-    sys = "把当前问题改写为不依赖上下文的独立问题。"
-    return llm(sys, history + [{"role":"user","content":q}])
-```
-
-## 16. 缓存
+### 缓存
 
 - **embedding 缓存**：text → vec 用 sqlite/redis 缓存，重复文档不重算
 - **检索缓存**：query → top-k 缓存 5 分钟，热门问题秒答
 - **LLM 缓存**：完全相同的 prompt 直接返回上次结果
 
-## 17. 评测
+### 评测
 
 - **召回率 Recall@k**：金标 chunk 是否在 top-k 里
 - **MRR**：金标排第几
@@ -433,135 +349,6 @@ def rewrite(history, q):
 - **忠实度 (Faithfulness)**：答案里的事实是否都能在 context 找到
 
 工具：**Ragas** 是 RAG 专用评测库。
-
-## 18. 实战：对接 RAG 检索与流式界面
-
-先沿着一条请求读完下面两个文件。前端把问题放入 JSON，后端选出 top，流中先发送答复片段，再发送来源列表。注意最后的 citations 包含全部入选候选，尚未证明每条都支持回答。把返回的编号与候选和原文逐一核对，才能展示为已核验的引用。
-
-这是接口骨架，仅适合用公开的模拟材料演示传输。上传、检索和返回来源前还需自行实现身份校验、文件限制与资料授权。需要自己提供 `pipeline`、配置模型客户端，并将同源 `/api/ask` 代理到 FastAPI。下文用单行 JSON 和 LF 换行发送 SSE 事件。仓库可直接运行的 `examples.helpdesk` 另有只读 `/ask` 接口，返回普通 JSON。
-
-### 18.1 后端 FastAPI
-
-```python
-# app.py
-from fastapi import FastAPI, UploadFile
-from fastapi.responses import StreamingResponse
-from pydantic import BaseModel, ConfigDict, Field
-import anthropic
-import json
-from pipeline import parse, chunk, embed, store, retrieve, rerank
-
-app = FastAPI()
-ant = anthropic.Anthropic()
-
-@app.post("/upload")
-def upload(file: UploadFile):
-    text = parse(file.file.read(), file.filename)
-    chunks = chunk(text, file.filename)
-    embed(chunks)
-    store(chunks)
-    return {"ok": True, "chunks": len(chunks)}
-
-class Query(BaseModel):
-    model_config = ConfigDict(str_strip_whitespace=True, extra="forbid")
-    q: str = Field(min_length=1, max_length=200)
-
-@app.post("/api/ask")
-def ask(body: Query):
-    q = body.q.strip()
-    top = rerank(q, retrieve(q, k=20), k=5)
-    ctx = "\n\n".join(f"[{i+1}] (来源:{c['source']} p.{c['page']})\n{c['text']}"
-                      for i, c in enumerate(top))
-    def gen():
-        with ant.messages.stream(
-            model="claude-sonnet-4-5", max_tokens=1024,
-            system="只根据 context 回答，事实标 [n]，找不到说不知道。",
-            messages=[{"role":"user","content":
-                f"<context>\n{ctx}\n</context>\n问题：{q}"}],
-        ) as s:
-            for t in s.text_stream:
-                yield "data: " + json.dumps({"delta": t}) + "\n\n"
-        sources = [{"source": c["source"], "page": c["page"]} for c in top]
-        yield "data: " + json.dumps({"citations": sources}) + "\n\n"
-    return StreamingResponse(gen(), media_type="text/event-stream")
-```
-
-### 18.2 前端 Next.js（关键片段）
-
-```tsx
-// app/page.tsx
-"use client";
-import { useState } from "react";
-export default function Home() {
-  const [q, setQ] = useState("");
-  const [ans, setAns] = useState("");
-  const [cites, setCites] = useState<any[]>([]);
-
-  async function ask() {
-    setAns(""); setCites([]);
-    const r = await fetch("/api/ask", {
-      method: "POST", headers: {"Content-Type": "application/json"},
-      body: JSON.stringify({q})
-    });
-    if (!r.ok || !r.body) { setAns("请求失败"); return; }
-    const reader = r.body.pipeThrough(new TextDecoderStream()).getReader();
-    let buf = "";
-    let complete = false;
-    while (true) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      buf += value;
-      let end;
-      while ((end = buf.indexOf("\n\n")) >= 0) {
-        const frame = buf.slice(0, end);
-        buf = buf.slice(end + 2);
-        if (!frame.startsWith("data: ")) continue;
-        const msg = JSON.parse(frame.slice(6));
-        if (typeof msg.delta === "string") setAns(prev => prev + msg.delta);
-        if (Array.isArray(msg.citations)) { setCites(msg.citations); complete = true; }
-      }
-    }
-    if (!complete) setAns("响应中断，请重试");
-  }
-  return (
-    <main className="p-8 max-w-3xl mx-auto">
-      <input className="border p-2 w-full" value={q} onChange={e=>setQ(e.target.value)}/>
-      <button onClick={ask} className="bg-black text-white px-4 py-2 mt-2">问</button>
-      <article className="prose mt-6 whitespace-pre-wrap">{ans}</article>
-      <ol className="mt-6 text-sm">
-        {cites.map((c,i)=><li key={i}>[{i+1}] {c.source} p.{c.page}</li>)}
-      </ol>
-    </main>
-  );
-}
-```
-
-把 `[n]` 渲染为可点击 anchor，跳到底部引用并高亮 PDF 页（用 react-pdf）即可。
-
-## 19. 练习
-
-1. 上传 3 份不同 PDF（合同、论文、说明书），各问 5 个问题，记录命中率
-2. 关掉重排，看准确率掉多少
-3. 用 Contextual Retrieval 改造 chunk，对比效果
-4. 给 RAG 加多轮对话，验证问题改写的必要性
-5. 用 Ragas 跑出忠实度 / 答案相关度指标
-
-<details>
-<summary>原课自测清单（选做）</summary>
-
-- [ ] RAG 10 步流水线能口述
-- [ ] 至少 3 种切片策略实现并比较过
-- [ ] 元数据 schema 设计完整
-- [ ] embedding 模型选过、文档/查询 input_type 区分
-- [ ] pgvector 或 Qdrant 跑通
-- [ ] 实现混合检索（BM25 + 向量 + RRF）
-- [ ] 重排接通
-- [ ] 答案带可跳转引用
-- [ ] HyDE / Contextual Retrieval 至少试一种
-- [ ] FastAPI + Next.js 端到端 demo 跑通
-- [ ] Ragas 出过一次评测报告
-
-</details>
 
 ## 原理复盘
 
@@ -729,6 +516,284 @@ python -m unittest tests.test_rag_evolution_lab -v
 - 直觉：太大稀释相关信号、挤占上下文；太小丢前提和上下文；常用重叠切片加元数据（标题、来源、版本）。
 - 卡点：按固定字数硬切把表格或条款切碎；父子切片（小块检索、大块喂给模型）是折中。
 - 自测：一份 30 页制度，为什么不能整份作为一个 chunk？
+
+</details>
+
+<details>
+<summary>选读 · 原课补充讲解、速查与练习</summary>
+
+> RAG = **R**etrieval-**A**ugmented **G**eneration（检索增强生成）。一句话：**先查再答**。
+
+
+**1. RAG vs Fine-tuning，怎么决定先改哪里**
+
+
+制度每周更新时，先把有效内容、适用人群和版本管好，更新资料后重建受影响的索引并验证旧片段已经退出。需要知道“这张申请现在到哪一步”时，查的是交易系统里的当前状态，应调用有权限控制的查询接口。
+
+只有在信息已经正确提供、任务定义稳定，输出仍持续偏离要求时，再考虑训练。例如手头有大量已核验的工单分类样本，提示与少量示例始终分不清两个相邻类别，可以拿相同的保留题比较微调前后效果。
+
+两种方法还可以组合。用检索提供随时间变化的事实，用经过训练的分类器决定问题属于哪类。比较方案时要把索引维护、推理和训练分别计入成本。
+
+
+**2. 类比：开卷考试**
+
+
+LLM = 学霸（脑子好但不能现查）
+RAG = 给学霸一摞书 + 一个图书管理员
+管理员根据问题翻到最相关的几页递给学霸，学霸照着答。
+
+
+**9. 第 6 步：向量库**
+
+
+| 库 | 适合 |
+|---|---|
+| **pgvector** | 已用 Postgres，最省心 |
+| **Qdrant** | 独立部署，过滤强 |
+| **LanceDB** | 嵌入式，零运维 |
+| **Milvus** | 超大规模 |
+
+pgvector 示例：
+
+```sql
+CREATE EXTENSION vector;
+CREATE TABLE chunks (
+    id text primary key,
+    text text,
+    embedding vector(1024),
+    source text, page int, meta jsonb
+);
+CREATE INDEX ON chunks USING hnsw (embedding vector_cosine_ops);
+```
+
+```python
+import psycopg2
+cur.executemany("INSERT INTO chunks VALUES (%s,%s,%s,%s,%s,%s)",
+    [(c["id"], c["text"], c["vec"], c["source"], c["page"], json.dumps(c["meta"]))
+     for c in chunks])
+```
+
+
+**11. 第 8 步：混合检索 (BM25 + 向量 + RRF)**
+
+
+向量擅长**语义**，BM25 擅长**关键词**（产品 ID、错误码）。混合最稳。
+
+```python
+def rrf(lists, k=60):
+    """Reciprocal Rank Fusion"""
+    scores = {}
+    for lst in lists:
+        for rank, doc_id in enumerate(lst):
+            scores[doc_id] = scores.get(doc_id, 0) + 1 / (k + rank)
+    return sorted(scores, key=scores.get, reverse=True)
+
+vec_top = vector_search(q)
+bm25_top = bm25_search(q)
+fused = rrf([vec_top, bm25_top])[:20]
+```
+
+Postgres 也支持 `ts_rank` 做 BM25 的近似。
+
+
+**14. 进阶技巧**
+
+
+
+**14.1 HyDE（Hypothetical Document Embeddings）**
+
+
+让模型先**假装回答**，用假答案去检索：
+
+```python
+fake_answer = llm("假设你知道答案，回答这个问题：" + q)
+top = vector_search(emb(fake_answer))
+```
+
+短问题 → 长假答案，向量更稳。
+
+
+**14.2 父子文档**
+
+
+切两套：小切片（精准查）+ 大切片（完整给）。查命中小，回填用大。
+
+
+**14.3 Contextual Retrieval（Anthropic 2024）**
+
+
+每个 chunk 入库前，让 LLM 加一段**它在原文中的上下文摘要**再 embed：
+
+```
+chunk_with_context = "本节属于《员工手册》第 3 章请假流程，描述年假天数计算规则。\n\n" + chunk_text
+```
+
+Anthropic 实测：召回错误率降 49%。配合 prompt cache 成本可控。
+
+
+**14.4 GraphRAG (Microsoft)**
+
+
+把文档抽成知识图谱，问"X 与 Y 的关系"这类多跳问题特别准。重型方案。
+
+
+**14.5 多查询扩展**
+
+
+让 LLM 把用户问题改写成 3-5 个不同表述并行检索：
+
+```
+请把以下问题改写成 4 个不同表述，输出 JSON 数组：
+{q}
+```
+
+
+**15. 多轮对话 + RAG**
+
+
+每轮先做**问题改写**：把当前问题 + 前几轮历史融合成自包含问题，再去检索。
+
+```python
+def rewrite(history, q):
+    sys = "把当前问题改写为不依赖上下文的独立问题。"
+    return llm(sys, history + [{"role":"user","content":q}])
+```
+
+
+**18. 实战：对接 RAG 检索与流式界面**
+
+
+先沿着一条请求读完下面两个文件。前端把问题放入 JSON，后端选出 top，流中先发送答复片段，再发送来源列表。注意最后的 citations 包含全部入选候选，尚未证明每条都支持回答。把返回的编号与候选和原文逐一核对，才能展示为已核验的引用。
+
+这是接口骨架，仅适合用公开的模拟材料演示传输。上传、检索和返回来源前还需自行实现身份校验、文件限制与资料授权。需要自己提供 `pipeline`、配置模型客户端，并将同源 `/api/ask` 代理到 FastAPI。下文用单行 JSON 和 LF 换行发送 SSE 事件。仓库可直接运行的 `examples.helpdesk` 另有只读 `/ask` 接口，返回普通 JSON。
+
+
+**18.1 后端 FastAPI**
+
+
+```python
+# app.py
+from fastapi import FastAPI, UploadFile
+from fastapi.responses import StreamingResponse
+from pydantic import BaseModel, ConfigDict, Field
+import anthropic
+import json
+from pipeline import parse, chunk, embed, store, retrieve, rerank
+
+app = FastAPI()
+ant = anthropic.Anthropic()
+
+@app.post("/upload")
+def upload(file: UploadFile):
+    text = parse(file.file.read(), file.filename)
+    chunks = chunk(text, file.filename)
+    embed(chunks)
+    store(chunks)
+    return {"ok": True, "chunks": len(chunks)}
+
+class Query(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True, extra="forbid")
+    q: str = Field(min_length=1, max_length=200)
+
+@app.post("/api/ask")
+def ask(body: Query):
+    q = body.q.strip()
+    top = rerank(q, retrieve(q, k=20), k=5)
+    ctx = "\n\n".join(f"[{i+1}] (来源:{c['source']} p.{c['page']})\n{c['text']}"
+                      for i, c in enumerate(top))
+    def gen():
+        with ant.messages.stream(
+            model="claude-sonnet-4-5", max_tokens=1024,
+            system="只根据 context 回答，事实标 [n]，找不到说不知道。",
+            messages=[{"role":"user","content":
+                f"<context>\n{ctx}\n</context>\n问题：{q}"}],
+        ) as s:
+            for t in s.text_stream:
+                yield "data: " + json.dumps({"delta": t}) + "\n\n"
+        sources = [{"source": c["source"], "page": c["page"]} for c in top]
+        yield "data: " + json.dumps({"citations": sources}) + "\n\n"
+    return StreamingResponse(gen(), media_type="text/event-stream")
+```
+
+
+**18.2 前端 Next.js（关键片段）**
+
+
+```tsx
+// app/page.tsx
+"use client";
+import { useState } from "react";
+export default function Home() {
+  const [q, setQ] = useState("");
+  const [ans, setAns] = useState("");
+  const [cites, setCites] = useState<any[]>([]);
+
+  async function ask() {
+    setAns(""); setCites([]);
+    const r = await fetch("/api/ask", {
+      method: "POST", headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({q})
+    });
+    if (!r.ok || !r.body) { setAns("请求失败"); return; }
+    const reader = r.body.pipeThrough(new TextDecoderStream()).getReader();
+    let buf = "";
+    let complete = false;
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      buf += value;
+      let end;
+      while ((end = buf.indexOf("\n\n")) >= 0) {
+        const frame = buf.slice(0, end);
+        buf = buf.slice(end + 2);
+        if (!frame.startsWith("data: ")) continue;
+        const msg = JSON.parse(frame.slice(6));
+        if (typeof msg.delta === "string") setAns(prev => prev + msg.delta);
+        if (Array.isArray(msg.citations)) { setCites(msg.citations); complete = true; }
+      }
+    }
+    if (!complete) setAns("响应中断，请重试");
+  }
+  return (
+    <main className="p-8 max-w-3xl mx-auto">
+      <input className="border p-2 w-full" value={q} onChange={e=>setQ(e.target.value)}/>
+      <button onClick={ask} className="bg-black text-white px-4 py-2 mt-2">问</button>
+      <article className="prose mt-6 whitespace-pre-wrap">{ans}</article>
+      <ol className="mt-6 text-sm">
+        {cites.map((c,i)=><li key={i}>[{i+1}] {c.source} p.{c.page}</li>)}
+      </ol>
+    </main>
+  );
+}
+```
+
+把 `[n]` 渲染为可点击 anchor，跳到底部引用并高亮 PDF 页（用 react-pdf）即可。
+
+
+**19. 练习**
+
+
+1. 上传 3 份不同 PDF（合同、论文、说明书），各问 5 个问题，记录命中率
+2. 关掉重排，看准确率掉多少
+3. 用 Contextual Retrieval 改造 chunk，对比效果
+4. 给 RAG 加多轮对话，验证问题改写的必要性
+5. 用 Ragas 跑出忠实度 / 答案相关度指标
+
+
+**原课自测清单**
+
+
+- [ ] RAG 10 步流水线能口述
+- [ ] 至少 3 种切片策略实现并比较过
+- [ ] 元数据 schema 设计完整
+- [ ] embedding 模型选过、文档/查询 input_type 区分
+- [ ] pgvector 或 Qdrant 跑通
+- [ ] 实现混合检索（BM25 + 向量 + RRF）
+- [ ] 重排接通
+- [ ] 答案带可跳转引用
+- [ ] HyDE / Contextual Retrieval 至少试一种
+- [ ] FastAPI + Next.js 端到端 demo 跑通
+- [ ] Ragas 出过一次评测报告
 
 </details>
 

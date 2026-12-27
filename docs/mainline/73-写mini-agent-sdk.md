@@ -1,16 +1,20 @@
 # 73 写mini-agent-sdk
 
-> Agent、工具与可靠执行　·　主课　·　本课焦点：给最小运行时加验收边界　·　含验收约 5.5 小时
+> Agent、工具与可靠执行　·　主课　·　本课焦点：给最小运行时加验收边界　·　含验收约 2.5 小时
 
-**几百行 SDK 代码从哪儿开始读？** 暂时遮住目录树以外的实现，只追一条请求。模型先提出调用 c1，工具返回 F2，第二轮模型给出最终答复。纸上应该有两次模型调用和一次工具执行。
+## 引子 · 几百行 SDK 代码从哪儿开始读？
+
+暂时遮住目录树以外的实现，只追一条请求。模型先提出调用 c1，工具返回 F2，第二轮模型给出最终答复。纸上应该有两次模型调用和一次工具执行。
 
 **学到什么程度**　能替换模型和工具，独立重放一次失败并核对终止条件。发布 SDK 可以后做。
 
-## 一句话开场
+## 第一层 · 先读懂一次最小往返
 
-学了八周，到了"自己做一个"的时候。这一周我们用不到 500 行代码，写一个能用、能扩、能开源的 mini-agent-sdk，把前面所学全部串起来——这是你简历上最硬的一笔。
+第一次读只定位四处，模型输出在哪里被解析，工具在哪里执行，结果在哪里写回历史，循环在哪里返回。第二次把工具换成抛错的函数，沿同一条路检查 c1 能否收到失败结果。最后让模型重复请求，观察停止判断能否在下一次副作用之前发生。
 
-## 1. 设计目标
+用四张纸写下“模型提出 c1、工具收到 c1、历史保存 c1 的结果、模型读结果后结束”。先删掉第三张。即使工具运行正常，下一轮模型从哪里知道结果？
+
+### 设计目标
 
 打造一个 SDK，至少满足：
 
@@ -29,7 +33,7 @@
 - 不做 RAG
 - 不做训练
 
-## 2. 项目结构
+### 项目结构
 
 ```
 mini_agent/
@@ -50,13 +54,84 @@ mini_agent/
     └── customer_service.py
 ```
 
-## 3. 完整代码（约 480 行）
+## 第二层 · 只写能保护这四张纸的代码
 
-第一次读只定位四处，模型输出在哪里被解析，工具在哪里执行，结果在哪里写回历史，循环在哪里返回。第二次把工具换成抛错的函数，沿同一条路检查 c1 能否收到失败结果。最后让模型重复请求，观察停止判断能否在下一次副作用之前发生。
+下面是测试用的消息检查器。检查一段已经结束的轨迹，要求每次调用都有唯一的结果。失败也算一种结果，不能用空缺代替。
+```python
+def pending(events):
+    opened, seen = set(), set()
+    for kind, cid in events:
+        if kind == "call" and cid not in seen:
+            opened.add(cid)
+            seen.add(cid)
+        elif kind in ("ok", "error") and cid in opened:
+            opened.remove(cid)
+        else:
+            raise ValueError((kind, cid))
+    return opened
+
+assert pending([("call", "c1")]) == {"c1"}
+assert not pending([("call", "c1"), ("error", "c1")])
+```
+再加入 c2，让结果反序到达。只要编号各自匹配，最后集合仍为空。相同工具配上新调用号也能通过这一关，所以重复业务动作还需要另外检查。
+
+## 第三层 · 把模型的不确定性从循环测试里拿掉
+
+### 什么样的测试能把模型问题和循环问题分开？
+
+把模型替换为固定脚本，第一轮提出 c1 查询，第二轮给出答复。工具替身只负责记录参数和返回 F2。接着保持模型脚本不变，让工具超时，再看循环是否写回失败结果、错误地宣告成功或再次执行写入。把时钟也作为可替换依赖，就能在不真的等待数秒的情况下验证截止时刻。
+
+### 测试（pytest）
+
+`tests/test_agent.py`：
+
+```python
+from mini_agent import Agent, Runtime, tool
+
+@tool
+def add(a: int, b: int):
+    "相加"
+    return a + b
+
+def test_basic_tool(monkeypatch):
+    calls = []
+    class FakeChat:
+        def __init__(self): self.i = 0
+        def __call__(self, *_, **__):
+            self.i += 1
+            if self.i == 1:
+                return type("R", (), {"choices": [type("C", (), {
+                    "message": type("M", (), {"content": None, "tool_calls": [
+                        type("T", (), {"id": "1", "function": type("F", (), {
+                            "name": "add", "arguments": '{"a":1,"b":2}'})})
+                    ]})()})()], "usage": type("U", (), {"total_tokens": 10})})
+            return type("R", (), {"choices": [type("C", (), {
+                "message": type("M", (), {"content": "3", "tool_calls": []})()})()],
+                "usage": type("U", (), {"total_tokens": 5})})
+
+    from mini_agent import agent as agent_mod
+    monkeypatch.setattr(agent_mod, "chat", FakeChat())
+    rt = Runtime([Agent("calc", "你会算数", tools=[add])])
+    out = rt.run("t", "1+2", start_agent="calc")
+    assert "3" in out
+```
+
+跑 `pytest -q`，绿了你就成了。
+
+先用固定脚本复现成功，再制造失败、重复、超预算三种结束。每次记录模型次数、工具次数、未配对编号和停止原因。若模型一直提出动作，必须由执行器主动结束。
+
+## 第四层 · 再去找真正需要读的那几行实现
+
+下方保留原课完整 SDK 示例供分段核对。第一遍只追 agent.py 的循环和 tool.py 的执行入口。第二遍才看审批、交接与恢复。遇到多个调用时逐个检查是否都有结果，尤其注意中途退出的路径。
+
+<details>
+<summary>按需展开 · 完整代码（约 480 行）</summary>
 
 下面给出每个模块，逐段讲解。
 
-### 3.1 tool.py（约 60 行）
+
+**3.1 tool.py（约 60 行）**
+
 
 ```python
 import inspect, json
@@ -111,7 +186,9 @@ class ToolRegistry:
 - `dangerous` 是一个标记，配合 `approval.py` 的 hook
 - ToolRegistry 把工具集中管理，便于多 Agent 共享
 
-### 3.2 llm.py（约 30 行）
+
+**3.2 llm.py（约 30 行）**
+
 
 ```python
 import os
@@ -133,7 +210,9 @@ def chat(client, model, messages, tools=None, stream=False):
 
 讲解：故意做薄，所有"模型差异"都靠 `OPENAI_BASE_URL` 切（兼容 DeepSeek / Moonshot / 自部署 vLLM）。
 
-### 3.3 trace.py（约 60 行）
+
+**3.3 trace.py（约 60 行）**
+
 
 ```python
 import json, time, uuid, sqlite3, contextvars
@@ -178,7 +257,9 @@ def current_trace():
 
 讲解：复刻 第 71 课 的迷你 OTEL，足以喂给 Langfuse / 自家面板。
 
-### 3.4 checkpoint.py（约 60 行）
+
+**3.4 checkpoint.py（约 60 行）**
+
 
 ```python
 import json, sqlite3, time
@@ -211,7 +292,9 @@ class SqliteCheckpoint:
 
 讲解：极简版 LangGraph checkpointer。一条记录 = 一次 superstep 后的全量状态。生产环境建议增量写入。
 
-### 3.5 approval.py（约 30 行）
+
+**3.5 approval.py（约 30 行）**
+
 
 ```python
 from typing import Callable
@@ -229,7 +312,9 @@ class ApprovalHook:
 
 讲解：默认走命令行 yN，可注入自定义函数（飞书机器人 / 钉钉 webhook）。
 
-### 3.6 handoff.py（约 30 行）
+
+**3.6 handoff.py（约 30 行）**
+
 
 ```python
 from .tool import tool
@@ -246,7 +331,9 @@ def make_handoff_tool(target_agent_name: str):
 
 讲解：handoff 不是真正"调函数"，而是返回一个特殊 dict，执行循环识别后切换 active agent。
 
-### 3.7 agent.py（约 180 行，核心）
+
+**3.7 agent.py（约 180 行，核心）**
+
 
 ```python
 import json, uuid
@@ -338,7 +425,9 @@ class Runtime:
 - trace 用 `with` 嵌套，自然形成树
 - max_steps 兜底，防死循环
 
-### 3.8 \_\_init\_\_.py（约 10 行）
+
+**3.8 \_\_init\_\_.py（约 10 行）**
+
 
 ```python
 from .agent import Agent, Runtime
@@ -349,7 +438,9 @@ from .approval import ApprovalHook
 from .trace import Trace, dump_traces, current_trace
 ```
 
-### 3.9 examples/customer_service.py（约 50 行）
+
+**3.9 examples/customer_service.py（约 50 行）**
+
 
 ```python
 from mini_agent import (Agent, Runtime, tool, dangerous,
@@ -390,132 +481,6 @@ if __name__ == "__main__":
 ```
 
 跑一次，控制台会问你是否批准 refund，输入 y 后看到完整流程结束。
-
-## 4. 测试（pytest）
-
-`tests/test_agent.py`：
-
-```python
-from mini_agent import Agent, Runtime, tool
-
-@tool
-def add(a: int, b: int):
-    "相加"
-    return a + b
-
-def test_basic_tool(monkeypatch):
-    calls = []
-    class FakeChat:
-        def __init__(self): self.i = 0
-        def __call__(self, *_, **__):
-            self.i += 1
-            if self.i == 1:
-                return type("R", (), {"choices": [type("C", (), {
-                    "message": type("M", (), {"content": None, "tool_calls": [
-                        type("T", (), {"id": "1", "function": type("F", (), {
-                            "name": "add", "arguments": '{"a":1,"b":2}'})})
-                    ]})()})()], "usage": type("U", (), {"total_tokens": 10})})
-            return type("R", (), {"choices": [type("C", (), {
-                "message": type("M", (), {"content": "3", "tool_calls": []})()})()],
-                "usage": type("U", (), {"total_tokens": 5})})
-
-    from mini_agent import agent as agent_mod
-    monkeypatch.setattr(agent_mod, "chat", FakeChat())
-    rt = Runtime([Agent("calc", "你会算数", tools=[add])])
-    out = rt.run("t", "1+2", start_agent="calc")
-    assert "3" in out
-```
-
-跑 `pytest -q`，绿了你就成了。
-
-### 什么样的测试能把模型问题和循环问题分开？
-
-把模型替换为固定脚本，第一轮提出 c1 查询，第二轮给出答复。工具替身只负责记录参数和返回 F2。接着保持模型脚本不变，让工具超时，再看循环是否写回失败结果、错误地宣告成功或再次执行写入。把时钟也作为可替换依赖，就能在不真的等待数秒的情况下验证截止时刻。
-
-<details>
-<summary>按需查阅 · 5. 开源到 GitHub</summary>
-
-```bash
-cd mini_agent
-git init && git add . && git commit -m "init"
-gh repo create mini-agent --public --source=. --push
-```
-
-`README.md` 至少包含：
-
-- 一句话定位（"< 500 行的可读 Agent SDK，够用即可"）
-- 安装：`pip install -e .`
-- 30 秒 demo（最小代码）
-- 核心概念图（Agent / Tool / Handoff / Runtime）
-- FAQ：和 LangGraph、AutoGen 的区别
-- License: MIT
-
-文档站建议：
-
-- **Mintlify**（最美，免费）：写 mdx，五分钟一个站
-- **Docusaurus**（Meta）：开源、可控
-- **VitePress**：极简、纯 markdown
-
-</details>
-
-## 6. 第 08 章总结
-
-### 6.1 你现在掌握了什么
-
-- 写过单 Agent + 多 Agent + 浏览器 Agent
-- 用过 CrewAI / AutoGen / LangGraph 三大主流
-- 自建 eval、接 observability、读过 LangGraph 源码
-- 自己造了一个 SDK 并开源
-
-### 6.2 你和市场上 90% Agent 工程师的差距在哪
-
-会跑 demo 的人不少，但你会发现工作里真正卡人的从来不是技术，而是：
-
-- **产品视角**：用户真实路径是什么？哪一步会怎么放弃？什么时候不该用 AI？
-- **业务理解**：能不能听完业务方 30 分钟描述，就拆出该用单 / 多 Agent，哪些可以纯规则
-- **优化经验**：看到 trace 能秒定位"上下文太长 / 工具描述模糊 / 模型选型不当"
-- **工程素养**：日志 / 监控 / 回滚 / 灰度，不靠 AI 也得会
-
-补这块的方法：去做真实业务（哪怕是公司内部小工具），跑通"上线 → 收反馈 → 迭代"完整循环。技术之外的东西，只能在战场上学。
-
-### 6.3 怎么继续提升
-
-- 持续读论文：每周 1 篇 Agent 顶会（NeurIPS / ICML / ICLR / ACL workshop）
-- 持续看源码：LangGraph / AutoGen / OpenAI Agents SDK / smolagents 轮流读
-- 持续做评测：建立你自己的"Agent 健康度"看板
-- 写作输出：博客 / 视频 / 公众号，逼自己讲清楚等于真的懂
-
-<details>
-<summary>按需查阅 · 7. 进入毕业项目的准备清单</summary>
-
-- [ ] 选题：选一个你**真的会自己用**的方向（不要想象别人会用什么）
-- [ ] 用户：至少能找到 5 个真实用户（朋友、同事、自己）
-- [ ] 数据：先收 50 条真实使用样本作为 eval 集
-- [ ] 技术栈：固化你最熟的（建议 LangGraph + Langfuse + 自家 mini SDK 的混合）
-- [ ] 部署：选好云（Railway / Fly.io / 自有服务器）
-- [ ] 时间：留出至少 6 周专注开发
-- [ ] 文档：从第一天起写 changelog
-- [ ] 推广：上线后准备好 Twitter / 即刻 / 小红书的发文
-
-</details>
-
-## 8. 练习（章节级）
-
-1. 给 mini-agent-sdk 加一个 `astream` 异步流式接口
-2. 把审批 hook 改成飞书机器人审批
-3. 把 SqliteCheckpoint 替换成 PostgresCheckpoint，验证多机部署
-4. 加一个 `LangfuseTraceWriter`，把 trace 推到 Langfuse
-5. 写一篇博客《我用 500 行写了一个 Agent SDK》并发到掘金 / 知乎
-
-<details>
-<summary>原课自测清单（选做）</summary>
-
-- [ ] mini-agent-sdk 完整跑通 + 测试通过
-- [ ] 已 push 到 GitHub 并写 README
-- [ ] 写了一篇配套博客
-- [ ] 把 Agent 部分的笔记整理好
-- [ ] 毕业选题方向初步想好
-- [ ] 至少 5 个真实用户排队等你交付
 
 </details>
 
@@ -647,6 +612,110 @@ python -m unittest tests.test_agent_runtime_lab -v
 
 - 直觉：把模型调用做成可注入的接口，测试时传 fake provider，循环逻辑无需真实网络即可断言步数与工具调用。
 - 卡点：测试直接打真实 API，慢、贵、不稳定。
+
+</details>
+
+<details>
+<summary>选读 · 原课补充讲解、速查与练习</summary>
+
+**一句话开场**
+
+
+学了八周，到了"自己做一个"的时候。这一周我们用不到 500 行代码，写一个能用、能扩、能开源的 mini-agent-sdk，把前面所学全部串起来——这是你简历上最硬的一笔。
+
+
+**5. 开源到 GitHub**
+
+
+```bash
+cd mini_agent
+git init && git add . && git commit -m "init"
+gh repo create mini-agent --public --source=. --push
+```
+
+`README.md` 至少包含：
+
+- 一句话定位（"< 500 行的可读 Agent SDK，够用即可"）
+- 安装：`pip install -e .`
+- 30 秒 demo（最小代码）
+- 核心概念图（Agent / Tool / Handoff / Runtime）
+- FAQ：和 LangGraph、AutoGen 的区别
+- License: MIT
+
+文档站建议：
+
+- **Mintlify**（最美，免费）：写 mdx，五分钟一个站
+- **Docusaurus**（Meta）：开源、可控
+- **VitePress**：极简、纯 markdown
+
+
+**6. 第 08 章总结**
+
+
+
+**6.1 你现在掌握了什么**
+
+
+- 写过单 Agent + 多 Agent + 浏览器 Agent
+- 用过 CrewAI / AutoGen / LangGraph 三大主流
+- 自建 eval、接 observability、读过 LangGraph 源码
+- 自己造了一个 SDK 并开源
+
+
+**6.2 你和市场上 90% Agent 工程师的差距在哪**
+
+
+会跑 demo 的人不少，但你会发现工作里真正卡人的从来不是技术，而是：
+
+- **产品视角**：用户真实路径是什么？哪一步会怎么放弃？什么时候不该用 AI？
+- **业务理解**：能不能听完业务方 30 分钟描述，就拆出该用单 / 多 Agent，哪些可以纯规则
+- **优化经验**：看到 trace 能秒定位"上下文太长 / 工具描述模糊 / 模型选型不当"
+- **工程素养**：日志 / 监控 / 回滚 / 灰度，不靠 AI 也得会
+
+补这块的方法：去做真实业务（哪怕是公司内部小工具），跑通"上线 → 收反馈 → 迭代"完整循环。技术之外的东西，只能在战场上学。
+
+
+**6.3 怎么继续提升**
+
+
+- 持续读论文：每周 1 篇 Agent 顶会（NeurIPS / ICML / ICLR / ACL workshop）
+- 持续看源码：LangGraph / AutoGen / OpenAI Agents SDK / smolagents 轮流读
+- 持续做评测：建立你自己的"Agent 健康度"看板
+- 写作输出：博客 / 视频 / 公众号，逼自己讲清楚等于真的懂
+
+
+**7. 进入毕业项目的准备清单**
+
+
+- [ ] 选题：选一个你**真的会自己用**的方向（不要想象别人会用什么）
+- [ ] 用户：至少能找到 5 个真实用户（朋友、同事、自己）
+- [ ] 数据：先收 50 条真实使用样本作为 eval 集
+- [ ] 技术栈：固化你最熟的（建议 LangGraph + Langfuse + 自家 mini SDK 的混合）
+- [ ] 部署：选好云（Railway / Fly.io / 自有服务器）
+- [ ] 时间：留出至少 6 周专注开发
+- [ ] 文档：从第一天起写 changelog
+- [ ] 推广：上线后准备好 Twitter / 即刻 / 小红书的发文
+
+
+**8. 练习（章节级）**
+
+
+1. 给 mini-agent-sdk 加一个 `astream` 异步流式接口
+2. 把审批 hook 改成飞书机器人审批
+3. 把 SqliteCheckpoint 替换成 PostgresCheckpoint，验证多机部署
+4. 加一个 `LangfuseTraceWriter`，把 trace 推到 Langfuse
+5. 写一篇博客《我用 500 行写了一个 Agent SDK》并发到掘金 / 知乎
+
+
+**原课自测清单**
+
+
+- [ ] mini-agent-sdk 完整跑通 + 测试通过
+- [ ] 已 push 到 GitHub 并写 README
+- [ ] 写了一篇配套博客
+- [ ] 把 Agent 部分的笔记整理好
+- [ ] 毕业选题方向初步想好
+- [ ] 至少 5 个真实用户排队等你交付
 
 </details>
 

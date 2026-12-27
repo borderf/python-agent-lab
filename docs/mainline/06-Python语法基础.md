@@ -1,67 +1,26 @@
 # 06 Python 语法基础
 
-> Python 与工程化　·　主课　·　本课焦点：写出第一个问题过滤器　·　含验收约 2 小时
+> Python 与工程化　·　主课　·　本课焦点：写出第一个问题过滤器　·　含验收约 1.5 小时
 
-**空行里有三个空格，算一条制度吗？** 先拿 `[' VPN ', '   ', '邮箱']` 当作文件里的三行。人眼只看到两条记录，程序却能数出三个字符串。我们要找出在哪一步作决定。
+## 引子 · 空行里有三个空格，算一条制度吗？
+
+先拿 `[' VPN ', '   ', '邮箱']` 当作文件里的三行。人眼只看到两条记录，程序却能数出三个字符串。我们要找出在哪一步作决定。
 
 **学到什么程度**　能预测类型转换、分支和循环结果。浮点数先理解误差来自哪一步。
 
+## 第一层 · 让看不见的字符显形
+
 **第一次写代码**　把一段示例保存成 `demo.py`，在它所在的目录运行 `python demo.py`。示例里的 `python3` 在激活的 Windows 虚拟环境中用 `python` 即可。下面先练输入、分支和循环，暂时用不到数据库、模型或异步。
 
-> 本课目标：从 "看不懂代码" 到 "能写出 BMI 计算器、猜数字游戏、九九乘法表"。
-> 你会反复地：**敲代码 → 报错 → 看报错 → 改 → 跑通**。这就是写程序最真实的样子。
-
-**这一课的主线**　这一课看上去是十几种语法，其实只有一条主线：程序从外部拿到的是文本（input 返回字符串），先把它转成合适的值（数字或字符串），再用运算符和字符串方法加工，最后用分支和循环决定下一步做什么。变量只是给中间这些值起名字的便利贴。
-
-## 1. Python 是什么？为什么是它？🤔
-
-**类比**：如果说编程语言是"工具"，那么：
-
-- **C++** 像一台手动挡的跑车 — 速度快，但你得自己换挡、自己润滑（管理内存）。
-- **JavaScript** 像一台浏览器里的电动车 — 上路方便，但只在浏览器里跑得最舒服。
-- **Python** 像一台自动挡 SUV — 启动快、能拉货（数据分析）、能爬山（AI / 后端 / 脚本），还自带导航（丰富的标准库）。
-
-| 语言 | 学习曲线 | 速度 | 主要场景 |
-|------|---------|------|---------|
-| Python | 平 | 慢 | AI、脚本、后端、数据 |
-| JavaScript | 中 | 中 | 浏览器、网页、Node 服务 |
-| C++ | 陡 | 极快 | 游戏引擎、操作系统、嵌入式 |
-
-> 💡 **划重点**：Python 是 "**胶水语言**" — 它的强项不是单打独斗最快，而是把别人的工具（C 库、AI 模型、数据库）粘在一起。
-
-## 2. 第一个程序：Hello, World 👋
-
-打开终端，输入 `python3` 进入交互式环境，然后敲：
-
 ```python
-print("Hello, World!")  # print 是"打印"的意思，把括号里的东西显示到屏幕
+raw = "   "
+print(raw)
+print(repr(raw))
+print(len(raw))
 ```
+第一行输出看起来是空白。第二行把引号显示出来，夹在里面的空格终于看得见了。第三行给出 3。`raw` 是给这段文本起的名字，`len` 数的是字符。试把三个空格删掉再运行一次，哪一行最容易看出区别？
 
-**运行结果**：
-```
-Hello, World!
-```
-
-**逐行拆解**：
-- `print(...)` — 函数（就像微波炉，丢进去食材，出来熟食）。这里"丢进去"的是一段文字，"出来"的是屏幕上的字。
-- `"Hello, World!"` — **字符串**，两边的双引号告诉 Python "这是一段文字，不是代码"。单引号 `'...'` 也行。
-- `#` 之后的内容是 **注释**，Python 会忽略它，注释是写给"未来的你"看的。
-
-### 🎯 动手练习 1.1
-在终端里依次打印你的名字、年龄、喜欢的颜色（每个一行）。
-
-<details>
-<summary>👀 参考答案</summary>
-
-```python
-print("张三")
-print("18")
-print("蓝色")
-```
-**解析**：每个 `print` 自动换行，所以三句会输出三行。
-</details>
-
-## 3. 变量与赋值
+### 变量与赋值
 
 先算出等号右边的值，再让左边的名字指向它。下面的 `age` 会先后指向两个不同的整数。
 
@@ -79,7 +38,7 @@ print(name, age)   # 打印两个名字当前指向的值
 
 > 💡 **划重点**：`=` 用来赋值，`==` 用来比较值。在加一之前插入 `previous = age`，最后打印 `previous`。它仍然指向 18。
 
-### 命名规则
+#### 命名规则
 - 只能用字母、数字、下划线，不能用数字开头：`name1` ✅，`1name` ❌
 - 不能用 Python 保留字：`if`、`for`、`class`…
 - 推荐 **小写蛇形**：`user_name`，而不是 `userName`
@@ -90,89 +49,59 @@ print(name, age)   # 打印两个名字当前指向的值
 
 理解这一点，后面的六类基本类型就分成两派：整数、浮点数、布尔值、字符串、None 这些不可变值，“改值”必然产生新对象、标签改贴新位置；列表这类可变对象原地改内容时，所有贴着它的标签看到的是同一个对象。这也是为什么后面字典的键只能用不可变对象——键被当成查找地址用了，如果键自己会改，地址就对不上了。
 
-## 4. 六大基本类型 🧱
+<details>
+<summary>按需展开 · 第一个程序：Hello, World 👋</summary>
 
-| 类型 | 例子 | 含义 |
-|------|------|------|
-| `int` 整数 | `42`、`-7` | 没有小数点的数 |
-| `float` 浮点数 | `3.14`、`-0.5` | 带小数点的数 |
-| `str` 字符串 | `"你好"` | 一段文字 |
-| `bool` 布尔 | `True`、`False` | 真 / 假（首字母大写！） |
-| `NoneType` | `None` | "什么都没有"的占位符 |
-| `bytes` 字节 | `b"abc"` | 计算机里最原始的二进制数据 |
+打开终端，输入 `python3` 进入交互式环境，然后敲：
 
 ```python
-a = 42                  # int
-b = 3.14                # float
-c = "Python"            # str
-d = True                # bool
-e = None                # 没有值
-f = b"hello"            # 字节串
-
-print(type(a), type(b), type(c), type(d), type(e), type(f))
+print("Hello, World!")  # print 是"打印"的意思，把括号里的东西显示到屏幕
 ```
 
 **运行结果**：
 ```
-<class 'int'> <class 'float'> <class 'str'> <class 'bool'> <class 'NoneType'> <class 'bytes'>
+Hello, World!
 ```
 
-> 💡 `type(x)` 用来查 x 是什么类型 — 它是程序员的"显微镜"。
+**逐行拆解**：
+- `print(...)` — 函数（就像微波炉，丢进去食材，出来熟食）。这里"丢进去"的是一段文字，"出来"的是屏幕上的字。
+- `"Hello, World!"` — **字符串**，两边的双引号告诉 Python "这是一段文字，不是代码"。单引号 `'...'` 也行。
+- `#` 之后的内容是 **注释**，Python 会忽略它，注释是写给"未来的你"看的。
 
-### 为什么显示为 0.1，计算后却有尾差？
 
-十进制 1/3 写成有限小数会有舍入，二进制表示 1/10 也会遇到同一问题。试 `format(0.1, '.17f')`，再看 `0.1 + 0.2 == 0.3`。测量值可以按业务容差用 `math.isclose` 比较。精确记账可以用整数分，或从原始十进制字符串构造 Decimal。把已有浮点数再转成 Decimal 会连之前的误差一起保留。
+**🎯 动手练习 1.1**
 
-## 5. 运算符大全 ➕➖✖️➗
+在终端里依次打印你的名字、年龄、喜欢的颜色（每个一行）。
+
+**👀 参考答案**
 
 ```python
-# 算术运算
-print(7 + 3)    # 10
-print(7 - 3)    # 4
-print(7 * 3)    # 21
-print(7 / 3)    # 2.333...   /  是普通除法，结果是 float
-print(7 // 3)   # 2          // 向下取整，例如 -7 // 3 得到 -3
-print(7 % 3)    # 1          %  是取余数
-print(2 ** 10)  # 1024       ** 是幂运算
-
-# 比较运算（结果一定是 bool）
-print(3 > 2)    # True
-print(3 == 3)   # True
-print(3 != 4)   # True
-
-# 逻辑运算
-print(True and False)  # False  — 都真才真
-print(True or False)   # True   — 一真就真
-print(not True)        # False  — 取反
-
-# 赋值简写
-x = 10
-x += 5   # 等价 x = x + 5
-x *= 2   # 等价 x = x * 2
-print(x) # 30
-
-# 位运算（高级，先了解）
-print(5 & 3)  # 1   按位与
-print(5 | 3)  # 7   按位或
-print(5 ^ 3)  # 6   异或
+print("张三")
+print("18")
+print("蓝色")
 ```
+**解析**：每个 `print` 自动换行，所以三句会输出三行。
 
-### 🎯 动手练习 5.1
-计算 `(15 + 27) * 3` 除以 7 的余数和商，分别打印出来。
-
-<details>
-<summary>答案</summary>
-
-```python
-total = (15 + 27) * 3   # 126
-print(total // 7)       # 18  商
-print(total % 7)        # 0   余数
-```
 </details>
 
-## 6. 字符串：最常用的数据 🔤
+## 第二层 · 清洗后再判断，为什么顺序不能反过来
 
-### 6.1 创建与拼接
+```python
+raw = "   "
+line = raw.strip()
+print(repr(raw), repr(line))
+if line:
+    print("保留")
+else:
+    print("跳过")
+```
+把 `if line` 临时改成 `if raw`。两个判断用的都是同一份输入，为什么走了相反的分支？
+
+先看第二行。`bool('   ')` 为真，因为长度是 3。执行 `line = raw.strip()` 后，`line` 才变成空串。把判断挪到清洗之后，结果就从三条变成两条。换成字符串 `'0'` 再想一遍，它也有内容，不能跟数字零混在一起。
+
+### 字符串：最常用的数据 🔤
+
+#### 6.1 创建与拼接
 ```python
 s1 = "Hello"
 s2 = '世界'        # 单双引号都行
@@ -183,7 +112,7 @@ print(s1 + ", " + s2)        # 拼接
 print("ha" * 3)              # haha 重复 3 次 → hahahaha
 ```
 
-### 6.2 切片（像切面包片）🍞
+#### 6.2 切片（像切面包片）🍞
 ```python
 s = "Python"
 print(s[0])     # P  第一个字符（下标从 0 开始！）
@@ -193,7 +122,7 @@ print(s[2:])    # thon 从 2 到结尾
 print(s[::-1])  # nohtyP 反转
 ```
 
-### 6.3 f-string 格式化（强烈推荐）⭐
+#### 6.3 f-string 格式化（强烈推荐）⭐
 ```python
 name = "小明"
 score = 95.5
@@ -228,7 +157,155 @@ print(len("Python"))            # 6  长度
 
 把这一节和紧接着的 input 接起来看就顺了：终端、文件、HTTP 请求、数据库驱动里读到的文本，进入 Python 时统一是字符串。类型转换不是“多出来的一步魔法”，而是跨越程序边界时把外部文本翻译成内部类型的固定动作；程序内部尽量让数据以明确类型流动，只在边界处转换，后面 FastAPI 的 Pydantic 校验本质上也是在自动化这一步。
 
-## 7. input() 与类型转换 ⌨️
+### 分支：if / elif / else 🚦
+
+```python
+score = int(input("分数："))
+if score >= 90:
+    print("A")
+elif score >= 80:
+    print("B")
+elif score >= 60:
+    print("C")
+else:
+    print("不及格")
+
+# 三元表达式
+result = "及格" if score >= 60 else "不及格"
+print(result)
+```
+
+> 💡 Python 用**缩进**（4 个空格）表示代码块，不像 C/Java 用 `{}`。**缩进错了就报错**。
+
+## 第三层 · 一行会判断了，三行怎么办
+
+```python
+kept = 0
+for raw in [" VPN ", "   ", "邮箱"]:
+    line = raw.strip()
+    if line:
+        kept = kept + 1
+    print(repr(raw), kept)
+```
+先用手指沿缩进走。每轮都会执行打印，只有通过判断的行才会使计数增加，所以右栏依次为 1、1、2。把 `kept = 0` 挪到循环里的第一行，最后只剩 1。原因是第二轮开始前，第一轮的结果已经被清零。
+
+### 循环：while 与 for 🔁
+
+#### 9.1 while
+```python
+n = 1
+while n <= 5:
+    print(n)
+    n += 1   # 千万别忘！否则死循环
+```
+
+#### 9.2 for + range
+```python
+for i in range(5):       # 0,1,2,3,4
+    print(i)
+
+for i in range(1, 6):    # 1,2,3,4,5
+    print(i)
+
+for i in range(0, 10, 2):# 0,2,4,6,8  步长 2
+    print(i)
+```
+
+#### 9.3 break / continue
+```python
+for i in range(10):
+    if i == 3:
+        continue   # 跳过本次
+    if i == 7:
+        break      # 直接退出
+    print(i)
+# 输出 0 1 2 4 5 6
+```
+
+<details>
+<summary>按需展开 · 运算符大全 ➕➖✖️➗</summary>
+
+```python
+# 算术运算
+print(7 + 3)    # 10
+print(7 - 3)    # 4
+print(7 * 3)    # 21
+print(7 / 3)    # 2.333...   /  是普通除法，结果是 float
+print(7 // 3)   # 2          // 向下取整，例如 -7 // 3 得到 -3
+print(7 % 3)    # 1          %  是取余数
+print(2 ** 10)  # 1024       ** 是幂运算
+
+# 比较运算（结果一定是 bool）
+print(3 > 2)    # True
+print(3 == 3)   # True
+print(3 != 4)   # True
+
+# 逻辑运算
+print(True and False)  # False  — 都真才真
+print(True or False)   # True   — 一真就真
+print(not True)        # False  — 取反
+
+# 赋值简写
+x = 10
+x += 5   # 等价 x = x + 5
+x *= 2   # 等价 x = x * 2
+print(x) # 30
+
+# 位运算（高级，先了解）
+print(5 & 3)  # 1   按位与
+print(5 | 3)  # 7   按位或
+print(5 ^ 3)  # 6   异或
+```
+
+
+**🎯 动手练习 5.1**
+
+计算 `(15 + 27) * 3` 除以 7 的余数和商，分别打印出来。
+
+**答案**
+
+```python
+total = (15 + 27) * 3   # 126
+print(total // 7)       # 18  商
+print(total % 7)        # 0   余数
+```
+
+</details>
+
+## 第四层 · 当内容看起来像数字
+
+现在读到的是 `"0"`。作为制度编号，它是一段有效文字。若它表示“剩余次数”，就需要先确认非空，再按数字处理。比较 `print(bool("0"), bool(int("0")))`，两次判断针对的值分别是什么？
+
+### 六大基本类型 🧱
+
+| 类型 | 例子 | 含义 |
+|------|------|------|
+| `int` 整数 | `42`、`-7` | 没有小数点的数 |
+| `float` 浮点数 | `3.14`、`-0.5` | 带小数点的数 |
+| `str` 字符串 | `"你好"` | 一段文字 |
+| `bool` 布尔 | `True`、`False` | 真 / 假（首字母大写！） |
+| `NoneType` | `None` | "什么都没有"的占位符 |
+| `bytes` 字节 | `b"abc"` | 计算机里最原始的二进制数据 |
+
+```python
+a = 42                  # int
+b = 3.14                # float
+c = "Python"            # str
+d = True                # bool
+e = None                # 没有值
+f = b"hello"            # 字节串
+
+print(type(a), type(b), type(c), type(d), type(e), type(f))
+```
+
+**运行结果**：
+```
+<class 'int'> <class 'float'> <class 'str'> <class 'bool'> <class 'NoneType'> <class 'bytes'>
+```
+
+> 💡 `type(x)` 用来查 x 是什么类型 — 它是程序员的"显微镜"。
+
+### input() 与类型转换 ⌨️
 
 ```python
 name = input("请输入姓名：")    # 程序停下来等你打字 + 回车
@@ -249,138 +326,13 @@ print(f"明年你 {age + 1} 岁")
 > 💡 **隐式转换**：`1 + 2.0` Python 自动把 1 升级成 `1.0`。
 > **显式转换**：`int("3")` 你主动告诉 Python 要换。
 
-## 8. 分支：if / elif / else 🚦
+连整数和小数也有不同的表示方式。若下一列是计时结果，直接比较两个小数还会遇到另一个问题。
 
-先看第二行。`bool('   ')` 为真，因为长度是 3。执行 `line = raw.strip()` 后，`line` 才变成空串。把判断挪到清洗之后，结果就从三条变成两条。换成字符串 `'0'` 再想一遍，它也有内容，不能跟数字零混在一起。
+### 为什么显示为 0.1，计算后却有尾差？
 
-```python
-score = int(input("分数："))
-if score >= 90:
-    print("A")
-elif score >= 80:
-    print("B")
-elif score >= 60:
-    print("C")
-else:
-    print("不及格")
+十进制 1/3 写成有限小数会有舍入，二进制表示 1/10 也会遇到同一问题。试 `format(0.1, '.17f')`，再看 `0.1 + 0.2 == 0.3`。测量值可以按业务容差用 `math.isclose` 比较。精确记账可以用整数分，或从原始十进制字符串构造 Decimal。把已有浮点数再转成 Decimal 会连之前的误差一起保留。
 
-# 三元表达式
-result = "及格" if score >= 60 else "不及格"
-print(result)
-```
-
-> 💡 Python 用**缩进**（4 个空格）表示代码块，不像 C/Java 用 `{}`。**缩进错了就报错**。
-
-## 9. 循环：while 与 for 🔁
-
-### 9.1 while
-```python
-n = 1
-while n <= 5:
-    print(n)
-    n += 1   # 千万别忘！否则死循环
-```
-
-### 9.2 for + range
-```python
-for i in range(5):       # 0,1,2,3,4
-    print(i)
-
-for i in range(1, 6):    # 1,2,3,4,5
-    print(i)
-
-for i in range(0, 10, 2):# 0,2,4,6,8  步长 2
-    print(i)
-```
-
-### 9.3 break / continue
-```python
-for i in range(10):
-    if i == 3:
-        continue   # 跳过本次
-    if i == 7:
-        break      # 直接退出
-    print(i)
-# 输出 0 1 2 4 5 6
-```
-
-## 10. 实战 1：BMI 计算器 🏃
-
-```python
-height = float(input("身高（米）："))
-weight = float(input("体重（千克）："))
-bmi = weight / (height ** 2)
-
-if bmi < 18.5:
-    level = "偏瘦"
-elif bmi < 24:
-    level = "正常"
-elif bmi < 28:
-    level = "超重"
-else:
-    level = "肥胖"
-
-print(f"你的 BMI 是 {bmi:.2f}，属于 {level}")
-```
-
-## 11. 实战 2：猜数字游戏 🎲
-
-```python
-import random
-target = random.randint(1, 100)
-count = 0
-while True:
-    guess = int(input("猜 1-100："))
-    count += 1
-    if guess < target:
-        print("小了")
-    elif guess > target:
-        print("大了")
-    else:
-        print(f"猜对了！用了 {count} 次")
-        break
-```
-
-## 12. 实战 3：九九乘法表 ✖️
-
-```python
-for i in range(1, 10):
-    for j in range(1, i + 1):
-        print(f"{j}×{i}={i*j}", end="\t")
-    print()  # 换行
-```
-
-<details>
-<summary>原课自测清单（选做）</summary>
-
-- [ ] 能解释什么是变量、什么是类型
-- [ ] 看到 `int`、`float`、`str`、`bool` 能立刻举例
-- [ ] 会写 if / elif / else
-- [ ] 能用 while 和 for 写循环
-- [ ] 独立完成 BMI、猜数字、乘法表 三个程序
-- [ ] 知道 `=` 与 `==` 的区别
-- [ ] 保持同一代码块缩进一致，按惯例每级使用 4 个空格
-
-</details>
-
-## 🐛 常见错误集合
-
-| 错误信息 | 原因 | 解决 |
-|---------|------|------|
-| `IndentationError` | 缩进不一致 | 全部用 4 个空格 |
-| `NameError: x is not defined` | 用了没定义的变量 | 先 `x = ...` 再用 |
-| `TypeError: can't add str and int` | 类型不匹配 | 用 `int()` / `str()` 转 |
-| `ValueError: invalid literal for int()` | `int("abc")` | 检查输入是否是数字 |
-| 死循环 | while 里忘了 `n += 1` | 加上更新语句 |
-
-<details>
-<summary>补充阅读（选做）</summary>
-
-- 官方教程：https://docs.python.org/zh-cn/3/tutorial/
-- PEP 8 代码风格：https://peps.python.org/pep-0008/
-- 在线练手：https://www.codewars.com/
-
-</details>
+最后把输入换成 `["0", "  ", " 0 "]`。按有效行计数应为 2。如果改问“有几个不同编号”，计数器已经记不住见过谁了。下一课就从这里开始。
 
 ## 要点复盘
 
@@ -401,6 +353,118 @@ for i in range(1, 10):
 - 直觉：计算机用二进制小数存数，0.1 和 0.2 都只能存成近似值，相加后误差显现。
 - 卡点：拿 `==` 比较浮点数；金额计算用浮点。
 - 自测：解释为什么金额要用整数分或 Decimal，以及 `round(2.675, 2)` 为什么不等于 2.68。
+
+</details>
+
+<details>
+<summary>选读 · 原课补充讲解、速查与练习</summary>
+
+这一课看上去是十几种语法，其实只有一条主线：程序从外部拿到的是文本（input 返回字符串），先把它转成合适的值（数字或字符串），再用运算符和字符串方法加工，最后用分支和循环决定下一步做什么。变量只是给中间这些值起名字的便利贴。
+
+> 本课目标：从 "看不懂代码" 到 "能写出 BMI 计算器、猜数字游戏、九九乘法表"。
+> 你会反复地：**敲代码 → 报错 → 看报错 → 改 → 跑通**。这就是写程序最真实的样子。
+
+
+**1. Python 是什么？为什么是它？🤔**
+
+
+**类比**：如果说编程语言是"工具"，那么：
+
+- **C++** 像一台手动挡的跑车 — 速度快，但你得自己换挡、自己润滑（管理内存）。
+- **JavaScript** 像一台浏览器里的电动车 — 上路方便，但只在浏览器里跑得最舒服。
+- **Python** 像一台自动挡 SUV — 启动快、能拉货（数据分析）、能爬山（AI / 后端 / 脚本），还自带导航（丰富的标准库）。
+
+| 语言 | 学习曲线 | 速度 | 主要场景 |
+|------|---------|------|---------|
+| Python | 平 | 慢 | AI、脚本、后端、数据 |
+| JavaScript | 中 | 中 | 浏览器、网页、Node 服务 |
+| C++ | 陡 | 极快 | 游戏引擎、操作系统、嵌入式 |
+
+> 💡 **划重点**：Python 是 "**胶水语言**" — 它的强项不是单打独斗最快，而是把别人的工具（C 库、AI 模型、数据库）粘在一起。
+
+
+**10. 实战 1：BMI 计算器 🏃**
+
+
+```python
+height = float(input("身高（米）："))
+weight = float(input("体重（千克）："))
+bmi = weight / (height ** 2)
+
+if bmi < 18.5:
+    level = "偏瘦"
+elif bmi < 24:
+    level = "正常"
+elif bmi < 28:
+    level = "超重"
+else:
+    level = "肥胖"
+
+print(f"你的 BMI 是 {bmi:.2f}，属于 {level}")
+```
+
+
+**11. 实战 2：猜数字游戏 🎲**
+
+
+```python
+import random
+target = random.randint(1, 100)
+count = 0
+while True:
+    guess = int(input("猜 1-100："))
+    count += 1
+    if guess < target:
+        print("小了")
+    elif guess > target:
+        print("大了")
+    else:
+        print(f"猜对了！用了 {count} 次")
+        break
+```
+
+
+**12. 实战 3：九九乘法表 ✖️**
+
+
+```python
+for i in range(1, 10):
+    for j in range(1, i + 1):
+        print(f"{j}×{i}={i*j}", end="\t")
+    print()  # 换行
+```
+
+
+**原课自测清单**
+
+
+- [ ] 能解释什么是变量、什么是类型
+- [ ] 看到 `int`、`float`、`str`、`bool` 能立刻举例
+- [ ] 会写 if / elif / else
+- [ ] 能用 while 和 for 写循环
+- [ ] 独立完成 BMI、猜数字、乘法表 三个程序
+- [ ] 知道 `=` 与 `==` 的区别
+- [ ] 保持同一代码块缩进一致，按惯例每级使用 4 个空格
+
+
+**🐛 常见错误集合**
+
+
+| 错误信息 | 原因 | 解决 |
+|---------|------|------|
+| `IndentationError` | 缩进不一致 | 全部用 4 个空格 |
+| `NameError: x is not defined` | 用了没定义的变量 | 先 `x = ...` 再用 |
+| `TypeError: can't add str and int` | 类型不匹配 | 用 `int()` / `str()` 转 |
+| `ValueError: invalid literal for int()` | `int("abc")` | 检查输入是否是数字 |
+| 死循环 | while 里忘了 `n += 1` | 加上更新语句 |
+
+
+**补充阅读**
+
+
+- 官方教程：https://docs.python.org/zh-cn/3/tutorial/
+- PEP 8 代码风格：https://peps.python.org/pep-0008/
+- 在线练手：https://www.codewars.com/
 
 </details>
 

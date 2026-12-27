@@ -1,16 +1,22 @@
 # 25 Node与Hono
 
-> 后端、数据库与部署　·　深入　·　本课焦点：比较两种后端的请求契约　·　首轮约 1 小时，精读约 2 小时
+> 后端、数据库与部署　·　深入　·　本课焦点：比较两种后端的请求契约　·　首轮约 1 小时，精读约 1.5 小时
 
-**同一个提问框，换后端后为什么不再提示输入错误？** 旧服务拒绝空问题，新服务直接返回空答案。浏览器没换，变化藏在请求校验和错误响应里。
+## 引子 · 同一个提问框，换后端后为什么不再提示输入错误？
+
+旧服务拒绝空问题，新服务直接返回空答案。浏览器没换，变化藏在请求校验和错误响应里。
 
 **学到什么程度**　能沿中间件链追踪一次请求和一次拒绝。暂时掌握一套框架即可。
 
+## 第一层 · 换语言前，先冻结浏览器能看到的结果
+
+先从旧实现保存一份 HTTP 样本。按方法、路径、请求体送给另一端，再逐项比较状态码和用户界面读到的字段。框架能替你解析 JSON，哪些值允许通过仍要由两端共同约定。
+
+列三行输入，正常问题、只有空格、多传 tenant。旧接口分别为 200、422、422。对第一行再记下来源字段，避免只比较状态码。
+
 **练习隔离**：本机已有 Node 22，单文件 ESM 代码可直接 `node 文件名.mjs` 运行。原课示例使用 `pnpm add hono zod` 等第三方包——请在你的个人练习目录初始化 `package.json` 后再装，不要在主仓库根目录执行 `pnpm add`（会改动根目录依赖文件）。本课核心验收只做“同一请求契约在两种后端语义一致”的对照，不装包也能用纸面契约表或 Node 原生 `http` 模块完成。
 
-> 类比：FastAPI 是"普通话"，Node/TS 是"广东话"——都讲后端这件事，词不同，文法相通。会两种就能听懂大半个行业。
-
-## 1. Node.js 是什么
+### Node.js 是什么
 
 - V8（Chrome 的 JS 引擎）+ libuv（异步 IO 库）+ 标准库
 - **单线程执行 JS**，但 IO 由 libuv 线程池处理
@@ -19,29 +25,7 @@
 
 与浏览器事件循环差异：浏览器只有宏/微任务两层；Node 多了几个内部阶段，所以 `setTimeout(0)` 与 `setImmediate` 顺序在不同阶段会变。
 
-## 2. 三大基础模块
-
-```js
-// Buffer：处理二进制
-const buf = Buffer.from("hello", "utf8");  // <Buffer 68 65 6c 6c 6f>
-
-// Stream：流式处理大数据
-import { createReadStream, createWriteStream } from "node:fs";
-import { pipeline } from "node:stream/promises";
-import { createGzip } from "node:zlib";
-
-await pipeline(createReadStream("big.log"), createGzip(), createWriteStream("big.log.gz"));
-
-// EventEmitter：观察者模式
-import { EventEmitter } from "node:events";
-const bus = new EventEmitter();
-bus.on("login", user => console.log("welcome", user));
-bus.emit("login", { id: 1 });
-```
-
-Stream 三种：Readable / Writable / Duplex（双工，如 Socket）/ Transform（边读边变）。
-
-## 3. 现代 Node 项目脚手架
+### 现代 Node 项目脚手架
 
 2026 主流：**pnpm + tsx + TypeScript**。
 
@@ -66,28 +50,9 @@ pnpm tsc --init  # 调到 "module": "ESNext", "moduleResolution": "Bundler"
 
 `tsx` 替代 `ts-node`：更快、零配置、原生 ESM。
 
-<details>
-<summary>按需查阅 · 4. 框架对比</summary>
+## 第二层 · 能解出 JSON，为什么还要一层校验
 
-| 框架 | 风格 | 性能 | 生态 | 推荐度 |
-|---|---|---|---|---|
-| Express 5 | 老牌、回调 | 中 | 海量插件 | 维护老项目用 |
-| Fastify | schema 驱动 + 插件 | 高 | 完整 | 企业级首选 |
-| **Hono** | 类 Web Standards、轻 | 极高 | 增长快 | **2026 新项目首选** |
-| Elysia | Bun 原生、类型炫技 | 极高 | 还在长 | Bun 项目用 |
-| NestJS | 企业级 IoC | 中 | 完整 | 大团队、Java 风格 |
-
-Hono 优势：
-- API 像 Express 一样直观
-- TS 类型推导一流（端点类型导出后前端可直接复用）
-- 一份代码可跑 Node / Bun / Deno / Cloudflare Workers / AWS Lambda
-- Bundle 极小（核心 ~12KB）
-
-</details>
-
-## 5. Hono 入门
-
-先从旧实现保存一份 HTTP 样本。按方法、路径、请求体送给另一端，再逐项比较状态码和用户界面读到的字段。框架能替你解析 JSON，哪些值允许通过仍要由两端共同约定。
+### Hono 入门
 
 ```bash
 pnpm add hono @hono/node-server
@@ -124,7 +89,7 @@ serve({ fetch: app.fetch, port: 8000 }, info => {
 
 跑：`pnpm dev`。
 
-## 6. 类型化路由 + 校验
+### 类型化路由 + 校验
 
 用 Zod + `@hono/zod-validator` 拿到端到端类型：
 
@@ -167,7 +132,15 @@ const res = await client.articles.$post({ json: { title: "Hi", body: "..." } });
 
 完全类型化的 RPC，无需 OpenAPI 生成。FastAPI 对应能力要靠 `openapi-typescript-codegen` 后处理，Hono 直接共享 TS 类型，更轻。
 
-## 7. JWT / 中间件 / 错误处理
+依次试 `{}`、`{"question":0}` 和 `{"question":" "}`。它们都能被 JSON 解析器接受。先检查类型，再去掉空白，最后检查长度。额外字段是否允许也要单独约定。
+
+## 第三层 · 请求被提前拒绝时，还有谁能看到它
+
+### 为什么请求日志记了开始，却漏了耗时？
+
+假设日志中间件包住身份检查，身份检查再包住业务路由。授权成功时顺序是“日志开始 → 鉴权 → 路由 → 日志结束”。若鉴权直接返回 403，路由不会执行，外层仍应记录结束。把耗时统计放在包围 `await next()` 的 finally 中，才能同时覆盖拒绝与抛错。若漏写 await，耗时可能只测到启动调用的时间。
+
+### JWT / 中间件 / 错误处理
 
 ```ts
 import { jwt, sign } from "hono/jwt";
@@ -196,11 +169,80 @@ app.onError((err, c) => {
 });
 ```
 
-### 为什么请求日志记了开始，却漏了耗时？
+让拒绝分支也留下请求号和耗时。跑回最初三行样本，再检查日志中的请求条数和真正进入业务函数的次数，应该分别是三和一。
 
-假设日志中间件包住身份检查，身份检查再包住业务路由。授权成功时顺序是“日志开始 → 鉴权 → 路由 → 日志结束”。若鉴权直接返回 403，路由不会执行，外层仍应记录结束。把耗时统计放在包围 `await next()` 的 finally 中，才能同时覆盖拒绝与抛错。若漏写 await，耗时可能只测到启动调用的时间。
+## 要点复盘
 
-## 8. Drizzle ORM
+- Node 运行时单线程事件循环 + 非阻塞 I/O，适合高并发 I/O 服务；CPU 密集任务会阻塞事件循环，需拆到 Worker Threads 或独立进程。
+- Hono/Express 等框架只是路由与中间件抽象，核心概念与 FastAPI 相通：请求解析、校验、鉴权中间件、错误处理、响应流；跨语言对照学习比多学一个框架 API 更有价值。
+
+<details>
+<summary>难点复盘 · 试着解释案例中发生了什么</summary>
+
+**难点 1 · Node 单线程为什么能处理很多并发连接**
+
+- 直觉：JS 执行在一个线程，但网络和文件 IO 交给 libuv（事件循环加线程池），完成后回调；等待期间可以处理别的请求。
+- 卡点：CPU 密集计算（大 JSON、加密、图片处理）会占住主线程；要拆 worker 线程或子进程。
+- 自测：为什么一个同步死循环接口会把整个 Node 服务卡死？
+
+**难点 2 · 中间件的洋葱模型**
+
+- 直觉：请求按注册顺序进入，遇到 await next() 转给下一层，响应再按相反顺序返回；next() 前后的代码分别处理入站和出站。
+- 卡点：在 next() 之后改响应头可能已经太晚；忘记 await 导致顺序错乱。
+- 自测：鉴权中间件应该在 next() 之前还是之后返回 401？日志耗时应该在哪两处打点？
+
+</details>
+
+<details>
+<summary>选读 · 原课补充讲解、速查与练习</summary>
+
+> 类比：FastAPI 是"普通话"，Node/TS 是"广东话"——都讲后端这件事，词不同，文法相通。会两种就能听懂大半个行业。
+
+
+**2. 三大基础模块**
+
+
+```js
+// Buffer：处理二进制
+const buf = Buffer.from("hello", "utf8");  // <Buffer 68 65 6c 6c 6f>
+
+// Stream：流式处理大数据
+import { createReadStream, createWriteStream } from "node:fs";
+import { pipeline } from "node:stream/promises";
+import { createGzip } from "node:zlib";
+
+await pipeline(createReadStream("big.log"), createGzip(), createWriteStream("big.log.gz"));
+
+// EventEmitter：观察者模式
+import { EventEmitter } from "node:events";
+const bus = new EventEmitter();
+bus.on("login", user => console.log("welcome", user));
+bus.emit("login", { id: 1 });
+```
+
+Stream 三种：Readable / Writable / Duplex（双工，如 Socket）/ Transform（边读边变）。
+
+
+**4. 框架对比**
+
+
+| 框架 | 风格 | 性能 | 生态 | 推荐度 |
+|---|---|---|---|---|
+| Express 5 | 老牌、回调 | 中 | 海量插件 | 维护老项目用 |
+| Fastify | schema 驱动 + 插件 | 高 | 完整 | 企业级首选 |
+| **Hono** | 类 Web Standards、轻 | 极高 | 增长快 | **2026 新项目首选** |
+| Elysia | Bun 原生、类型炫技 | 极高 | 还在长 | Bun 项目用 |
+| NestJS | 企业级 IoC | 中 | 完整 | 大团队、Java 风格 |
+
+Hono 优势：
+- API 像 Express 一样直观
+- TS 类型推导一流（端点类型导出后前端可直接复用）
+- 一份代码可跑 Node / Bun / Deno / Cloudflare Workers / AWS Lambda
+- Bundle 极小（核心 ~12KB）
+
+
+**8. Drizzle ORM**
+
 
 类型友好的 SQL builder + migration，比 Prisma 轻、比裸 SQL 安全。
 
@@ -252,7 +294,9 @@ const inserted = await db.insert(articles).values({ title, body, authorId }).ret
 
 迁移：`pnpm drizzle-kit generate` → `pnpm drizzle-kit migrate`。
 
-## 9. WebSocket / SSE in Hono
+
+**9. WebSocket / SSE in Hono**
+
 
 Node adapter 下 WebSocket：
 
@@ -289,7 +333,9 @@ app.get("/sse/clock", c =>
 );
 ```
 
-## 10. Edge runtime（Cloudflare Workers）
+
+**10. Edge runtime（Cloudflare Workers）**
+
 
 Hono 同一份代码可部署到 CF Workers——免费、全球节点、冷启动 0ms。注意：CF Workers 没 Node API（没 `fs`），数据库走 D1 / Hyperdrive / Neon serverless driver。
 
@@ -300,7 +346,9 @@ pnpm wrangler deploy src/index.ts
 
 适合 API gateway / 鉴权 / SSR 边缘渲染；重数据/长连接用回 Node。
 
-## 11. Bun runtime（可选）
+
+**11. Bun runtime（可选）**
+
 
 Bun 是 JS 运行时 + 包管理 + bundler。性能比 Node 快 2-4 倍，原生 TS、原生 fetch、内置 SQLite。但生态成熟度仍落后 Node 一截，2026 更适合工具型脚本与 Edge。
 
@@ -310,7 +358,9 @@ bun add hono
 bun --watch src/index.ts
 ```
 
-## 实战：用 Hono 重做 第 20 课 的 Conduit API
+
+**实战：用 Hono 重做 第 20 课 的 Conduit API**
+
 
 要求：
 - Drizzle + PostgreSQL（用 Docker 起）
@@ -325,8 +375,9 @@ bun --watch src/index.ts
 2. 类型推导在两边的体验差异
 3. 部署体积（FastAPI 镜像 ~150MB；Hono Node 镜像 ~80MB；CF Workers 0）
 
-<details>
-<summary>原课自测清单（选做）</summary>
+
+**原课自测清单**
+
 
 - [ ] 能口述 Node 事件循环六大阶段
 - [ ] 用 Stream + pipeline 处理过一个大文件
@@ -336,28 +387,6 @@ bun --watch src/index.ts
 - [ ] WebSocket / SSE 在 Hono 中各跑过一个
 - [ ] 把 Conduit API 用 Hono 重写完成
 - [ ] 部署一次到 Cloudflare Workers（hello world 也行）
-
-</details>
-
-## 要点复盘
-
-- Node 运行时单线程事件循环 + 非阻塞 I/O，适合高并发 I/O 服务；CPU 密集任务会阻塞事件循环，需拆到 Worker Threads 或独立进程。
-- Hono/Express 等框架只是路由与中间件抽象，核心概念与 FastAPI 相通：请求解析、校验、鉴权中间件、错误处理、响应流；跨语言对照学习比多学一个框架 API 更有价值。
-
-<details>
-<summary>难点复盘 · 试着解释案例中发生了什么</summary>
-
-**难点 1 · Node 单线程为什么能处理很多并发连接**
-
-- 直觉：JS 执行在一个线程，但网络和文件 IO 交给 libuv（事件循环加线程池），完成后回调；等待期间可以处理别的请求。
-- 卡点：CPU 密集计算（大 JSON、加密、图片处理）会占住主线程；要拆 worker 线程或子进程。
-- 自测：为什么一个同步死循环接口会把整个 Node 服务卡死？
-
-**难点 2 · 中间件的洋葱模型**
-
-- 直觉：请求按注册顺序进入，遇到 await next() 转给下一层，响应再按相反顺序返回；next() 前后的代码分别处理入站和出站。
-- 卡点：在 next() 之后改响应头可能已经太晚；忘记 await 导致顺序错乱。
-- 自测：鉴权中间件应该在 next() 之前还是之后返回 401？日志耗时应该在哪两处打点？
 
 </details>
 
