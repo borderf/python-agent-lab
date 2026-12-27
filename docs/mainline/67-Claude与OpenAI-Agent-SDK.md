@@ -40,9 +40,20 @@ def normalize(row):
 call = {"id": "c7", "name": "find_notice", "args": {"question": "VPN"}}
 assert normalize(call) == normalize({**call, "args": json.dumps(call["args"])})
 assert normalize(call) != normalize({**call, "id": "c8"})
+
+def pair(expected, replies):
+    waiting = set(expected)
+    for cid in replies:
+        if cid not in waiting:
+            raise ValueError(f"重复或未知的回单 {cid}")
+        waiting.remove(cid)
+    return sorted(waiting)
+
+print(pair(["c7", "c8"], ["c8", "c7"]))
+print(pair(["c7", "c8"], ["c8"]))
 ```
 
-### 哪些字段可以统一，哪些必须保存原值？
+### 原理推演 · 哪些字段可以统一，哪些必须保存原值？
 
 一个 SDK 可能把工具参数拆成数次增量，另一个直接交付完整对象。适配层先按调用号组装，确认结束信号后再解析、校验。若连接提前断开，即使当前片段碰巧能解析，也不要抢先执行。业务层只处理已完成的参数，续接会话所需的原始标识和协议字段仍按提供方要求保留。
 
@@ -299,7 +310,7 @@ async with MCPServerStdio(
 | 要极致定制、最小依赖 | **手写**（第 63 课） |
 | 跨厂商工具集成 | **MCP**（无关 SDK） |
 
-去掉 c7 再执行一次，程序应该显式报出无法配对。即使工具真的查到了 F2，也要等关联关系和结束信号核对完才能把本轮判为完成。
+对照 `pair` 的两行输出。先收到 c8 仍可全部配齐，结果是空列表。删掉 c7 的回单，剩余列表是 `['c7']`，这时应报告缺少结果。即使工具真的查到了 F2，也要等关联关系和结束信号核对完才能把本轮判为完成。
 
 ## 要点复盘
 

@@ -8,8 +8,9 @@
 
 **学到什么程度**　分清普通调用、方法调用和箭头函数。手写完整 bind 可以后学。
 
-## 第一层 · 两种写法看起来只差一对括号
+## 第一层 · 取出一个方法，和调用它有什么区别
 
+`client.ask` 取到函数，`client.ask()` 当场调用它。先对照 Python 里取出的实例方法，猜猜 JavaScript 会不会也替你记住原来的对象。
 ```js
 const client = { url: "/ask", ask() { return this.url } }
 const ask = client.ask
@@ -203,7 +204,7 @@ const make = x => ({ value: x });       // 返回对象字面量要套 ()
 4. **没有 `prototype`**
 5. **不能 `yield`**（不能写 generator）
 
-### 箭头函数究竟在哪一刻取得接收者？
+### 原理推演 · 箭头函数究竟在哪一刻取得接收者？
 
 在对象的普通方法 `make(){ return () => this.url }` 中创建箭头函数。用 `const read = client.make()` 得到它，再用 `read.call(other)` 调用，读到的仍是 client 的地址。箭头函数沿定义时所在的作用域找 this，call 无法替换这个绑定。若随后修改 client.url，回调会读到新值，保存的并非旧网址字符串。
 

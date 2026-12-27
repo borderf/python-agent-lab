@@ -10,11 +10,7 @@
 
 ## 第一层 · 先查一个输入框的宽度
 
-外框宽 320 像素，输入框指定 100%，左右内边距各 16，边框各 1。先预测最外侧会停在 320 还是 354。
-
-### 给输入框设置百分之百宽度，为何还多出三十四像素？
-
-父元素内容区宽 320px，输入框显式使用 content-box，宽度 100%，左右内边距各 16px，边框各 1px。外框实际宽 `320 + 32 + 2 = 354px`。换成 border-box 后外框才是 320px，内容剩 286px。若仍发生横向滚动，再检查外边距和长文本的最小宽度。
+在上一课的 HTML 顶部放入 `<style>form { width: 320px } input { box-sizing: content-box; width: 100%; padding: 0 16px; border: 1px solid }</style>`。前一条规则选中表单，后一条选中输入框。表单内容区宽 320 像素，输入框内容宽度为 100%，左右内边距各 16，边框各 1。先预测最外侧会停在 320 还是 354。
 
 ### 盒模型
 
@@ -40,7 +36,7 @@
 }
 ```
 
-#### 4.1 致命陷阱：默认 box-sizing
+#### 致命陷阱：默认 box-sizing
 
 默认 `content-box`：`width=200px` 是**内容**宽度，加上 padding+border 实际占 244px。
 
@@ -62,6 +58,10 @@
 
 第二步是布局（layout）：算完属性后，每个元素都生成一个盒子，内容被 margin、border、padding 一层层包住；`box-sizing: border-box` 让 width 指“边框外到边框外”，否则 width 只指内容宽度，加 padding 后实际占地变大。相邻上下 margin 会合并（取较大值而不是相加），这是浏览器减少空白缝隙的设计；Flex、Grid、定位只是决定“这一堆盒子在父容器里放在哪”的不同规则——先认清单个盒子的尺寸，再看容器怎么排它们，CSS 就有了秩序。
 
+### 原理推演 · 给输入框设置百分之百宽度，为何还多出三十四像素？
+
+父元素内容区宽 320px，输入框显式使用 content-box，宽度 100%，左右内边距各 16px，边框各 1px。外框实际宽 `320 + 32 + 2 = 354px`。换成 border-box 后外框才是 320px，内容剩 286px。若仍发生横向滚动，再检查外边距和长文本的最小宽度。
+
 ## 第二层 · 一行能放下，为什么放到两栏又溢出了
 
 在 640 像素的容器里放宽 160 的侧栏和 16 的间距。主栏理论上剩 464。把普通句子换成长编号，观察哪一项的最小尺寸挡住了收缩。
@@ -70,7 +70,7 @@
 
 > 一维布局神器（横或纵）。**写法**：父元素加 `display: flex`。
 
-#### 7.1 容器属性
+#### 容器属性
 
 ```css
 .container {
@@ -83,7 +83,7 @@
 }
 ```
 
-#### 7.2 justify-content（主轴）视图
+#### justify-content（主轴）视图
 
 ```
 flex-start  : [A][B][C]·····
@@ -94,7 +94,7 @@ space-around : ·[A]··[B]··[C]·
 space-evenly : ··[A]··[B]··[C]··
 ```
 
-#### 7.3 align-items（交叉轴）
+#### align-items（交叉轴）
 
 ```
 stretch (默认):       flex-start:        center:         flex-end:
@@ -104,7 +104,7 @@ stretch (默认):       flex-start:        center:         flex-end:
 └──┘└──┘└──┘
 ```
 
-#### 7.4 项目属性
+#### 项目属性
 
 ```css
 .item {
@@ -117,7 +117,7 @@ stretch (默认):       flex-start:        center:         flex-end:
 }
 ```
 
-#### 7.5 万能居中（一行解决）
+#### 万能居中（一行解决）
 
 ```css
 .center {
@@ -128,7 +128,7 @@ stretch (默认):       flex-start:        center:         flex-end:
 }
 ```
 
-#### 7.6 动手任务 1：导航栏
+#### 动手任务 1：导航栏
 
 让 logo 在左，菜单在右，所有项垂直居中。
 
@@ -163,7 +163,7 @@ stretch (默认):       flex-start:        center:         flex-end:
 
 > 二维布局神器（横+纵同时）。
 
-#### 8.1 基础
+#### 基础
 
 ```css
 .grid {
@@ -186,7 +186,7 @@ stretch (默认):       flex-start:        center:         flex-end:
 
 `fr` = fraction，**剩余空间的份数**。
 
-#### 8.2 区域命名（最直观）
+#### 区域命名（最直观）
 
 ```css
 .layout {
@@ -206,7 +206,7 @@ stretch (默认):       flex-start:        center:         flex-end:
 
 直接画图！⭐⭐⭐⭐⭐
 
-#### 8.3 自适应卡片网格（神技）
+#### 自适应卡片网格（神技）
 
 ```css
 .cards {
@@ -225,7 +225,7 @@ stretch (默认):       flex-start:        center:         flex-end:
 | `repeat(auto-fill, ...)` | 同上但留空槽位 |
 | `minmax(200px, 1fr)` | 最小 200，最大 1fr |
 
-#### 8.4 项目跨多格
+#### 项目跨多格
 
 ```css
 .featured {
@@ -234,7 +234,7 @@ stretch (默认):       flex-start:        center:         flex-end:
 }
 ```
 
-#### 8.5 place-items 速写
+#### place-items 速写
 
 ```css
 .center {
@@ -259,11 +259,11 @@ Grid 反过来先画轨道线：容器先定义几行几列、每条轨道多宽
 .answer > article { overflow-wrap: anywhere; }
 @media (max-width: 32rem) { .answer { grid-template-columns: 1fr; } }
 ```
-让 article 和 aside 成为 .answer 的直接子元素。先移除换行规则，再移除媒体查询，对照“内容越界”和“栏数不合适”两类问题。
+把样式写进 `<style>` 标签内，下面加 `<div class="answer"><article>这里放一串连续的长编号</article><aside>来源</aside></div>`。将正文换成 80 个连续的 A。先移除换行规则，再移除媒体查询，对照“内容越界”和“栏数不合适”两类问题。
 
 ### 媒体查询 @media
 
-#### 9.1 移动优先（推荐）
+#### 移动优先（推荐）
 
 **先写小屏，再用 min-width 加桌面样式**：
 

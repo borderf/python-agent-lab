@@ -17,7 +17,7 @@
 
 ## 第一层 · 让错误在自己的电脑上出现
 
-在 TypeScript 练习文件中写下以下代码。先猜编译器能检查到什么，再看运行时实际打印的对象。
+下面把 `Quote` 当成一份字段约定。`unknown` 要求先检查再使用，`as Quote` 则让编译器接受你给出的判断。先读代码预测，按下方安装步骤准备好 TypeScript 后再运行。先猜编译器能检查到什么，再看运行时实际打印的对象。
 ```ts
 type Quote = { status: "quote"; source: string }
 const raw: unknown = JSON.parse('{"status":"quote","source":null}')
@@ -96,10 +96,6 @@ if (typeof u === 'string') u.toUpperCase();  // ✅ 收窄后可用
 
 ## 第二层 · 能否让非法组合根本写不出来
 
-### 为什么给每个字段都加问号反而更难用？
-
-若 status、source 都是可选字段，类型就允许“有引用状态却没有来源”。用联合类型分别描述三种状态，让 quote 分支必须有 source，另两种状态不展示链接。对已校验的 reply 用 switch 分支处理，默认分支写 `const missing: never = reply`。以后新增状态却忘记渲染时，编译器会指出哪一种还没处理。
-
 ### 联合 | 与交叉 &
 
 ```typescript
@@ -111,6 +107,10 @@ function format(id: ID) {
   return id.toFixed(2);
 }
 ```
+
+### 原理推演 · 为什么给每个字段都加问号反而更难用？
+
+若 status、source 都是可选字段，类型就允许“有引用状态却没有来源”。用联合类型分别描述三种状态，让 quote 分支必须有 source，另两种状态不展示链接。对已校验的 reply 用 switch 分支处理，默认分支写 `const missing: never = reply`。以后新增状态却忘记渲染时，编译器会指出哪一种还没处理。
 
 先列三个状态。引用要带来源和原文，缺少资料和系统不可用则需要不同提示。按 status 分支后，只有一个分支可以访问来源。
 
@@ -136,7 +136,7 @@ function isCat(a: Cat | Dog): a is Cat {
 }
 ```
 
-### 原理 · TypeScript 原理：结构化类型 + 编译后完全擦除
+### 原理精讲 · TypeScript 原理：结构化类型 + 编译后完全擦除
 
 #### 类型擦除：运行时没有 `interface`
 
@@ -189,7 +189,7 @@ TS 主要采用**结构化类型（鸭子类型）**：对象只要具备目标�
 - 数组/返回类型通常是“协变”直觉：`Cat` 能用在期待 `Animal` 的位置；而函数参数位置相反（逆变）：一个能处理 `Animal` 的函数才能安全替代期待 `Cat` 参数的回调（TS 对方法参数有双变兼容的宽松历史包袱，严格模式下注意 `strictFunctionTypes`）。
 - **TS 7 版本提示**（截至 2026-12，TS 7.0 于 2026-07 发布）：Go 原生编译器落地后，`target: es5`、`moduleResolution: node/node10/classic`、`baseUrl` 等旧配置已移除，`types` 默认变为 `[]`、`rootDir` 默认 `./`。现代 Vite 项目保持 `ES2022`/`ESNext` + `moduleResolution: "Bundler"` 的方向，新建项目用 `tsc --init` 生成基线后按官方升级指南核对，不要把十年前老项目的 `tsconfig` 原样拷过来。
 
-把 `source` 从 null 依次换成空串、空格和 F2。若纯空格也应拒绝，字符串类型检查之后还要检查 trim 后的长度。用同一组输入核对下面的解析器。
+先补齐正文，使用 `{status:"quote", source:null, text:"申请入口"}`。保持 text 不变，只把 `source` 从 null 依次换成空串、空格和 F2。若漏掉 text，四次都失败，就判断不出是哪一项出了问题。若纯空格也应拒绝，字符串类型检查之后还要检查 trim 后的长度。用同一组输入核对下面的解析器。
 
 <details>
 <summary>按需展开 · interface vs type</summary>
@@ -387,8 +387,8 @@ function parseReply(value: unknown): Reply {
   if (value.status === "unknown" || value.status === "unavailable")
     return {status: value.status}
   if (value.status === "quote" &&
-      "source" in value && typeof value.source === "string" && value.source &&
-      "text" in value && typeof value.text === "string" && value.text)
+      "source" in value && typeof value.source === "string" && value.source.trim() &&
+      "text" in value && typeof value.text === "string" && value.text.trim())
     return {status: "quote", source: value.source, text: value.text}
   throw Error("来源或原文缺失")
 }

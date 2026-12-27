@@ -10,7 +10,7 @@
 
 ## 第一层 · 先关掉动画，看看取消是否仍然有效
 
-让提问按钮进入加载状态，按取消时立即恢复按钮和文字。把所有动画时长设为零，再做一次。如果按钮一直灰着，说明业务逻辑在等待一个可能不会到来的视觉事件。
+让提问按钮进入加载状态，按取消时立即恢复按钮和文字。在浏览器的样式面板临时给加载图标加上 `animation: none; transition: none;`，再做一次。如果按钮一直灰着，说明业务逻辑在等待一个可能不会到来的视觉事件。
 
 先让取消操作直接清除 loading 并终止请求，再让样式根据 loading 改变。把过渡时间调到十秒，观察文字和按钮是否仍能立刻恢复。这样就把业务完成时刻和视觉完成时刻分开了。
 
@@ -29,7 +29,7 @@
 }
 ```
 
-#### 7.1 四个属性
+#### 四个属性
 
 ```css
 transition-property: background;     /* 哪个属性 */
@@ -41,7 +41,7 @@ transition-delay: 0.1s;               /* 延迟 */
 transition: background 0.3s ease 0.1s;
 ```
 
-#### 7.2 缓动函数
+#### 缓动函数
 
 | 关键字 | 曲线 | 感觉 |
 |--------|------|------|
@@ -53,7 +53,7 @@ transition: background 0.3s ease 0.1s;
 
 可视化网站：https://cubic-bezier.com
 
-#### 7.3 动手任务 1：弹跳按钮
+#### 动手任务 1：弹跳按钮
 
 ```css
 .btn {
@@ -214,13 +214,9 @@ CSS 自定义属性 `var(--color)` 之所以做主题切换这么顺，是因为
 
 ## 第二层 · 元素移动了，为什么空位还在原处
 
-### 位移看起来一样，旁边的元素为什么不跟着动？
-
-把来源卡片向右平移 20px，观察下一张卡片的位置。transform 改变视觉呈现，正常文档流仍按原来的占位安排邻居。改成增加左侧外边距就可能挤动周围内容。需要腾出阅读空间时应该调整布局，仅仅做提示动效时才考虑视觉位移。
-
 ### transform 变换
 
-#### 6.1 四大基础
+#### 四大基础
 
 ```css
 transform: translate(100px, 50px);  /* 平移 */
@@ -239,7 +235,7 @@ transform: translate(50%, -50%) rotate(45deg) scale(1.2);
 └──┘           └──┘             └──────┘          └──┘
 ```
 
-#### 6.2 3D 变换
+#### 3D 变换
 
 ```css
 .card {
@@ -253,7 +249,7 @@ transform: translate(50%, -50%) rotate(45deg) scale(1.2);
 
 `perspective` 越小越夸张（像把眼睛凑近）。
 
-#### 6.3 transform-origin
+#### transform-origin
 
 变换的"轴心"，默认是元素中心。
 
@@ -264,6 +260,10 @@ transform: translate(50%, -50%) rotate(45deg) scale(1.2);
 }
 ```
 
+### 原理推演 · 位移看起来一样，旁边的元素为什么不跟着动？
+
+把来源卡片向右平移 20px，观察下一张卡片的位置。transform 改变视觉呈现，正常文档流仍按原来的占位安排邻居。改成增加左侧外边距就可能挤动周围内容。需要腾出阅读空间时应该调整布局，仅仅做提示动效时才考虑视觉位移。
+
 做一组相邻按钮，先用 translateX 移动左边一个，再换成增加外边距。观察右边按钮是否被挤走。原来的占位和眼睛看到的位置可以不同。
 
 ## 第三层 · 动画可以彻底关闭吗
@@ -272,7 +272,7 @@ transform: translate(50%, -50%) rotate(45deg) scale(1.2);
 
 > transition 只能管"两点之间"。复杂动画用 @keyframes。
 
-#### 8.1 基础
+#### 基础
 
 ```css
 @keyframes bounce {
@@ -286,7 +286,7 @@ transform: translate(50%, -50%) rotate(45deg) scale(1.2);
 }
 ```
 
-#### 8.2 全部属性
+#### 全部属性
 
 ```css
 animation-name: bounce;
@@ -302,7 +302,7 @@ animation-play-state: running;         /* 或 paused */
 animation: bounce 1s ease 0s infinite alternate forwards;
 ```
 
-#### 8.3 案例：加载旋转图标
+#### 案例：加载旋转图标
 
 ```css
 @keyframes spin {

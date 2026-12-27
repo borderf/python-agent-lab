@@ -12,13 +12,13 @@
 
 **先手写 Hooks，别急着上 React Compiler**：本课后半段会出现 `babel-plugin-react-compiler`，它需要在构建链里单独配置，且依赖组件严格遵守不可变与纯函数规则。主线理解 `useState` 快照、`useEffect` 依赖与闭包过期的问题时，先用原生 Hooks 写——把每次渲染当成一张独立快照照片（课内原理小节会展开），才不会把“编译器帮你记忆化”误认为“状态模型本身变了”。
 
-渲染时 `text = ""`。先把表达式里的 text 都替换成这个值，暂时不要执行任何更新。两个表达式分别得到“申”和“请”。看看队列里究竟排进去了什么。
+把 `const [text, setText] = useState("")` 放进组件，想象在同一个按钮的点击函数里依次执行 `setText(text + "申")` 和 `setText(text + "请")`。本次渲染时 `text = ""`。先把表达式里的 text 都替换成这个值，暂时不要执行任何更新。两个表达式分别得到“申”和“请”。看看队列里究竟排进去了什么。
 
 两次都读取同一份空串，队列里放进了两个替换值，后一个覆盖前一个。换成两次 `setText(t => t + 片段)`，把第一步算出的“申”交给第二步，才拼成“申请”。
 
 ### useState
 
-#### 2.1 基础
+#### 基础
 
 ```tsx
 const [count, setCount] = useState(0)
@@ -27,7 +27,7 @@ const [user, setUser] = useState<User | null>(null)
 
 `useState(initial)` 返回一对：当前值 + 修改函数。
 
-#### 2.2 函数式更新
+#### 函数式更新
 
 ```tsx
 // ❌ 连点 3 次只 +1（闭包陷阱）
@@ -47,7 +47,7 @@ const inc = () => {
 
 **只要新值依赖旧值，就用函数式更新**——这是铁律。
 
-#### 2.3 惰性初始化
+#### 惰性初始化
 
 ```tsx
 // ❌ 每次渲染都跑一遍 expensiveCalc
@@ -57,7 +57,7 @@ const [data, setData] = useState(expensiveCalc())
 const [data, setData] = useState(() => expensiveCalc())
 ```
 
-#### 2.4 对象/数组要"产生新引用"
+#### 对象/数组要"产生新引用"
 
 ```tsx
 // ❌ 不会触发渲染！React 用 Object.is 比较，引用没变
@@ -101,7 +101,7 @@ export default function Stopwatch() {
 ```
 </details>
 
-### 原理 · React 核心公式：UI 是状态的纯函数投影，但渲染有快照
+### 原理精讲 · React 核心公式：UI 是状态的纯函数投影，但渲染有快照
 
 把 React 想成一个纯函数：`UI = f(props, state)`。组件函数本身应该是**纯函数**——给定同样的 props 和 state，返回同样的 JSX，不在渲染过程中改外部变量、不发网络请求、不改 DOM。
 
@@ -152,15 +152,11 @@ console.log(apply(["旧", () => "", t => t + "请"]))
 
 假设先问 VPN，再问邮箱，VPN 的最后一个片段姗姗来迟。即使拼接完全正确，这个片段也不应该再被接收。每次提交生成一个序号，决定谁还能更新界面。
 
-### 请求序号和页面文字为什么要放在两处？
-
-组件内普通局部变量会随下一次执行重新初始化。ref 能跨渲染保存当前请求号，更新 current 却不会自动重画界面。把序号存在 ref 中供完成回调核对，把用户正在读的答案放在 state。让旧请求最后完成，确认它能看到最新序号，又不会把先前的文字写回来。
-
 ### useRef
 
 两大用途：
 
-#### 4.1 访问 DOM
+#### 访问 DOM
 
 ```tsx
 const inputRef = useRef<HTMLInputElement>(null)
@@ -168,7 +164,7 @@ useEffect(() => { inputRef.current?.focus() }, [])
 return <input ref={inputRef} />
 ```
 
-#### 4.2 存可变值（不触发渲染）
+#### 存可变值（不触发渲染）
 
 ```tsx
 const renderCount = useRef(0)
@@ -178,6 +174,10 @@ useEffect(() => { renderCount.current += 1 })
 类比：useState 是「**展柜里的展品**」（动了通知大家），useRef 是「**抽屉里的笔记**」（自己改自己看，不通知）。
 
 ⚠️ **不要在渲染期读 ref.current** 来决定 UI——它不会触发更新。
+
+### 原理推演 · 请求序号和页面文字为什么要放在两处？
+
+组件内普通局部变量会随下一次执行重新初始化。ref 能跨渲染保存当前请求号，更新 current 却不会自动重画界面。把序号存在 ref 中供完成回调核对，把用户正在读的答案放在 state。让旧请求最后完成，确认它能看到最新序号，又不会把先前的文字写回来。
 
 ## 第四层 · 组件离开页面，谁来停止接收
 
@@ -191,7 +191,7 @@ useEffect(() => {
 }, [count])
 ```
 
-#### 3.1 依赖数组三种写法
+#### 依赖数组三种写法
 
 ```tsx
 useEffect(() => { ... })          // 每次渲染都跑（几乎不用）
@@ -199,7 +199,7 @@ useEffect(() => { ... }, [])      // 只在挂载时跑一次（StrictMode 会�
 useEffect(() => { ... }, [a, b])  // a 或 b 变就跑
 ```
 
-#### 3.2 清理函数
+#### 清理函数
 
 ```tsx
 useEffect(() => {
@@ -210,7 +210,7 @@ useEffect(() => {
 
 类比：`useEffect` 是「**布置任务**」，return 的函数是「**收拾善后**」。订阅了就要退订，setInterval 了就要 clear，监听了 window event 就要 remove。
 
-#### 3.3 闭包陷阱
+#### 闭包陷阱
 
 ```tsx
 function Chat({ roomId }: { roomId: string }) {
@@ -225,7 +225,7 @@ function Chat({ roomId }: { roomId: string }) {
 
 ESLint 插件 `react-hooks/exhaustive-deps` 会自动报警。
 
-#### 3.4 fetch 数据放 useEffect 的取舍
+#### fetch 数据放 useEffect 的取舍
 
 ```tsx
 useEffect(() => {
@@ -239,7 +239,7 @@ useEffect(() => {
 
 **坑**：竞态条件——快速切换 props 时，旧请求晚到会覆盖新数据。要么用 `cancelled` 标志，要么用 AbortController，要么直接上 **TanStack Query**（第 45 课 讲，强烈推荐）。
 
-### 原理 · Effect 的真正定义：与外部系统同步，不是生命周期仪式
+### 原理精讲 · Effect 的真正定义：与外部系统同步，不是生命周期仪式
 
 **从一条多发的消息反推清理时机**
 
@@ -292,7 +292,7 @@ ESLint 插件 `eslint-plugin-react-hooks` 会自动检查，**必装**。
 
 ### React 18/19 新 Hook
 
-#### 8.1 useId
+#### useId
 
 生成稳定唯一 id（SSR 不冲突）：
 
@@ -301,7 +301,7 @@ const id = useId()
 return <><label htmlFor={id}>姓名</label><input id={id} /></>
 ```
 
-#### 8.2 useTransition
+#### useTransition
 
 把更新标记为"非紧急"，让浏览器先处理紧急的（比如打字）：
 
@@ -315,7 +315,7 @@ const handleChange = (e) => {
 }
 ```
 
-#### 8.3 useDeferredValue
+#### useDeferredValue
 
 延迟一个值，让昂贵渲染滞后：
 
@@ -324,7 +324,7 @@ const deferredQuery = useDeferredValue(query)
 return <SlowList q={deferredQuery} />
 ```
 
-#### 8.4 use（React 19 新）
+#### use（React 19 新）
 
 可以「**直接 await Promise**」，配合 Suspense：
 
@@ -341,7 +341,7 @@ function User({ promise }: { promise: Promise<User> }) {
 
 `use` 还可以读 Context，且**能写在 if 里**（破例！）。
 
-### 原理 · React 19 与 React Compiler / 并发模型的正确位置
+### 原理精讲 · React 19 与 React Compiler / 并发模型的正确位置
 
 - **React Compiler 1.0**（2025 年 10 月正式发布）会在编译期自动推断哪些值和 JSX 子树需要记忆化（memoization）。它减轻手写 `useMemo/useCallback` 的负担，但**修不了错误的 effect 依赖、竞态请求和纯函数违规**。
 - **并发渲染（Concurrent Rendering）**：React 在更新紧急状态（如用户输入框打字）和非紧急状态（如背后渲染长对话列表）时，可以让高优先级更新打断尚未提交的渲染工作。**渲染阶段因此必须可重入、无副作用**；副作用统一放到已提交后的 effect 或事件中。这也解释了为什么 `requestIdleCallback` 版的玩具 mini-react 和真实 React Scheduler 差距很大（原课早期评测–W10 自己也注明部分为教学简化）。

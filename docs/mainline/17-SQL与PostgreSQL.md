@@ -118,7 +118,7 @@ CREATE TABLE posts (
 
 `ON DELETE CASCADE` 表示父记录删除时，子记录跟着删；可改为 `RESTRICT`（禁止删）或 `SET NULL`。
 
-### 原理 · 关系模型的第一性原理：约束在数据库里才是真的
+### 原理精讲 · 关系模型的第一性原理：约束在数据库里才是真的
 
 应用层校验可以被绕过（另一个脚本直连库、消息消费者重放、并发请求同时通过校验），数据库约束不会。
 
@@ -161,13 +161,24 @@ ON CONFLICT (email) DO UPDATE
 
 ## 第二层 · 两张单如何变成三行
 
-先独立运行这条只读查询。WITH 给两组临时数据命名，VALUES 直接列出每一行，无需提前建表。先把结果写在纸上再执行。
+先读最后三行。`t` 和 `e` 分别是工单表和动作表的简称。沿着每张工单往右找，动作表里每找到一条匹配记录就抄一行。`LEFT JOIN` 还要求没有匹配的工单也留一行，右侧填 `NULL`，表示这里没有对应值。
+
+再读开头。WITH 给两组临时数据命名，VALUES 直接列出每一行，无需提前建表。先把结果写在纸上再执行。
 ```sql
 WITH tickets(id) AS (VALUES ('T1'), ('T2')),
      events(ticket, action) AS (VALUES ('T1','接收'), ('T1','处理'))
 SELECT t.id, e.action FROM tickets t
 LEFT JOIN events e ON e.ticket = t.id
 ORDER BY t.id, e.action;
+```
+用 Python 验证时，可以把上面的整段 SQL 放到下面的三引号之间，替换示例查询。第三层沿用相同的方式，记得保留 WITH 开头的两行。
+```python
+import sqlite3
+
+db = sqlite3.connect(":memory:")
+sql = """SELECT 'T1', '接收';"""
+print(db.execute(sql).fetchall())
+db.close()
 ```
 
 从工单出发做左连接，纸上会出现 `(T1,记录甲)`、`(T1,记录乙)` 和 `(T2,NULL)`。`COUNT(*)` 得到 3，按工单主键去重得到 2。若要统计各单的处理次数，按工单分组后数非空的记录主键，才会得到 2 和 0。
@@ -249,7 +260,7 @@ ORDER BY day;
 
 **WHERE vs HAVING**：WHERE 在分组前过滤行，HAVING 在分组后过滤组。
 
-### 没人处理和处理耗时为零，平均值里有什么差别？
+### 原理推演 · 没人处理和处理耗时为零，平均值里有什么差别？
 
 三张单的处理分钟数是 0、10、NULL。`COUNT(*)` 是 3，`COUNT(minutes)` 是 2，`AVG(minutes)` 是 5。先用 COALESCE 把空值补成 0 再求平均就变成约 3.33。若 NULL 表示尚未办结，补零会让等待越久的积压单看起来处理越快。把已完成单的平均耗时和待处理数量分开报告。
 

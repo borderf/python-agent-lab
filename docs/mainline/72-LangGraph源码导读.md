@@ -29,11 +29,13 @@ print(inspect.getsourcefile(interrupt), inspect.getsourcelines(interrupt)[1])
 
 先在安装版本里找到触发中断的函数，再从调用栈追到负责保存状态和调度下一步的地方。恢复时观察节点入口日志是否重复。若写入后还没保存进度就退出，恢复点落在写入之前，业务动作就可能再次执行。
 
+先把上面输出的文件路径记下来，它只说明中断在哪里定义。再到仓库的 `examples/approval_lab.py` 中找 `interrupt(` 和 `Command(resume=`，把实际调用、暂停和交付决定按时间连起来。这样即使包的目录调整，也知道接下来要找哪种行为。
+
 ## 第二层 · 节点调用了谁，谁又决定下一步
 
 ### StateGraph 内部
 
-#### 3.1 add_node 做了什么
+#### add_node 做了什么
 
 打开 `graph/state.py` 找 `def add_node`：
 
@@ -54,7 +56,7 @@ def add_node(self, node, action=None, *, metadata=None, input=None, retry=None):
 
 关键：所有 node 被包成 `Runnable`（LangChain 的统一抽象，提供 invoke / batch / stream / astream）。
 
-#### 3.2 add_edge / add_conditional_edges
+#### add_edge / add_conditional_edges
 
 ```python
 self.edges.add((source, target))  # 普通边
@@ -63,7 +65,7 @@ self.branches[source][name] = Branch(condition, ends, then)  # 条件边
 
 存的是「图的拓扑」，没有任何执行逻辑。
 
-#### 3.3 compile 的产物
+#### compile 的产物
 
 ```python
 def compile(self, checkpointer=None, interrupt_before=None, interrupt_after=None, ...):
@@ -107,7 +109,7 @@ loop:
 
 ### Pregel 在 LangGraph 中的实现
 
-#### 5.1 主循环 PregelLoop
+#### 主循环 PregelLoop
 
 `pregel/loop.py`，简化伪代码：
 
@@ -139,7 +141,7 @@ while await self.tick():
     pass
 ```
 
-#### 5.2 PregelExecutableTask
+#### PregelExecutableTask
 
 ```python
 @dataclass
@@ -156,7 +158,7 @@ class PregelExecutableTask:
 
 每个 task = 「这一轮要跑的某个节点的某次实例」。同一节点可能被 fan-out 多次（map-reduce 场景）。
 
-#### 5.3 prepare_next_tasks
+#### prepare_next_tasks
 
 `pregel/algo.py`：
 
@@ -166,13 +168,9 @@ class PregelExecutableTask:
 
 把同一步的两个节点画在一行。若其中一个先返回，另一个是否马上读到它刚写的内容？先预测，再找数据什么时候从待提交变成可读。
 
-### 同一步里先完成的写入，会立刻被另一节点读到吗？
-
-在采用分步更新的图中，设开始时 count 为 0，A 与 B 同一步都读到 0，分别提交加一的增量。加法合并后下一步能看到 2。若 B 必须依据 A 计算出的新值做判断，应通过依赖把 B 放到后一步。在自己安装的版本跟踪读取、写入暂存和合并三个位置，别用日志打印顺序推断可见性。
-
 ### Channel：节点间通信
 
-#### 6.1 LastValue
+#### LastValue
 
 `channels/last_value.py`：每次 update 覆盖前值。这是最常见的字段类型。
 
@@ -189,7 +187,7 @@ class LastValue(BaseChannel):
 
 如果两个并行 node 都写同一个 LastValue 字段 → 报错。这就是为什么「并行写 messages 必须用 reducer」。
 
-#### 6.2 Topic
+#### Topic
 
 `channels/topic.py`：append 模式，所有写入都保留。`messages` 字段就是 Topic（叫 `add_messages`）。
 
@@ -200,7 +198,7 @@ class Topic(BaseChannel):
         return True
 ```
 
-#### 6.3 BinaryOperatorAggregate
+#### BinaryOperatorAggregate
 
 `channels/binop.py`：用任意二元算子聚合（求和 / 取最大 / 拼接）。
 
@@ -209,9 +207,13 @@ from operator import add
 counter: Annotated[int, add]   # 多个写入会被加起来
 ```
 
-#### 6.4 Context
+#### Context
 
 把"运行时依赖"（如 db connection）注入到节点，不参与 checkpoint。
+
+### 原理推演 · 同一步里先完成的写入，会立刻被另一节点读到吗？
+
+在采用分步更新的图中，设开始时 count 为 0，A 与 B 同一步都读到 0，分别提交加一的增量。加法合并后下一步能看到 2。若 B 必须依据 A 计算出的新值做判断，应通过依赖把 B 放到后一步。在自己安装的版本跟踪读取、写入暂存和合并三个位置，别用日志打印顺序推断可见性。
 
 ## 第三层 · 恢复时究竟重跑了哪一段
 
@@ -219,11 +221,11 @@ counter: Annotated[int, add]   # 多个写入会被加起来
 
 人工审批 / 长任务暂停 必备。
 
-#### 7.1 静态 interrupt
+#### 静态 interrupt
 
 `compile(interrupt_before=["payment"])`：在执行 `payment` 节点前 PregelLoop 直接 break，把状态保存。下次 `invoke(None, config)` 时从 checkpoint 恢复继续跑。
 
-#### 7.2 动态 interrupt
+#### 动态 interrupt
 
 ```python
 from langgraph.types import interrupt
@@ -238,7 +240,7 @@ def node(state):
 
 ### Checkpointer 设计
 
-#### 8.1 数据模型
+#### 数据模型
 
 ```python
 class Checkpoint(TypedDict):
@@ -251,18 +253,18 @@ class Checkpoint(TypedDict):
     pending_sends: list
 ```
 
-#### 8.2 父子关系
+#### 父子关系
 
 每个 checkpoint 通过 `parent_checkpoint_id` 指向上一个，形成链。同一个 thread 是一条链，分叉（fork）会产生子链——这就是 time-travel debugging 的基础。
 
-#### 8.3 存储后端
+#### 存储后端
 
 - `MemorySaver`：内存（开发用）
 - `SqliteSaver` / `AsyncSqliteSaver`：单机持久化
 - `PostgresSaver`：生产
 - 字段：`checkpoints` 表 + `writes` 表（增量写入，避免每次复制全量 state）
 
-#### 8.4 序列化
+#### 序列化
 
 `checkpoint/serde/jsonplus.py`：基于 msgpack，支持 datetime / set / Pydantic 等扩展。每个对象前缀类型 tag，解码时按 tag 还原。
 

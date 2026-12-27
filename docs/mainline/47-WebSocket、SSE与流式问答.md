@@ -75,11 +75,28 @@ console.log(text === wire, text.split("\n\n").filter(Boolean))
 
 对手动读取的 UTF-8 字节流，先用同一个解码器持续解码，避免半个汉字变成乱码。再把新文本接到上次残留后，按行处理，到空行才派发事件。一次读取可能凑不齐一个事件，也可能同时凑齐两个。
 
+现在只改最后两个换行。`split` 会留下没有结束符的最后一段，直接 `filter(Boolean)` 会误把它也算进来。下面只处理本题的单行 data 和 LF 换行，逐字节输入，把最后一段留到下次再判断。
+```js
+function collect(input) {
+  const decoder = new TextDecoder()
+  const events = []
+  let pending = ""
+  for (const byte of new TextEncoder().encode(input)) {
+    pending += decoder.decode(Uint8Array.of(byte), { stream: true })
+    const parts = pending.split("\n\n")
+    pending = parts.pop()
+    for (const frame of parts) {
+      if (frame.startsWith("data: ")) events.push(frame.slice(6))
+    }
+  }
+  decoder.decode()
+  return events
+}
+console.log(collect("data: 申\n\n"), collect("data: 申\n"))
+```
+第一组只有“申”，第二组为空。字符已经完整和事件已经结束是两次独立判断。再把第一组换成两个连续事件，确认顺序和数量。
+
 ## 第三层 · 收齐一帧就算回答成功了吗
-
-### 一条流断开时，怎样知道回答完整了？
-
-假设协议依次发送两段文字、引用列表和完成事件。网络在第二段后结束，用户已经能读到整句话，却没有来源。把正常完成定义成“收到协议约定的结束标志，且引用校验通过”。普通连接关闭只说明没有更多字节。需要断点续传时，服务端还要保存可重放事件，客户端按事件编号去重。
 
 ### 实战：AI 流式回复（SSE）
 
@@ -110,7 +127,7 @@ async def chat_stream(body: ChatIn):
 
 前端用 `EventSource` 或 fetch + ReadableStream（POST 用后者）。
 
-### 原理 · AI 前端核心链路：POST SSE 流解析与取消
+### 原理精讲 · AI 前端核心链路：POST SSE 流解析与取消
 
 浏览器原生 `EventSource` 只支持 GET，且不能方便地携带自定义 `Authorization` Header。因此 AI 问答通常用：
 
@@ -128,6 +145,10 @@ fetch('/ask', { method: 'POST', headers, body: JSON.stringify(question), signal:
 1. **UTF-8 多字节跨块截断**：一个中文字符 3 个字节，网络包第 1 个 chunk 末尾可能只到前 2 个字节。必须 `decoder.decode(chunk, { stream: true })`，不能每块单独 `new TextDecoder().decode(chunk)`（否则出现乱码 `�`）。
 2. **网络 chunk ≠ SSE 事件边界**：一个 chunk 里可能有半条事件，也可能有 5 条完整事件。必须保留未遇到空行的尾部字符串拼接到下一轮，只有空行 `\n\n`（兼容 `\r\n\r\n`）才触发分发。
 3. **取消要前后端配合**：前端 `controller.abort()` 中止读取后，HTTP 连接关闭或收到取消信号，后端应尽快停止消费模型流并释放上游连接；后端写 SSE 循环里捕获断连/取消（`asyncio.CancelledError`）做好资源清理。对已经执行过的非幂等动作，取消网络读取≠回滚数据库事务（呼应第 11、13 篇）。
+
+### 原理推演 · 一条流断开时，怎样知道回答完整了？
+
+假设协议依次发送两段文字、引用列表和完成事件。网络在第二段后结束，用户已经能读到整句话，却没有来源。把正常完成定义成“收到协议约定的结束标志，且引用校验通过”。普通连接关闭只说明没有更多字节。需要断点续传时，服务端还要保存可重放事件，客户端按事件编号去重。
 
 让服务端发出两个片段后分别正常结束、主动报错、直接断流。只有符合约定的完成事件才把界面标成完成。对 POST 请求用 fetch 读取流，原生 EventSource 的 GET 示例单独运行。
 

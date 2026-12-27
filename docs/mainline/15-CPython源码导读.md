@@ -1,6 +1,6 @@
 # 15 CPython源码导读
 
-> Python 与工程化　·　深入　·　本课焦点：把源码观察变成可验证的结论　·　首轮约 1 小时，精读约 2.5 小时
+> Python 与工程化　·　深入　·　本课焦点：把源码观察变成可验证的结论　·　首轮约 1 小时，精读约 2 小时
 
 ## 引子 · 两段代码都让列表多一项，旁观者看到的一样吗？
 
@@ -30,6 +30,8 @@ dis.dis(observe)
 第一轮 y 也变成了 `[1, 2]`。第二轮加法生成新列表，赋值只把 x 指过去，y 仍指向旧列表。现在带着“有没有把结果重新存回局部名字 x”去找指令，就不用从第一条操作码开始背。
 
 ## 第二层 · 在执行路径里找那次写回
+
+第一组结果里，两个列表都含 2。第二组里，只有 x 含 2。给两组结果各画一条从 y 出发的箭头，确认它们都指向最初创建的列表。
 
 先看源代码如何变成指令，再对照上面的分支。只找针对 x 的存储，跳过创建列表时两条路径共有的第一次赋值。
 
@@ -208,7 +210,7 @@ for i in range(40):
         prev = cur
 ```
 
-### 偶尔搬一次数据，怎么还能说追加平均很快？
+### 原理推演 · 偶尔搬一次数据，怎么还能说追加平均很快？
 
 用一个教学模型，假设容量每次翻倍。从容量 1 追加到 8 个元素，扩容时需要搬 1、2、4 个引用，合计 7 次。加上每个元素本身的写入，总工作量仍与元素个数同阶。某一次触发扩容可能很慢，均摊 O(1) 描述的是整段操作。CPython 具体增长规则随实现而异，翻倍只用于解释这个结论。
 
@@ -271,13 +273,16 @@ gc.collect()                  # 手动触发
 - 引用计数是主要回收机制（对象头记录引用数，归零立即释放），循环引用靠分代 GC 兜底；`sys.getrefcount` 与 `gc` 模块可观察，但不要在生产依赖其内部细节。
 - GIL 保护 CPython 解释器内部状态：同一进程同一时刻只有一个线程执行字节码，I/O 与部分 C 扩展会释放 GIL；这正是 CPU 密集用多进程、I/O 密集用线程/异步的根因。3.13+ 的 free-threading 构建仍需按实验特性对待。
 
-## 深入 · 反向工程别人的代码
+<details>
+<summary>选读 · 如何安排一次独立的源码阅读</summary>
 
 > "Talk is cheap. Show me the code." —— Linus Torvalds
 
 写代码的能力上限，不取决于你看了多少教程，而取决于你**读过多少高质量的代码**。教程只会教你"正确写法"，源码会让你看到"真实写法"——包括那些为了性能、为了兼容、为了团队协作而做的丑陋但必要的妥协。这一章教你怎么把开源项目当老师。
 
-### 一、为什么读源码是最快的进步路径
+
+**一、为什么读源码是最快的进步路径**
+
 
 | 读源码 | 看教程 |
 |---|---|
@@ -289,7 +294,9 @@ gc.collect()                  # 手动触发
 
 **经验法则**：你写过的代码 / 你读过的代码 应该在 1:5 到 1:10 之间。
 
-### 二、选哪种项目读
+
+**二、选哪种项目读**
+
 
 新手最容易踩的坑：**第一次读源码就挑 React、Linux、TensorFlow**——结果是放弃。
 
@@ -303,9 +310,13 @@ gc.collect()                  # 手动触发
 - ❌ 避免框架巨兽（React/Vue/Django）
 - ❌ 避免 C/C++ 偏底层项目（除非这就是你的方向）
 
-### 三、7 步法读任何开源项目
 
-#### Step 1: 读 README 和文档
+**三、7 步法读任何开源项目**
+
+
+
+**Step 1: 读 README 和文档**
+
 
 10-30 分钟。回答 3 个问题：
 
@@ -315,7 +326,9 @@ gc.collect()                  # 手动触发
 
 把答案写到 `项目笔记/项目名-阅读笔记.md` 顶部。
 
-#### Step 2: 跑通 demo / 测试
+
+**Step 2: 跑通 demo / 测试**
+
 
 **亲手跑起来再读代码**，否则你读的是死字。
 
@@ -332,7 +345,9 @@ node examples/basic.js
 
 跑不起来？这本身就是第一次实战——查 issue、查 PR，记下解决过程。
 
-#### Step 3: 看 package.json / pyproject.toml
+
+**Step 3: 看 package.json / pyproject.toml**
+
 
 知道作者站在哪些巨人肩膀上：
 
@@ -345,7 +360,9 @@ cat pyproject.toml | grep -A 20 dependencies
 
 每个不认识的依赖花 30 秒看一下 README，建立"工具地图"。
 
-#### Step 4: 找 entry point
+
+**Step 4: 找 entry point**
+
 
 - JS：`package.json` 的 `"main"` / `"exports"` 字段
 - Python：`pyproject.toml` 的 `[project.scripts]` 或 `__init__.py`
@@ -354,7 +371,9 @@ cat pyproject.toml | grep -A 20 dependencies
 
 从入口往下追，是"流读"的起点。
 
-#### Step 5: 画依赖关系图
+
+**Step 5: 画依赖关系图**
+
 
 用 Excalidraw 或 Mermaid，画出主要模块之间的调用关系。**画图是被动阅读的强力解药**——你画不出来就是没读懂。
 
@@ -367,7 +386,9 @@ graph LR
     CodeGen --> Output
 ```
 
-#### Step 6: 选一个最小功能流跟下去
+
+**Step 6: 选一个最小功能流跟下去**
+
 
 不要试图读完所有代码——**没人这么读**。挑一个具体功能，比如：
 
@@ -377,7 +398,9 @@ graph LR
 
 从用户行为开始，一步步追到底层。**这是工业读法的精髓**——按"用户故事"切片读。
 
-#### Step 7: 加中文注释 + 写一篇博客
+
+**Step 7: 加中文注释 + 写一篇博客**
+
 
 最后一步是"教"：
 
@@ -388,8 +411,9 @@ graph LR
 
 **写博客是终极测试**——写不出来说明没读懂。
 
-<details>
-<summary>按需查阅 · 四、用 IDE 读源码的技巧</summary>
+
+**四、用 IDE 读源码的技巧**
+
 
 | 操作 | VS Code 快捷键 | 用途 |
 |---|---|---|
@@ -407,10 +431,9 @@ graph LR
 - **Error Lens**：错误内联显示。
 - **Better Comments**：让你的中文注释更醒目。
 
-</details>
 
-<details>
-<summary>按需查阅 · 五、用工具量化项目</summary>
+**五、用工具量化项目**
+
 
 ```bash
 # 装 cloc
@@ -434,10 +457,9 @@ git log -p --follow src/core/index.ts | less
 
 你会看到这个文件 3 年来怎么从 50 行长到 800 行——**这是最好的架构演进教材**。
 
-</details>
 
-<details>
-<summary>按需查阅 · 六、分模块读 vs 流读</summary>
+**六、分模块读 vs 流读**
+
 
 | 流读（推荐入门） | 模块读（推荐第二遍） |
 |---|---|
@@ -447,10 +469,9 @@ git log -p --follow src/core/index.ts | less
 
 **第一次流读，第二次模块读**——两遍下来项目基本通透。
 
-</details>
 
-<details>
-<summary>按需查阅 · 七、看 PR 学协作 / 看 Issue 学痛点</summary>
+**七、看 PR 学协作 / 看 Issue 学痛点**
+
 
 GitHub 不只是代码托管，是**完整的工程教科书**。
 
@@ -480,10 +501,9 @@ https://github.com/<owner>/<repo>/issues?q=is:issue+sort:reactions-+1
 
 这告诉你**用户最想要什么 / 最痛苦什么**，是产品思维训练。
 
-</details>
 
-<details>
-<summary>按需查阅 · 八、标注阅读法</summary>
+**八、标注阅读法**
+
 
 读源码不是看小说，要做痕迹：
 
@@ -492,10 +512,10 @@ https://github.com/<owner>/<repo>/issues?q=is:issue+sort:reactions-+1
 3. **高亮关键函数**：用 `Bookmarks` 插件给关键行打书签，可在多处跳转。
 4. **画"侦探板"**：Excalidraw 上贴函数截图、画箭头，模拟侦探破案的墙。
 
-</details>
 
-<details>
-<summary>按需查阅 · 九、推荐 5 个适合"第一次读"的项目（按难度递增）</summary>
+**九、推荐 5 个适合"第一次读"的项目（按难度递增）**
+
+
 
 **1. karpathy/micrograd（150 行，⭐⭐）**
 
@@ -536,10 +556,9 @@ https://github.com/<owner>/<repo>/issues?q=is:issue+sort:reactions-+1
 
 适合作为"目标项目"——独立开发者代码组织、插件系统、文档写作的全方位教材。可以一直读半年。
 
-</details>
 
-<details>
-<summary>按需查阅 · 十、推荐工具</summary>
+**十、推荐工具**
+
 
 - **[sourcegraph.com](https://sourcegraph.com)**：浏览器里全功能阅读 GitHub 代码（跳转、引用、跨仓库搜索）。
 - **GitHub Copilot Chat**：选中一段代码 → "解释这段代码"，AI 当陪读。
@@ -547,9 +566,9 @@ https://github.com/<owner>/<repo>/issues?q=is:issue+sort:reactions-+1
 - **[gitingest.com](https://gitingest.com)**：把整个 repo 打包成单文件文本，扔给 LLM。
 - **DeepWiki**：自动给 GitHub 项目生成 wiki，先看 wiki 再读源码。
 
-</details>
 
-### 十一、本月实战
+**十一、本月实战**
+
 
 挑战：**精读 1 个 1000-3000 行项目，输出 5000 字阅读笔记**。
 
@@ -562,8 +581,9 @@ https://github.com/<owner>/<repo>/issues?q=is:issue+sort:reactions-+1
 
 **完成后的副作用**：你会发现自己写代码时开始有"组织感"——知道怎么分文件、怎么命名、什么时候抽象。这是教程教不出来的。
 
-<details>
-<summary>按需查阅 · 模板：源码阅读笔记 (source-reading-template.md)</summary>
+
+**模板：源码阅读笔记 (source-reading-template.md)**
+
 
 ```markdown
 ---

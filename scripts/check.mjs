@@ -25,6 +25,18 @@ for (const [index, entry] of lessons.entries()) {
     const n = match[2] ? Number(match[2]) : "一二三四五六七八九".indexOf(match[1]) + 1
     assert.equal(n, i + 1, entry.link)
   })
+  assert.doesNotMatch(lessonText, /^## 原理精讲对照|^@@PRINCIPLE:/m, entry.link)
+  for (const [n, layer] of layers.entries()) {
+    const part = lessonText.slice(layer.index, layers[n + 1]?.index)
+    assert.doesNotMatch(part, /^[^\n]+\s+### 原理(?:精讲|推演)/, entry.link)
+    if (index === 6) {
+      const title = part.split("\n")[0]
+      assert.ok(title.includes(["list", "set", "tuple", "dict", "复制", "文字"][n]), title)
+      const sample = part.indexOf("```python")
+      const explanation = part.indexOf("### 原理精讲")
+      assert.ok(sample >= 0 && explanation > sample, title)
+    }
+  }
   assert.doesNotMatch(body, /^@(?:case|depth|guide|more |\d+\b)/m, entry.link)
   for (const [, version] of body.matchAll(/^## 项目练习 · (V\d\.\d) /gm))
     milestones.push([version, index + 1])

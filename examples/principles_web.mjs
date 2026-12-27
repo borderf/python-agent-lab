@@ -132,10 +132,10 @@ export function narrowReply(value) {
     throw new TypeError("retryable 必须是 boolean")
   }
   if (value.status === "quote") {
-    if (typeof value.source !== "string" || value.source.length === 0) {
+    if (typeof value.source !== "string" || value.source.trim().length === 0) {
       throw new TypeError("quote 必须提供非空 source")
     }
-    if (typeof value.text !== "string" || value.text.length === 0) {
+    if (typeof value.text !== "string" || value.text.trim().length === 0) {
       throw new TypeError("quote 必须提供非空 text")
     }
   } else {

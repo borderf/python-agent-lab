@@ -183,6 +183,8 @@ def in_context(line):
     line = re.sub(r"（(?:手算)?(?:见)?(?:原理 \d\d(?:/\d\d)?|第 \d\d 篇(?:详推|原理|公式|能力隔离)?)）", "", line)
     line = re.sub(r"，(?:见)?原理 (?:18|09|08/ai-core 02)(?=）)", "", line)
     for old, new in (
+        ("写完晒到群里 / Twitter / 朋友圈，逼自己公开承诺。", "隔天只看笔记，试着复现一次。把仍说不清楚的地方改成具体问题。"),
+        ("必背 16 个：", "先区分成功、客户端错误和服务端错误，其余状态码用到再查。"),
         ("（详见原课 08 W10 顶部导学）", ""),
         ("（详见第 5 节）", ""),
         ("原课 08 W12", "原课的 mini-agent-sdk 示例"),
@@ -287,6 +289,12 @@ def split(key):
     return [(h, "\n".join(body).strip().removesuffix("\n---").strip()) for h, body in sections]
 
 
+def topic_body(text):
+    """重排原课后，旧标题里的 4.1、6.2 等编号不再对应当前讲解顺序。"""
+    return "\n".join(line if code else re.sub(r"^(###\s+)\d+\.\d+\s+", r"\1", line)
+                     for line, code in lines(text))
+
+
 def nested(text):
     return "\n".join("#" + l if not code and l.startswith("###") else l for l, code in lines(text))
 
@@ -305,12 +313,14 @@ def companion(spec):
     label = {"ai": "工程实践", "practice": "配套实验", "interview": "面试演练",
              "00": "方法与工具", "rag-advanced": "核心进阶", "agent-runtime": "核心进阶"}.get(
         key.partition("/")[0], "深入")
+    if key in {"00.06", "00.07"}:
+        label = "笔记方法与练习模板" if key == "00.06" else "如何安排一次独立的源码阅读"
+        materials = "\n\n".join(("### " + h + "\n\n" if h else "") + body for h, body in sections)
+        return fold_reference("选读 · " + label, flatten_details_html(materials))
     name = heading(read(key).splitlines()[0][2:])
     chunks = [f"## {label} · {name}", nested(sections[0][1])]
     for h, body in sections[1:]:
-        if (key.startswith("interview/") and ("题" in h or "20 问" in h)) or (
-            key in {"00.06", "00.07"} and h.startswith(("四、", "五、", "六、", "七、", "八、", "九、", "十、", "模板"))
-        ):
+        if key.startswith("interview/") and ("题" in h or "20 问" in h):
             block = fold_reference("按需查阅 · " + heading(h), nested(body))
             if block:
                 chunks.append(block)
@@ -460,6 +470,7 @@ def layered_lesson(key, sections, attach, mech_attach, notes):
         chunks.append(fold_reference("版本说明与示例差异", notes))
 
     used, pending, layer = set(), [], 0
+    layer_start = 0
     def flush():
         if pending:
             chunks.append("\n".join(pending).strip())
@@ -473,10 +484,13 @@ def layered_lesson(key, sections, attach, mech_attach, notes):
         if line.startswith("## "):
             layer += 1
             chunks.append("## 第" + "一二三四五六七八九"[layer-1] + "层 · " + line[3:])
+            layer_start = len(chunks)
         elif line == "@case":
             chunks.append(case.walkthrough)
         elif line == "@depth":
-            chunks.extend(["### " + depth.question, depth.explanation])
+            if not any(chunks[layer_start:]):
+                raise ValueError(f"{key} 第 {layer} 层缺少原理推演之前的用法或示例")
+            chunks.extend(["### 原理推演 · " + depth.question, depth.explanation])
         elif line == "@guide":
             chunks.append(nested(GUIDES[key]).replace("## ", "### ", 1) if GUIDES[key].startswith("## ") else GUIDES[key])
         else:
@@ -495,7 +509,7 @@ def layered_lesson(key, sections, attach, mech_attach, notes):
                     chunks.append(fold_reference("按需展开 · " + name, flatten_details_html(extra)))
                     continue
                 body = fold_reference_subsections(body, REFERENCE_H3.get(key, []))
-                chunks.extend(["### " + name, nested(body), *attach.get(h, []), *mech_attach.get(h, [])])
+                chunks.extend(["### " + name, nested(topic_body(body)), *attach.get(h, []), *mech_attach.get(h, [])])
     flush()
     if layer < 3 or sum(line == "@guide" for line, _ in PROGRESSION[key]) != int(key in GUIDES):
         raise ValueError(f"{key} 缺少讲解层次或导学")
@@ -532,7 +546,7 @@ def render(key):
     index = KEYS.index(key)
     sections = split(key)
     attach = {}
-    ordered_principles = []
+    inline_principles = {}
     for anchor, topic, numbers in PRINCIPLES.get(key, []):
         if anchor:
             matches = [h for h, _ in sections if anchor.lower() in h.lower()]
@@ -544,10 +558,11 @@ def render(key):
         for i in numbers:
             h, body = split(f"foundations/{topic:02}")[i]
             h = heading(h)
-            label = "原理" if target else heading(read(f"foundations/{topic:02}").splitlines()[0][2:])
+            label = "原理精讲" if target else heading(read(f"foundations/{topic:02}").splitlines()[0][2:])
             block = f"### {label} · {h}\n\n{nested(body)}"
             attach.setdefault(target, []).append(block)
-            ordered_principles.append(block)
+            if key in NARRATIVES and target:
+                inline_principles[f"@@PRINCIPLE:{topic}.{i}@@"] = block
 
     mech_attach = {}
     for anchor, block in MECHANISMS.get(key, []):
@@ -580,17 +595,16 @@ def render(key):
     if key in NARRATIVES:
         # 问题驱动长讲：连贯主线取代分节拼贴；案例推演、原理推演与原理精讲嵌在对应位置，原课讲义折叠存档。
         body = NARRATIVES[key]
-        if ordered_principles:
-            principles_block = "## 原理精讲对照（把上面建立的直觉落到机制细节）\n\n" + "\n\n".join(ordered_principles)
-        elif key != "00.00" and OVERLAY_START in read(key):
-            principles_block = "## 要点复盘\n\n" + intro_note(key, "核心原理（先懂再写）")
-        else:
-            principles_block = ""
+        for marker, block in inline_principles.items():
+            if body.count(marker) != 1:
+                raise ValueError(f"{key} 需要在对应知识点之后插入一次 {marker}")
+            body = body.replace(marker, block)
         body = (body.replace("@@CASE@@", "**主线案例推演**\n\n" + case.walkthrough)
-                    .replace("@@DEPTH@@", "### 原理推演：" + depth.question + "\n\n" + depth.explanation)
-                    .replace("@@PRINCIPLES@@", principles_block))
-        if "@@PRINCIPLES@@" not in NARRATIVES[key] and principles_block:
-            body += "\n\n" + principles_block
+                    .replace("@@DEPTH@@", "### 原理推演 · " + depth.question + "\n\n" + depth.explanation))
+        if None in attach:
+            body += "\n\n## 实验与自测\n\n" + "\n\n".join(attach[None])
+        elif not inline_principles and OVERLAY_START in read(key):
+            body += "\n\n## 要点复盘\n\n" + intro_note(key, "核心原理（先懂再写）")
         if "@@" in body:
             raise ValueError(f"{key} 长讲存在未替换占位符")
         chunks = [f"# {number(key)} {title(key)}", subtitle]
@@ -647,7 +661,7 @@ def contents():
               f"- **第一次写程序**　从第 01 课顺读。先练会导入制度，再把查询做成接口，到 {link('05.02', '第 20 课')} 交付第一个只读版本。\n"
               f"- **已有 Java 或 Web 后端经验**　先用第 07、10、12、13 课检查 Python 引用、重试与清理、并发和校验。用第 16–27 课的验收检查接口、事务与权限，能独立完成就进 {link('07.01', '第 53 课')}。前端按下面两阶段的建议选读，做跨语言接入时回到 {link('java', '第 76 课')}。\n"
               f"- **已有可用的问答接口**　从 {link('06.05', '第 55 课')} 对照检索结果。能解释拒答和越权后，再到 {link('07.03', '第 61 课')} 让模型调用工具。",
-              "先看课首的引子，预测答案。按层读下去，每次只改变一个条件，再用输出或事实核对。能解释原因、独立完成「本课验收」，就可以进入下一课。各阶段末尾可展开逐课对照。遇到「工程实践」「核心进阶」要动手做。标记「深入」的整课首轮可以先看案例和验收。",
+              "先读引子，预测结果。每遇到一个新知识点，先跟着示例做一遍，再用紧接着的原理解释刚才的现象。读完补充后只改一个条件，看看还能不能预测对。能解释原因、独立完成「本课验收」，就可以进入下一课。各阶段末尾可展开逐课对照。遇到「工程实践」「核心进阶」要动手做。标记「深入」的整课首轮可以先看案例和验收。",
               "原课的扩展材料和练习按主题保留在同页。初读时只展开当前实验需要的安装说明与速查表。每次暂停就记下最后一次输入、实际结果和还有哪个条件没试，继续时从下一层接着做。",
               f"按每周 12 小时安排，深入课略读时约 **{first_total:g} 小时**（{round(first_total / 12):g} 周），全量精读与验收约 **{full_total:g} 小时**（{round(full_total / 12):g} 周）。估算按展开正文计算，不含折叠资料和独立项目耗时。",
               "每个项目版本留下一条失败输入、修复前后对比和复现命令。记录中分开写清仓库提供了什么、你独立实现了什么、还有什么没验证。"]

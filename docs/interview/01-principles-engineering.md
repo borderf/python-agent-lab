@@ -165,7 +165,7 @@
 
 ### 12. SSE 流式有哪些坑？
 
-- 要点：POST SSE 不能用 EventSource；UTF-8 跨 chunk 用 `TextDecoder({stream:true})`；按空行分帧；未闭合尾事件丢弃；代理关闭缓冲/心跳；取消传播；错误事件与部分内容处理；背压。
+- 要点：POST SSE 不能用 EventSource；UTF-8 跨 chunk 用 `decoder.decode(chunk, {stream:true})`；按空行分帧；未闭合尾事件丢弃；代理关闭缓冲/心跳；取消传播；错误事件与部分内容处理；背压。
 - 坑：`dec.decode(value)` 不带 stream；按 chunk 直接 JSON.parse；客户端断开不取消上游。
 
 ### 13. 多租户隔离要覆盖哪些层？

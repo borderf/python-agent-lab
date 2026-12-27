@@ -103,7 +103,7 @@ with TestClient(app) as client:
         print(client.post("/ask", json={"question": q}).status_code)
 assert seen == ["VPN"]
 ```
-恢复后应依次看到 422 和 200。计数器证明了第一条请求没有进入路由函数。这里只验证路由内的操作，不能由此推断其他依赖都没执行。
+先关闭清洗时两次都是 200，最后的断言应失败，因为 `seen` 多了一条空白记录。恢复清洗并从头运行，应依次看到 422 和 200，`seen` 只剩 `["VPN"]`。这里只验证路由内的操作，不能由此推断其他依赖都没执行。
 
 ### Pydantic v2 关键技巧
 
@@ -133,10 +133,6 @@ class UserOut(BaseModel):
 `from_attributes=True`（旧名 `orm_mode`）让你能 `UserOut.model_validate(user_orm_obj)` 直接转换 SQLAlchemy 对象。
 
 ## 第三层 · 把列表换成数据库，出错时谁归还连接
-
-### 同一个查询服务能共用，数据库会话也能共用吗？
-
-把依赖分成两类。进程启动时可以建立可并发复用的连接池，每个请求再从池中取得独立的工作会话。甲的事务回滚不应让乙失去未提交的修改。用含 yield 和 finally 的依赖表达借出与归还，测试时让业务函数主动抛错，核对连接是否仍归还。事务是否提交是另一项明确的业务决定。
 
 ### 依赖注入（核心！）
 
@@ -174,6 +170,10 @@ def delete_article(id: int, _: None = Depends(require_admin)):
 ```
 
 观察：`require_admin` 嵌套依赖了 `get_current_user`，后者又嵌套了 `get_db`。FastAPI 会按拓扑顺序执行，并把同一请求的 `get_db` 共享。
+
+### 原理推演 · 同一个查询服务能共用，数据库会话也能共用吗？
+
+把依赖分成两类。进程启动时可以建立可并发复用的连接池，每个请求再从池中取得独立的工作会话。甲的事务回滚不应让乙失去未提交的修改。用含 yield 和 finally 的依赖表达借出与归还，测试时让业务函数主动抛错，核对连接是否仍归还。事务是否提交是另一项明确的业务决定。
 
 ### lifespan：启动 / 关闭
 
@@ -213,7 +213,7 @@ async def biz_error_handler(req: Request, exc: BizError):
 
 业务里直接 `raise BizError("EMAIL_TAKEN", "邮箱已注册", 409)`，前端拿到统一结构。
 
-回到仓库的 `/ask`。依次发送空白、VPN 申请入口、VPN 报销标准。后两次都能成功处理，一个有引用，一个缺证据。要区分它们，除了 HTTP 状态码还要查看响应体中的 status。
+刚才的小程序只返回 `received`，不能拿它做课末的引用检查。现在切换到仓库服务的 `/ask`。依次发送空白、VPN 申请入口、VPN 报销标准。后两次都能成功处理，一个有引用，一个缺证据。要区分它们，除了 HTTP 状态码还要查看响应体中的 status。
 
 ## 要点复盘
 

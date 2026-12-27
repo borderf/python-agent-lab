@@ -4,13 +4,22 @@
 
 Python 代码写不顺、并发偶发 bug，多半来自把三个不同层面的概念混在一起：**变量绑定、可调用对象封装、执行调度**。这篇把底层机制一次拆开。
 
-## 1. 变量是名字标签，不是装着值的盒子
+## 1. 重新赋值与原地修改
 
-在 Python 里执行 `a = [1, 2]; b = a`，不是把列表复制了一份，而是让名字 `b` 和 `a` **指向同一个列表对象**。
+再试一个只差一行的对照。先运行下面的代码，再把第三行换成 `b = b + ["F1"]`。
 
-- **不可变对象**（`int`、`float`、`str`、`tuple` 的不可变容器视角）：修改“值”只能创建新对象。`x += 1` 对整数来说是把名字 `x` 重新绑定到新对象。
-- **可变对象**（`list`、`dict`、`set`、普通类实例）：`lst.append(...)` 原地改对象，所有引用同一对象的名字都能看到变化。
-- 函数默认参数在**函数定义时**只求值一次。所以 `def f(item, bucket=[])` 的 `bucket` 是所有调用共享的同一个列表。正确写法是 `bucket=None` 再在函数体内创建。
+```python
+a = ["F2"]
+b = a
+b.append("F1")
+print(a, b, a is b)
+```
+
+第一轮中两个名字仍指向同一份列表，最后一项是 True。第二轮先拼出另一份列表，再把 b 指向它。a 仍然只有 F2，最后一项变成 False。给名字重新赋值与修改对象，是两个可以分开观察的动作。
+
+## 2. 默认列表何时创建
+
+函数默认参数在**函数定义时**只求值一次。所以 `def f(item, bucket=[])` 的 `bucket` 是所有调用共享的同一个列表。正确写法是 `bucket=None` 再在函数体内创建。
 
 ```python
 def append_clean(x, bucket=None):
@@ -23,11 +32,11 @@ assert append_clean(1) == [1]
 assert append_clean(2) == [2]   # 没有泄漏上一次的 1
 ```
 
-**`__eq__` 与 `__hash__` 契约**：只要对象放进 `dict` 的 key 或 `set`，字典先按 `hash(obj)` 定位桶，再用 `==` 处理哈希冲突。因此作为键的对象必须保证：**只要两次比较 `==` 相等，它们的 `hash` 必须相等；键放入后哈希相关字段不可变**。自定义类若重写了 `__eq__` 却不写 `__hash__`，Python 3 会把 `__hash__` 设为 `None`，实例直接变成不可哈希——这是保护，不是 bug。
+## 8. 自定义对象作为集合元素或字典键
 
-## 2. 从闭包和装饰器到方法绑定
+用实例作字典键或集合元素时，`__hash__` 提供哈希值，`__eq__` 决定两个对象是否相等。因此作为键的对象必须保证：**只要两次比较 `==` 相等，它们的 `hash` 必须相等；键放入后哈希相关字段不可变**。自定义类若重写了 `__eq__` 却不写 `__hash__`，Python 3 会把 `__hash__` 设为 `None`，实例直接变成不可哈希——这是保护，不是 bug。
 
-### 闭包捕获的是变量绑定，不是值快照
+## 4. 闭包捕获的是变量绑定，不是值快照
 
 ```python
 funcs = [lambda: i for i in range(3)]
@@ -37,7 +46,7 @@ fixed = [lambda i=i: i for i in range(3)]
 assert [f() for f in fixed] == [0, 1, 2]  # 默认参数在定义 lambda 时绑定当前值
 ```
 
-### 装饰器就是函数包装函数
+## 5. 装饰器就是函数包装函数
 
 `@decorator` 等价于 `func = decorator(func)`。写装饰器有三条硬性纪律：
 
@@ -47,7 +56,7 @@ assert [f() for f in fixed] == [0, 1, 2]  # 默认参数在定义 lambda 时绑�
 
 类装饰器（如 `CountCall`）原理是实例化一个实现了 `__call__` 的对象。函数被装饰后，`greet = CountCall(greet)` 把模块里的名字指向该实例。注解里用了 `Any` 就必须 `from typing import Any`——Python 在模块加载执行函数定义语句时，若未开启延迟注解，就会立即求值注解里的名字。
 
-### 为什么方法会自动收到 self
+## 6. 为什么方法会自动收到 self
 
 ```python
 class Importer:
@@ -63,11 +72,11 @@ assert bound("F2") == worker.label("F2") == fn(worker, "F2")
 
 这里的函数实现了描述符协议中的 `__get__`。读取 `worker.label` 时，Python 把实例和函数绑定在一起。调用者只传文档编号，实例自动成为第一个实参。普通函数装饰器返回的包装函数也有这种行为。若改成返回一个只实现 `__call__` 的对象，包装后的方法可能缺少实例参数。排查时先看类字典里存了什么，再看从实例取到的对象是否绑定了 `__self__`。
 
-### 上下文管理器与异常协议
+## 7. 上下文管理器与异常协议
 
 `with obj:` 调用 `obj.__enter__()`，离开块（无论正常结束还是抛异常）都会调用 `obj.__exit__(exc_type, exc, tb)`。`__exit__` 返回真值会**吞掉异常**，返回 `None`/假值则异常继续抛出。用 `@contextmanager` 写生成器版时，`yield` 之前的代码在 `__enter__` 执行，之后的代码在 `__exit__` 执行；要保证异常时也清理，必须放在 `try ... finally` 里（原课 `bad_timer` 就是专门演示漏掉 `try/finally` 的反例）。
 
-## 3. 生成器：把栈帧冻起来的状态机
+## 8. 生成器：把栈帧冻起来的状态机
 
 调用普通函数会执行到 `return`；调用含 `yield` 的函数**只是创建一个生成器对象，函数体一行都还没跑**（这点常考也常错）。
 
@@ -80,7 +89,7 @@ assert bound("F2") == worker.label("F2") == fn(worker, "F2")
 
 生成器表达式的**外层最左迭代对象在创建时就求值，内部变量在消费时才求值**。这就是 `x = 10; g = (x for _ in range(3)); x = 20` 会产出 `[20, 20, 20]` 的原因——生成器里读的是变量 `x` 当前的值，不是创建时的 10。
 
-## 4. GIL 与并发模型：别被“Python 慢”一句话带偏
+## 9. GIL 与并发模型：别被“Python 慢”一句话带偏
 
 **GIL（全局解释器锁）**：在本教程固定的标准 CPython 3.12 构建中，同一进程同一时刻只允许一个线程执行 Python 字节码。保护的是解释器内部对象引用计数与内存管理的一致性。
 
@@ -89,7 +98,7 @@ assert bound("F2") == worker.label("F2") == fn(worker, "F2")
 - **I/O 密集型任务**（网络请求、数据库查询）：线程在发起阻塞 I/O 时会释放 GIL，所以 `ThreadPoolExecutor` 对同步阻塞 HTTP 调用仍然有效。
 - **版本边界**：Python 3.13/3.14 提供实验到逐步成熟的 free-threading 构建选项，但本教程锁定 Python 3.12，不要混用 free-threading 的假设；即便没有 GIL，共享可变状态仍需显式锁，竞态照样存在。
 
-## 5. asyncio 事件循环：单线程里的协作式多任务
+## 10. asyncio 事件循环：单线程里的协作式多任务
 
 **在纸上调度两次任务**
 
@@ -168,13 +177,13 @@ async def main():
 assert asyncio.run(main()) == 12
 ```
 
-## 6. 实验与工程落点
+## 11. 实验与工程落点
 
 - 在仓库根目录运行 `python -m unittest tests.test_principles_lab.RetryAndLoopTest.test_mini_event_loop_schedules_and_cancels -v`。这个测试单独验证 `MiniEventLoop` 的任务调度与取消。尝试先预测每次 `tick` 后哪些任务能继续，再核对断言。
 - 本站修复后的 `src/python_agent_lab/basics/basic_decorator.py` 与 `threads/basic_async_io.py` 有对应自动化测试（`tests/test_basics.py`）。
 - 思考问题：FastAPI 普通 `def` 路由函数和 `async def` 路由函数分别运行在哪？（普通 `def` 在 Starlette 线程池跑，内部可安全调同步库；`async def` 直接在主事件循环跑，里面绝不能放长阻塞同步调用。）
 
-## 7. 闭卷自测
+## 12. 闭卷自测
 
 1. 为什么 `dict` 的 key 放进字典后不能修改其参与哈希计算的字段？
 2. 装饰器忘写 `return fn(*args, **kwargs)` 会出现什么现象？忘写 `@wraps` 又会影响谁？
@@ -182,7 +191,7 @@ assert asyncio.run(main()) == 12
 4. `asyncio.gather` 里有一个任务超时，想让其余已启动任务停止占资源，应该怎么处理？
 5. 在 `async def` 里捕获所有异常打印日志后继续执行，为什么可能让超时取消失效？
 
-## 8. 自测参考
+## 13. 自测参考
 
 1. 插入时按旧哈希值定位。字段变化后，查找按新哈希值开始探测，原记录可能找不到，甚至可能插入两个相等的键。
 2. 忘 `return` 时装饰后的函数返回 `None`，调用方拿到空结果；忘 `@wraps` 会让 `fn.__name__`/`__doc__` 变成 `wrapper`，影响路由名、依赖检查、日志与测试定位。

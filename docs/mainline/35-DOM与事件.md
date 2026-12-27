@@ -119,6 +119,26 @@ el.textContent = userInput; // ✅
 
 提交时用 `event.preventDefault()` 保持页面，再用 `sources.replaceChildren()` 清除旧引用，最后把问题赋给 `output.textContent`。从树上看，output 里面只增加一个文本节点，浏览器没有创建 b 元素。
 
+把这一版另存为 `submit.html`，直接用浏览器打开。脚本要放在表单后面，执行时才能找到前面的元素。
+```html
+<meta charset="utf-8">
+<form>
+  <label for="q">问题</label><input id="q" required>
+  <button type="submit">提问<span>↗</span></button>
+</form>
+<p id="answer"></p>
+<ul id="sources"><li>旧引用 F2</li></ul>
+<script>
+  const form = document.querySelector("form")
+  form.addEventListener("submit", event => {
+    event.preventDefault()
+    document.querySelector("#sources").replaceChildren()
+    document.querySelector("#answer").textContent = form.querySelector("#q").value
+  })
+</script>
+```
+输入 `<b>VPN</b>` 并回车。旧引用应该消失，字母 b 和尖括号仍可见。刷新后改点箭头，检查结果是否相同。
+
 ### 事件 = 用户与页面的对话
 
 #### 基本绑定
@@ -157,10 +177,6 @@ btn.addEventListener('click', (e) => {
 > 📖 **target vs currentTarget**：你点 `<button><span>OK</span></button>` 的 span，`target` 是 span，`currentTarget` 是 button（事件实际绑在 button 上）。
 
 ## 第三层 · 从图标点下去，谁收到了事件
-
-### 点击按钮里的图标，为什么找不到工单号？
-
-事件监听器挂在列表上，点击按钮中的图标时，target 可能是图标，currentTarget 是列表。先确认 target 是 Element，再用 `event.target.closest('button[data-id]')` 向上找按钮，最后核对按钮在当前列表范围内。阻止默认跳转用 preventDefault，阻止继续冒泡用 stopPropagation，二者解决的问题不同。
 
 ### 事件流：捕获 → 目标 → 冒泡
 
@@ -216,7 +232,11 @@ DOM 不是 HTML 文本本身，而是浏览器按 HTML 解析出来的一棵常�
 
 事件流就是沿着这棵树上某个节点的祖先链派发的：从 window 一路往下到目标节点叫捕获阶段，在目标上触发后，再沿原路往上冒泡叫冒泡阶段。事件委托只是利用“子节点的点击一定会冒泡到父节点”这条物理性质：把监听器挂在父元素上，在回调里通过 `event.target.closest('button')` 找出真正被点的按钮——好处不只是少绑几百个监听器，更在于后来动态新增的列表项自动拥有同样的交互。`preventDefault()` 拦的是浏览器默认动作（比如表单提交或链接跳转），`stopPropagation()` 拦的是传播，两者解决不同问题，混用常导致“事件明明触发了却不冒泡”的困惑。
 
-在监听器里打印 `event.target` 和 `event.currentTarget`。先点按钮文字，再点内部图标。若使用列表统一监听，要从目标向上找对应按钮，并确认它属于这份列表。
+### 原理推演 · 点击按钮里的图标，为什么找不到工单号？
+
+事件监听器挂在列表上，点击按钮中的图标时，target 可能是图标，currentTarget 是列表。先确认 target 是 Element，再用 `event.target.closest('button[data-id]')` 向上找按钮，最后核对按钮在当前列表范围内。阻止默认跳转用 preventDefault，阻止继续冒泡用 stopPropagation，二者解决的问题不同。
+
+在上面脚本末尾加 `form.addEventListener("click", event => console.log(event.target, event.currentTarget))`。这次观察的是点击事件，提交事件的目标仍是表单。先点按钮文字，再点内部图标。若使用列表统一监听，要从目标向上找对应按钮，并确认它属于这份列表。
 
 ## 第四层 · 连续输入时，哪些动作值得推迟
 

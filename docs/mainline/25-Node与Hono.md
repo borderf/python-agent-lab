@@ -16,6 +16,8 @@
 
 **练习隔离**：本机已有 Node 22，单文件 ESM 代码可直接 `node 文件名.mjs` 运行。原课示例使用 `pnpm add hono zod` 等第三方包——请在你的个人练习目录初始化 `package.json` 后再装，不要在主仓库根目录执行 `pnpm add`（会改动根目录依赖文件）。本课核心验收只做“同一请求契约在两种后端语义一致”的对照，不装包也能用纸面契约表或 Node 原生 `http` 模块完成。
 
+JavaScript 的系统讲解在第 28 课开始。现在只认三处写法，`const` 给值起名字，`=>` 右侧是调用函数时执行的内容，`return` 把结果交回调用方。先把 Hono 的 `app.post` 和 FastAPI 的 `@app.post` 并排看。两边都要说清请求从哪里进、哪些输入会被拒绝。
+
 ### Node.js 是什么
 
 - V8（Chrome 的 JS 引擎）+ libuv（异步 IO 库）+ 标准库
@@ -25,7 +27,8 @@
 
 与浏览器事件循环差异：浏览器只有宏/微任务两层；Node 多了几个内部阶段，所以 `setTimeout(0)` 与 `setImmediate` 顺序在不同阶段会变。
 
-### 现代 Node 项目脚手架
+<details>
+<summary>按需展开 · 现代 Node 项目脚手架</summary>
 
 2026 主流：**pnpm + tsx + TypeScript**。
 
@@ -50,7 +53,22 @@ pnpm tsc --init  # 调到 "module": "ESNext", "moduleResolution": "Bundler"
 
 `tsx` 替代 `ts-node`：更快、零配置、原生 ESM。
 
+</details>
+
 ## 第二层 · 能解出 JSON，为什么还要一层校验
+
+先把约定写成一个可单独运行的检查。保存为 `ask.mjs`，运行 `node ask.mjs`。这里只练输入校验，200 表示可以交给业务处理。
+```js
+function check(body) {
+  if (!body || typeof body.question !== "string") return 422
+  if (Object.keys(body).length !== 1) return 422
+  return body.question.trim().length > 0 ? 200 : 422
+}
+for (const body of [{question:"VPN"}, {question:" "}, {question:"VPN", tenant:"A"}]) {
+  console.log(check(body))
+}
+```
+先看第二行输出。空格能通过字符串检查，却过不了去掉首尾空白后的长度检查。第三行多了一个字段，所以在数键时就被拒绝。下面的文章接口用来认路由和校验器的写法。换回问答接口时要把这三条规则和 422 响应一起带过去。
 
 ### Hono 入门
 
@@ -136,10 +154,6 @@ const res = await client.articles.$post({ json: { title: "Hi", body: "..." } });
 
 ## 第三层 · 请求被提前拒绝时，还有谁能看到它
 
-### 为什么请求日志记了开始，却漏了耗时？
-
-假设日志中间件包住身份检查，身份检查再包住业务路由。授权成功时顺序是“日志开始 → 鉴权 → 路由 → 日志结束”。若鉴权直接返回 403，路由不会执行，外层仍应记录结束。把耗时统计放在包围 `await next()` 的 finally 中，才能同时覆盖拒绝与抛错。若漏写 await，耗时可能只测到启动调用的时间。
-
 ### JWT / 中间件 / 错误处理
 
 ```ts
@@ -168,6 +182,10 @@ app.onError((err, c) => {
   return c.json({ error: { message: err.message } }, 500);
 });
 ```
+
+### 原理推演 · 为什么请求日志记了开始，却漏了耗时？
+
+假设日志中间件包住身份检查，身份检查再包住业务路由。授权成功时顺序是“日志开始 → 鉴权 → 路由 → 日志结束”。若鉴权直接返回 403，路由不会执行，外层仍应记录结束。把耗时统计放在包围 `await next()` 的 finally 中，才能同时覆盖拒绝与抛错。若漏写 await，耗时可能只测到启动调用的时间。
 
 让拒绝分支也留下请求号和耗时。跑回最初三行样本，再检查日志中的请求条数和真正进入业务函数的次数，应该分别是三和一。
 

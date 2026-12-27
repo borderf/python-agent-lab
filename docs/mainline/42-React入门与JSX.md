@@ -25,7 +25,7 @@ pnpm dev
 
 > 没有 pnpm？`npm i -g pnpm` 装一下。或者用 `npm create vite@latest`。
 
-#### 2.1 项目结构详解
+#### 项目结构详解
 
 ```
 my-app/
@@ -74,7 +74,7 @@ const el = <h1 className="title">Hello, {name}</h1>
 const el = React.createElement('h1', { className: 'title' }, 'Hello, ', name)
 ```
 
-#### 3.1 JSX 五条铁律
+#### JSX 五条铁律
 
 **① 花括号嵌入表达式**（不是语句）：
 
@@ -140,7 +140,7 @@ import { Greet } from './components/Greet'
 
 类比：组件是「**函数**」，props 是「**参数**」，UI 是「**返回值**」。
 
-#### 5.1 Children prop
+#### Children prop
 
 ```tsx
 interface CardProps {
@@ -190,9 +190,20 @@ export function Avatar({ src, size = 48, name }: Props) {
 
 ## 第二层 · 插入一行，旧备注为什么换了主人
 
-在 React 项目里试下面的列表。给 B 填写备注，再把传入的 ids 从 `["A","B","C"]` 换成 `["X","A","B","C"]`，保持列表组件挂载。
-```jsx
-function Rows({ ids }) {
+在刚建好的项目中用下方整段替换 `src/App.tsx`。先给 B 写“待复核”，再点“插入 X”。这里先借用下一课的 `useState`，只需知道它保存列表，`setIds` 让组件用新列表再画一次。不要手动改源码来模拟插入，重新加载页面可能会丢掉输入。
+```tsx
+import { useState } from "react"
+
+export default function App() {
+  const [ids, setIds] = useState(["A", "B", "C"])
+  return <>
+    <button onClick={() => setIds(["X", "A", "B", "C"])}>插入 X</button>
+    <button onClick={() => setIds(ids.filter(id => id !== "A"))}>删除 A</button>
+    <Rows ids={ids} />
+  </>
+}
+
+function Rows({ ids }: { ids: string[] }) {
   return ids.map((id, index) => (
     <label key={index}>{id}<input defaultValue="" /></label>
   ))
@@ -220,13 +231,9 @@ return (
 
 ⚠️ **千万别用 index 做 key**（除非列表完全静态）。
 
-只改 `key={id}` 重做。此时再删除 A，B 的输入应该继续跟着 B。不要让每次渲染临时生成的随机数充当身份。
+把 `key={index}` 换成 `key={id}`，把 `(id, index)` 改为 `(id)`，刷新后从填写备注开始重做。此时再删除 A，B 的输入应该继续跟着 B。不要让每次渲染临时生成的随机数充当身份。
 
 ## 第三层 · 如果 B 整行消失，谁替它保存备注
-
-### 备注应该保存在行组件里，还是提到父组件？
-
-稳定 key 能帮 React 在重排中识别原来的行。若用户过滤列表使该行真的卸载，局部状态也会消失。取消过滤时使用同一个 key 仍可能得到新实例。若要求备注跨过滤保留，把它放到继续存在的父组件，按消息 ID 存取。若还要求刷新后恢复，就需要更长寿命的存储。
 
 ### 组件拆分原则
 
@@ -260,6 +267,10 @@ const ref = useRef<HTMLInputElement>(null)
 类比：受控 = 「**遥控车**」，每一帧都听你的；非受控 = 「**惯性玩具车**」，自己跑。
 
 99% 用受控；表单大、性能敏感时用非受控（第 46 课 React Hook Form 就是非受控）。
+
+### 原理推演 · 备注应该保存在行组件里，还是提到父组件？
+
+稳定 key 能帮 React 在重排中识别原来的行。若用户过滤列表使该行真的卸载，局部状态也会消失。取消过滤时使用同一个 key 仍可能得到新实例。若要求备注跨过滤保留，把它放到继续存在的父组件，按消息 ID 存取。若还要求刷新后恢复，就需要更长寿命的存储。
 
 过滤掉 B 再恢复。若产品要求保留备注，就把备注按消息编号存到仍存在的父组件中。换 key 能解决错位，无法让已经卸载的本地状态一直存在。
 

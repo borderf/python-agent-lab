@@ -21,7 +21,7 @@
 for row in [{}, {"retries": 0}, {"retries": "0"}, {"retries": None}]:
     print(row, repr(row.get("retries") or 2), repr(row.get("retries", 2)))
 ```
-第二行暴露了默认值的错误。改用 get 的默认参数能保住整数零，却也放过了字符串和显式的 None。现在需要一份约定来描述允许的数据。
+看第二行输出。两列分别是 `2` 和 `0`。前者用真假判断做选择，后者只在找不到键时采用默认值。改用 get 的默认参数能保住整数零，却也放过了字符串和显式的 None。现在需要一份约定来描述允许的数据。
 
 ### 为什么需要类型注解？📜
 
@@ -139,6 +139,21 @@ disallow_untyped_defs = true   # 函数必须写注解
 
 用 `retries: int = Field(default=2, ge=0, strict=True)` 描述这条规则。缺字段才取默认值，数字 0 原样保留，字符串 `"0"` 和 null 都会失败。去掉 strict 再送一次字符串，就能看出类型转换发生在哪一步。
 
+把这一行放进完整模型，沿用第一层的四组输入。`ge=0` 规定下界，`strict=True` 要求直接给整数。
+```python
+from pydantic import BaseModel, Field, ValidationError
+
+class Options(BaseModel):
+    retries: int = Field(default=2, ge=0, strict=True)
+
+for row in [{}, {"retries": 0}, {"retries": "0"}, {"retries": None}]:
+    try:
+        print(Options.model_validate(row).retries)
+    except ValidationError:
+        print("拒绝")
+```
+依次得到 2、0、拒绝、拒绝。再加上 `{"retries": True}`，确认布尔值也被拒绝。
+
 ### Pydantic v2：数据校验之王 🛡️
 
 把年龄 `"18"` 交给一个只写了 `age: int` 的普通 dataclass，自动生成的构造函数会直接保存字符串。Pydantic 会按字段规则解析输入，默认的整数校验可以把它转成 18。若开启严格校验，字符串就会被拒绝。选哪种取决于协议是否允许客户端用文字表示数字。
@@ -247,7 +262,7 @@ render([Circle(), Square()])     # ✅ 它们都没继承 Drawable，但都"长�
 
 > 💡 Protocol 是 Python 类型系统里最优雅的设计之一，比 Java 的 interface 灵活。
 
-### 为什么能读取的类型，未必能作为可写列表传入？
+### 原理推演 · 为什么能读取的类型，未必能作为可写列表传入？
 
 假设一个函数接收 `list[object]`，在里面追加字符串。若允许把 `list[int]` 直接传给它，调用方拿回的整数列表里就混入了文字。这解释了可写 list 的类型参数为何不能任意放宽。若函数只遍历和展示元素，把参数声明为 `Sequence[object]`，就不再承诺 append 能力。外部 JSON 仍要先做运行时校验。
 

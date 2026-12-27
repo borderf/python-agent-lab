@@ -72,6 +72,8 @@ test("narrowReply: quote 必须带非空 source 与 text，非 quote 不得夹�
   assert.throws(() => narrowReply({ status: "quote" }), /source/)
   assert.throws(() => narrowReply({ status: "quote", source: "F2" }), /text/)
   assert.throws(() => narrowReply({ status: "quote", text: "去服务门户" }), /source/)
+  assert.throws(() => narrowReply({ status: "quote", source: "   ", text: "去服务门户" }), /source/)
+  assert.throws(() => narrowReply({ status: "quote", source: "F2", text: "   " }), /text/)
   assert.throws(() => narrowReply({ status: "quote", source: "", text: "去服务门户" }), /source/)
   assert.throws(() => narrowReply({ status: "quote", source: "F2", text: "" }), /text/)
   assert.throws(() => narrowReply({ status: "quote", source: 7, text: "x" }), TypeError)

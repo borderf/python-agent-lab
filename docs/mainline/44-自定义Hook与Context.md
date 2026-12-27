@@ -29,6 +29,7 @@ export function useFetch<T>(url: string) {
 
   useEffect(() => {
     const ctrl = new AbortController()
+    let active = true
     setState({ data: null, loading: true, error: null })
 
     fetch(url, { signal: ctrl.signal })
@@ -36,13 +37,18 @@ export function useFetch<T>(url: string) {
         if (!r.ok) throw new Error(`HTTP ${r.status}`)
         return r.json() as Promise<T>
       })
-      .then(data => setState({ data, loading: false, error: null }))
+      .then(data => {
+        if (active) setState({ data, loading: false, error: null })
+      })
       .catch(error => {
-        if (error.name === 'AbortError') return
+        if (!active || error.name === 'AbortError') return
         setState({ data: null, loading: false, error })
       })
 
-    return () => ctrl.abort()
+    return () => {
+      active = false
+      ctrl.abort()
+    }
   }, [url])
 
   return state
@@ -50,6 +56,8 @@ export function useFetch<T>(url: string) {
 ```
 
 > 真实项目优先用 第 45 课 的 **TanStack Query**，缓存、重试、并发都帮你处理了。这个 hook 是"懂原理"用的。
+
+给成功和失败处理分别设断点。先让 T2 成功，再让 T1 完成。观察 T1 那次调用自己的 `active`，它应该已经变成 false。即使模拟请求忽略取消信号，也没有机会再调用 `setState`。
 
 ## 第二层 · 两个页面都要查询，哪些逻辑可以搬走
 
@@ -93,7 +101,7 @@ useEffect(() => { /* 用 dq 发请求 */ }, [dq])
 
 把请求的建立、取消与状态更新收进一个 Hook。调用两次，给其中一个换参数，观察另一个是否也发起请求。共用函数和共用一份状态是两个决定。
 
-### 两个组件调用同一个 Hook，会共用输入框内容吗？
+### 原理推演 · 两个组件调用同一个 Hook，会共用输入框内容吗？
 
 如果 useDraft 内部创建 useState，两个组件各调一次就有两份状态。把函数抽到同一文件不会合并它们。若编辑器和预览必须同步，在共同父组件只调用一次，再把返回值往下传。层次很深时用 Context 传递同一份值，状态仍需有明确的所有者。
 
@@ -131,7 +139,7 @@ const value = useMemo(() => ({ theme, setTheme }), [theme])
 return <ThemeCtx.Provider value={value}>...</ThemeCtx.Provider>
 ```
 
-#### 7.1 拆分 Context
+#### 拆分 Context
 
 读得多的"值"和读得少的"setter"分开：
 
@@ -142,7 +150,7 @@ const ThemeSetterCtx = createContext<(t: 'light'|'dark') => void>(() => {})
 
 只读组件订阅 Value，按钮组件订阅 Setter——切主题不会让按钮重渲。
 
-#### 7.2 use-context-selector
+#### use-context-selector
 
 更精细：选 Context 中的某个字段，字段没变就不重渲：
 

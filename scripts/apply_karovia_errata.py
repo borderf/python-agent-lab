@@ -507,6 +507,15 @@ add_corrections("05-后端开发-FastAPI-Node/W04-WebSocket与SSE.md", [
 ])
 
 
+add_corrections("04-前端框架-React/W03-自定义Hook与Context.md", [
+    ("const ctrl = new AbortController()\n    setState", "const ctrl = new AbortController()\n    let active = true\n    setState"),
+    (".then(data => setState({ data, loading: false, error: null }))",
+     ".then(data => {\n        if (active) setState({ data, loading: false, error: null })\n      })"),
+    ("if (error.name === 'AbortError') return", "if (!active || error.name === 'AbortError') return"),
+    ("return () => ctrl.abort()", "return () => {\n      active = false\n      ctrl.abort()\n    }"),
+])
+
+
 def apply_errata(text: str, relative: str) -> str:
     """对单页应用勘误。已应用（包含新文本）则跳过；两者都不匹配则报错。"""
     for rel, old, new in ERRATA:

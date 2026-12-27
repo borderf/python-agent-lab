@@ -1,6 +1,6 @@
 # 56 RAG 文档接入、版本与引用
 
-> 模型、检索与评测　·　主课　·　本课焦点：让每一条引用可追查　·　含验收约 4.5 小时
+> 模型、检索与评测　·　主课　·　本课焦点：让每一条引用可追查　·　含验收约 5 小时
 
 ## 引子 · 同一句“我能申请吗”，为什么换个部门就要换证据？
 
@@ -17,7 +17,7 @@
 
 ## 第一层 · 先用三张卡走一遍查询
 
-把三张卡按 OLD、B1、F2 排好，只准拿两张。甲部门员工能拿到哪张？现在把废止和越权的卡翻面再取两张。两轮排序完全相同，最后能用的材料却变了。
+给三张卡补上标记。OLD 已废止，B1 现行但仅乙部门可见，F2 现行且公开。按 OLD、B1、F2 排好，每次最多取两张。甲部门员工先取前两张再检查资格，能留下哪张？现在把废止和越权的卡先翻面，再从正面朝上的卡中取。两轮排序完全相同，最后能用的材料却变了。
 
 把纸上的划线翻译成两段程序。入库时给每个片段保留来源、版本、适用部门和生效状态。查询时从已验证身份得到可见范围，带着范围和生效条件检索，再把本次实际入选的编号交给生成步骤。
 
@@ -70,7 +70,7 @@ Embedding 向量
 
 经验：先**统一转 Markdown**，所有下游环节只处理 markdown。
 
-### 原理 · 数据谱系（Data Lineage）：每个片段必须能回答“从哪来、谁在看、哪一版”
+### 原理精讲 · 数据谱系（Data Lineage）：每个片段必须能回答“从哪来、谁在看、哪一版”
 
 一条可审计的 chunk 记录绝不应只有 `text` 和 `vector`。最小字段集：
 
@@ -109,7 +109,7 @@ def parse_pdf(path):
 
 四种策略：
 
-#### 6.1 固定窗口
+#### 固定窗口
 
 ```python
 def fixed_chunks(text, size=500, overlap=50):
@@ -121,7 +121,7 @@ def fixed_chunks(text, size=500, overlap=50):
 
 简单但会切断句子。
 
-#### 6.2 递归字符（最常用）
+#### 递归字符（最常用）
 
 ```python
 from langchain_text_splitters import RecursiveCharacterTextSplitter
@@ -134,7 +134,7 @@ chunks = splitter.split_text(text)
 
 按段→句→字逐级切，**首选**。
 
-#### 6.3 语义切片
+#### 语义切片
 
 用 embedding 比较相邻句子相似度，相似度骤降处切。
 
@@ -146,7 +146,7 @@ breakpoints = [i for i, x in enumerate(sims) if x < threshold]
 
 慢但块更"内聚"。
 
-#### 6.4 标题切（Markdown）
+#### 标题切（Markdown）
 
 ```python
 from langchain_text_splitters import MarkdownHeaderTextSplitter
@@ -159,7 +159,7 @@ splitter = MarkdownHeaderTextSplitter(headers_to_split_on=[
 
 **经验值**：chunk 500-800 字符，overlap 50-100。
 
-### 原理 · 解析与切块：不是“按 500 字切一刀”这么简单
+### 原理精讲 · 解析与切块：不是“按 500 字切一刀”这么简单
 
 **亲手切一次带例外的条款**
 
@@ -193,7 +193,7 @@ splitter = MarkdownHeaderTextSplitter(headers_to_split_on=[
 
 后续过滤、引用、时效性都靠它。
 
-### 原理 · 版本发布：蓝绿索引与原子指针切换
+### 原理精讲 · 版本发布：蓝绿索引与原子指针切换
 
 企业制度更新不是往向量库里 `INSERT` 几条新行那么简单。假设 VPN 制度 `r2` 允许自助开通，`r3` 改为需主管审批，更新窗口内可能出现：
 - `r3` 的 chunk 写进了一半（比如 20 块写了 12 块），查询就开始读到残缺的 r3；
@@ -207,7 +207,7 @@ splitter = MarkdownHeaderTextSplitter(headers_to_split_on=[
 4. **在飞请求处理**：已开始的流式回答绑定它发起时读到的快照版本继续完成（或记录版本号到 trace），**新发起的请求一律走新版本**；不要在回答生成到一半时悄悄换掉证据。
 5. **撤权与删除是安全事件，不能等正常发布周期**：权限回收/文档删除时，除发布新索引版本外，必须在鉴权层立即生效（检索 SQL 实时查权限表或 `acl_version` 拦截），并且**缓存键含 `acl_version` 或立即清除相关缓存**——回滚索引绝不能把已撤销的权限复活回来。
 
-### 原理 · ACL 过滤的正确位置与粒度
+### 原理精讲 · ACL 过滤的正确位置与粒度
 
 安全顺序从强到弱：
 1. **在存储与检索 SQL 层强制过滤**：`WHERE tenant_id = :principal_tenant AND acl_scope @> :principal_scope AND release_id = :active_release` 直接写进向量检索和全文检索 SQL。
@@ -216,7 +216,7 @@ splitter = MarkdownHeaderTextSplitter(headers_to_split_on=[
 
 多租户向量表设计：优先单表共享 schema + 强制 `tenant_id` 条件（配 RLS 行级安全策略做第二道防线，由数据库根据会话变量拒绝跨租户行）；高合规客户可用独立 schema/独立数据库物理隔离。RLS 的好处是即使某个开发者新写了一条 SQL 忘了手写 `WHERE tenant_id = ...`，数据库引擎也会兜底拦截——这正是“纵深防御”。
 
-### 昨天能核对的引用，今天为什么跳到了另一段？
+### 原理推演 · 昨天能核对的引用，今天为什么跳到了另一段？
 
 假设引用只存“手册第 8 块”。编辑者在开头加了一段，重新切片后第 8 块可能已经换了内容。保留文档 ID、版本、定位信息和原文摘要值，才能知道答案当时依据什么。新请求只检索当前有效且可见的版本。用户点开旧答案时还要重新授权，若旧版已撤销或不允许查看，应显示来源已不可用，不能偷偷替换成新版同序号的段落。
 
@@ -254,6 +254,35 @@ vecs = vo.embed(texts, model="voyage-3", input_type="document").embeddings
 
 注意：document 与 query 用**不同 input_type**，准确率明显提升。
 
+### 第 6 步：向量库
+
+| 库 | 适合 |
+|---|---|
+| **pgvector** | 已用 Postgres，最省心 |
+| **Qdrant** | 独立部署，过滤强 |
+| **LanceDB** | 嵌入式，零运维 |
+| **Milvus** | 超大规模 |
+
+pgvector 示例：
+
+```sql
+CREATE EXTENSION vector;
+CREATE TABLE chunks (
+    id text primary key,
+    text text,
+    embedding vector(1024),
+    source text, page int, meta jsonb
+);
+CREATE INDEX ON chunks USING hnsw (embedding vector_cosine_ops);
+```
+
+```python
+import psycopg2
+cur.executemany("INSERT INTO chunks VALUES (%s,%s,%s,%s,%s,%s)",
+    [(c["id"], c["text"], c["vec"], c["source"], c["page"], json.dumps(c["meta"]))
+     for c in chunks])
+```
+
 ### 第 7 步：向量检索
 
 ```sql
@@ -266,6 +295,28 @@ LIMIT 20;
 ```
 
 `<=>` 是 cosine 距离。先取 top 20，留给后面重排。
+
+如果只做向量检索，先记录前三名。再把上节学过的关键词结果合进来，比较目标片段是否进入候选。最后才让重排器给这些候选重新打分。
+
+### 第 8 步：混合检索 (BM25 + 向量 + RRF)
+
+向量擅长**语义**，BM25 擅长**关键词**（产品 ID、错误码）。混合最稳。
+
+```python
+def rrf(lists, k=60):
+    """Reciprocal Rank Fusion"""
+    scores = {}
+    for lst in lists:
+        for rank, doc_id in enumerate(lst):
+            scores[doc_id] = scores.get(doc_id, 0) + 1 / (k + rank)
+    return sorted(scores, key=scores.get, reverse=True)
+
+vec_top = vector_search(q)
+bm25_top = bm25_search(q)
+fused = rrf([vec_top, bm25_top])[:20]
+```
+
+Postgres 也支持 `ts_rank` 做 BM25 的近似。
 
 ### 第 9 步：重排 (Rerank)
 
@@ -302,7 +353,7 @@ resp = client.messages.create(
 
 引用 `[n]` 对应候选列表的第 n 项。点击时读取这一项的 `page` 和 `source`，避免把候选序号误当作 PDF 页码。
 
-### 原理 · RAG 故障定位树：先归层，再改代码
+### 原理精讲 · RAG 故障定位树：先归层，再改代码
 
 遇到用户投诉“答错了”，按下面顺序二分定位，**每一层有独立可观测指标，不要一上来就调 Prompt**：
 
@@ -541,59 +592,6 @@ python -m unittest tests.test_rag_evolution_lab -v
 LLM = 学霸（脑子好但不能现查）
 RAG = 给学霸一摞书 + 一个图书管理员
 管理员根据问题翻到最相关的几页递给学霸，学霸照着答。
-
-
-**9. 第 6 步：向量库**
-
-
-| 库 | 适合 |
-|---|---|
-| **pgvector** | 已用 Postgres，最省心 |
-| **Qdrant** | 独立部署，过滤强 |
-| **LanceDB** | 嵌入式，零运维 |
-| **Milvus** | 超大规模 |
-
-pgvector 示例：
-
-```sql
-CREATE EXTENSION vector;
-CREATE TABLE chunks (
-    id text primary key,
-    text text,
-    embedding vector(1024),
-    source text, page int, meta jsonb
-);
-CREATE INDEX ON chunks USING hnsw (embedding vector_cosine_ops);
-```
-
-```python
-import psycopg2
-cur.executemany("INSERT INTO chunks VALUES (%s,%s,%s,%s,%s,%s)",
-    [(c["id"], c["text"], c["vec"], c["source"], c["page"], json.dumps(c["meta"]))
-     for c in chunks])
-```
-
-
-**11. 第 8 步：混合检索 (BM25 + 向量 + RRF)**
-
-
-向量擅长**语义**，BM25 擅长**关键词**（产品 ID、错误码）。混合最稳。
-
-```python
-def rrf(lists, k=60):
-    """Reciprocal Rank Fusion"""
-    scores = {}
-    for lst in lists:
-        for rank, doc_id in enumerate(lst):
-            scores[doc_id] = scores.get(doc_id, 0) + 1 / (k + rank)
-    return sorted(scores, key=scores.get, reverse=True)
-
-vec_top = vector_search(q)
-bm25_top = bm25_search(q)
-fused = rrf([vec_top, bm25_top])[:20]
-```
-
-Postgres 也支持 `ts_rank` 做 BM25 的近似。
 
 
 **14. 进阶技巧**

@@ -7,7 +7,7 @@
 **核心原理（先懂再写）**
 - 前端在本项目里承担三件事：把证据（来源 id + 原文）展示清楚、把失败态（429/超时/输出不合法/unknown）区分清楚、把并发与流式（慢响应不覆盖新结果、SSE 正确拼接）处理正确。
 - 网络返回在类型系统里是 `unknown`：必须用运行时类型守卫校验 `status`、`source`、`error_code` 等字段后才能进入业务逻辑，`as Reply` 不会生成任何检查代码。
-- POST 流式问答不能用原生 `EventSource`（只支持 GET 且无法自定义请求头/体），要用 `fetch` + `ReadableStream` + `TextDecoder({stream:true})` 手动处理跨 chunk 的 UTF-8 字节与 SSE 空行分帧。
+- POST 流式问答不能用原生 `EventSource`（只支持 GET 且无法自定义请求头/体），要用 `fetch` + `ReadableStream` + `decoder.decode(chunk, {stream:true})` 手动处理跨 chunk 的 UTF-8 字节与 SSE 空行分帧。
 
 **最小动手验收**
 - 跑 `node --test tests/test_web_principles.mjs`，理解 `createSseParser`、`createRequestGate`、`narrowReply`、`simulateStateQueue` 的每条断言。
@@ -31,8 +31,8 @@ function parseReply(value: unknown): Reply {
   if (value.status === "unknown" || value.status === "unavailable")
     return {status: value.status}
   if (value.status === "quote" &&
-      "source" in value && typeof value.source === "string" && value.source &&
-      "text" in value && typeof value.text === "string" && value.text)
+      "source" in value && typeof value.source === "string" && value.source.trim() &&
+      "text" in value && typeof value.text === "string" && value.text.trim())
     return {status: "quote", source: value.source, text: value.text}
   throw Error("来源或原文缺失")
 }

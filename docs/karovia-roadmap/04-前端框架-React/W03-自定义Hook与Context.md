@@ -111,6 +111,7 @@ export function useFetch<T>(url: string) {
 
   useEffect(() => {
     const ctrl = new AbortController()
+    let active = true
     setState({ data: null, loading: true, error: null })
 
     fetch(url, { signal: ctrl.signal })
@@ -118,13 +119,18 @@ export function useFetch<T>(url: string) {
         if (!r.ok) throw new Error(`HTTP ${r.status}`)
         return r.json() as Promise<T>
       })
-      .then(data => setState({ data, loading: false, error: null }))
+      .then(data => {
+        if (active) setState({ data, loading: false, error: null })
+      })
       .catch(error => {
-        if (error.name === 'AbortError') return
+        if (!active || error.name === 'AbortError') return
         setState({ data: null, loading: false, error })
       })
 
-    return () => ctrl.abort()
+    return () => {
+      active = false
+      ctrl.abort()
+    }
   }, [url])
 
   return state
