@@ -1,6 +1,6 @@
 # 40 Tailwind与渲染原理
 
-> JavaScript 与浏览器　·　主课　·　本课焦点：判断布局开销来自哪里　·　含验收约 1.5 小时
+> JavaScript 与浏览器　·　主课　·　本课焦点：判断布局开销来自哪里　·　含验收约 2.5 小时
 
 ## 引子 · 收到一千个字，页面也得更新一千次吗？
 
@@ -8,16 +8,17 @@
 
 **学到什么程度**　能在性能轨迹中验证一次布局优化。工具类和框架主题参数无需背诵。
 
-<details>
-<summary>版本说明与示例差异</summary>
+**本课主线**　把 Tailwind 和浏览器渲染放在一课其实很合理：Tailwind 负责“怎么写出最终生效的 CSS”，渲染管线负责“这些 CSS 最后怎么变成屏幕像素”。理解 Tailwind 只是生成普通 CSS、而布局与绘制才真正消耗浏览器时间，工具类和性能就不再各说各话。
+
+**阅读提示（版本与勘误）**
 
 - Tailwind CSS v4 起改为 CSS-first 配置（`@import "tailwindcss"`、`@theme`），不再强制要求 `tailwind.config.js`；按当前官方文档版本为准。
 
-</details>
-
-## 第一层 · 页面看起来一样，中间做了多少次工作
+## 第 1 步 · 页面看起来一样，中间做了多少次工作
 
 先做一张只有答案区域的页面，准备同一段一千字的文字。第一版循环追加字符，第二版一次写入。两版都记录写入次数，先猜布局次数会不会也差一千倍。
+
+**案例推演（先自己预测结果，再看演示）**
 
 在同一个任务内连续写入，浏览器可能一起处理。若每次写完立刻读取布局尺寸，又可能迫使它提前计算。先固定数据到达节奏，分别记录写入次数和性能轨迹中的 Layout 事件。
 
@@ -88,7 +89,93 @@ CSS 字节  → CSSOM 样式规则树 ─────┘
 
 可访问性与流式输出：AI 回复区域加 `aria-live="polite"` 时要控制播报频率（不要每来一个 token 就让屏幕阅读器重读整段，可按句/段播报或提供“朗读最新回复”按钮）；审批弹窗必须支持键盘 Escape 关闭、焦点锁定与关闭后焦点回到触发按钮。
 
-## 第二层 · 增加一行读取，为什么可能变慢
+### 为什么用 Tailwind？
+
+#### 痛点
+
+写普通 CSS 的真实日常：
+
+```html
+<button class="primary-btn">提交</button>
+```
+
+```css
+.primary-btn { ... 20 行 ... }
+.primary-btn:hover { ... }
+@media (min-width: 768px) { .primary-btn { ... } }
+```
+
+**问题**：
+- 起类名累（`.card-header-title-wrapper-inner`）
+- CSS 文件越写越大
+- 改一处怕影响别处
+- 不同人写出"五种按钮"
+
+#### Tailwind 的解决方案
+
+```html
+<button class="px-4 py-2 bg-blue-500 hover:bg-blue-600 text-white rounded-md md:px-6">
+  提交
+</button>
+```
+
+**0 行 CSS**，直接在 HTML 里组合**工具类**（utility-first）。
+
+| 对比 | 传统 CSS | Tailwind |
+|------|---------|----------|
+| 起名 | 想很久 | 不需要 |
+| 改样式 | 跳两个文件 | 改一行 |
+| 删除组件 | CSS 残留 | HTML 删掉就完事 |
+| 包大小 | 越写越大 | PurgeCSS 只打包用到的 |
+
+> 你担心的"HTML 太长"在 VS Code 里有自动折行 + Tailwind 智能提示，写起来比传统 CSS 快 3 倍。
+
+<details>
+<summary>按需展开 · 任意值</summary>
+
+类没覆盖到的尺寸用方括号写：
+
+```html
+<div class="w-[317px] h-[42vh] top-[12.5%]">
+<div class="bg-[#1a73e8]">
+<div class="grid-cols-[200px_1fr_120px]">
+```
+
+任何 CSS 值都能塞进 `[]`。
+
+</details>
+
+<details>
+<summary>按需展开 · 图片优化</summary>
+
+```html
+<picture>
+  <source srcset="img.avif" type="image/avif">
+  <source srcset="img.webp" type="image/webp">
+  <img
+    src="img.jpg"
+    alt="..."
+    width="800"
+    height="600"
+    loading="lazy"
+    decoding="async"
+    srcset="img-400.jpg 400w, img-800.jpg 800w"
+    sizes="(max-width: 600px) 100vw, 50vw"
+  >
+</picture>
+```
+
+**省 60%+ 流量**，**LCP 提升 30%+**。
+
+| 格式 | 体积 | 兼容 |
+|------|------|------|
+| JPG | 100% | 全部 |
+| WebP | 60% | 现代浏览器 |
+| AVIF | 40% | 2024+ 浏览器 |
+
+</details>
+
+## 第 2 步 · 增加一行读取，为什么可能变慢
 
 如果一千次写入都在同一段同步代码里完成，浏览器有机会等到最后再统一计算布局。现在让代码每次写完都追问“此刻有多高”。只要尺寸可能受影响，浏览器就可能需要提前计算。
 
@@ -152,13 +239,13 @@ CSS 字节  → CSSOM 样式规则树 ─────┘
 
 把后面的指标和优化手段挂到这条链上就能推出来：LCP（最大内容绘制）关心首屏大图和关键文本什么时候画出来，所以图片压缩、`next/image`、字体子集化与 `font-display: swap`（先用系统字体显示文字，字体到了再换）都是在缩短它；CLS（布局偏移）关心画面稳不稳，给图片预留 width/height 空间就是为了避免图片加载完把下面的文字顶下去；INP（交互响应）关心点击后下一次画面更新快不快，主线程别被大 JS 任务和长脚本占着。Web Vitals 不是另一张需要背的指标表，而是用户视角给这条渲染管线出的三道体检题。
 
-### 原理推演 · 测量尺寸为什么反过来拖慢页面？
+**原理推演 · 测量尺寸为什么反过来拖慢页面？**
 
 循环里先修改一张卡片的宽度，再读它的 offsetHeight。浏览器为了返回最新高度，可能要提前完成布局。若每一轮都这样交替，就很难合并工作。需要新高度时，先批量写入全部宽度，再集中读取高度。把两段实现放在相同数据量下比较 Layout 次数，并检查换行后的高度仍然正确。
 
 让文字所在的区域有固定宽度，每次写完读取 `offsetHeight`。再试全部写完只读一次。在性能面板里分别数 Layout，比较脚本耗时和最后显示的文本。把“测量”本身也当成一个变量。
 
-## 第三层 · 把页面的变化写成能复用的规则
+## 第 3 步 · 把页面的变化写成能复用的规则
 
 先列出容器宽度、间距、长词换行、加载中颜色四个需求。将稳定的布局交给样式，脚本只负责改变内容和状态。
 
@@ -208,11 +295,7 @@ import './index.css';
 
 ### 工具类思维
 
-<details>
-<summary>速查手册：3.1 间距类（spacing） · 用到再查，不必背</summary>
-
-**3.1 间距类（spacing）**
-
+#### 间距类（spacing）
 
 每个数字 = `0.25rem` = `4px`。
 
@@ -234,13 +317,7 @@ import './index.css';
 | 12 | 48 |
 | 16 | 64 |
 
-</details>
-
-<details>
-<summary>速查手册：3.2 颜色 · 用到再查，不必背</summary>
-
-**3.2 颜色**
-
+#### 颜色
 
 ```html
 <div class="bg-blue-500 text-white">
@@ -250,13 +327,7 @@ import './index.css';
 
 每种颜色有 50/100/200/.../900 共 11 档（数字越大越深）。
 
-</details>
-
-<details>
-<summary>速查手册：3.3 排版 · 用到再查，不必背</summary>
-
-**3.3 排版**
-
+#### 排版
 
 ```html
 <p class="text-sm">小字</p>
@@ -266,13 +337,7 @@ import './index.css';
 <p class="leading-relaxed tracking-wide">行高与字距</p>
 ```
 
-</details>
-
-<details>
-<summary>速查手册：3.4 Flex / Grid 速写 · 用到再查，不必背</summary>
-
-**3.4 Flex / Grid 速写**
-
+#### Flex / Grid 速写
 
 ```html
 <!-- flex 居中 -->
@@ -284,8 +349,6 @@ import './index.css';
 <!-- 自适应 -->
 <div class="grid grid-cols-[repeat(auto-fit,minmax(240px,1fr))] gap-4">
 ```
-
-</details>
 
 ### 响应式
 
@@ -376,221 +439,19 @@ npx shadcn@latest add button card dialog input
 
 业内 2025 年最流行的组件方案。
 
+</details>
+
 **机制串讲 · Tailwind 的本质是“构建期生成普通 CSS”，复用靠组件而不是堆样式**
 
 Tailwind 经常被误解成一个像 Bootstrap 那样的运行时框架，其实它是纯构建期工具：构建时扫描你模板里出现的完整类名（例如 `flex items-center p-4`），去生成对应的普通 CSS 规则，没出现的类根本不会出现在产物里。这就解释了两个看似无关的现象：动态拼字符串类名（`bg-${color}-500`）为什么失效（源码里没写完整字符串，扫描器看不到）；不同工具类的优先级冲突怎么处理（靠合并类名或明确的样式顺序，而不是层层加 !important）。而响应式、状态前缀（`hover:`、`md:`）只是在类名前加断点或伪类条件，生成的仍是普通媒体查询和伪类 CSS。
 
 为什么 Tailwind 官方和社区倾向抽成 React 组件（比如 shadcn/ui 把组件源码复制进项目）而不是到处写 `@apply`？因为复用的真正单位是“结构 + 行为 + 样式”整体：抽成一个 `Button` 组件后，改一处类名所有按钮一起变，还能顺带复用 onClick、disabled、loading 行为；`@apply` 只是把一堆类名又塞回一个自定义 CSS 类里，绕了一圈反而失去了原子类组合的直观和死代码检测。
 
-</details>
-
 把长答复换成短答复再测一次。工具类能减少重复样式，是否减少布局工作仍要由时间线回答。
 
-<details>
-<summary>难点复盘 · 试着解释案例中发生了什么</summary>
+### 本课大实战
 
-**难点 1 · Tailwind 类名为什么不能拼字符串**
-
-- 直觉：构建时扫描源码中的完整类名字面量生成 CSS；`bg-${color}-500` 这种运行时拼接扫不到。
-- 卡点：动态类名被漏生成；用完整映射表或 safelist 解决。
-- 自测：为什么 `className={"text-" + size}` 这种拼出来的类名可能不生效？怎么改？
-
-**难点 2 · 浏览器渲染管线**
-
-- 直觉：HTML 解析成 DOM、CSS 解析成 CSSOM，合成渲染树，布局算位置，绘制像素，最后合成上屏；CSS 阻塞渲染，同步脚本阻塞解析。
-- 卡点：把"重绘"和"重排"混为一谈；以为 JS 一定阻塞渲染。
-- 自测：说出触发重排的一次操作，以及只触发合成的一次操作。
-
-</details>
-
-<details>
-<summary>选读 · 原课补充讲解、速查与练习</summary>
-
-把 Tailwind 和浏览器渲染放在一课其实很合理：Tailwind 负责“怎么写出最终生效的 CSS”，渲染管线负责“这些 CSS 最后怎么变成屏幕像素”。理解 Tailwind 只是生成普通 CSS、而布局与绘制才真正消耗浏览器时间，工具类和性能就不再各说各话。
-
-> 学习目标：用 Tailwind 一天写完一周的页面 + 看懂浏览器是怎么把 HTML 变成像素的。
-
-
-**一、为什么用 Tailwind？**
-
-
-
-**1.1 痛点**
-
-
-写普通 CSS 的真实日常：
-
-```html
-<button class="primary-btn">提交</button>
-```
-
-```css
-.primary-btn { ... 20 行 ... }
-.primary-btn:hover { ... }
-@media (min-width: 768px) { .primary-btn { ... } }
-```
-
-**问题**：
-- 起类名累（`.card-header-title-wrapper-inner`）
-- CSS 文件越写越大
-- 改一处怕影响别处
-- 不同人写出"五种按钮"
-
-
-**1.2 Tailwind 的解决方案**
-
-
-```html
-<button class="px-4 py-2 bg-blue-500 hover:bg-blue-600 text-white rounded-md md:px-6">
-  提交
-</button>
-```
-
-**0 行 CSS**，直接在 HTML 里组合**工具类**（utility-first）。
-
-| 对比 | 传统 CSS | Tailwind |
-|------|---------|----------|
-| 起名 | 想很久 | 不需要 |
-| 改样式 | 跳两个文件 | 改一行 |
-| 删除组件 | CSS 残留 | HTML 删掉就完事 |
-| 包大小 | 越写越大 | PurgeCSS 只打包用到的 |
-
-> 你担心的"HTML 太长"在 VS Code 里有自动折行 + Tailwind 智能提示，写起来比传统 CSS 快 3 倍。
-
-
-**六、任意值**
-
-
-类没覆盖到的尺寸用方括号写：
-
-```html
-<div class="w-[317px] h-[42vh] top-[12.5%]">
-<div class="bg-[#1a73e8]">
-<div class="grid-cols-[200px_1fr_120px]">
-```
-
-任何 CSS 值都能塞进 `[]`。
-
-
-**七、自定义主题**
-
-
-`tailwind.config.js`：
-
-```js
-export default {
-  theme: {
-    extend: {
-      colors: {
-        brand: {
-          50:  '#eff6ff',
-          500: '#2563eb',
-          900: '#1e3a8a',
-        },
-      },
-      fontFamily: {
-        sans: ['Inter', 'system-ui'],
-      },
-      borderRadius: {
-        '4xl': '2rem',
-      },
-    },
-  },
-};
-```
-
-之后就能用 `bg-brand-500`、`rounded-4xl`。
-
-
-**十二、字体加载策略**
-
-
-```css
-@font-face {
-  font-family: 'Inter';
-  src: url('inter.woff2') format('woff2');
-  font-display: swap;   /* 关键 */
-}
-```
-
-| font-display | 行为 |
-|--------------|------|
-| `auto` | 浏览器决定（可能空白 3 秒） |
-| `block` | 等字体，不显示文字（最差） |
-| `swap` | 先显示后备字体，加载完再换（推荐） |
-| `fallback` | 稍等一下再用后备 |
-| `optional` | 网慢就放弃 |
-
-
-**十三、图片优化**
-
-
-```html
-<picture>
-  <source srcset="img.avif" type="image/avif">
-  <source srcset="img.webp" type="image/webp">
-  <img
-    src="img.jpg"
-    alt="..."
-    width="800"
-    height="600"
-    loading="lazy"
-    decoding="async"
-    srcset="img-400.jpg 400w, img-800.jpg 800w"
-    sizes="(max-width: 600px) 100vw, 50vw"
-  >
-</picture>
-```
-
-**省 60%+ 流量**，**LCP 提升 30%+**。
-
-| 格式 | 体积 | 兼容 |
-|------|------|------|
-| JPG | 100% | 全部 |
-| WebP | 60% | 现代浏览器 |
-| AVIF | 40% | 2024+ 浏览器 |
-
-
-**十四、Web Vitals**
-
-
-谷歌官方核心三指标：
-
-| 指标 | 含义 | 优秀 |
-|------|------|------|
-| **LCP** | 最大内容渲染时间 | < 2.5s |
-| **INP** | 交互到反馈延迟 | < 200ms |
-| **CLS** | 视觉稳定度（不抖） | < 0.1 |
-
-
-**14.1 Lighthouse**
-
-
-Chrome DevTools → Lighthouse → 跑分。
-
-得分组成：
-- Performance 性能
-- Accessibility 可访问性
-- Best Practices 最佳实践
-- SEO
-
-目标：**95+ 全绿**。
-
-
-**14.2 DevTools**
-
-
-- **Performance** 面板：录制操作，查看哪一帧卡顿
-- **Coverage** 面板：查看 CSS/JS 用了多少（删除未用代码）
-- **Network** 面板：看资源加载瀑布图
-
-
-**十五、本课大实战**
-
-
-
-**15.1 用 Tailwind 复刻 shadcn/ui 卡片**
-
+#### 用 Tailwind 复刻 shadcn/ui 卡片
 
 ```html
 <!DOCTYPE html>
@@ -625,9 +486,7 @@ Chrome DevTools → Lighthouse → 跑分。
 </html>
 ```
 
-
-**15.2 性能挑战：让 Lighthouse 95+**
-
+#### 性能挑战：让 Lighthouse 95+
 
 新建一个商品列表页（10 张图 + 一段文字 + 几个按钮），跑 Lighthouse，按下面清单优化：
 
@@ -651,22 +510,99 @@ Best Practices: 100
 SEO:            100
 ```
 
+<details>
+<summary>按需展开 · 自定义主题</summary>
 
-**原课自测清单**
+`tailwind.config.js`：
+
+```js
+export default {
+  theme: {
+    extend: {
+      colors: {
+        brand: {
+          50:  '#eff6ff',
+          500: '#2563eb',
+          900: '#1e3a8a',
+        },
+      },
+      fontFamily: {
+        sans: ['Inter', 'system-ui'],
+      },
+      borderRadius: {
+        '4xl': '2rem',
+      },
+    },
+  },
+};
+```
+
+之后就能用 `bg-brand-500`、`rounded-4xl`。
+
+</details>
+
+## 专题深化与配套实验
+
+主线之外的配套讲义、实验和速查工具集中放在这里。首轮按当前实验需要展开，不必逐字通读；上面的编号步骤和后面的闭卷复盘才是主线必做内容。
+
+<details>
+<summary>速查 · 字体加载策略（用到再查）</summary>
+
+```css
+@font-face {
+  font-family: 'Inter';
+  src: url('inter.woff2') format('woff2');
+  font-display: swap;   /* 关键 */
+}
+```
+
+| font-display | 行为 |
+|--------------|------|
+| `auto` | 浏览器决定（可能空白 3 秒） |
+| `block` | 等字体，不显示文字（最差） |
+| `swap` | 先显示后备字体，加载完再换（推荐） |
+| `fallback` | 稍等一下再用后备 |
+| `optional` | 网慢就放弃 |
+
+</details>
+
+<details>
+<summary>速查 · Web Vitals（用到再查）</summary>
+
+谷歌官方核心三指标：
+
+| 指标 | 含义 | 优秀 |
+|------|------|------|
+| **LCP** | 最大内容渲染时间 | < 2.5s |
+| **INP** | 交互到反馈延迟 | < 200ms |
+| **CLS** | 视觉稳定度（不抖） | < 0.1 |
 
 
-- [ ] 能用 Tailwind 不查文档写完整页面
-- [ ] 知道响应式前缀 sm/md/lg
-- [ ] 自定义过 tailwind.config 主题
-- [ ] 用过 shadcn/ui 安装组件
-- [ ] 能画浏览器渲染管线流程图
-- [ ] 知道哪些属性触发 layout/paint/composite
-- [ ] 会读 Lighthouse 报告
-- [ ] Web Vitals 三大指标背得出
+**14.1 Lighthouse**
 
 
-**🐛 本课常见错误**
+Chrome DevTools → Lighthouse → 跑分。
 
+得分组成：
+- Performance 性能
+- Accessibility 可访问性
+- Best Practices 最佳实践
+- SEO
+
+目标：**95+ 全绿**。
+
+
+**14.2 DevTools**
+
+
+- **Performance** 面板：录制操作，查看哪一帧卡顿
+- **Coverage** 面板：查看 CSS/JS 用了多少（删除未用代码）
+- **Network** 面板：看资源加载瀑布图
+
+</details>
+
+<details>
+<summary>速查 · 本课常见错误（用到再查）</summary>
 
 | 现象 | 原因 | 解决 |
 |------|------|------|
@@ -677,21 +613,10 @@ SEO:            100
 | LCP > 4s | 大图没优化 / 字体阻塞 | WebP + font-display:swap |
 | 动画掉帧 | 用 left/top 动画 | 改成 transform |
 
+</details>
 
-**补充阅读**
-
-
-- Tailwind 官方：https://tailwindcss.com
-- 速查：https://nerdcave.com/tailwind-cheat-sheet
-- shadcn/ui：https://ui.shadcn.com
-- Web Vitals：https://web.dev/vitals
-- 渲染原理：https://developer.mozilla.org/zh-CN/docs/Web/Performance/How_browsers_work
-- 图片压缩：https://squoosh.app
-- 字体优化：https://fonts.google.com（带 `&display=swap` 参数）
-
-
-**🎓 第 03 章总结**
-
+<details>
+<summary>速查 · 第 03 章总结（用到再查）</summary>
 
 恭喜！你完成了 **HTML/CSS/响应式/动画/Tailwind/性能** 的完整学习。
 
@@ -701,6 +626,81 @@ SEO:            100
 - 实现暗黑模式、动画、毛玻璃等现代视觉效果
 - 用 Tailwind 1 小时搭出精致界面
 - 把页面 Lighthouse 跑到 95+
+
+</details>
+
+<details>
+<summary>原课补充阅读与外链资源汇总</summary>
+
+**资源**
+
+- Tailwind 官方：https://tailwindcss.com
+- 速查：https://nerdcave.com/tailwind-cheat-sheet
+- shadcn/ui：https://ui.shadcn.com
+- Web Vitals：https://web.dev/vitals
+- 渲染原理：https://developer.mozilla.org/zh-CN/docs/Web/Performance/How_browsers_work
+- 图片压缩：https://squoosh.app
+- 字体优化：https://fonts.google.com（带 `&display=swap` 参数）
+
+</details>
+
+<details>
+<summary>原课开篇导言（保留原文备查）</summary>
+
+> 学习目标：用 Tailwind 一天写完一周的页面 + 看懂浏览器是怎么把 HTML 变成像素的。
+
+</details>
+
+## 闭卷复盘
+
+先合上笔记作答，再展开核对。哪一题答不完整，就回到对应步骤把原理再推一遍，不要带着模糊点进入下一课。
+
+**本课难点自测（先逐题作答）**
+
+**自测 1 · Tailwind 类名为什么不能拼字符串**
+
+为什么 `className={"text-" + size}` 这种拼出来的类名可能不生效？怎么改？
+
+**自测 2 · 浏览器渲染管线**
+
+说出触发重排的一次操作，以及只触发合成的一次操作。
+
+<details>
+<summary>展开核对「本课难点自测」的直觉与卡点解析</summary>
+
+**1. Tailwind 类名为什么不能拼字符串**
+
+- 直觉：构建时扫描源码中的完整类名字面量生成 CSS；`bg-${color}-500` 这种运行时拼接扫不到。
+- 卡点：动态类名被漏生成；用完整映射表或 safelist 解决。
+
+**2. 浏览器渲染管线**
+
+- 直觉：HTML 解析成 DOM、CSS 解析成 CSSOM，合成渲染树，布局算位置，绘制像素，最后合成上屏；CSS 阻塞渲染，同步脚本阻塞解析。
+- 卡点：把"重绘"和"重排"混为一谈；以为 JS 一定阻塞渲染。
+
+</details>
+
+<details>
+<summary>核心原理要点清单（自测后展开核对）</summary>
+
+- 工具类 CSS（Tailwind）把样式原子化写在标记里，减少命名与死 CSS，但组件复杂时应抽取组件或 `@apply` 组合，避免一长串类名难维护；构建时只保留用到的类。
+- 浏览器渲染管线：解析 HTML 构建 DOM、解析 CSS 构建 CSSOM → 合成渲染树 → Layout 计算几何 → Paint 生成绘制指令 → Composite 分层合成；改变几何触发 Layout，改变颜色触发 Paint，`transform/opacity` 通常只触发 Composite。
+
+</details>
+
+<details>
+<summary>原课自查清单汇总（逐项打勾，确认没有漏学）</summary>
+
+**周末 Checklist**
+
+- [ ] 能用 Tailwind 不查文档写完整页面
+- [ ] 知道响应式前缀 sm/md/lg
+- [ ] 自定义过 tailwind.config 主题
+- [ ] 用过 shadcn/ui 安装组件
+- [ ] 能画浏览器渲染管线流程图
+- [ ] 知道哪些属性触发 layout/paint/composite
+- [ ] 会读 Lighthouse 报告
+- [ ] Web Vitals 三大指标背得出
 
 </details>
 

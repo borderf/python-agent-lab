@@ -12,33 +12,101 @@ const book = readFileSync("从这里开始.html", "utf8")
 const lessons = course.flatMap(group => group.items)
 assert.equal(course.length, 8)
 assert.equal(lessons.length, 81)
+// 只保留正文可见行：去掉代码围栏（含四反引号嵌套围栏）与 <details> 折叠块，防止模板文本干扰大纲断言。
+function structureLines(md, label) {
+  const out = []
+  let fence = "", details = 0
+  for (const raw of md.split("\n")) {
+    const m = raw.match(/^ {0,3}(`{3,}|~{3,})(.*)$/)
+    if (fence) {
+      if (m && m[1].startsWith(fence) && !m[2].trim()) fence = ""
+      continue
+    }
+    if (m) { fence = m[1]; continue }
+    const opens = (raw.match(/<details\b[^>]*>/gi) || []).length
+    const closes = (raw.match(/<\/details\s*>/gi) || []).length
+    if (details > 0 || opens > 0) {
+      details += opens - closes
+      assert.ok(details >= 0 && details <= 1, label + " details 配对或嵌套错误")
+      continue
+    }
+    assert.equal(closes, 0, label + " 多余的 </details>")
+    out.push(raw)
+  }
+  assert.equal(fence, "", label + " 代码围栏未闭合")
+  assert.equal(details, 0, label + " details 未闭合")
+  return out
+}
+
 const milestones = []
+let stageDeliveries = 0
 for (const [index, entry] of lessons.entries()) {
   const body = readFileSync("docs" + entry.link + ".md", "utf8")
   assert.ok(entry.link.startsWith("/mainline/" + String(index + 1).padStart(2, "0") + "-"))
   assert.ok(body.includes("## 本课验收") && !body.includes("**主线下一步**"), entry.link)
-  const lessonText = body.replace(/<details>[\s\S]*?<\/details>/g, "").split("## 本课验收")[0]
-  const layers = [...lessonText.matchAll(/^## 第(?:([一二三四五六七八九])层| (\d+) 步)/gm)]
-  assert.ok(lessonText.indexOf("## 引子") >= 0 && lessonText.indexOf("## 引子") < layers[0]?.index, entry.link)
-  assert.ok(layers.length >= 3, entry.link)
-  layers.forEach((match, i) => {
-    const n = match[2] ? Number(match[2]) : "一二三四五六七八九".indexOf(match[1]) + 1
-    assert.equal(n, i + 1, entry.link)
-  })
-  assert.doesNotMatch(lessonText, /^## 原理精讲对照|^@@PRINCIPLE:/m, entry.link)
-  for (const [n, layer] of layers.entries()) {
-    const part = lessonText.slice(layer.index, layers[n + 1]?.index)
-    assert.doesNotMatch(part, /^[^\n]+\s+### 原理(?:精讲|推演)/, entry.link)
-    if (index === 6) {
-      const title = part.split("\n")[0]
-      assert.ok(title.includes(["list", "set", "tuple", "dict", "复制", "文字"][n]), title)
+  const vis = structureLines(body, entry.link)
+  const proseOnly = vis.join("\n")
+  assert.doesNotMatch(proseOnly, /\{\{/, entry.link + " 非代码文本出现 Vue 插值")
+  assert.doesNotMatch(body, /@@(?:PRINCIPLE|CASE|DEPTH)/, entry.link)
+  assert.doesNotMatch(proseOnly, /^@(?:case|depth|guide|more |\d+\b)/m, entry.link)
+
+  const h2s = vis.filter(l => l.startsWith("## "))
+  assert.match(h2s[0], /^## 引子 · /, entry.link + " 首个 H2 必须是引子")
+  const reviewAt = h2s.indexOf("## 闭卷复盘")
+  const acceptAt = h2s.indexOf("## 本课验收")
+  assert.ok(reviewAt > 0 && acceptAt > reviewAt, entry.link + " 必须依次有闭卷复盘与本课验收")
+  const preH2 = h2s.slice(1, reviewAt)
+  const postH2 = h2s.slice(reviewAt)
+
+  const steps = []
+  const ranks = []
+  for (const h of preH2) {
+    const m = h.match(/^## 第 (\d+) 步 · .+/)
+    if (m) {
+      steps.push(Number(m[1]))
+      ranks.push(0)
+      continue
+    }
+    if (h.startsWith("## 主线小结 · ")) ranks.push(1)
+    else if (h === "## 专题深化与配套实验") ranks.push(2)
+    else if (/^## 项目练习 · V\d\.\d /.test(h)) ranks.push(3)
+    else assert.fail(entry.link + " 主线步骤之外出现非白名单 H2: " + h)
+  }
+  assert.ok(steps.length >= 3, entry.link + " 编号步骤至少 3 步")
+  assert.deepEqual(steps, Array.from({length: steps.length}, (_, i) => i + 1), entry.link + " 步骤编号必须连续为阿拉伯数字 1..N")
+  assert.deepEqual(ranks, [...ranks].sort((a, b) => a - b), entry.link + " 主线小结/专题深化/项目练习顺序错乱")
+
+  // 引子中直接可见学习边界；闭卷复盘中有可见自测题
+  const firstStepLine = vis.findIndex(l => /^## 第 1 步 · /.test(l))
+  assert.ok(vis.slice(0, firstStepLine).some(l => l.startsWith("**学到什么程度**")), entry.link + " 引子缺少可见学习边界")
+  const reviewLine = vis.indexOf("## 闭卷复盘")
+  const acceptLine = vis.indexOf("## 本课验收")
+  assert.ok(vis.slice(reviewLine, acceptLine).some(l => l.startsWith("**自测 1 · ")), entry.link + " 闭卷复盘缺少可见自测题")
+
+  const isDeep = /^> .*　·　深入　·　/.test(vis.slice(0, 5).join("\n"))
+  const wantStage = postH2.includes("## 阶段交付")
+  assert.deepEqual(postH2, ["## 闭卷复盘", "## 本课验收", ...(wantStage ? ["## 阶段交付"] : [])],
+    entry.link + " 闭卷复盘之后的 H2 结构不符")
+  if (wantStage) {
+    stageDeliveries += 1
+    assert.ok(!isDeep, entry.link + " 阶段交付不应放在深入选读课")
+  }
+
+  // 第 7 课保留 6 个容器/文字步骤，且每步先有代码示例再讲原理（用保留代码围栏的文本）
+  if (index === 6) {
+    assert.equal(steps.length, 6, entry.link)
+    const lessonText = body.replace(/<details>[\s\S]*?<\/details>/g, "").split("## 本课验收")[0]
+    const layers = [...lessonText.matchAll(/^## 第 \d+ 步 · /gm)]
+    assert.equal(layers.length, 6, entry.link)
+    for (let n = 0; n < 6; n++) {
+      const part = lessonText.slice(layers[n].index, layers[n + 1]?.index ?? lessonText.length)
+      assert.ok(part.split("\n")[0].includes(["list", "set", "tuple", "dict", "复制", "文字"][n]), part.split("\n")[0])
       const sample = part.indexOf("```python")
       const explanation = part.indexOf("### 原理精讲")
-      assert.ok(sample >= 0 && explanation > sample, title)
+      assert.ok(sample >= 0 && explanation > sample, part.split("\n")[0])
     }
   }
-  assert.doesNotMatch(body, /^@(?:case|depth|guide|more |\d+\b)/m, entry.link)
-  for (const [, version] of body.matchAll(/^## 项目练习 · (V\d\.\d) /gm))
+  for (const [, version] of h2s.map(h => h.match(/^## 项目练习 · (V\d\.\d) /)).filter(Boolean))
     milestones.push([version, index + 1])
   const internal = [...body.matchAll(/\]\(((?!https?:)[^)]+\.md)\)/g)].map(m => m[1])
   const local = p => "." + p.link.slice("/mainline".length) + ".md"
@@ -47,6 +115,7 @@ for (const [index, entry] of lessons.entries()) {
     ...(lessons[index + 1] ? [local(lessons[index + 1])] : [])
   ], entry.link)
 }
+assert.equal(stageDeliveries, 8, "阶段交付必须恰好出现在 8 个主课里程碑课次上")
 const project = readFileSync("docs/project/index.md", "utf8")
 const plan = [...project.matchAll(/^\| (V\d\.\d) \| [^|]+ \| 第 (\d+) 课 \|/gm)]
   .map(([, version, lesson]) => [version, Number(lesson)])

@@ -1,6 +1,6 @@
 # 28 JavaScript 语法与类型
 
-> JavaScript 与浏览器　·　主课　·　本课焦点：保持旧消息不被改写　·　含验收约 2 小时
+> JavaScript 与浏览器　·　主课　·　本课焦点：保持旧消息不被改写　·　含验收约 2.5 小时
 
 ## 引子 · 用 const 保存草稿，为什么标题还能被改？
 
@@ -8,7 +8,9 @@
 
 **学到什么程度**　能预测表单值会走哪条转换路径。罕见的相等比较题可跳过。
 
-## 第一层 · 先看哪个值发生了变化
+**本课主线**　这一课的逻辑链是：JS 值分两类（原始值按值复制，对象按引用共享）→ 因为老代码兼容才有了宽松的隐式转换 → 所以日常统一用 const 与严格相等避开坑 → 数组和对象存进内存后，要用 JSON 这种文本格式在程序之间搬运。每一步都在解释上一步留下的麻烦。
+
+## 第 1 步 · 先看哪个值发生了变化
 
 **运行环境别纠结**：本课与后面 JS 原理练习大多可用 Node 22 原生 `.mjs` 直接运行（自带 ES Module、`fetch`、`AbortController` 和 `node --test`），不需要先装构建工具。读代码时留意“不可变更新”只浅拷贝一层的边界：`{...obj}` 只复制顶层属性，嵌套的数组或对象仍是同一引用，这正是本课共享引用练习要抓的问题。
 
@@ -61,7 +63,55 @@ console.log(draft.title, copy === draft)
 console.log(draft.tags, copy.tags === draft.tags)
 ```
 
-## 第二层 · 复制外层以后，为什么还有一个 true
+<details>
+<summary>按需展开 · 三种"第一个 JS 程序"</summary>
+
+**方式 A：浏览器 Console（最快）**
+
+打开 Chrome → F12 → Console 选项卡 → 输入：
+
+```javascript
+console.log('Hello, JS!');  // 输出: Hello, JS!
+1 + 1                       // 直接显示 2
+```
+
+
+**方式 B：HTML 文件**
+
+新建 `hello.html`：
+
+```html
+<!DOCTYPE html>
+<html>
+<body>
+  <h1 id="title">未变</h1>
+  <script>
+    document.getElementById('title').textContent = 'JS 改了我！';
+    console.log('页面加载完成');
+  </script>
+</body>
+</html>
+```
+
+双击打开，标题会变成 "JS 改了我！"。
+
+
+**方式 C：Node.js**
+
+新建 `hello.js`：
+
+```javascript
+console.log('Hello from Node');
+console.log(`Node 版本: ${process.version}`);
+```
+
+终端运行：`node hello.js`
+
+</details>
+
+## 第 2 步 · 复制外层以后，为什么还有一个 true
+
+**案例推演（先自己预测结果，再看演示）**
 
 两个名字都指向原对象，改属性时无需重新赋值给任何名字。换成 `const b = {...a}` 从头做一次，两个标题就可以独立变化。若对象里还有标签数组，回想第 07 课的浅拷贝，先预测再试。
 
@@ -117,7 +167,7 @@ React 状态更新依赖浅层引用比较（`Object.is`）判断是否重渲染
 
 用 `{ ...draft, tags: [...draft.tags] }` 重新构造副本。重跑整个文件，原稿的标签应该只剩“申请”。把“换掉属性”和“修改属性所指对象”分开看。
 
-## 第三层 · 从输入框读来的值，和你想保存的一样吗
+## 第 3 步 · 从输入框读来的值，和你想保存的一样吗
 
 输入框里的 `"0"`、空字符串和数字 0，都可能让一次宽松比较产生误判。先在控制台打印值和 `typeof`，再决定何时转换。
 
@@ -191,11 +241,30 @@ NaN === NaN     // false  ⚠️ NaN 不等于自己！用 Number.isNaN(x) 检�
 0 === -0        // true
 ```
 
-### 原理推演 · 空输入怎么变成了合法数字？
+### 模板字符串
+
+```javascript
+const name = 'Tom', age = 18;
+const s = `我叫 ${name}，今年 ${age + 1} 岁`;
+// 多行无需 \n
+const html = `
+  <div>
+    <p>${name}</p>
+  </div>
+`;
+```
+
+> 类比 Python f-string：`f'我叫 {name}'` ↔ `` `我叫 ${name}` ``。
+
+### 严格模式 `'use strict'`
+
+文件首行加上 `'use strict';` 或用 ES Module（自动严格）。变量必须声明、`this` 不再指 window 等，少踩坑。
+
+**原理推演 · 空输入怎么变成了合法数字？**
 
 `Number('')` 和 `Number('  ')` 都是 0，`Number('0')` 也是 0。若先转换，再检查是否大于等于零，没填与明确填写零就无法区分。先检查原始字符串去掉空白后的长度，再转换并用 `Number.isFinite` 核对。重试次数还需检查整数和范围，与第 13 课的后端约定保持一致。
 
-## 第四层 · 发给服务器的副本还保留什么
+## 第 4 步 · 发给服务器的副本还保留什么
 
 ### JSON
 
@@ -215,119 +284,9 @@ JSON 则是把这种内存对象转成纯文本交换格式的协议：它只认
 
 对原稿做一次 JSON 往返，重新比较标签数组的身份。这个例子能工作，再给对象加一个值为 undefined 的字段，检查它能否原样回来。
 
-<details>
-<summary>难点复盘 · 试着解释案例中发生了什么</summary>
+### 本课练习
 
-**难点 1 · const 声明的对象为什么还能改**
-
-- 直觉：const 约束的是绑定不能重新赋值，不是对象内容不可变；对象属性仍然可改。
-- 卡点：以为 const 等于深冻结；需要不可变要 Object.freeze（浅冻结）或每次生成新对象。
-- 自测：`const u = {name: 'a'}; u.name = 'b'` 合法吗？`u = {}` 呢？
-
-**难点 2 · 为什么一律用 ===**
-
-- 直觉：== 会先做类型转换再比较，规则复杂且反直觉（空串 == 0、null == undefined）；=== 不做转换。
-- 卡点：NaN 与任何值都不相等，包括自己；判断用 Number.isNaN。
-- 自测：说出 `[] == false` 的结果和原因，并说明为什么业务代码禁用 ==。
-
-</details>
-
-<details>
-<summary>选读 · 原课补充讲解、速查与练习</summary>
-
-这一课的逻辑链是：JS 值分两类（原始值按值复制，对象按引用共享）→ 因为老代码兼容才有了宽松的隐式转换 → 所以日常统一用 const 与严格相等避开坑 → 数组和对象存进内存后，要用 JSON 这种文本格式在程序之间搬运。每一节都在解释上一节留下的麻烦。
-
-> 本课目标：把 JS 当 Python 的"远房表哥"看待——长得像但脾气怪。会写第一行 JS、理解 7 种原始类型、看懂 `==` 的坑、能用数组对象模板字符串写小程序。
-
-
-**一段简史（5 分钟读懂）**
-
-
-- **1995**：Brendan Eich 用 10 天写出 JS（最初叫 Mocha → LiveScript → JavaScript，蹭 Java 热度）
-- **2009 ES5**：严格模式 / JSON / Array.map 等
-- **2015 ES6 (ES2015)**：里程碑！`let/const` / 箭头函数 / class / Promise / 模板字符串
-- **2017 async/await**
-- **2020+ ES2020-2024**：可选链 `?.`、空值合并 `??`、顶层 await、`#` 私有字段……
-- **现状**：每年 6 月发新版本，本教程基于 ES2024+
-
-> 类比：Python 也有 2→3 的大跨越，JS 的 ES5→ES6 类似。本教程**只教 ES6+**，老语法（var、function 表达式继承）只在"为什么不用"时提及。
-
-
-**2. 三种"第一个 JS 程序"**
-
-
-
-**方式 A：浏览器 Console（最快）**
-
-打开 Chrome → F12 → Console 选项卡 → 输入：
-
-```javascript
-console.log('Hello, JS!');  // 输出: Hello, JS!
-1 + 1                       // 直接显示 2
-```
-
-
-**方式 B：HTML 文件**
-
-新建 `hello.html`：
-
-```html
-<!DOCTYPE html>
-<html>
-<body>
-  <h1 id="title">未变</h1>
-  <script>
-    document.getElementById('title').textContent = 'JS 改了我！';
-    console.log('页面加载完成');
-  </script>
-</body>
-</html>
-```
-
-双击打开，标题会变成 "JS 改了我！"。
-
-
-**方式 C：Node.js**
-
-新建 `hello.js`：
-
-```javascript
-console.log('Hello from Node');
-console.log(`Node 版本: ${process.version}`);
-```
-
-终端运行：`node hello.js`
-
-
-**7. 模板字符串**
-
-
-```javascript
-const name = 'Tom', age = 18;
-const s = `我叫 ${name}，今年 ${age + 1} 岁`;
-// 多行无需 \n
-const html = `
-  <div>
-    <p>${name}</p>
-  </div>
-`;
-```
-
-> 类比 Python f-string：`f'我叫 {name}'` ↔ `` `我叫 ${name}` ``。
-
-
-**11. 严格模式 `'use strict'`**
-
-
-文件首行加上 `'use strict';` 或用 ES Module（自动严格）。变量必须声明、`this` 不再指 window 等，少踩坑。
-
-
-**12. 本课练习**
-
-
-
-**练习 1：温度转换**
-
+#### 练习 1：温度转换
 ```javascript
 function c2f(c) {
   return c * 9 / 5 + 32;
@@ -336,18 +295,14 @@ console.log(c2f(0));   // 32
 console.log(c2f(100)); // 212
 ```
 
-
-**练习 2：判断闰年**
-
+#### 练习 2：判断闰年
 ```javascript
 const isLeap = y => (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0;
 console.log(isLeap(2024));  // true
 console.log(isLeap(1900));  // false
 ```
 
-
-**练习 3：迷你计算器**
-
+#### 练习 3：迷你计算器
 ```javascript
 function calc(a, op, b) {
   const ops = {
@@ -362,9 +317,7 @@ console.log(calc(3, '+', 4)); // 7
 console.log(calc(10, '/', 0)); // NaN
 ```
 
-
-**练习 4：ASCII 抽象画**
-
+#### 练习 4：ASCII 抽象画
 ```javascript
 for (let i = 1; i <= 5; i++) {
   console.log('*'.repeat(i));
@@ -376,20 +329,26 @@ for (let i = 1; i <= 5; i++) {
 // *****
 ```
 
+## 专题深化与配套实验
 
-**原课自测清单**
+主线之外的配套讲义、实验和速查工具集中放在这里。首轮按当前实验需要展开，不必逐字通读；上面的编号步骤和后面的闭卷复盘才是主线必做内容。
 
+<details>
+<summary>速查 · 一段简史（5 分钟读懂）（用到再查）</summary>
 
-- [ ] 在浏览器 Console、HTML、Node 三种方式各跑过一段 JS
-- [ ] 能说清 `const/let/var` 区别，并解释为什么禁用 `var`
-- [ ] 能默写 7 种原始类型
-- [ ] 看到 `==` 立即换成 `===`
-- [ ] 拆解过 `[] == ![]` 的转换过程
-- [ ] 熟练用模板字符串、数组方法、对象字面量
+- **1995**：Brendan Eich 用 10 天写出 JS（最初叫 Mocha → LiveScript → JavaScript，蹭 Java 热度）
+- **2009 ES5**：严格模式 / JSON / Array.map 等
+- **2015 ES6 (ES2015)**：里程碑！`let/const` / 箭头函数 / class / Promise / 模板字符串
+- **2017 async/await**
+- **2020+ ES2020-2024**：可选链 `?.`、空值合并 `??`、顶层 await、`#` 私有字段……
+- **现状**：每年 6 月发新版本，本教程基于 ES2024+
 
+> 类比：Python 也有 2→3 的大跨越，JS 的 ES5→ES6 类似。本教程**只教 ES6+**，老语法（var、function 表达式继承）只在"为什么不用"时提及。
 
-**常见错误**
+</details>
 
+<details>
+<summary>速查 · 常见错误（用到再查）</summary>
 
 1. **`var` 提升**：`console.log(x); var x = 1;` 不报错却得 `undefined`——禁用即可
 2. **`typeof null === 'object'`**：判 null 用 `x === null`
@@ -397,13 +356,75 @@ for (let i = 1; i <= 5; i++) {
 4. **数组判断**：`typeof [] === 'object'`，应使用 `Array.isArray(x)`
 5. **JSON 不能含函数和 undefined**
 
+</details>
 
-**补充阅读**
+<details>
+<summary>原课补充阅读与外链资源汇总</summary>
 
+**资源**
 
 - MDN：https://developer.mozilla.org/zh-CN/docs/Web/JavaScript
 - 现代 JavaScript 教程：https://zh.javascript.info/
 - 阮一峰 ES6 入门：https://es6.ruanyifeng.com/
+
+</details>
+
+<details>
+<summary>原课开篇导言（保留原文备查）</summary>
+
+> 本课目标：把 JS 当 Python 的"远房表哥"看待——长得像但脾气怪。会写第一行 JS、理解 7 种原始类型、看懂 `==` 的坑、能用数组对象模板字符串写小程序。
+
+</details>
+
+## 闭卷复盘
+
+先合上笔记作答，再展开核对。哪一题答不完整，就回到对应步骤把原理再推一遍，不要带着模糊点进入下一课。
+
+**本课难点自测（先逐题作答）**
+
+**自测 1 · const 声明的对象为什么还能改**
+
+`const u = {name: 'a'}; u.name = 'b'` 合法吗？`u = {}` 呢？
+
+**自测 2 · 为什么一律用 ===**
+
+说出 `[] == false` 的结果和原因，并说明为什么业务代码禁用 ==。
+
+<details>
+<summary>展开核对「本课难点自测」的直觉与卡点解析</summary>
+
+**1. const 声明的对象为什么还能改**
+
+- 直觉：const 约束的是绑定不能重新赋值，不是对象内容不可变；对象属性仍然可改。
+- 卡点：以为 const 等于深冻结；需要不可变要 Object.freeze（浅冻结）或每次生成新对象。
+
+**2. 为什么一律用 ===**
+
+- 直觉：== 会先做类型转换再比较，规则复杂且反直觉（空串 == 0、null == undefined）；=== 不做转换。
+- 卡点：NaN 与任何值都不相等，包括自己；判断用 Number.isNaN。
+
+</details>
+
+<details>
+<summary>核心原理要点清单（自测后展开核对）</summary>
+
+- 原始值（string/number/boolean/null/undefined/symbol/bigint）按值复制且不可变；对象/数组/函数按**引用**共享，修改属性会影响所有引用者。
+- `==` 会做隐式类型转换（`'' == 0`、`null == undefined` 为真），业务代码统一用 `===`；`NaN !== NaN`，判断用 `Number.isNaN`；`typeof null === 'object'` 是历史遗留坑。
+- `const` 只禁止重新绑定，不冻结对象内容；要不可变更新用展开运算符/`Object.freeze`/结构共享（React 状态更新依赖这一点）。
+
+</details>
+
+<details>
+<summary>原课自查清单汇总（逐项打勾，确认没有漏学）</summary>
+
+**周末 Checklist**
+
+- [ ] 在浏览器 Console、HTML、Node 三种方式各跑过一段 JS
+- [ ] 能说清 `const/let/var` 区别，并解释为什么禁用 `var`
+- [ ] 能默写 7 种原始类型
+- [ ] 看到 `==` 立即换成 `===`
+- [ ] 拆解过 `[] == ![]` 的转换过程
+- [ ] 熟练用模板字符串、数组方法、对象字面量
 
 </details>
 

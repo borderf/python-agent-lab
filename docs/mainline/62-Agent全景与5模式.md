@@ -1,6 +1,6 @@
 # 62 Agent全景与5模式
 
-> Agent、工具与可靠执行　·　主课　·　本课焦点：给问题选择最小执行方式　·　含验收约 2.5 小时
+> Agent、工具与可靠执行　·　主课　·　本课焦点：给问题选择最小执行方式　·　含验收约 3 小时
 
 ## 引子 · 一个能查制度的服务台，需要自己规划步骤吗？
 
@@ -8,7 +8,7 @@
 
 **学到什么程度**　能根据任务的不确定性选择流程，并用同一组输入证明增加自主决策的价值。模式名称不用背全。
 
-## 第一层 · 拿掉规划器，先做一条能回答的问题
+## 第 1 步 · 拿掉规划器，先做一条能回答的问题
 
 把“VPN 在哪申请”拆成取资料、核对适用范围、展示原文。即使不用模型选择顺序，也能写出每一步的输入和输出。再把“帮我申请”加进来，标出要等人确认的位置。
 
@@ -63,7 +63,9 @@
 - **Plan-and-Execute**：先让模型生成完整计划（步骤 DAG），再按计划执行节点（执行阶段可用强模型/执行器， replan 只在失败时触发）。优点是全局结构清晰、可并行无依赖节点、能预估总成本；缺点是初始计划可能基于错误假设，需要**重规划（Replan）触发器**（关键前置假设被工具结果证伪时才 replan，不要每步都重新规划让目标漂移）。
 - **确定性 Workflow**：步骤和分支由代码固定（如“先分类 → 根据类别走固定规则分支 → 只有需要自由文本总结的一步调 LLM”）。Anthropic《Building Effective Agents》最核心的工程建议就是：**能写成确定性工作流的，不要先上自主 Agent**；自主循环只用在“路径无法预先枚举且价值足够高”的任务上。
 
-## 第二层 · 当下一步取决于上一步的观察
+## 第 2 步 · 当下一步取决于上一步的观察
+
+**案例推演（先自己预测结果，再看演示）**
 
 从“等了三天”开始画分支。先查本人可见的工单，若已办结就返回回执，若仍在审批就查当前节点，若查不到就停止并请用户核对编号。分支少且稳定时直接编码就够了。只有后续调查路径难以预先列全，才考虑让模型在受限工具里选下一步。
 
@@ -73,7 +75,7 @@
 
 > 出自 Anthropic 官方博客《Building Effective Agents》，是工业界事实标准。
 
-#### 0. 基础原子：Augmented LLM
+#### 基础原子：Augmented LLM
 
 LLM ＋ **检索 ＋ 工具 ＋ 记忆**。这是后面所有模式的"原子"。
 
@@ -99,7 +101,7 @@ response = client.messages.create(
 print(response)
 ```
 
-#### 1. Prompt Chaining（顺序链）
+#### Prompt Chaining（顺序链）
 
 把任务拆成有先后的几个 LLM 调用。
 
@@ -129,7 +131,7 @@ def write_blog(topic: str) -> str:
 **适合**：内容生成、翻译流水线、ETL 提示。
 **注意**：每一步可以加"门控检查"（例如大纲不合格就打回）。
 
-#### 2. Routing（路由分诊）
+#### Routing（路由分诊）
 
 先分类，再路由到不同的专门 prompt 或模型。
 
@@ -154,7 +156,7 @@ def route(user_msg: str):
 
 **适合**：客服分诊、多模型成本优化（简单问题走小模型）。
 
-#### 3. Parallelization（并行）
+#### Parallelization（并行）
 
 两种玩法：
 - **Sectioning**：任务切片，并行处理（翻译大文档 → 切段 → 并行）
@@ -180,7 +182,7 @@ async def parallel_review(code):
 
 **适合**：大文档分片、多视角评审、自洽性投票。
 
-#### 4. Orchestrator-Workers（编排者-工人）
+#### Orchestrator-Workers（编排者-工人）
 
 一个**大脑** LLM 拆任务 → 派给 N 个 worker LLM 并行执行 → 大脑汇总。
 
@@ -206,7 +208,7 @@ def orchestrator(goal: str):
 
 **适合**：研究报告、多文件代码改动、复杂调度。**Claude Code、Cursor 内部都用这个模式**。
 
-#### 5. Evaluator-Optimizer（生成-评判循环）
+#### Evaluator-Optimizer（生成-评判循环）
 
 生成 → 让另一个 LLM 评分 → 不达标就改 → 循环。
 
@@ -257,7 +259,7 @@ def agent_loop(user_msg, tools):
 
 **这就是 第 63 课 要展开手写的核心。**
 
-## 第三层 · 多做判断能解决多少新问题
+## 第 3 步 · 多做判断能解决多少新问题
 
 ### Agent 设计黄金原则
 
@@ -269,13 +271,27 @@ def agent_loop(user_msg, tools):
 6. **人在环上**：危险操作（删数据、付钱、发邮件）必须问人。
 7. **可重放**：保存所有 messages，便于复现 bug。
 
-### 原理推演 · 多一次模型判断，最少需要换回什么？
+**原理推演 · 多一次模型判断，最少需要换回什么？**
 
 假设一百个任务里，固定流程能解决 85 个。加一个动态路由后，原来失败的 15 个里有 8 个被修好，原来成功的又有 5 个走错分支。新版本净增 3 个成功任务。如果路由在每个任务上都执行，就多花了 100 次模型调用。试着只把能识别出的疑难请求交给路由，再重测新增成功、误分和调用成本。
 
 把新解决、原本成功却改错、两版都失败的任务各挑一条复演。只有同时统计得到和失去的结果，才能判断是否值得多付一次调用开销。
 
-## 第四层 · 如果把工作交给两个助手
+### 本课实战：5 模式各做一个 Demo
+
+每个 demo < 100 行，全部跑通：
+
+| Demo | 模式 | 目标 |
+|---|---|---|
+| 1 | Prompt Chaining | "主题 → 大纲 → 文章 → 校对" 写博客 |
+| 2 | Routing | 客服分诊（退款/技术/咨询） |
+| 3 | Parallelization | 并行翻译 5 段文字 |
+| 4 | Orchestrator-Workers | 写一份"X 公司调研报告"（拆 5 个子题并行查） |
+| 5 | Evaluator-Optimizer | 生成代码 → 评判 → 改 → 直到 PASS |
+
+把代码放到 `demos/` 目录下，每个一个文件夹，附 README。
+
+## 第 4 步 · 如果把工作交给两个助手
 
 ### 多 Agent 协作
 
@@ -309,27 +325,24 @@ def agent_loop(user_msg, tools):
 
 给两位助手各写一行允许查看的内容和必须交出的证据。如果两行完全一样，先试一次调用。接下来手写循环时，每增加一个分支都写明何时停止。
 
+### 真实生产案例
+
+| 产品 | 用什么 |
+|---|---|
+| **Cursor** | 自研 Orchestrator-Workers + Tool Use，外加多模型路由 |
+| **Claude Code** | 单 Agent 主循环 + 子 Agent (Task tool) + 大量 tool |
+| **Devin** | 长程规划 + 浏览器/编辑器 tool + 自我反思 |
+| **Replit Agent** | 代码生成 + 沙箱执行 + Evaluator |
+| **Perplexity** | RAG + Routing + 简单 Agent |
+| **GitHub Copilot Workspace** | Workflow 主导（规划 → 实施 → PR）|
+| **Zapier Central** | Routing + Tool Use（接 N 个 SaaS） |
+
+## 专题深化与配套实验
+
+主线之外的配套讲义、实验和速查工具集中放在这里。首轮按当前实验需要展开，不必逐字通读；上面的编号步骤和后面的闭卷复盘才是主线必做内容。
+
 <details>
-<summary>难点复盘 · 试着解释案例中发生了什么</summary>
-
-**难点 1 · Agent 和 Workflow 的分界**
-
-- 直觉：Workflow 的步骤由代码预先编排；Agent 由模型根据当前状态动态决定下一步、调用哪个工具、何时停止。
-- 卡点：为了"智能"什么都上 Agent，结果成本高、不可控；能用固定流程解决就别用 Agent。
-- 自测：一个步骤固定为"抽取、翻译、校对"的任务，应该用 workflow 还是 agent？
-
-**难点 2 · 五种模式不是五种 Agent**
-
-- 直觉：prompt chaining、routing、parallelization、orchestrator-workers、evaluator-optimizer 是组合 LLM 调用的编排模式，可按需叠加。
-- 卡点：把它们当成互斥框架；实际是设计积木。
-
-</details>
-
-<details>
-<summary>选读 · 原课补充讲解、速查与练习</summary>
-
-**三、Agent 的兴起时间线**
-
+<summary>速查 · Agent 的兴起时间线（用到再查）</summary>
 
 | 时间 | 节点 | 意义 |
 |---|---|---|
@@ -343,54 +356,73 @@ def agent_loop(user_msg, tools):
 | 2025.06 | OpenAI Agents SDK / Claude Agent SDK | 官方 Agent 抽象 |
 | 2026.01 | 长任务自主 Agent（数小时连续工作）| 当前前沿 |
 
+</details>
 
-**六、真实生产案例**
+<details>
+<summary>速查 · 参考（用到再查）</summary>
 
+- Anthropic, *Building Effective Agents* (2024.12)
+- Anthropic Cookbook · Agents 章
+- LangChain, *Multi-Agent Systems* 文档
+- Claude Code 内部架构博客（Anthropic 2025）
 
-| 产品 | 用什么 |
-|---|---|
-| **Cursor** | 自研 Orchestrator-Workers + Tool Use，外加多模型路由 |
-| **Claude Code** | 单 Agent 主循环 + 子 Agent (Task tool) + 大量 tool |
-| **Devin** | 长程规划 + 浏览器/编辑器 tool + 自我反思 |
-| **Replit Agent** | 代码生成 + 沙箱执行 + Evaluator |
-| **Perplexity** | RAG + Routing + 简单 Agent |
-| **GitHub Copilot Workspace** | Workflow 主导（规划 → 实施 → PR）|
-| **Zapier Central** | Routing + Tool Use（接 N 个 SaaS） |
+</details>
 
+<details>
+<summary>原课开篇导言（保留原文备查）</summary>
 
-**八、本课实战：5 模式各做一个 Demo**
+> 这一周不写多少代码，但**这是整本路线最关键的一周**。看不懂 Agent 的本质，后面框架学得越多越乱。
 
+</details>
 
-每个 demo < 100 行，全部跑通：
+## 闭卷复盘
 
-| Demo | 模式 | 目标 |
-|---|---|---|
-| 1 | Prompt Chaining | "主题 → 大纲 → 文章 → 校对" 写博客 |
-| 2 | Routing | 客服分诊（退款/技术/咨询） |
-| 3 | Parallelization | 并行翻译 5 段文字 |
-| 4 | Orchestrator-Workers | 写一份"X 公司调研报告"（拆 5 个子题并行查） |
-| 5 | Evaluator-Optimizer | 生成代码 → 评判 → 改 → 直到 PASS |
+先合上笔记作答，再展开核对。哪一题答不完整，就回到对应步骤把原理再推一遍，不要带着模糊点进入下一课。
 
-把代码放到 `demos/` 目录下，每个一个文件夹，附 README。
+**本课难点自测（先逐题作答）**
 
+**自测 1 · Agent 和 Workflow 的分界**
 
-**原课自测清单**
+一个步骤固定为"抽取、翻译、校对"的任务，应该用 workflow 还是 agent？
 
+**自测 2 · 五种模式不是五种 Agent**
+
+“先判断问题类型，再分流去查知识库或调计算器，最后检查答案格式”依次组合了哪几种编排模式？
+
+<details>
+<summary>展开核对「本课难点自测」的直觉与卡点解析</summary>
+
+**1. Agent 和 Workflow 的分界**
+
+- 直觉：Workflow 的步骤由代码预先编排；Agent 由模型根据当前状态动态决定下一步、调用哪个工具、何时停止。
+- 卡点：为了"智能"什么都上 Agent，结果成本高、不可控；能用固定流程解决就别用 Agent。
+
+**2. 五种模式不是五种 Agent**
+
+- 直觉：prompt chaining、routing、parallelization、orchestrator-workers、evaluator-optimizer 是组合 LLM 调用的编排模式，可按需叠加。
+- 卡点：把它们当成互斥框架；实际是设计积木。
+
+</details>
+
+<details>
+<summary>核心原理要点清单（自测后展开核对）</summary>
+
+- 五种常见模式：Prompt Chaining（固定步骤串联）、Routing（分类路由到不同处理）、Parallelization（并行子任务/投票）、Orchestrator-Workers（动态拆解分派）、Evaluator-Optimizer（生成-评审循环）；它们本质是**确定性工作流**，只有需要模型动态决定下一步与工具选择时才升级为自主 Agent。
+- 工作流优先原则：能用确定性代码/图编排完成的流程（步骤固定、可预测）优先用工作流，成本低、可测试、易恢复；Agent 自主循环带来灵活性的同时引入不可预测性、延迟与成本放大，必须配终止条件与评测。
+- ReAct（推理-行动循环）与 Plan-and-Execute（先规划再执行）各有适用：简单工具任务 ReAct 足够；长任务/多步骤可先规划但计划也要允许根据工具结果修订，且计划本身要落库以便恢复。
+
+</details>
+
+<details>
+<summary>原课自查清单汇总（逐项打勾，确认没有漏学）</summary>
+
+**checklist**
 
 - [ ] 能用一句话讲清 Agent vs Workflow 区别
 - [ ] 5 大模式各能说出适用场景
 - [ ] 5 个 demo 都跑通
 - [ ] 读完 Anthropic《Building Effective Agents》原文
 - [ ] 看过至少 2 个生产 Agent（Claude Code / Cursor）的工作流截图
-
-
-**十、参考**
-
-
-- Anthropic, *Building Effective Agents* (2024.12)
-- Anthropic Cookbook · Agents 章
-- LangChain, *Multi-Agent Systems* 文档
-- Claude Code 内部架构博客（Anthropic 2025）
 
 </details>
 

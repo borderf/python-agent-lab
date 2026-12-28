@@ -1,6 +1,6 @@
 # 13 类型系统与Pydantic
 
-> Python 与工程化　·　主课　·　本课焦点：分清缺字段、零和字符串　·　含验收约 2 小时
+> Python 与工程化　·　主课　·　本课焦点：分清缺字段、零和字符串　·　含验收约 3 小时
 
 ## 引子 · 没填、填了零、填了文字，后端该怎么分？
 
@@ -8,14 +8,13 @@
 
 **学到什么程度**　能区分接口约束、静态检查和运行时校验。高级泛型先学到能读懂错误信息。
 
-<details>
-<summary>版本说明与示例差异</summary>
+**本课主线**　这一课分两截：前面六节是“给代码写契约让 mypy 看”，后面 mypy、Ruff、Pydantic 是三种不同时间点的检查者。理解静态检查（运行前）与运行时校验（进数据那一刻）的分工，typing 里的 TypeVar、Protocol、TypedDict 就不会像一堆孤立符号。
+
+**阅读提示（版本与勘误）**
 
 - Pydantic v1 的 `@validator`/`class Config` 写法已过时；本仓库锁定 `pydantic==2.14.3`，统一用 v2 的 `model_config`/`field_validator`。
 
-</details>
-
-## 第一层 · 先证明零是在哪一步丢掉的
+## 第 1 步 · 先证明零是在哪一步丢掉的
 
 ```python
 for row in [{}, {"retries": 0}, {"retries": "0"}, {"retries": None}]:
@@ -62,7 +61,7 @@ def greet(name: str, times: int = 1) -> None:
 
 > ⚠️ Python 3.8 及之前要 `from typing import List, Dict, Tuple`，写 `List[int]`。3.9+ 推荐用小写内置 `list[int]`。**本教程默认 3.10+**。
 
-## 第二层 · 写出约定后，谁来发现错误
+## 第 2 步 · 写出约定后，谁来发现错误
 
 给函数标上 `retries: int`，然后传字符串。普通 Python 调用不会自动检查这条注解。开发时可以检查已写出的调用，但外部明天发来的 JSON 还没出现。
 
@@ -133,9 +132,78 @@ strict = true                  # 全部最严格
 disallow_untyped_defs = true   # 函数必须写注解
 ```
 
-## 第三层 · 在数据进门时执行一次检查
+### typing 模块进阶 🛠️
+
+| 注解 | 含义 | 例子 |
+|------|------|------|
+| `Optional[X]` 或 `X \| None` | X 或 None | `name: str \| None = None` |
+| `Union[A, B]` 或 `A \| B` | A 或 B | `x: int \| str` |
+| `Literal["a", "b"]` | 只能是这几个具体值 | `mode: Literal["r", "w"]` |
+| `Any` | 任何类型（关掉检查） | `data: Any` |
+| `Callable[[int, str], bool]` | 一个吃 (int, str) 返回 bool 的函数 | 见下 |
+| `Final[int]` | 常量，不能再赋值 | `PI: Final = 3.14` |
+
+```python
+from typing import Literal, Callable
+
+def open_file(path: str, mode: Literal["r", "w", "a"] = "r") -> None:
+    print(path, mode)
+
+open_file("a.txt", "x")    # mypy 报错：Literal 只允许 r/w/a
+
+def apply(fn: Callable[[int], int], x: int) -> int:
+    return fn(x)
+
+print(apply(lambda n: n * 2, 5))      # 10
+```
+
+#### 🎯 动手练习 8.1
+写一个 `parse_age(value: str | int) -> int`，传字符串和整数都能解析，非数字字符串抛 `ValueError`。
+
+<details>
+<summary>👀 参考答案</summary>
+
+```python
+def parse_age(value: str | int) -> int:
+    if isinstance(value, int):
+        return value
+    if value.isdigit():
+        return int(value)
+    raise ValueError(f"非法年龄：{value!r}")
+
+print(parse_age(18), parse_age("20"))     # 18 20
+```
+</details>
+
+### 泛型 TypeVar：给容器一个"占位符" 📦
+
+如果你写了一个"装任何类型的栈"，你不希望写两次（一次给 int 一次给 str）：
+
+```python
+from typing import TypeVar, Generic
+
+T = TypeVar("T")                                 # T 是占位符
+
+class Stack(Generic[T]):
+    def __init__(self) -> None:
+        self._items: list[T] = []
+
+    def push(self, x: T) -> None:
+        self._items.append(x)
+
+    def pop(self) -> T:
+        return self._items.pop()
+
+s: Stack[int] = Stack()
+s.push(1)
+s.push("oops")     # mypy 报错：期望 int，得到 str
+```
+
+## 第 3 步 · 在数据进门时执行一次检查
 
 **认准 Pydantic v2 写法**：仓库锁定 `pydantic==2.14.3`。本课与后面 FastAPI 代码统一用 v2 API：`model_validate()`、`model_dump()`、`field_validator`；网上常见的 `parse_obj`、`dict()`、`class Config` 属于 v1 写法，混用会得到弃用警告或直接报错。课内表格里的 `EmailStr` 需要额外安装 `pydantic[email]`（不在主仓库依赖里），本仓库练习用普通 `str` 校验即可。
+
+**案例推演（先自己预测结果，再看演示）**
 
 用 `retries: int = Field(default=2, ge=0, strict=True)` 描述这条规则。缺字段才取默认值，数字 0 原样保留，字符串 `"0"` 和 null 都会失败。去掉 strict 再送一次字符串，就能看出类型转换发生在哪一步。
 
@@ -231,170 +299,7 @@ print(u2)
 
 试着把默认值删掉，缺字段也会失败。重试次数可缺省，剩余额度必须上报。字段类型一样，缺失时的处理不同，这就是课末验收要改的条件。
 
-## 第四层 · 校验完成后，把调用者的权限缩小
-
-只需要遍历记录的函数若声明接收可写列表，它还可以追加元素。调用方能否接受这种变化？用读取和修改两个操作理解接口能承诺什么。
-
-### Protocol：结构化类型 = 鸭子类型 + 检查 🦆
-
-**类比**：你不在乎它**叫什么名字**（class），只在乎它**会不会嘎嘎叫**（方法）。
-
-```python
-from typing import Protocol
-
-class Drawable(Protocol):
-    def draw(self) -> None: ...
-
-class Circle:
-    def draw(self) -> None:
-        print("画圆")
-
-class Square:
-    def draw(self) -> None:
-        print("画方")
-
-def render(items: list[Drawable]) -> None:
-    for it in items:
-        it.draw()
-
-render([Circle(), Square()])     # ✅ 它们都没继承 Drawable，但都"长得像"
-```
-
-> 💡 Protocol 是 Python 类型系统里最优雅的设计之一，比 Java 的 interface 灵活。
-
-### 原理推演 · 为什么能读取的类型，未必能作为可写列表传入？
-
-假设一个函数接收 `list[object]`，在里面追加字符串。若允许把 `list[int]` 直接传给它，调用方拿回的整数列表里就混入了文字。这解释了可写 list 的类型参数为何不能任意放宽。若函数只遍历和展示元素，把参数声明为 `Sequence[object]`，就不再承诺 append 能力。外部 JSON 仍要先做运行时校验。
-
-## 要点复盘
-
-- Python 类型注解在**运行时默认不强制**（只是元数据，供静态检查器与框架读取）；真正的运行时校验靠 Pydantic 等在边界处解析与验证。
-- Pydantic v2 用 `model_config = ConfigDict(...)`、`field_validator`/`model_validator`；`extra='forbid'` 拒绝未声明字段，`str_strip_whitespace=True`、`min_length/max_length` 在入口拦截脏数据，`model_dump()`/`model_validate()` 负责序列化与解析。
-- 边界校验不变量：来自网络/LLM 的数据先 `model_validate` 成强类型对象再使用；不要在业务代码里到处 `dict.get()` 猜字段，也不要把校验失败静默吞掉。
-
-<details>
-<summary>难点复盘 · 试着解释案例中发生了什么</summary>
-
-**难点 1 · 类型注解写错了为什么程序照样跑**
-
-- 直觉：Python 注解只是元数据，运行时默认不检查；mypy 在运行前做静态检查，Pydantic 在运行时校验并转换。
-- 卡点：把"有类型注解"当成"运行时安全"；外部 JSON 仍然需要校验。
-- 自测：说明 mypy 报错和 Pydantic 抛 ValidationError 分别发生在什么时候。
-
-**难点 2 · list[int] 为什么不能当 list[float] 用**
-
-- 直觉：可变容器不变（invariant）：若允许 list[int] 当 list[float]，往里写 1.5 就破坏了原列表的类型。
-- 卡点：函数参数写成具体 list 限制了调用方；只读场景用 Sequence 这类协变协议更宽。
-- 自测：解释 TypeVar 如何表达"输入什么类型，返回什么类型"。
-
-</details>
-
-<details>
-<summary>选读 · 原课补充讲解、速查与练习</summary>
-
-这一课分两截：前面六节是“给代码写契约让 mypy 看”，后面 mypy、Ruff、Pydantic 是三种不同时间点的检查者。理解静态检查（运行前）与运行时校验（进数据那一刻）的分工，typing 里的 TypeVar、Protocol、TypedDict 就不会像一堆孤立符号。
-
-> 本课目标：让你的代码"自带说明书"。读 100 行别人的代码，从看 5 分钟变看 30 秒；从"运行时炸了"变"写代码时 IDE 就标红"；学会用 **Pydantic** 优雅地校验输入数据。
-
-
-**3. typing 模块进阶 🛠️**
-
-
-| 注解 | 含义 | 例子 |
-|------|------|------|
-| `Optional[X]` 或 `X \| None` | X 或 None | `name: str \| None = None` |
-| `Union[A, B]` 或 `A \| B` | A 或 B | `x: int \| str` |
-| `Literal["a", "b"]` | 只能是这几个具体值 | `mode: Literal["r", "w"]` |
-| `Any` | 任何类型（关掉检查） | `data: Any` |
-| `Callable[[int, str], bool]` | 一个吃 (int, str) 返回 bool 的函数 | 见下 |
-| `Final[int]` | 常量，不能再赋值 | `PI: Final = 3.14` |
-
-```python
-from typing import Literal, Callable
-
-def open_file(path: str, mode: Literal["r", "w", "a"] = "r") -> None:
-    print(path, mode)
-
-open_file("a.txt", "x")    # mypy 报错：Literal 只允许 r/w/a
-
-def apply(fn: Callable[[int], int], x: int) -> int:
-    return fn(x)
-
-print(apply(lambda n: n * 2, 5))      # 10
-```
-
-
-**🎯 动手练习 8.1**
-
-写一个 `parse_age(value: str | int) -> int`，传字符串和整数都能解析，非数字字符串抛 `ValueError`。
-
-**👀 参考答案**
-
-```python
-def parse_age(value: str | int) -> int:
-    if isinstance(value, int):
-        return value
-    if value.isdigit():
-        return int(value)
-    raise ValueError(f"非法年龄：{value!r}")
-
-print(parse_age(18), parse_age("20"))     # 18 20
-```
-
-
-**4. 泛型 TypeVar：给容器一个"占位符" 📦**
-
-
-如果你写了一个"装任何类型的栈"，你不希望写两次（一次给 int 一次给 str）：
-
-```python
-from typing import TypeVar, Generic
-
-T = TypeVar("T")                                 # T 是占位符
-
-class Stack(Generic[T]):
-    def __init__(self) -> None:
-        self._items: list[T] = []
-
-    def push(self, x: T) -> None:
-        self._items.append(x)
-
-    def pop(self) -> T:
-        return self._items.pop()
-
-s: Stack[int] = Stack()
-s.push(1)
-s.push("oops")     # mypy 报错：期望 int，得到 str
-```
-
-
-**9. Ruff 的代码检查与格式化**
-
-
-用 `ruff check` 发现未使用的导入等问题，用 `ruff format` 统一排版。函数声明返回整数却返回了字符串，应再用静态类型检查器验证。运行时收到的请求体还需要数据校验。
-
-```bash
-pip install ruff
-ruff check .          # 静态检查
-ruff format .         # 自动格式化
-```
-
-`pyproject.toml`：
-
-```toml
-[tool.ruff]
-line-length = 100
-target-version = "py312"
-
-[tool.ruff.lint]
-select = ["E", "F", "I", "UP", "B", "SIM"]  # 错误/未用/import 排序/升级语法/bugbear/简化
-```
-
-> 💡 推荐 VSCode 装 "Ruff" 插件，保存自动格式化。
-
-
-**11. 实战：用 Pydantic 重构 W3 的 cli-todo 🎯**
-
+### 实战：用 Pydantic 重构 W3 的 cli-todo 🎯
 
 W3 的 todo 是一个 list of dict，没校验，乱传值会出各种问题。我们用 Pydantic 重写：
 
@@ -458,12 +363,11 @@ if __name__ == "__main__":
 }
 ```
 
-
-**🎯 动手练习 8.2**
-
+#### 🎯 动手练习 8.2
 给 `Task` 增加字段 `priority: Literal["low", "mid", "high"] = "mid"` 和 `due: datetime | None = None`，并加一个校验器：截止时间不能早于创建时间。
 
-**👀 参考答案**
+<details>
+<summary>👀 参考答案</summary>
 
 ```python
 from pydantic import model_validator
@@ -481,23 +385,75 @@ class Task(BaseModel):
             raise ValueError("due 不能早于 created_at")
         return self
 ```
+</details>
 
+## 第 4 步 · 校验完成后，把调用者的权限缩小
 
-**原课自测清单**
+只需要遍历记录的函数若声明接收可写列表，它还可以追加元素。调用方能否接受这种变化？用读取和修改两个操作理解接口能承诺什么。
 
+### Protocol：结构化类型 = 鸭子类型 + 检查 🦆
 
-- [ ] 能给函数参数和返回值加正确的类型注解
-- [ ] 知道 `Optional[X]` = `X | None`
-- [ ] 用过 `Literal` 限定字符串取值
-- [ ] 写过一个用 `TypeVar` 的泛型类
-- [ ] 写过一个 `Protocol` 接口
-- [ ] 在项目里跑过 mypy 和 ruff
-- [ ] 用 Pydantic 写过一个 `BaseModel` 并触发过校验错误
-- [ ] 把 第 8 课 的 cli-todo 用 Pydantic 重构了
+**类比**：你不在乎它**叫什么名字**（class），只在乎它**会不会嘎嘎叫**（方法）。
 
+```python
+from typing import Protocol
 
-**🐛 常见错误集合**
+class Drawable(Protocol):
+    def draw(self) -> None: ...
 
+class Circle:
+    def draw(self) -> None:
+        print("画圆")
+
+class Square:
+    def draw(self) -> None:
+        print("画方")
+
+def render(items: list[Drawable]) -> None:
+    for it in items:
+        it.draw()
+
+render([Circle(), Square()])     # ✅ 它们都没继承 Drawable，但都"长得像"
+```
+
+> 💡 Protocol 是 Python 类型系统里最优雅的设计之一，比 Java 的 interface 灵活。
+
+**原理推演 · 为什么能读取的类型，未必能作为可写列表传入？**
+
+假设一个函数接收 `list[object]`，在里面追加字符串。若允许把 `list[int]` 直接传给它，调用方拿回的整数列表里就混入了文字。这解释了可写 list 的类型参数为何不能任意放宽。若函数只遍历和展示元素，把参数声明为 `Sequence[object]`，就不再承诺 append 能力。外部 JSON 仍要先做运行时校验。
+
+## 专题深化与配套实验
+
+主线之外的配套讲义、实验和速查工具集中放在这里。首轮按当前实验需要展开，不必逐字通读；上面的编号步骤和后面的闭卷复盘才是主线必做内容。
+
+<details>
+<summary>速查 · Ruff 的代码检查与格式化（用到再查）</summary>
+
+用 `ruff check` 发现未使用的导入等问题，用 `ruff format` 统一排版。函数声明返回整数却返回了字符串，应再用静态类型检查器验证。运行时收到的请求体还需要数据校验。
+
+```bash
+pip install ruff
+ruff check .          # 静态检查
+ruff format .         # 自动格式化
+```
+
+`pyproject.toml`：
+
+```toml
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]  # 错误/未用/import 排序/升级语法/bugbear/简化
+```
+
+> 💡 推荐 VSCode 装 "Ruff" 插件，保存自动格式化。
+
+</details>
+
+<details>
+<summary>速查 · 常见错误集合（用到再查）</summary>
 
 | 错误 | 原因 | 解决 |
 |------|------|------|
@@ -507,9 +463,12 @@ class Task(BaseModel):
 | `EmailStr` ImportError | 没装 | `pip install "pydantic[email]"` |
 | mypy 太严格、报老代码错 | 一开始就 strict | 渐进开严：先 `disallow_untyped_defs`，再加其他 |
 
+</details>
 
-**补充阅读**
+<details>
+<summary>原课补充阅读与外链资源汇总</summary>
 
+**延伸阅读**
 
 - 官方 typing：https://docs.python.org/zh-cn/3/library/typing.html
 - mypy 官方文档：https://mypy.readthedocs.io/
@@ -517,6 +476,67 @@ class Task(BaseModel):
 - ruff 文档：https://docs.astral.sh/ruff/
 - PEP 484（类型注解）：https://peps.python.org/pep-0484/
 - PEP 544（Protocol）：https://peps.python.org/pep-0544/
+
+</details>
+
+<details>
+<summary>原课开篇导言（保留原文备查）</summary>
+
+> 本课目标：让你的代码"自带说明书"。读 100 行别人的代码，从看 5 分钟变看 30 秒；从"运行时炸了"变"写代码时 IDE 就标红"；学会用 **Pydantic** 优雅地校验输入数据。
+
+</details>
+
+## 闭卷复盘
+
+先合上笔记作答，再展开核对。哪一题答不完整，就回到对应步骤把原理再推一遍，不要带着模糊点进入下一课。
+
+**本课难点自测（先逐题作答）**
+
+**自测 1 · 类型注解写错了为什么程序照样跑**
+
+说明 mypy 报错和 Pydantic 抛 ValidationError 分别发生在什么时候。
+
+**自测 2 · list[int] 为什么不能当 list[float] 用**
+
+解释 TypeVar 如何表达"输入什么类型，返回什么类型"。
+
+<details>
+<summary>展开核对「本课难点自测」的直觉与卡点解析</summary>
+
+**1. 类型注解写错了为什么程序照样跑**
+
+- 直觉：Python 注解只是元数据，运行时默认不检查；mypy 在运行前做静态检查，Pydantic 在运行时校验并转换。
+- 卡点：把"有类型注解"当成"运行时安全"；外部 JSON 仍然需要校验。
+
+**2. list[int] 为什么不能当 list[float] 用**
+
+- 直觉：可变容器不变（invariant）：若允许 list[int] 当 list[float]，往里写 1.5 就破坏了原列表的类型。
+- 卡点：函数参数写成具体 list 限制了调用方；只读场景用 Sequence 这类协变协议更宽。
+
+</details>
+
+<details>
+<summary>核心原理要点清单（自测后展开核对）</summary>
+
+- Python 类型注解在**运行时默认不强制**（只是元数据，供静态检查器与框架读取）；真正的运行时校验靠 Pydantic 等在边界处解析与验证。
+- Pydantic v2 用 `model_config = ConfigDict(...)`、`field_validator`/`model_validator`；`extra='forbid'` 拒绝未声明字段，`str_strip_whitespace=True`、`min_length/max_length` 在入口拦截脏数据，`model_dump()`/`model_validate()` 负责序列化与解析。
+- 边界校验不变量：来自网络/LLM 的数据先 `model_validate` 成强类型对象再使用；不要在业务代码里到处 `dict.get()` 猜字段，也不要把校验失败静默吞掉。
+
+</details>
+
+<details>
+<summary>原课自查清单汇总（逐项打勾，确认没有漏学）</summary>
+
+**本课检查清单**
+
+- [ ] 能给函数参数和返回值加正确的类型注解
+- [ ] 知道 `Optional[X]` = `X | None`
+- [ ] 用过 `Literal` 限定字符串取值
+- [ ] 写过一个用 `TypeVar` 的泛型类
+- [ ] 写过一个 `Protocol` 接口
+- [ ] 在项目里跑过 mypy 和 ruff
+- [ ] 用 Pydantic 写过一个 `BaseModel` 并触发过校验错误
+- [ ] 把 第 8 课 的 cli-todo 用 Pydantic 重构了
 
 </details>
 

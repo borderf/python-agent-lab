@@ -1,6 +1,6 @@
 # 67 Claude与OpenAI-Agent-SDK
 
-> Agent、工具与可靠执行　·　深入　·　本课焦点：把供应商差异隔在适配层　·　首轮约 1 小时，精读约 2 小时
+> Agent、工具与可靠执行　·　深入　·　本课焦点：把供应商差异隔在适配层　·　首轮约 1 小时，精读约 2.5 小时
 
 ## 引子 · 换一家 SDK，为什么工具执行完了，模型还在等？
 
@@ -8,22 +8,30 @@
 
 **学到什么程度**　能把两套 SDK 适配到同一业务契约，定位流式中断与工具失败。首轮不需要同时掌握所有供应商。
 
-<details>
-<summary>版本说明与示例差异</summary>
+**阅读提示（版本与勘误）**
 
 - Claude Agent SDK / OpenAI Agents SDK 处于快速迭代期，类名、导入路径与参数可能变化；以当前官方文档与锁定版本为准，不要直接照抄旧示例。
 
-</details>
-
-## 第一层 · 先不用 SDK，给每个动作一张回单
+## 第 1 步 · 先不用 SDK，给每个动作一张回单
 
 **本课不要求注册付费账号**：课末只要求对照适配层的字段映射（工具声明、调用 ID、停止原因、错误语义），用本地模拟响应即可做完。`claude-agent-sdk` 与 `openai-agents` 不在本仓库依赖里；若要跑原课里的真实 SDK 代码，请放到独立练习虚拟环境并固定版本，不要在主仓库 `.venv` 里执行原课的 `pip install`。
 
 在纸上放两个查资料的请求 c7 和 c8。让 c8 先完成。若只按到达次序把结果交回去，c7 会拿到谁的资料？
 
+**案例推演（先自己预测结果，再看演示）**
+
 先画统一的内部记录 `{id:'c7', name:'find_notice', args:{…}}`。一种响应直接携带参数对象，另一种可能给出 JSON 文本。各自在边界解析并校验，再调用同一个业务函数。返回时按各自协议把结果关联到 c7，最后才检查是否还要继续。
 
-## 第二层 · 两种返回形状能否转换成同一份记录
+### 为什么有官方 SDK？
+
+LangGraph 是社区事实标准，但：
+- 学习成本高（图、reducer、checkpointer……）
+- 不少人只想"几行代码起一个 Agent"
+- 官方更懂自家模型的最佳实践（streaming / cache / 工具格式）
+
+所以两家都给出了**轻量、原厂、最佳实践**的 SDK。
+
+## 第 2 步 · 两种返回形状能否转换成同一份记录
 
 下面两份是刻意简化的测试数据。只比较对象参数和字符串参数的差别，实际接入时先从响应中提取相应字段。
 ```python
@@ -53,7 +61,7 @@ print(pair(["c7", "c8"], ["c8", "c7"]))
 print(pair(["c7", "c8"], ["c8"]))
 ```
 
-### 原理推演 · 哪些字段可以统一，哪些必须保存原值？
+**原理推演 · 哪些字段可以统一，哪些必须保存原值？**
 
 一个 SDK 可能把工具参数拆成数次增量，另一个直接交付完整对象。适配层先按调用号组装，确认结束信号后再解析、校验。若连接提前断开，即使当前片段碰巧能解析，也不要抢先执行。业务层只处理已完成的参数，续接会话所需的原始标识和协议字段仍按提供方要求保留。
 
@@ -74,7 +82,7 @@ print(pair(["c7", "c8"], ["c8"]))
 | 中断恢复 | session 复用 | sessions 模块 |
 | 学习曲线 | 低（5 行起步） | 低（5 行起步） |
 
-## 第三层 · 带着同一张回单看两个实现
+## 第 3 步 · 带着同一张回单看两个实现
 
 先只找四处，动作从哪出现、哪个字段带调用号、在哪里写回结果、什么信号让循环停止。其余功能等这四处对齐后再读。下面的厂商片段用于读调用路径，本轮使用上面的模拟数据。
 
@@ -298,7 +306,7 @@ async with MCPServerStdio(
     print((await Runner.run(agent, "列我的笔记")).final_output)
 ```
 
-## 第四层 · 适配层可以宣布成功吗
+## 第 4 步 · 适配层可以宣布成功吗
 
 ### 何时用谁？
 
@@ -312,53 +320,13 @@ async with MCPServerStdio(
 
 对照 `pair` 的两行输出。先收到 c8 仍可全部配齐，结果是空列表。删掉 c7 的回单，剩余列表是 `['c7']`，这时应报告缺少结果。即使工具真的查到了 F2，也要等关联关系和结束信号核对完才能把本轮判为完成。
 
-## 要点复盘
-
-- 官方 Agent SDK 把循环、工具注册、会话管理、子 Agent、权限回调（permission hook）封装起来；核心仍是：工具权限控制、预算/步数限制、人工审批与可观测性。
-- SDK 的差异主要在工具定义方式、消息格式与钩子机制；理解了手写 Agent 循环与 MCP 协议后，用任何 SDK 都是映射关系，不要只背某个 SDK 的 API。
-
-<details>
-<summary>难点复盘 · 试着解释案例中发生了什么</summary>
-
-**难点 1 · 官方 SDK 封装了什么**
-
-- 直觉：把 Agent 循环、工具分发、会话状态、追踪和重试封装起来；先手写循环再看 SDK，才知道黑盒里发生了什么。
-- 卡点：只会调 SDK 不会排查循环为什么停、为什么重复调工具。
-- 自测：说出 SDK 里至少两个你在第 63 课手写过的部分。
-
-**难点 2 · handoff 不是普通函数调用**
-
-- 直觉：handoff 是把控制权连同上下文交给另一个 Agent，由它继续完成对话；普通函数调用只是取一个返回值。
-
-</details>
-
-<details>
-<summary>选读 · 原课补充讲解、速查与练习</summary>
-
-> 2025 年底，Anthropic 和 OpenAI **同期推出官方 Agent SDK**。它们把 第 63 课 你手写的"循环 + 工具 + handoff + guardrail"打磨成了开箱即用的库。本课对比学习两家。
-
-
-**一、为什么有官方 SDK？**
-
-
-LangGraph 是社区事实标准，但：
-- 学习成本高（图、reducer、checkpointer……）
-- 不少人只想"几行代码起一个 Agent"
-- 官方更懂自家模型的最佳实践（streaming / cache / 工具格式）
-
-所以两家都给出了**轻量、原厂、最佳实践**的 SDK。
-
-
-**六、本课实战：同一任务用三种方式做**
-
+### 本课实战：同一任务用三种方式做
 
 任务：**"给我一份 X 公司的简短调研报告"**
 
 要求：调用 web_search → 写报告 → 自我评审 → 输出 markdown。
 
-
-**实现 1：Claude Agent SDK**
-
+#### 实现 1：Claude Agent SDK
 
 ```python
 import anyio
@@ -387,9 +355,7 @@ async def main():
 anyio.run(main)
 ```
 
-
-**实现 2：OpenAI Agents SDK**
-
+#### 实现 2：OpenAI Agents SDK
 
 ```python
 from agents import Agent, Runner, function_tool
@@ -416,17 +382,88 @@ main = Agent(name="Lead",
 print(Runner.run_sync(main, "调研：Anthropic 公司").final_output)
 ```
 
-
-**对比观察**
-
+#### 对比观察
 
 - 代码量：两家差不多
 - 心智差异：Claude 偏"一个 Agent 多步走"，OpenAI 偏"多个 Agent handoff"
 - 调试：OpenAI 的 Traces 页直接看图，Claude 需自加 trace
 
+<details>
+<summary>按需展开 · 前六周小结</summary>
 
-**原课自测清单**
+走完 第 62–67 课：
 
+1. **会判断**何时用 workflow / agent / 多 agent（第 62 课）
+2. **能从零手写**一个 mini-agent（第 63 课）
+3. **会用 LangGraph** 画状态机式 Agent，含 checkpointer / interrupt / streaming（第 64 课+第 65 课）
+4. **会写 MCP server** 并接到 Claude Desktop / Cursor / 自家 Agent（第 66 课）
+5. **会用官方 SDK**（Claude / OpenAI）以最少代码搭 Agent（第 67 课）
+
+</details>
+
+## 专题深化与配套实验
+
+主线之外的配套讲义、实验和速查工具集中放在这里。首轮按当前实验需要展开，不必逐字通读；上面的编号步骤和后面的闭卷复盘才是主线必做内容。
+
+<details>
+<summary>速查 · 参考（用到再查）</summary>
+
+- Anthropic Claude Agent SDK 文档
+- claude-agent-sdk-python 仓库
+- OpenAI Agents SDK 文档（openai.github.io/openai-agents-python）
+- openai-agents-python 仓库
+- 本路线 第 63 课（手写） / 第 65 课（LangGraph） / 第 66 课（MCP）
+
+</details>
+
+<details>
+<summary>原课开篇导言（保留原文备查）</summary>
+
+> 2025 年底，Anthropic 和 OpenAI **同期推出官方 Agent SDK**。它们把 第 63 课 你手写的"循环 + 工具 + handoff + guardrail"打磨成了开箱即用的库。本课对比学习两家。
+
+</details>
+
+## 闭卷复盘
+
+先合上笔记作答，再展开核对。哪一题答不完整，就回到对应步骤把原理再推一遍，不要带着模糊点进入下一课。
+
+**本课难点自测（先逐题作答）**
+
+**自测 1 · 官方 SDK 封装了什么**
+
+说出 SDK 里至少两个你在第 63 课手写过的部分。
+
+**自测 2 · handoff 不是普通函数调用**
+
+子 Agent 接手后，是把结果 `return` 给原 Agent 继续总结，还是直接接管后续对话？用“控制权是否归还”区分二者。
+
+<details>
+<summary>展开核对「本课难点自测」的直觉与卡点解析</summary>
+
+**1. 官方 SDK 封装了什么**
+
+- 直觉：把 Agent 循环、工具分发、会话状态、追踪和重试封装起来；先手写循环再看 SDK，才知道黑盒里发生了什么。
+- 卡点：只会调 SDK 不会排查循环为什么停、为什么重复调工具。
+
+**2. handoff 不是普通函数调用**
+
+- 直觉：handoff 是把控制权连同上下文交给另一个 Agent，由它继续完成对话；普通函数调用只是取一个返回值。
+- 卡点：把 handoff 当成普通函数调用，以为原 Agent 还会拿着返回值继续往下走；实际上控制权已经移交，不会再回到原调用栈继续执行。
+
+</details>
+
+<details>
+<summary>核心原理要点清单（自测后展开核对）</summary>
+
+- 官方 Agent SDK 把循环、工具注册、会话管理、子 Agent、权限回调（permission hook）封装起来；核心仍是：工具权限控制、预算/步数限制、人工审批与可观测性。
+- SDK 的差异主要在工具定义方式、消息格式与钩子机制；理解了手写 Agent 循环与 MCP 协议后，用任何 SDK 都是映射关系，不要只背某个 SDK 的 API。
+
+</details>
+
+<details>
+<summary>原课自查清单汇总（逐项打勾，确认没有漏学）</summary>
+
+**checklist**
 
 - [ ] Claude Agent SDK Hello world
 - [ ] 自定义 tool + hook 跑通
@@ -436,28 +473,6 @@ print(Runner.run_sync(main, "调研：Anthropic 公司").final_output)
 - [ ] guardrail 触发过一次 tripwire
 - [ ] OpenAI Traces 平台看到调用图
 - [ ] 同一调研任务两边各做一遍并对比
-
-
-**八、参考**
-
-
-- Anthropic Claude Agent SDK 文档
-- claude-agent-sdk-python 仓库
-- OpenAI Agents SDK 文档（openai.github.io/openai-agents-python）
-- openai-agents-python 仓库
-- 本路线 第 63 课（手写） / 第 65 课（LangGraph） / 第 66 课（MCP）
-
-
-**九、前六周小结**
-
-
-走完 第 62–67 课：
-
-1. **会判断**何时用 workflow / agent / 多 agent（第 62 课）
-2. **能从零手写**一个 mini-agent（第 63 课）
-3. **会用 LangGraph** 画状态机式 Agent，含 checkpointer / interrupt / streaming（第 64 课+第 65 课）
-4. **会写 MCP server** 并接到 Claude Desktop / Cursor / 自家 Agent（第 66 课）
-5. **会用官方 SDK**（Claude / OpenAI）以最少代码搭 Agent（第 67 课）
 
 </details>
 

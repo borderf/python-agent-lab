@@ -1,6 +1,6 @@
 # 33 HTML5与可访问性
 
-> JavaScript 与浏览器　·　主课　·　本课焦点：用键盘完成问答　·　含验收约 1.5 小时
+> JavaScript 与浏览器　·　主课　·　本课焦点：用键盘完成问答　·　含验收约 2 小时
 
 ## 引子 · 鼠标能提问，键盘为什么不行？
 
@@ -8,7 +8,9 @@
 
 **学到什么程度**　能用键盘操作表单，并解释控件名称与提交值来自哪里。完整标签表可查。
 
-## 第一层 · 从一次完全不用鼠标的提交开始
+**本课主线**　HTML 不是给浏览器画像素用的标签清单，而是给整棵 DOM 树标注“每个部分扮演什么角色”。读屏软件、键盘导航、搜索引擎看的都是这棵树的语义角色，不看颜色好不好看。抓住这一点，标签、表单、无障碍和 SEO 就不再是四张背诵表。
+
+## 第 1 步 · 从一次完全不用鼠标的提交开始
 
 把下面几行保存为 UTF-8 编码的 `ask.html`，用浏览器打开。尖括号内是元素名和属性，`form` 包住一次提交所需的控件，`method="get"` 会把输入写进地址。用 Tab 找到输入框，输入 VPN 并回车。只使用练习文字，观察地址栏中新增了哪个参数。
 ```html
@@ -19,9 +21,175 @@
 </form>
 ```
 
+**案例推演（先自己预测结果，再看演示）**
+
 让 `<label for="q">问题</label>` 对应 `<input id="q">`，与 `<button type="submit">提问</button>` 一起放在 form 内。把请求集中在表单提交事件里。这样点击按钮和在单行框里按回车会经过同一个入口。
 
-## 第二层 · 为什么看得见的值没有送出去
+<details>
+<summary>按需展开 · HTML 是什么？</summary>
+
+**1.1 一个比喻**
+
+
+打开一份 Word 简历，里面有：标题、姓名、工作经历、联系方式。这些"内容块"如果脱掉样式（字体、颜色），剩下的就是"结构"。
+
+**HTML 就是网页的结构层 / 骨架 / 简历的 Word 模板**。
+
+```
+┌─────────────────────────┐
+│  [标题] 张三的简历         │  <- h1
+│  [段落] 我是后端工程师...   │  <- p
+│  [列表] · Python          │  <- ul > li
+│         · JavaScript      │
+│  [按钮] 联系我             │  <- button
+└─────────────────────────┘
+       结构（HTML）
++ 化妆（CSS）+ 行为（JS）= 网页
+```
+
+| 层 | 角色 | 类比 |
+|----|------|------|
+| HTML | 结构 / 内容 | 简历的文字内容 |
+| CSS | 样式 / 外观 | 字体颜色排版 |
+| JS | 行为 / 交互 | 点击按钮发邮件 |
+
+
+**1.2 第一个 HTML 文件**
+
+
+打开 VS Code，新建 `hello.html`，输入下面内容（敲 `!` 然后按 Tab，VS Code 会自动生成骨架）：
+
+```html
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <title>我的第一个网页</title>
+</head>
+<body>
+  <h1>你好，世界！</h1>
+  <p>这是我用 HTML 写的第一行字。</p>
+</body>
+</html>
+```
+
+保存后，**双击文件**或在文件管理器中"用浏览器打开"。你应该看到一个标题加一段文字。
+
+> 💡 提示：`.html` 文件本质就是文本文件，浏览器会按 HTML 规则把它"解码"为可视化页面。
+
+</details>
+
+<details>
+<summary>按需展开 · 文档结构详解</summary>
+
+**2.1 五大必备元素**
+
+
+```html
+<!DOCTYPE html>           <- 告诉浏览器：我是 HTML5
+<html lang="zh-CN">       <- 根标签，lang 用于翻译/朗读
+  <head>...</head>        <- 头部：元信息（不显示）
+  <body>...</body>        <- 身体：可见内容
+</html>
+```
+
+
+**2.2 head 里必装的"五件套"**
+
+
+```html
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>张三的个人主页 | 全栈工程师</title>
+  <meta name="description" content="张三的简历与作品集，专注 Python/Web 开发。">
+  <meta property="og:image" content="https://example.com/cover.png">
+</head>
+```
+
+| 标签 | 作用 | 不写的后果 |
+|------|------|-----------|
+| `charset=UTF-8` | 中文编码 | 中文乱码🀄→???? |
+| `viewport` | 移动端缩放 | 手机上字超小 |
+| `title` | 浏览器标签文字 | 显示文件名 |
+| `description` | 搜索引擎摘要 | 谷歌随机截一段 |
+| `og:image` | 微信/Twitter 分享卡片 | 分享只有链接没图 |
+
+</details>
+
+<details>
+<summary>按需展开 · 表格</summary>
+
+```html
+<table>
+  <thead>
+    <tr><th>姓名</th><th>年龄</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>张三</td><td>25</td></tr>
+    <tr><td>李四</td><td>30</td></tr>
+  </tbody>
+</table>
+```
+
+```
+┌──────┬──────┐
+│ 姓名 │ 年龄 │   <- thead
+├──────┼──────┤
+│ 张三 │ 25   │   <- tbody > tr
+│ 李四 │ 30   │
+└──────┴──────┘
+```
+
+**注意**：表格用于**展示数据**，不要用于排版（那是 1999 年的事）。
+
+</details>
+
+<details>
+<summary>按需展开 · 多媒体</summary>
+
+**6.1 图片优化**
+
+
+```html
+<!-- 基础 -->
+<img src="cat.jpg" alt="一只橘猫" width="400" height="300" loading="lazy">
+
+<!-- 响应式（不同屏幕加载不同尺寸） -->
+<img src="cat-800.jpg"
+     srcset="cat-400.jpg 400w, cat-800.jpg 800w, cat-1600.jpg 1600w"
+     sizes="(max-width: 600px) 100vw, 50vw"
+     alt="橘猫">
+
+<!-- 不同格式（浏览器选最优） -->
+<picture>
+  <source srcset="cat.avif" type="image/avif">
+  <source srcset="cat.webp" type="image/webp">
+  <img src="cat.jpg" alt="橘猫">
+</picture>
+```
+
+| 属性 | 作用 |
+|------|------|
+| `alt` | 图加载失败时显示的文字 + 屏幕阅读器朗读 |
+| `loading="lazy"` | 滚到附近才加载，**首屏快 50%** |
+| `srcset` | 自动选合适尺寸 |
+| `width/height` | 防止"加载时跳动"（CLS） |
+
+
+**6.2 视频和音频**
+
+
+```html
+<video src="movie.mp4" controls width="600" poster="cover.jpg"></video>
+<audio src="music.mp3" controls></audio>
+```
+
+`controls` 显示播放器、`poster` 是封面图。
+
+</details>
+
+## 第 2 步 · 为什么看得见的值没有送出去
 
 依次只删除 name、只删除 id，每次从原例重新开始。观察提交参数和点击标签能否聚焦。这两件事依靠不同的属性。
 
@@ -45,11 +213,7 @@
 
 > `label` 的 `for` 必须等于 `input` 的 `id`，点击文字时聚焦输入框（**对盲人极其重要**）。
 
-<details>
-<summary>速查手册：4.2 input 的 10 种 type · 用到再查，不必背</summary>
-
-**4.2 input 的 10 种 type**
-
+#### input 的 10 种 type
 
 | type | 用途 | 移动端键盘 |
 |------|------|------------|
@@ -63,8 +227,6 @@
 | `color` | 颜色选择器 | 调色板 |
 | `file` | 文件上传 | 系统选择器 |
 | `range` | 滑块 | 拖动条 |
-
-</details>
 
 #### 校验属性
 
@@ -122,11 +284,11 @@
 
 表单这一节也按“结构与状态”理解：form 本身不是按钮盒子，而是一组控件的数据提交边界（把 name 值打包成请求体）；input 的 type、required、pattern 这类 HTML 属性告诉浏览器校验规则，浏览器会在提交时跑原生约束校验并弹出提示，但这只是提升体验的“第一道关”，服务端仍然必须再校验一次（前端约束可以用 curl 绕过）。label 关联 for/id 则是把文本纳入控件的可访问名称，让读屏器读得出“这个框是干什么的”。
 
-### 原理推演 · 能看见输入值，为什么提交后取不到？
+**原理推演 · 能看见输入值，为什么提交后取不到？**
 
 `<label for="q">问题</label>` 里的 for 与控件 id 关联，让读屏和点击标签都能找到控件。浏览器构造表单数据时却用 name 作为字段名。给输入框保留 `id="q"`，再加 `name="question"`，用 `new FormData(form).get('question')` 查看。若先把控件设为 disabled 再取值，它通常不会出现在提交数据里。
 
-## 第三层 · 提交后，如何让用户知道结果变了
+## 第 3 步 · 提交后，如何让用户知道结果变了
 
 ### 可访问性 a11y
 
@@ -179,132 +341,89 @@ ARIA 属性在这条链里的位置要摆正：它是“当原生 HTML 标签表
 
 在表单下方预先放一个 `<p role="status"></p>`，给后续脚本更新“查询中”和“没有依据”。第一轮用键盘测焦点，第二轮再用读屏软件核对提示。焦点能到按钮只完成了前半段。
 
-## 要点复盘
+### 本课大实战：语义化简历页
 
-- 可访问性核心：所有交互用原生语义元素（`button`、`label`、`input`、`form`）优先，键盘可操作、焦点顺序合理、焦点可见、错误可被读屏器感知（`aria-live`/`aria-invalid`/`aria-describedby`）。
-- 流式输出的对话区域用 `aria-live="polite"` 让读屏器在内容稳定后播报，避免每来一个 token 就打断；提交按钮在加载时禁用并给出状态文本，防止重复提交。
-- 表单不只用 placeholder 当标签（输入后消失且读屏器不可靠），每个输入必须有显式 `label`；错误提示与字段用 `aria-describedby` 关联。
+#### 任务
 
-<details>
-<summary>难点复盘 · 试着解释案例中发生了什么</summary>
+写一份完整简历页，包含个人信息、工作经历、项目、联系表单。
 
-**难点 1 · 语义化标签的价值**
-
-- 直觉：header、nav、main、article、button 等标签给屏幕阅读器、搜索引擎和键盘用户提供结构；div 没有语义。
-- 卡点：用 div 加 onclick 代替 button，失去键盘聚焦与回车触发。
-- 自测：为什么可点击区域应该用 button 而不是 div？至少说出两点。
-
-**难点 2 · label 和表单控件**
-
-- 直觉：label 的 for 指向控件 id（或包裹控件），点击文字即可聚焦或切换控件，读屏也能读出名称。
-- 卡点：placeholder 不能替代 label；按钮默认 type 是 submit，在表单里会意外提交。
-- 自测：为什么表单里的普通按钮要写 type="button"？
-
-</details>
-
-<details>
-<summary>选读 · 原课补充讲解、速查与练习</summary>
-
-HTML 不是给浏览器画像素用的标签清单，而是给整棵 DOM 树标注“每个部分扮演什么角色”。读屏软件、键盘导航、搜索引擎看的都是这棵树的语义角色，不看颜色好不好看。抓住这一点，标签、表单、无障碍和 SEO 就不再是四张背诵表。
-
-> 学习目标：能从零写出**结构清晰、对搜索引擎和盲人用户都友好**的网页。
-
-
-**一、HTML 是什么？**
-
-
-
-**1.1 一个比喻**
-
-
-打开一份 Word 简历，里面有：标题、姓名、工作经历、联系方式。这些"内容块"如果脱掉样式（字体、颜色），剩下的就是"结构"。
-
-**HTML 就是网页的结构层 / 骨架 / 简历的 Word 模板**。
-
-```
-┌─────────────────────────┐
-│  [标题] 张三的简历         │  <- h1
-│  [段落] 我是后端工程师...   │  <- p
-│  [列表] · Python          │  <- ul > li
-│         · JavaScript      │
-│  [按钮] 联系我             │  <- button
-└─────────────────────────┘
-       结构（HTML）
-+ 化妆（CSS）+ 行为（JS）= 网页
-```
-
-| 层 | 角色 | 类比 |
-|----|------|------|
-| HTML | 结构 / 内容 | 简历的文字内容 |
-| CSS | 样式 / 外观 | 字体颜色排版 |
-| JS | 行为 / 交互 | 点击按钮发邮件 |
-
-
-**1.2 第一个 HTML 文件**
-
-
-打开 VS Code，新建 `hello.html`，输入下面内容（敲 `!` 然后按 Tab，VS Code 会自动生成骨架）：
+#### 完整答案
 
 ```html
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8">
-  <title>我的第一个网页</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>张三 · 全栈工程师</title>
+  <meta name="description" content="张三的个人简历与作品集">
 </head>
 <body>
-  <h1>你好，世界！</h1>
-  <p>这是我用 HTML 写的第一行字。</p>
+
+  <header>
+    <h1>张三</h1>
+    <p>全栈工程师 · 北京</p>
+    <nav>
+      <ul>
+        <li><a href="#about">关于</a></li>
+        <li><a href="#exp">经历</a></li>
+        <li><a href="#contact">联系</a></li>
+      </ul>
+    </nav>
+  </header>
+
+  <main>
+    <section id="about">
+      <h2>关于我</h2>
+      <p>5 年经验的全栈工程师，擅长 <mark>Python</mark> 与 <mark>React</mark>。</p>
+      <figure>
+        <img src="me.jpg" alt="张三的工作照" loading="lazy">
+        <figcaption>2024 年于公司年会</figcaption>
+      </figure>
+    </section>
+
+    <section id="exp">
+      <h2>工作经历</h2>
+      <article>
+        <h3>ABC 公司 · 高级工程师</h3>
+        <time datetime="2022-03">2022.03</time> - 至今
+        <ul>
+          <li>负责后端 API 开发</li>
+          <li>带 5 人小组</li>
+        </ul>
+      </article>
+    </section>
+
+    <section id="contact" aria-labelledby="contact-title">
+      <h2 id="contact-title">联系我</h2>
+      <form action="/submit" method="POST">
+        <fieldset>
+          <legend>留言</legend>
+          <label>姓名：<input type="text" name="name" required></label>
+          <label>邮箱：<input type="email" name="email" required></label>
+          <label>留言：<textarea name="msg" required minlength="10"></textarea></label>
+          <button type="submit">发送</button>
+        </fieldset>
+      </form>
+    </section>
+  </main>
+
+  <footer>
+    <p>&copy; <time datetime="2026">2026</time> 张三</p>
+  </footer>
+
 </body>
 </html>
 ```
 
-保存后，**双击文件**或在文件管理器中"用浏览器打开"。你应该看到一个标题加一段文字。
+把它保存为 `index.html`，浏览器打开。**没有任何样式**也应该结构清晰、可滚动、可点击锚链跳转。
 
-> 💡 提示：`.html` 文件本质就是文本文件，浏览器会按 HTML 规则把它"解码"为可视化页面。
+## 专题深化与配套实验
 
+主线之外的配套讲义、实验和速查工具集中放在这里。首轮按当前实验需要展开，不必逐字通读；上面的编号步骤和后面的闭卷复盘才是主线必做内容。
 
-**二、文档结构详解**
-
-
-
-**2.1 五大必备元素**
-
-
-```html
-<!DOCTYPE html>           <- 告诉浏览器：我是 HTML5
-<html lang="zh-CN">       <- 根标签，lang 用于翻译/朗读
-  <head>...</head>        <- 头部：元信息（不显示）
-  <body>...</body>        <- 身体：可见内容
-</html>
-```
-
-
-**2.2 head 里必装的"五件套"**
-
-
-```html
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>张三的个人主页 | 全栈工程师</title>
-  <meta name="description" content="张三的简历与作品集，专注 Python/Web 开发。">
-  <meta property="og:image" content="https://example.com/cover.png">
-</head>
-```
-
-| 标签 | 作用 | 不写的后果 |
-|------|------|-----------|
-| `charset=UTF-8` | 中文编码 | 中文乱码🀄→???? |
-| `viewport` | 移动端缩放 | 手机上字超小 |
-| `title` | 浏览器标签文字 | 显示文件名 |
-| `description` | 搜索引擎摘要 | 谷歌随机截一段 |
-| `og:image` | 微信/Twitter 分享卡片 | 分享只有链接没图 |
-
-
-**三、语义化标签全集**
-
-
+<details>
+<summary>速查 · 语义化标签全集（用到再查）</summary>
 
 **3.1 什么叫"语义化"？**
 
@@ -393,81 +512,10 @@ HTML 不是给浏览器画像素用的标签清单，而是给整棵 DOM 树标�
 
 > 🎯 **div vs span**：`div` 独占一行（像 `<p>`），`span` 跟文字混排。
 
+</details>
 
-**五、表格**
-
-
-```html
-<table>
-  <thead>
-    <tr><th>姓名</th><th>年龄</th></tr>
-  </thead>
-  <tbody>
-    <tr><td>张三</td><td>25</td></tr>
-    <tr><td>李四</td><td>30</td></tr>
-  </tbody>
-</table>
-```
-
-```
-┌──────┬──────┐
-│ 姓名 │ 年龄 │   <- thead
-├──────┼──────┤
-│ 张三 │ 25   │   <- tbody > tr
-│ 李四 │ 30   │
-└──────┴──────┘
-```
-
-**注意**：表格用于**展示数据**，不要用于排版（那是 1999 年的事）。
-
-
-**六、多媒体**
-
-
-
-**6.1 图片优化**
-
-
-```html
-<!-- 基础 -->
-<img src="cat.jpg" alt="一只橘猫" width="400" height="300" loading="lazy">
-
-<!-- 响应式（不同屏幕加载不同尺寸） -->
-<img src="cat-800.jpg"
-     srcset="cat-400.jpg 400w, cat-800.jpg 800w, cat-1600.jpg 1600w"
-     sizes="(max-width: 600px) 100vw, 50vw"
-     alt="橘猫">
-
-<!-- 不同格式（浏览器选最优） -->
-<picture>
-  <source srcset="cat.avif" type="image/avif">
-  <source srcset="cat.webp" type="image/webp">
-  <img src="cat.jpg" alt="橘猫">
-</picture>
-```
-
-| 属性 | 作用 |
-|------|------|
-| `alt` | 图加载失败时显示的文字 + 屏幕阅读器朗读 |
-| `loading="lazy"` | 滚到附近才加载，**首屏快 50%** |
-| `srcset` | 自动选合适尺寸 |
-| `width/height` | 防止"加载时跳动"（CLS） |
-
-
-**6.2 视频和音频**
-
-
-```html
-<video src="movie.mp4" controls width="600" poster="cover.jpg"></video>
-<audio src="music.mp3" controls></audio>
-```
-
-`controls` 显示播放器、`poster` 是封面图。
-
-
-**八、SEO 基础**
-
-
+<details>
+<summary>速查 · SEO 基础（用到再查）</summary>
 
 **8.1 robots.txt**
 
@@ -524,105 +572,10 @@ Sitemap: https://example.com/sitemap.xml
 
 谷歌看到后能在搜索结果里展示头像、职位等增强信息。
 
+</details>
 
-**九、本课大实战：语义化简历页**
-
-
-
-**任务**
-
-
-写一份完整简历页，包含个人信息、工作经历、项目、联系表单。
-
-
-**完整答案**
-
-
-```html
-<!DOCTYPE html>
-<html lang="zh-CN">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>张三 · 全栈工程师</title>
-  <meta name="description" content="张三的个人简历与作品集">
-</head>
-<body>
-
-  <header>
-    <h1>张三</h1>
-    <p>全栈工程师 · 北京</p>
-    <nav>
-      <ul>
-        <li><a href="#about">关于</a></li>
-        <li><a href="#exp">经历</a></li>
-        <li><a href="#contact">联系</a></li>
-      </ul>
-    </nav>
-  </header>
-
-  <main>
-    <section id="about">
-      <h2>关于我</h2>
-      <p>5 年经验的全栈工程师，擅长 <mark>Python</mark> 与 <mark>React</mark>。</p>
-      <figure>
-        <img src="me.jpg" alt="张三的工作照" loading="lazy">
-        <figcaption>2024 年于公司年会</figcaption>
-      </figure>
-    </section>
-
-    <section id="exp">
-      <h2>工作经历</h2>
-      <article>
-        <h3>ABC 公司 · 高级工程师</h3>
-        <time datetime="2022-03">2022.03</time> - 至今
-        <ul>
-          <li>负责后端 API 开发</li>
-          <li>带 5 人小组</li>
-        </ul>
-      </article>
-    </section>
-
-    <section id="contact" aria-labelledby="contact-title">
-      <h2 id="contact-title">联系我</h2>
-      <form action="/submit" method="POST">
-        <fieldset>
-          <legend>留言</legend>
-          <label>姓名：<input type="text" name="name" required></label>
-          <label>邮箱：<input type="email" name="email" required></label>
-          <label>留言：<textarea name="msg" required minlength="10"></textarea></label>
-          <button type="submit">发送</button>
-        </fieldset>
-      </form>
-    </section>
-  </main>
-
-  <footer>
-    <p>&copy; <time datetime="2026">2026</time> 张三</p>
-  </footer>
-
-</body>
-</html>
-```
-
-把它保存为 `index.html`，浏览器打开。**没有任何样式**也应该结构清晰、可滚动、可点击锚链跳转。
-
-
-**原课自测清单**
-
-
-- [ ] 能解释 HTML / CSS / JS 三层职责
-- [ ] head 里能背出五件套
-- [ ] 不再用 `<div>` 当 header / nav / footer
-- [ ] 每张 `<img>` 都有 `alt`
-- [ ] 表单有 `<label for>` 配对
-- [ ] 知道 input 的 10 种 type
-- [ ] 用 Tab 能走完整个页面
-- [ ] 写完了简历页
-
-
-**🐛 本课常见错误**
-
+<details>
+<summary>速查 · 本课常见错误（用到再查）</summary>
 
 | 现象 | 原因 | 解决 |
 |------|------|------|
@@ -633,15 +586,79 @@ Sitemap: https://example.com/sitemap.xml
 | Tab 不到自定义按钮 | 用了 `<div onclick>` | 改成 `<button>` |
 | `<h1>` 用了好几个 | 滥用 | 一页 1 个 h1 |
 
+</details>
 
-**补充阅读**
+<details>
+<summary>原课补充阅读与外链资源汇总</summary>
 
+**资源**
 
 - MDN HTML 参考：https://developer.mozilla.org/zh-CN/docs/Web/HTML
 - W3C 校验：https://validator.w3.org/
 - 可访问性自查工具：axe DevTools（Chrome 扩展）
 - Schema.org：https://schema.org/
 - HTML 模板生成：emmet 速记法（VS Code 自带）
+
+</details>
+
+<details>
+<summary>原课开篇导言（保留原文备查）</summary>
+
+> 学习目标：能从零写出**结构清晰、对搜索引擎和盲人用户都友好**的网页。
+
+</details>
+
+## 闭卷复盘
+
+先合上笔记作答，再展开核对。哪一题答不完整，就回到对应步骤把原理再推一遍，不要带着模糊点进入下一课。
+
+**本课难点自测（先逐题作答）**
+
+**自测 1 · 语义化标签的价值**
+
+为什么可点击区域应该用 button 而不是 div？至少说出两点。
+
+**自测 2 · label 和表单控件**
+
+为什么表单里的普通按钮要写 type="button"？
+
+<details>
+<summary>展开核对「本课难点自测」的直觉与卡点解析</summary>
+
+**1. 语义化标签的价值**
+
+- 直觉：header、nav、main、article、button 等标签给屏幕阅读器、搜索引擎和键盘用户提供结构；div 没有语义。
+- 卡点：用 div 加 onclick 代替 button，失去键盘聚焦与回车触发。
+
+**2. label 和表单控件**
+
+- 直觉：label 的 for 指向控件 id（或包裹控件），点击文字即可聚焦或切换控件，读屏也能读出名称。
+- 卡点：placeholder 不能替代 label；按钮默认 type 是 submit，在表单里会意外提交。
+
+</details>
+
+<details>
+<summary>核心原理要点清单（自测后展开核对）</summary>
+
+- 可访问性核心：所有交互用原生语义元素（`button`、`label`、`input`、`form`）优先，键盘可操作、焦点顺序合理、焦点可见、错误可被读屏器感知（`aria-live`/`aria-invalid`/`aria-describedby`）。
+- 流式输出的对话区域用 `aria-live="polite"` 让读屏器在内容稳定后播报，避免每来一个 token 就打断；提交按钮在加载时禁用并给出状态文本，防止重复提交。
+- 表单不只用 placeholder 当标签（输入后消失且读屏器不可靠），每个输入必须有显式 `label`；错误提示与字段用 `aria-describedby` 关联。
+
+</details>
+
+<details>
+<summary>原课自查清单汇总（逐项打勾，确认没有漏学）</summary>
+
+**周末 Checklist**
+
+- [ ] 能解释 HTML / CSS / JS 三层职责
+- [ ] head 里能背出五件套
+- [ ] 不再用 `<div>` 当 header / nav / footer
+- [ ] 每张 `<img>` 都有 `alt`
+- [ ] 表单有 `<label for>` 配对
+- [ ] 知道 input 的 10 种 type
+- [ ] 用 Tab 能走完整个页面
+- [ ] 写完了简历页
 
 </details>
 

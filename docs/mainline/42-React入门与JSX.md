@@ -1,6 +1,6 @@
 # 42 React入门与JSX
 
-> React 与流式交互　·　主课　·　本课焦点：给每条消息稳定身份　·　含验收约 1.5 小时
+> React 与流式交互　·　主课　·　本课焦点：给每条消息稳定身份　·　含验收约 2 小时
 
 ## 引子 · 在聊天顶部插入一条消息，原来写给第二条的备注跑到了哪里？
 
@@ -8,7 +8,7 @@
 
 **学到什么程度**　能从输入、状态和稳定标识解释界面变化。协调过程细节放到第 51–52 课。
 
-## 第一层 · 让一条消息先出现在页面上
+## 第 1 步 · 让一条消息先出现在页面上
 
 先用同一个组件显示两条不同的消息。把每条消息看成一份数据，组件根据收到的参数返回这一行的描述。暂时只用一个普通输入框放备注。
 
@@ -188,7 +188,85 @@ export function Avatar({ src, size = 48, name }: Props) {
 ```
 </details>
 
-## 第二层 · 插入一行，旧备注为什么换了主人
+### 一句话理解 React
+
+设点击次数是 0，按钮显示“点击次数 0”。点击一次后，要让界面变成“点击次数 1”。直接操作 DOM 时，你要找到节点并修改文字。用 React 时，组件根据当前数据返回一份界面描述，点击处理函数提交状态更新，React 再根据新描述更新必要的节点。
+
+读下面两段时找出各自把 0 变成 1 的位置。首次渲染和响应点击是两个不同的时刻。
+
+```js
+// 在普通网页上运行
+const button = document.createElement('button')
+let n = 0
+button.textContent = '点击次数: 0'
+button.addEventListener('click', () => {
+  n += 1
+  button.textContent = '点击次数: ' + n
+})
+document.body.appendChild(button)
+```
+
+```jsx
+// 在 React 项目中渲染 <Counter />
+import { useState } from 'react'
+
+export default function Counter() {
+  const [n, setN] = useState(0)
+  return <button onClick={() => setN(n + 1)}>点击次数: {n}</button>
+}
+```
+
+组件每次执行都读到这一轮的状态快照。第一次 n 为 0，点击时 `setN(n + 1)` 请求把下一轮的值设为 1。旧回调里的 n 仍然是 0。下一课会用连续两次更新说明为什么这一点很重要。
+
+### 条件渲染
+
+```tsx
+// 三元
+{isLogin ? <Dashboard/> : <Login/>}
+
+// && 短路
+{hasError && <p style={{color:'red'}}>出错了</p>}
+
+// 提前 return（推荐复杂场景）
+function User({ user }: { user: User | null }) {
+  if (!user) return <p>请登录</p>
+  return <Profile user={user} />
+}
+```
+
+⚠️ **&& 坑**：`{count && <Foo/>}` 当 count 是 0，会渲染出"0"！改成 `{count > 0 && <Foo/>}`。
+
+<details>
+<summary>按需展开 · React 18 / 19 / Server Components 现状</summary>
+
+到 2026 年，主流栈如下：
+
+| 版本 | 关键特性 |
+|---|---|
+| React 18 (2022) | 并发渲染、Suspense、Automatic Batching |
+| React 19 (2024) | `use()` Hook、Actions、Server Components 稳定、表单 hook |
+| React Compiler (2024-2025) | 自动 memo，告别 useMemo/useCallback 滥用 |
+
+**Server Components (RSC)**：组件可以"在服务端渲染、不发送 JS 到客户端"。本课不用，主线第 49 课（Next.js）再深入。
+
+**并发渲染**：React 可以"暂停"一个慢渲染去做更紧急的事，让界面不卡。靠 `useTransition` / `useDeferredValue` 触发。
+
+本课只学**客户端 React + 函数组件 + Hook**——这是 90% 项目的基础。
+
+</details>
+
+<details>
+<summary>按需展开 · React DevTools</summary>
+
+Chrome 扩展商店搜 "React Developer Tools" 装上。多两个面板：
+- **Components**：看组件树、实时改 props/state
+- **Profiler**：录一段操作，看哪个组件渲染了几次、多慢
+
+调试 React 必备，**今天就装**。
+
+</details>
+
+## 第 2 步 · 插入一行，旧备注为什么换了主人
 
 在刚建好的项目中用下方整段替换 `src/App.tsx`。先给 B 写“待复核”，再点“插入 X”。这里先借用下一课的 `useState`，只需知道它保存列表，`setIds` 让组件用新列表再画一次。不要手动改源码来模拟插入，重新加载页面可能会丢掉输入。
 ```tsx
@@ -209,6 +287,8 @@ function Rows({ ids }: { ids: string[] }) {
   ))
 }
 ```
+
+**案例推演（先自己预测结果，再看演示）**
 
 用位置作 key 时，原来第 2 个组件仍在第 2 个位置，显示的消息却成了 A。改用消息 ID 作 key，React 可以在同级列表中找到原来那个 B，即使它已经移到第三位。
 
@@ -233,7 +313,7 @@ return (
 
 把 `key={index}` 换成 `key={id}`，把 `(id, index)` 改为 `(id)`，刷新后从填写备注开始重做。此时再删除 A，B 的输入应该继续跟着 B。不要让每次渲染临时生成的随机数充当身份。
 
-## 第三层 · 如果 B 整行消失，谁替它保存备注
+## 第 3 步 · 如果 B 整行消失，谁替它保存备注
 
 ### 组件拆分原则
 
@@ -268,120 +348,13 @@ const ref = useRef<HTMLInputElement>(null)
 
 99% 用受控；表单大、性能敏感时用非受控（第 46 课 React Hook Form 就是非受控）。
 
-### 原理推演 · 备注应该保存在行组件里，还是提到父组件？
+**原理推演 · 备注应该保存在行组件里，还是提到父组件？**
 
 稳定 key 能帮 React 在重排中识别原来的行。若用户过滤列表使该行真的卸载，局部状态也会消失。取消过滤时使用同一个 key 仍可能得到新实例。若要求备注跨过滤保留，把它放到继续存在的父组件，按消息 ID 存取。若还要求刷新后恢复，就需要更长寿命的存储。
 
 过滤掉 B 再恢复。若产品要求保留备注，就把备注按消息编号存到仍存在的父组件中。换 key 能解决错位，无法让已经卸载的本地状态一直存在。
 
-## 要点复盘
-
-- JSX 是 `React.createElement` 的语法糖，最终生成描述 UI 的普通 JS 对象（虚拟 DOM 元素）；组件名必须大写，`{表达式}` 中不能写语句，`className` 代替 `class`。
-- 渲染是**声明式**的：你只描述“状态为 X 时 UI 长什么样”，React 负责比较新旧元素树并更新真实 DOM（协调/Reconciliation）；不要手动操作 DOM 节点来“配合”React。
-- 列表渲染必须给稳定 `key`（用业务 id，不要用数组下标）：key 是 React 判断组件身份的依据，下标 key 在插入/删除/排序时会导致状态错位到错误项。
-
-<details>
-<summary>难点复盘 · 试着解释案例中发生了什么</summary>
-
-**难点 1 · 为什么列表要 key**
-
-- 直觉：同层 diff 用 key 判断新旧元素是不是同一个；没有 key 或 key 用下标，插入和排序时会错配 DOM 与状态。
-- 卡点：用数组下标当 key，删除中间项后输入框内容串位。
-- 自测：在列表头部插入一项，用 index 做 key 会发生什么？
-
-**难点 2 · 为什么不能直接改 state**
-
-- 直觉：React 靠引用比较判断是否变化，直接改对象再传回同一个引用不会触发渲染；每次渲染是一次函数执行，state 是那次渲染的快照。
-- 卡点：`user.name = 'x'; setUser(user)` 不生效；要产生新对象。
-- 自测：解释为什么 `setCount(count + 1)` 连写三次只加一。
-
-</details>
-
-<details>
-<summary>选读 · 原课补充讲解、速查与练习</summary>
-
-**一句话理解 React**
-
-
-设点击次数是 0，按钮显示“点击次数 0”。点击一次后，要让界面变成“点击次数 1”。直接操作 DOM 时，你要找到节点并修改文字。用 React 时，组件根据当前数据返回一份界面描述，点击处理函数提交状态更新，React 再根据新描述更新必要的节点。
-
-读下面两段时找出各自把 0 变成 1 的位置。首次渲染和响应点击是两个不同的时刻。
-
-```js
-// 在普通网页上运行
-const button = document.createElement('button')
-let n = 0
-button.textContent = '点击次数: 0'
-button.addEventListener('click', () => {
-  n += 1
-  button.textContent = '点击次数: ' + n
-})
-document.body.appendChild(button)
-```
-
-```jsx
-// 在 React 项目中渲染 <Counter />
-import { useState } from 'react'
-
-export default function Counter() {
-  const [n, setN] = useState(0)
-  return <button onClick={() => setN(n + 1)}>点击次数: {n}</button>
-}
-```
-
-组件每次执行都读到这一轮的状态快照。第一次 n 为 0，点击时 `setN(n + 1)` 请求把下一轮的值设为 1。旧回调里的 n 仍然是 0。下一课会用连续两次更新说明为什么这一点很重要。
-
-
-**1. React 18 / 19 / Server Components 现状**
-
-
-到 2026 年，主流栈如下：
-
-| 版本 | 关键特性 |
-|---|---|
-| React 18 (2022) | 并发渲染、Suspense、Automatic Batching |
-| React 19 (2024) | `use()` Hook、Actions、Server Components 稳定、表单 hook |
-| React Compiler (2024-2025) | 自动 memo，告别 useMemo/useCallback 滥用 |
-
-**Server Components (RSC)**：组件可以"在服务端渲染、不发送 JS 到客户端"。本课不用，主线第 49 课（Next.js）再深入。
-
-**并发渲染**：React 可以"暂停"一个慢渲染去做更紧急的事，让界面不卡。靠 `useTransition` / `useDeferredValue` 触发。
-
-本课只学**客户端 React + 函数组件 + Hook**——这是 90% 项目的基础。
-
-
-**6. 条件渲染**
-
-
-```tsx
-// 三元
-{isLogin ? <Dashboard/> : <Login/>}
-
-// && 短路
-{hasError && <p style={{color:'red'}}>出错了</p>}
-
-// 提前 return（推荐复杂场景）
-function User({ user }: { user: User | null }) {
-  if (!user) return <p>请登录</p>
-  return <Profile user={user} />
-}
-```
-
-⚠️ **&& 坑**：`{count && <Foo/>}` 当 count 是 0，会渲染出"0"！改成 `{count > 0 && <Foo/>}`。
-
-
-**10. React DevTools**
-
-
-Chrome 扩展商店搜 "React Developer Tools" 装上。多两个面板：
-- **Components**：看组件树、实时改 props/state
-- **Profiler**：录一段操作，看哪个组件渲染了几次、多慢
-
-调试 React 必备，**今天就装**。
-
-
-**11. 实战：Todo 最简版**
-
+### 实战：Todo 最简版
 
 ```tsx
 // src/App.tsx
@@ -429,19 +402,57 @@ export default function App() {
 
 把它粘进 StackBlitz 的 vite-react-ts 模板，立刻能跑。
 
-
-**🔧 动手 2：扩展 Todo**
-
+#### 🔧 动手 2：扩展 Todo
 
 加一个"全部完成 / 未完成 / 全部"过滤按钮。
 
-**提示**
+<details><summary>提示</summary>
 
 新增 `const [filter, setFilter] = useState<'all'|'done'|'todo'>('all')`，渲染前 `todos.filter(...)`。
+</details>
 
+## 闭卷复盘
 
-**原课自测清单**
+先合上笔记作答，再展开核对。哪一题答不完整，就回到对应步骤把原理再推一遍，不要带着模糊点进入下一课。
 
+**本课难点自测（先逐题作答）**
+
+**自测 1 · 为什么列表要 key**
+
+在列表头部插入一项，用 index 做 key 会发生什么？
+
+**自测 2 · 为什么不能直接改 state**
+
+解释为什么 `setCount(count + 1)` 连写三次只加一。
+
+<details>
+<summary>展开核对「本课难点自测」的直觉与卡点解析</summary>
+
+**1. 为什么列表要 key**
+
+- 直觉：同层 diff 用 key 判断新旧元素是不是同一个；没有 key 或 key 用下标，插入和排序时会错配 DOM 与状态。
+- 卡点：用数组下标当 key，删除中间项后输入框内容串位。
+
+**2. 为什么不能直接改 state**
+
+- 直觉：React 靠引用比较判断是否变化，直接改对象再传回同一个引用不会触发渲染；每次渲染是一次函数执行，state 是那次渲染的快照。
+- 卡点：`user.name = 'x'; setUser(user)` 不生效；要产生新对象。
+
+</details>
+
+<details>
+<summary>核心原理要点清单（自测后展开核对）</summary>
+
+- JSX 是 `React.createElement` 的语法糖，最终生成描述 UI 的普通 JS 对象（虚拟 DOM 元素）；组件名必须大写，`{表达式}` 中不能写语句，`className` 代替 `class`。
+- 渲染是**声明式**的：你只描述“状态为 X 时 UI 长什么样”，React 负责比较新旧元素树并更新真实 DOM（协调/Reconciliation）；不要手动操作 DOM 节点来“配合”React。
+- 列表渲染必须给稳定 `key`（用业务 id，不要用数组下标）：key 是 React 判断组件身份的依据，下标 key 在插入/删除/排序时会导致状态错位到错误项。
+
+</details>
+
+<details>
+<summary>原课自查清单汇总（逐项打勾，确认没有漏学）</summary>
+
+**周末检查**
 
 
 **✅ Checklist**

@@ -1,6 +1,6 @@
 # 43 Hooks、状态快照与副作用
 
-> React 与流式交互　·　主课　·　本课焦点：预测状态更新的结果　·　含验收约 2 小时
+> React 与流式交互　·　主课　·　本课焦点：预测状态更新的结果　·　含验收约 2.5 小时
 
 ## 引子 · 连续收到两段文字，为什么只留下后一段？
 
@@ -8,11 +8,13 @@
 
 **学到什么程度**　能解释触发渲染的状态、跨渲染保留的引用和旧闭包。调度器优先级可后学。
 
-## 第一层 · 把同一次点击里的两次更新写到纸上
+## 第 1 步 · 把同一次点击里的两次更新写到纸上
 
 **先手写 Hooks，别急着上 React Compiler**：本课后半段会出现 `babel-plugin-react-compiler`，它需要在构建链里单独配置，且依赖组件严格遵守不可变与纯函数规则。主线理解 `useState` 快照、`useEffect` 依赖与闭包过期的问题时，先用原生 Hooks 写——把每次渲染当成一张独立快照照片（课内原理小节会展开），才不会把“编译器帮你记忆化”误认为“状态模型本身变了”。
 
 把 `const [text, setText] = useState("")` 放进组件，想象在同一个按钮的点击函数里依次执行 `setText(text + "申")` 和 `setText(text + "请")`。本次渲染时 `text = ""`。先把表达式里的 text 都替换成这个值，暂时不要执行任何更新。两个表达式分别得到“申”和“请”。看看队列里究竟排进去了什么。
+
+**案例推演（先自己预测结果，再看演示）**
 
 两次都读取同一份空串，队列里放进了两个替换值，后一个覆盖前一个。换成两次 `setText(t => t + 片段)`，把第一步算出的“申”交给第二步，才拼成“申请”。
 
@@ -131,7 +133,44 @@ React 把你排队的更新按顺序应用：直接值更新相当于替换队�
 
 React 协调（Reconciliation）靠元素的**类型 + key + 组件位置**判断“这是同一个实例还是全新实例”。如果用数组下标当 key，在列表头部插入一项后，原来第 0 项的 key 变成第 1 项，React 会复用原组件实例并保留它的内部 state（比如输入框未保存内容），导致“文字串行”。给稳定业务 ID（如 `ticket.id`）才能保住组件身份与局部状态。
 
-## 第二层 · 把替换值改成计算步骤
+<details>
+<summary>按需展开 · 为什么有 Hooks</summary>
+
+2018 年前，React 状态只能用 class 组件：
+
+```tsx
+// 旧时代痛苦
+class Counter extends React.Component {
+  constructor(props) {
+    super(props)
+    this.state = { n: 0 }
+    this.inc = this.inc.bind(this)   // 又要 bind this
+  }
+  inc() { this.setState({ n: this.state.n + 1 }) }
+  componentDidMount() { /* 副作用 */ }
+  componentDidUpdate() { /* 同样的副作用又要写一遍 */ }
+  componentWillUnmount() { /* 还要清理 */ }
+  render() { return <button onClick={this.inc}>{this.state.n}</button> }
+}
+```
+
+两大痛：
+1. **this 地狱**——每个方法都要 bind
+2. **逻辑无法复用**——同一份"订阅 - 取消订阅"要在三个生命周期里写
+
+Hook 把状态和副作用变成「**函数**」，可以像乐高一样自由组合：
+
+```tsx
+function Counter() {
+  const [n, setN] = useState(0)
+  useEffect(() => { /* 副作用 */ return () => { /* 清理 */ } }, [])
+  return <button onClick={() => setN(n + 1)}>{n}</button>
+}
+```
+
+</details>
+
+## 第 2 步 · 把替换值改成计算步骤
 
 用普通 JavaScript 重演一次。这里仅模拟更新队列的计算，省去组件和调度，先把结果算对。
 ```js
@@ -148,7 +187,61 @@ console.log(apply(["旧", () => "", t => t + "请"]))
 ```
 三行依次是“请”“申请”“请”。第二组的后一步能拿到前一步的结果。第三组中途清空了内容，函数式写法也照样执行清空指令。
 
-## 第三层 · 文字拼对了，为什么还会混入上一道题
+### useReducer
+
+state 多、转换复杂时，把"怎么变"集中到一个 reducer 里：
+
+```tsx
+type Action =
+  | { type: 'add'; text: string }
+  | { type: 'toggle'; id: number }
+  | { type: 'remove'; id: number }
+
+function reducer(state: Todo[], action: Action): Todo[] {
+  switch (action.type) {
+    case 'add': return [...state, { id: Date.now(), text: action.text, done: false }]
+    case 'toggle': return state.map(t => t.id === action.id ? { ...t, done: !t.done } : t)
+    case 'remove': return state.filter(t => t.id !== action.id)
+  }
+}
+
+function App() {
+  const [todos, dispatch] = useReducer(reducer, [])
+  return <button onClick={() => dispatch({ type: 'add', text: 'Hi' })}>+</button>
+}
+```
+
+类比：useState 是「**散装变量**」，useReducer 是「**状态机**」——所有变更走 dispatch，可追溯可测试。
+
+判断：**state 字段超过 3 个 + 转换逻辑复杂时**用 useReducer。
+
+<details>
+<summary>按需展开 · useContext</summary>
+
+跨层传值，避免 props 钻孔：
+
+```tsx
+const ThemeCtx = createContext<'light' | 'dark'>('light')
+
+function App() {
+  return <ThemeCtx.Provider value="dark"><Page/></ThemeCtx.Provider>
+}
+
+function Page() {
+  return <Title/>
+}
+
+function Title() {
+  const theme = useContext(ThemeCtx)
+  return <h1 className={theme}>Hi</h1>
+}
+```
+
+⚠️ **Provider 的 value 变 → 所有用 useContext 的子组件都重渲**。性能优化看 第 44 课。
+
+</details>
+
+## 第 3 步 · 文字拼对了，为什么还会混入上一道题
 
 假设先问 VPN，再问邮箱，VPN 的最后一个片段姗姗来迟。即使拼接完全正确，这个片段也不应该再被接收。每次提交生成一个序号，决定谁还能更新界面。
 
@@ -175,11 +268,11 @@ useEffect(() => { renderCount.current += 1 })
 
 ⚠️ **不要在渲染期读 ref.current** 来决定 UI——它不会触发更新。
 
-### 原理推演 · 请求序号和页面文字为什么要放在两处？
+**原理推演 · 请求序号和页面文字为什么要放在两处？**
 
 组件内普通局部变量会随下一次执行重新初始化。ref 能跨渲染保存当前请求号，更新 current 却不会自动重画界面。把序号存在 ref 中供完成回调核对，把用户正在读的答案放在 state。让旧请求最后完成，确认它能看到最新序号，又不会把先前的文字写回来。
 
-## 第四层 · 组件离开页面，谁来停止接收
+## 第 4 步 · 组件离开页面，谁来停止接收
 
 ### useEffect
 
@@ -346,70 +439,8 @@ function User({ promise }: { promise: Promise<User> }) {
 - **React Compiler 1.0**（2025 年 10 月正式发布）会在编译期自动推断哪些值和 JSX 子树需要记忆化（memoization）。它减轻手写 `useMemo/useCallback` 的负担，但**修不了错误的 effect 依赖、竞态请求和纯函数违规**。
 - **并发渲染（Concurrent Rendering）**：React 在更新紧急状态（如用户输入框打字）和非紧急状态（如背后渲染长对话列表）时，可以让高优先级更新打断尚未提交的渲染工作。**渲染阶段因此必须可重入、无副作用**；副作用统一放到已提交后的 effect 或事件中。这也解释了为什么 `requestIdleCallback` 版的玩具 mini-react 和真实 React Scheduler 差距很大（原课早期评测–W10 自己也注明部分为教学简化）。
 
-## 项目练习 · 慢响应实验
-
-在 React 组件内用 `useRef(0)` 保存序号。每次提交先 `const mine = ++seq.current`，清空旧来源，发送 JSON 请求。检查 `response.ok` 后再把 `await response.json()` 交给解析器。成功、失败和 finally 更新状态前都检查 `mine === seq.current`。卸载时取消挂起请求，取消错误不显示成系统故障。
-
-让 A 请求延迟 900 ms，B 只用 100 ms。用户先搜 VPN，再搜邮箱。如果把序号写成组件内普通局部变量，重新渲染会重置它。若只在成功分支判断，旧请求失败仍会覆盖新结果。给这两种情况各写一条测试。
-
 <details>
-<summary>难点复盘 · 试着解释案例中发生了什么</summary>
-
-**难点 1 · 状态快照与闭包陷阱**
-
-- 直觉：每次渲染的 count 是常量，事件处理函数捕获的是那次渲染的值；函数式更新 `setCount(c => c + 1)` 能拿到最新值。
-- 卡点：定时器或异步回调里读旧 state；依赖数组漏项导致 useEffect 读到旧值。
-- 自测：为什么连续调用三次 `setCount(count + 1)` 只加一，而传函数就加三？
-
-**难点 2 · useEffect 的依赖与清理**
-
-- 直觉：依赖数组决定什么时候重新执行；清理函数在下一次执行前和卸载时运行，用来取消订阅、定时器、请求。
-- 卡点：依赖里放了每次新建的对象或函数导致死循环；不写清理造成重复订阅；StrictMode 开发环境会双执行以暴露问题。
-- 自测：一个 useEffect 里开了 setInterval，应该在哪里清理？依赖写什么？
-
-</details>
-
-<details>
-<summary>选读 · 原课补充讲解、速查与练习</summary>
-
-**为什么有 Hooks**
-
-
-2018 年前，React 状态只能用 class 组件：
-
-```tsx
-// 旧时代痛苦
-class Counter extends React.Component {
-  constructor(props) {
-    super(props)
-    this.state = { n: 0 }
-    this.inc = this.inc.bind(this)   // 又要 bind this
-  }
-  inc() { this.setState({ n: this.state.n + 1 }) }
-  componentDidMount() { /* 副作用 */ }
-  componentDidUpdate() { /* 同样的副作用又要写一遍 */ }
-  componentWillUnmount() { /* 还要清理 */ }
-  render() { return <button onClick={this.inc}>{this.state.n}</button> }
-}
-```
-
-两大痛：
-1. **this 地狱**——每个方法都要 bind
-2. **逻辑无法复用**——同一份"订阅 - 取消订阅"要在三个生命周期里写
-
-Hook 把状态和副作用变成「**函数**」，可以像乐高一样自由组合：
-
-```tsx
-function Counter() {
-  const [n, setN] = useState(0)
-  useEffect(() => { /* 副作用 */ return () => { /* 清理 */ } }, [])
-  return <button onClick={() => setN(n + 1)}>{n}</button>
-}
-```
-
-
-**5. useMemo / useCallback**
-
+<summary>按需展开 · useMemo / useCallback</summary>
 
 ```tsx
 // useMemo：缓存计算结果
@@ -449,64 +480,10 @@ plugins: [react({ babel: { plugins: ['babel-plugin-react-compiler'] } })]
 
 口诀：**"先把代码写清楚，性能交给 Compiler"**。
 
+</details>
 
-**6. useReducer**
-
-
-state 多、转换复杂时，把"怎么变"集中到一个 reducer 里：
-
-```tsx
-type Action =
-  | { type: 'add'; text: string }
-  | { type: 'toggle'; id: number }
-  | { type: 'remove'; id: number }
-
-function reducer(state: Todo[], action: Action): Todo[] {
-  switch (action.type) {
-    case 'add': return [...state, { id: Date.now(), text: action.text, done: false }]
-    case 'toggle': return state.map(t => t.id === action.id ? { ...t, done: !t.done } : t)
-    case 'remove': return state.filter(t => t.id !== action.id)
-  }
-}
-
-function App() {
-  const [todos, dispatch] = useReducer(reducer, [])
-  return <button onClick={() => dispatch({ type: 'add', text: 'Hi' })}>+</button>
-}
-```
-
-类比：useState 是「**散装变量**」，useReducer 是「**状态机**」——所有变更走 dispatch，可追溯可测试。
-
-判断：**state 字段超过 3 个 + 转换逻辑复杂时**用 useReducer。
-
-
-**7. useContext**
-
-
-跨层传值，避免 props 钻孔：
-
-```tsx
-const ThemeCtx = createContext<'light' | 'dark'>('light')
-
-function App() {
-  return <ThemeCtx.Provider value="dark"><Page/></ThemeCtx.Provider>
-}
-
-function Page() {
-  return <Title/>
-}
-
-function Title() {
-  const theme = useContext(ThemeCtx)
-  return <h1 className={theme}>Hi</h1>
-}
-```
-
-⚠️ **Provider 的 value 变 → 所有用 useContext 的子组件都重渲**。性能优化看 第 44 课。
-
-
-**9. 实战：搜索框（防抖 + transition）**
-
+<details>
+<summary>按需展开 · 实战：搜索框（防抖 + transition）</summary>
 
 ```tsx
 // src/components/Search.tsx
@@ -593,9 +570,61 @@ export function Modal({ open, onClose, children }: Props) {
 }
 ```
 
+</details>
 
-**原课自测清单**
+## 专题深化与配套实验
 
+主线之外的配套讲义、实验和速查工具集中放在这里。首轮按当前实验需要展开，不必逐字通读；上面的编号步骤和后面的闭卷复盘才是主线必做内容。
+
+### 专项练习 · 慢响应实验
+
+在 React 组件内用 `useRef(0)` 保存序号。每次提交先 `const mine = ++seq.current`，清空旧来源，发送 JSON 请求。检查 `response.ok` 后再把 `await response.json()` 交给解析器。成功、失败和 finally 更新状态前都检查 `mine === seq.current`。卸载时取消挂起请求，取消错误不显示成系统故障。
+
+让 A 请求延迟 900 ms，B 只用 100 ms。用户先搜 VPN，再搜邮箱。如果把序号写成组件内普通局部变量，重新渲染会重置它。若只在成功分支判断，旧请求失败仍会覆盖新结果。给这两种情况各写一条测试。
+
+## 闭卷复盘
+
+先合上笔记作答，再展开核对。哪一题答不完整，就回到对应步骤把原理再推一遍，不要带着模糊点进入下一课。
+
+**本课难点自测（先逐题作答）**
+
+**自测 1 · 状态快照与闭包陷阱**
+
+为什么连续调用三次 `setCount(count + 1)` 只加一，而传函数就加三？
+
+**自测 2 · useEffect 的依赖与清理**
+
+一个 useEffect 里开了 setInterval，应该在哪里清理？依赖写什么？
+
+<details>
+<summary>展开核对「本课难点自测」的直觉与卡点解析</summary>
+
+**1. 状态快照与闭包陷阱**
+
+- 直觉：每次渲染的 count 是常量，事件处理函数捕获的是那次渲染的值；函数式更新 `setCount(c => c + 1)` 能拿到最新值。
+- 卡点：定时器或异步回调里读旧 state；依赖数组漏项导致 useEffect 读到旧值。
+
+**2. useEffect 的依赖与清理**
+
+- 直觉：依赖数组决定什么时候重新执行；清理函数在下一次执行前和卸载时运行，用来取消订阅、定时器、请求。
+- 卡点：依赖里放了每次新建的对象或函数导致死循环；不写清理造成重复订阅；StrictMode 开发环境会双执行以暴露问题。
+
+</details>
+
+<details>
+<summary>核心原理要点清单（自测后展开核对）</summary>
+
+- `useState` 返回当前渲染的**状态快照**与 setter：同一次事件里连续 `setCount(count+1)` 三次，读到的都是同一个旧 `count`，最终只加 1；函数式更新 `setCount(c=>c+1)` 依次作用于队列中的前一个状态，三次加 3。
+- `useEffect` 用于把组件同步到**外部系统**（订阅、定时器、网络、DOM）；依赖数组决定何时重新执行，返回清理函数在卸载或依赖变化前执行；不要在 effect 里做“由状态推导状态”的事（用渲染期计算或事件处理函数）。
+- `useRef` 保存跨渲染可变值且不触发重渲染（适合定时器 id、最新值引用）；`useMemo/useCallback` 是性能优化而非语义保证，不要用它们掩盖错误的依赖数组。
+- 状态更新是异步批处理的（React 18+ 自动批处理）：更新后不要立刻读 state 期望新值，需要基于旧值计算用函数式更新，需要监听变化用 effect。
+
+</details>
+
+<details>
+<summary>原课自查清单汇总（逐项打勾，确认没有漏学）</summary>
+
+**周末检查**
 
 
 **✅ Checklist**

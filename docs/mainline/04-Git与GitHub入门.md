@@ -8,7 +8,7 @@
 
 **学到什么程度**　能分清提交、分支与未提交改动。对象存储格式可以后学。
 
-## 第一层 · 让 Git 先有一个可以比较的起点
+## 第 1 步 · 让 Git 先有一个可以比较的起点
 
 请使用独立的练习目录。先确认 Git 能运行，给练习仓库配置提交者身份，再保存一份初始文件。
 
@@ -79,7 +79,7 @@ git switch -c practice
 ```
 运行 `git status --short`，没有输出就表示起点干净。下面两次编辑按引子的顺序做一遍即可。
 
-## 第二层 · 把同一个文件留在三个不同的时刻
+## 第 2 步 · 把同一个文件留在三个不同的时刻
 
 ```powershell
 Add-Content -LiteralPath rules.txt -Value '有资料要给出处'
@@ -90,6 +90,8 @@ git diff --cached -- rules.txt
 git diff -- rules.txt
 ```
 先只看状态里的两个 M。左边记暂存区相对上次提交的变化，右边记工作区相对暂存区的变化。
+
+**案例推演（先自己预测结果，再看演示）**
 
 把上次提交、暂存区和工作目录写成三列，新增行数依次是 0、1、2。`git diff` 比较后两列，只显示第二行。`git diff --cached` 比较前两列，只显示第一行。暂存保存的是执行 add 时的内容。
 
@@ -110,13 +112,13 @@ git diff -- rules.txt
 | 本地仓库 | 你机器上的存档 | 自己的存档槽 |
 | 远程仓库 | GitHub 上的存档 | 云端备份 |
 
-## 第三层 · 只交付第一条规则，第二条去哪了
+## 第 3 步 · 只交付第一条规则，第二条去哪了
 
 在这个独立练习里运行 `git commit -m "记录引用要求"`。用 `git show HEAD:rules.txt` 读提交，再用 `Get-Content rules.txt` 读工作区。若两行都进了提交，回想一下你有没有再次执行 add。
 
 ### 核心 10 命令场景手册 📚
 
-#### 1. `git init` —— 创建仓库
+#### `git init` —— 创建仓库
 
 > 场景：你写了一个新项目，想用 Git 管理。
 
@@ -127,7 +129,7 @@ git init
 
 会生成隐藏的 `.git` 目录（这就是仓库本体，别删）。
 
-#### 2. `git clone` —— 克隆别人的仓库
+#### `git clone` —— 克隆别人的仓库
 
 > 场景：你想要别人在 GitHub 上的项目代码。
 
@@ -135,7 +137,7 @@ git init
 git clone https://github.com/torvalds/linux.git
 ```
 
-#### 3. `git add` —— 加入暂存区
+#### `git add` —— 加入暂存区
 
 > 场景：改完文件，告诉 Git "这次提交要带上它们"。
 
@@ -144,7 +146,7 @@ git add README.md           # 加单个文件
 git add .                   # 加全部改动
 ```
 
-#### 4. `git commit` —— 存档
+#### `git commit` —— 存档
 
 > 场景：到了一个里程碑，存一下。
 
@@ -152,7 +154,7 @@ git add .                   # 加全部改动
 git commit -m "feat: 添加登录页面"
 ```
 
-#### 5. `git push` —— 推到远程
+#### `git push` —— 推到远程
 
 > 场景：把本地存档传到 GitHub。
 
@@ -160,7 +162,7 @@ git commit -m "feat: 添加登录页面"
 git push origin main
 ```
 
-#### 6. `git pull` —— 拉取远程更新
+#### `git pull` —— 拉取远程更新
 
 > 场景：同事更新了代码，你要同步下来。
 
@@ -168,7 +170,7 @@ git push origin main
 git pull origin main
 ```
 
-#### 7. `git branch` —— 分支管理
+#### `git branch` —— 分支管理
 
 > 场景：你想在不影响主线的情况下试个新功能。
 
@@ -178,14 +180,14 @@ git branch feature/login    # 新建分支
 git branch -d old-branch    # 删除分支
 ```
 
-#### 8. `git checkout` / `git switch` —— 切换分支
+#### `git checkout` / `git switch` —— 切换分支
 
 ```bash
 git switch feature/login        # 切到分支
 git switch -c feature/signup    # 新建并切换
 ```
 
-#### 9. `git merge` —— 合并分支
+#### `git merge` —— 合并分支
 
 > 场景：feature 分支测好了，合到 main。
 
@@ -194,7 +196,7 @@ git switch main
 git merge feature/login
 ```
 
-#### 10. `git log` —— 看历史
+#### `git log` —— 看历史
 
 ```bash
 git log --oneline --graph --all    # 漂亮的图形化历史
@@ -213,11 +215,11 @@ git log
 
 看到一条提交记录就成功了。
 
-### 原理推演 · 分支切回去，为什么改动也跟过去？
+**原理推演 · 分支切回去，为什么改动也跟过去？**
 
 在一个干净练习仓库，从同一提交创建两个分支。改一行但不提交，切到内容相同的分支时，那一行通常仍在。分支名指向提交，尚未提交的内容还在工作目录。若切换会覆盖本地修改，Git 通常会阻止操作。先看 `git status` 和差异，再决定把修改保存到哪个分支。
 
-## 第四层 · 让别人也能看懂这次提交
+## 第 4 步 · 让别人也能看懂这次提交
 
 现在单独提交第二条。想象审阅者只看到两次差异，他能分别给“有资料”和“没资料”写出验收问题吗？推送和拉取请求可以在本地验证通过后再做。
 
@@ -283,7 +285,30 @@ gh auth login
 </details>
 
 <details>
-<summary>按需展开 · 第一个 PR 实战 🎯</summary>
+<summary>速查 · 约定式提交规范 ✍️</summary>
+
+让你的提交信息一眼能看懂：
+
+```
+<类型>(<范围>): <简短描述>
+
+[可选的详细说明]
+```
+
+| 类型 | 含义 | 例子 |
+|------|------|------|
+| feat | 新功能 | `feat(auth): 添加微信登录` |
+| fix | 修 bug | `fix(api): 修正空指针` |
+| docs | 文档 | `docs: 更新 README` |
+| style | 格式（不影响逻辑） | `style: 统一缩进` |
+| refactor | 重构 | `refactor: 抽取工具函数` |
+| test | 测试 | `test: 添加登录用例` |
+| chore | 杂项 | `chore: 升级依赖` |
+
+</details>
+
+<details>
+<summary>速查 · 第一个 PR 实战 🎯</summary>
 
 PR = Pull Request = "请把我的改动合并到你的项目里"。开源协作的标准动作。
 
@@ -325,59 +350,12 @@ PR = Pull Request = "请把我的改动合并到你的项目里"。开源协作�
 
 </details>
 
-## 要点复盘
+## 专题深化与配套实验
 
-- Git 的核心模型是**提交快照的有向无环图 + 分支指针**：提交不可变，分支只是可移动指针；理解这个模型后 rebase/merge/reset 就不再是背命令。
-- 回滚安全原则：不要对已共享的历史做 `push --force`；用新提交 revert 而不是改写历史；提交前看 `git diff --staged`，不把密钥与临时文件提交进仓库。
-
-<details>
-<summary>难点复盘 · 试着解释案例中发生了什么</summary>
-
-**难点 1 · 四个区域与"我明明改了"**
-
-- 直觉：工作区（改文件）到暂存区（git add）到本地仓库（git commit）到远程（git push）；commit 是整棵项目树的一个快照，不是一条 diff。
-- 卡点：add 了没 commit、commit 了没 push、push 前没拉，任何一步漏掉都会出现"改了却看不到"。
-- 自测：用 `git status` 和 `git log --oneline` 判断一次修改停在了哪一步。
-
-**难点 2 · 分支为什么很轻，冲突又是怎么来的**
-
-- 直觉：分支只是指向某个提交的可移动指针，HEAD 指向当前分支；创建分支几乎零成本。
-- 卡点：两个分支从同一祖先分叉后改了同一文件的同一区域，Git 无法替你猜保留哪边，只能标记冲突让人决定。
-- 自测：为什么"先 pull 再 push"能减少冲突，却不能消除语义冲突？
-
-</details>
+主线之外的配套讲义、实验和速查工具集中放在这里。首轮按当前实验需要展开，不必逐字通读；上面的编号步骤和后面的闭卷复盘才是主线必做内容。
 
 <details>
-<summary>选读 · 原课补充讲解、速查与练习</summary>
-
-> 不会 Git 的程序员就像不会保存文件的作家——所有努力都可能瞬间归零。
-
-
-**七、约定式提交规范 ✍️**
-
-
-让你的提交信息一眼能看懂：
-
-```
-<类型>(<范围>): <简短描述>
-
-[可选的详细说明]
-```
-
-| 类型 | 含义 | 例子 |
-|------|------|------|
-| feat | 新功能 | `feat(auth): 添加微信登录` |
-| fix | 修 bug | `fix(api): 修正空指针` |
-| docs | 文档 | `docs: 更新 README` |
-| style | 格式（不影响逻辑） | `style: 统一缩进` |
-| refactor | 重构 | `refactor: 抽取工具函数` |
-| test | 测试 | `test: 添加登录用例` |
-| chore | 杂项 | `chore: 升级依赖` |
-
-
-**八、常见报错解决方案 🚨**
-
-
+<summary>速查 · 常见报错解决方案 🚨（用到再查）</summary>
 
 **merge conflict（合并冲突）**
 
@@ -434,9 +412,56 @@ git push origin main
 
 ⚠️ 立刻去服务商**重置那个密钥**！Git 历史里清掉很麻烦，公开仓库等于已泄露。
 
+</details>
 
-**原课自测清单**
+<details>
+<summary>原课开篇导言（保留原文备查）</summary>
 
+> 不会 Git 的程序员就像不会保存文件的作家——所有努力都可能瞬间归零。
+
+</details>
+
+## 闭卷复盘
+
+先合上笔记作答，再展开核对。哪一题答不完整，就回到对应步骤把原理再推一遍，不要带着模糊点进入下一课。
+
+**本课难点自测（先逐题作答）**
+
+**自测 1 · 四个区域与"我明明改了"**
+
+用 `git status` 和 `git log --oneline` 判断一次修改停在了哪一步。
+
+**自测 2 · 分支为什么很轻，冲突又是怎么来的**
+
+为什么"先 pull 再 push"能减少冲突，却不能消除语义冲突？
+
+<details>
+<summary>展开核对「本课难点自测」的直觉与卡点解析</summary>
+
+**1. 四个区域与"我明明改了"**
+
+- 直觉：工作区（改文件）到暂存区（git add）到本地仓库（git commit）到远程（git push）；commit 是整棵项目树的一个快照，不是一条 diff。
+- 卡点：add 了没 commit、commit 了没 push、push 前没拉，任何一步漏掉都会出现"改了却看不到"。
+
+**2. 分支为什么很轻，冲突又是怎么来的**
+
+- 直觉：分支只是指向某个提交的可移动指针，HEAD 指向当前分支；创建分支几乎零成本。
+- 卡点：两个分支从同一祖先分叉后改了同一文件的同一区域，Git 无法替你猜保留哪边，只能标记冲突让人决定。
+
+</details>
+
+<details>
+<summary>核心原理要点清单（自测后展开核对）</summary>
+
+- Git 的核心模型是**提交快照的有向无环图 + 分支指针**：提交不可变，分支只是可移动指针；理解这个模型后 rebase/merge/reset 就不再是背命令。
+- 回滚安全原则：不要对已共享的历史做 `push --force`；用新提交 revert 而不是改写历史；提交前看 `git diff --staged`，不把密钥与临时文件提交进仓库。
+
+</details>
+
+<details>
+<summary>原课自查清单汇总（逐项打勾，确认没有漏学）</summary>
+
+**我学完了吗？✅ checklist**
 
 - [ ] 能讲清楚 工作区/暂存区/本地仓库/远程仓库 四个区域
 - [ ] 会用 init / add / commit / push / pull

@@ -1,6 +1,6 @@
 # 20 FastAPI入门
 
-> 后端、数据库与部署　·　主课　·　本课焦点：跑通真实的只读接口　·　含验收约 2 小时
+> 后端、数据库与部署　·　主课　·　本课焦点：跑通真实的只读接口　·　含验收约 3 小时
 
 ## 引子 · 问题只有三个空格，要让模型回答吗？
 
@@ -8,7 +8,7 @@
 
 **学到什么程度**　能按请求解释校验、依赖创建与清理。首轮不用研究框架的路由匹配源码。
 
-## 第一层 · 让一次请求真的进到函数里
+## 第 1 步 · 让一次请求真的进到函数里
 
 **实验边界**　配套应用已实现 `POST /ask`。在终端启动服务后，在浏览器访问 `http://127.0.0.1:8000/docs`。创建工单、登录和健康检查是要自己增加的项目功能。原课的 Conduit 示例另用一套数据模型，可用同样的接口设计方法练习。
 
@@ -76,7 +76,22 @@ def create_article(payload: ArticleIn):             # 请求体（自动 422）
 
 客户端传来的是一段 JSON。路由匹配决定找谁处理，参数声明告诉框架从哪里取值。先只观察处理函数有没有被调用。
 
-## 第二层 · 为什么长度大于零也要拒绝
+<details>
+<summary>按需展开 · 为什么是 FastAPI</summary>
+
+- **异步原生**：基于 ASGI（Starlette），单进程并发上万连接
+- **类型即合约**：Pydantic 模型一处定义，三处复用（校验 / 文档 / 序列化）
+- **自动 OpenAPI**：访问 `/docs` 直接交互式调试
+- **依赖注入**：清晰的可测试架构
+- **生态**：SQLModel / SQLAlchemy / Tortoise / Beanie 任选
+
+直接对比 Flask：Flask 你要自己写 Marshmallow / apispec / pytest fixtures，FastAPI 全部内置。
+
+</details>
+
+## 第 2 步 · 为什么长度大于零也要拒绝
+
+**案例推演（先自己预测结果，再看演示）**
 
 只设最短长度为 1，三个空格也够长。先去除首尾空白，再检查长度，合法输入才交给查询函数。给查询函数装一个计数器，连续送入空白和 `" VPN "`，期望只调用一次，收到的内容是 VPN。
 
@@ -132,7 +147,7 @@ class UserOut(BaseModel):
 
 `from_attributes=True`（旧名 `orm_mode`）让你能 `UserOut.model_validate(user_orm_obj)` 直接转换 SQLAlchemy 对象。
 
-## 第三层 · 把列表换成数据库，出错时谁归还连接
+## 第 3 步 · 把列表换成数据库，出错时谁归还连接
 
 ### 依赖注入（核心！）
 
@@ -171,7 +186,7 @@ def delete_article(id: int, _: None = Depends(require_admin)):
 
 观察：`require_admin` 嵌套依赖了 `get_current_user`，后者又嵌套了 `get_db`。FastAPI 会按拓扑顺序执行，并把同一请求的 `get_db` 共享。
 
-### 原理推演 · 同一个查询服务能共用，数据库会话也能共用吗？
+**原理推演 · 同一个查询服务能共用，数据库会话也能共用吗？**
 
 把依赖分成两类。进程启动时可以建立可并发复用的连接池，每个请求再从池中取得独立的工作会话。甲的事务回滚不应让乙失去未提交的修改。用含 yield 和 finally 的依赖表达借出与归还，测试时让业务函数主动抛错，核对连接是否仍归还。事务是否提交是另一项明确的业务决定。
 
@@ -191,126 +206,7 @@ async def lifespan(app: FastAPI):
 app = FastAPI(lifespan=lifespan)
 ```
 
-## 第四层 · 给调用方一个可判断的结果
-
-### 全局异常处理
-
-```python
-from fastapi import Request
-from fastapi.responses import JSONResponse
-
-class BizError(Exception):
-    def __init__(self, code: str, message: str, status: int = 400):
-        self.code, self.message, self.status = code, message, status
-
-@app.exception_handler(BizError)
-async def biz_error_handler(req: Request, exc: BizError):
-    return JSONResponse(
-        status_code=exc.status,
-        content={"error": {"code": exc.code, "message": exc.message}},
-    )
-```
-
-业务里直接 `raise BizError("EMAIL_TAKEN", "邮箱已注册", 409)`，前端拿到统一结构。
-
-刚才的小程序只返回 `received`，不能拿它做课末的引用检查。现在切换到仓库服务的 `/ask`。依次发送空白、VPN 申请入口、VPN 报销标准。后两次都能成功处理，一个有引用，一个缺证据。要区分它们，除了 HTTP 状态码还要查看响应体中的 status。
-
-## 要点复盘
-
-- FastAPI 的依赖注入（`Depends`）是认证与租户隔离的天然位置：从 token/会话解析出 principal 后注入路由函数，业务函数永远不接收前端传来的 `tenant_id`/`user_id` 作为权限依据。
-- Pydantic 请求/响应模型定义边界契约：`extra='forbid'` 防越权字段、`response_model` 过滤内部字段防泄露；同步路由函数里不能直接调阻塞库（用 `def` 让 FastAPI 放线程池，或全链路 `async` 且用异步客户端）。
-- 异常处理要分层：请求校验由 FastAPI 自动 422；业务冲突返回 409；未捕获异常统一 500 且响应不泄露堆栈；日志记录 trace_id 与错误分类，不记录密码/完整隐私文本。
-
-## 配套实验 · 企业 IT 服务台实验
-
-一家虚构企业有四条公开制度，一条仅乙部门可见的公告，一条已废止的旧规。让员工查到正确的原文，证据不足时明确说不知道。需要办事时，先生成草稿，再由有权限的人确认。
-
-### 在本机跑起来
-
-在已下载的 [项目代码](https://github.com/borderf/python-agent-lab) 根目录激活 Python 3.12 环境。实验无需云端密钥。如果配置过本地模型，在当前 PowerShell 执行 `$env:HELPDESK_MODEL=""`，先使用离线规则。
-
-```powershell
-python -m pip install -r requirements.txt
-python -m examples.helpdesk
-python -m examples.retrieval_lab
-python -m uvicorn examples.helpdesk:app --host 127.0.0.1 --port 8000
-```
-
-打开 [本机接口调试页](http://127.0.0.1:8000/docs)，展开 POST /ask，点 Try it out，输入 `{"question":"VPN 申请入口"}`，执行后应看到 `quote`、`F2` 和申请原文。改为 `VPN 报销标准` 应返回 `unknown`。用 Ctrl+C 停掉服务。
-
-### 哪些已经能跑
-
-本课先完成 `/ask` 验证。下表后两项会在 Agent 阶段动手，想预览时可在停止服务后运行下面的命令。
-
-```powershell
-python -m pip install -r requirements-agent.txt
-python -m examples.approval_lab
-python -m examples.mcp_lab
-python -m unittest discover -s tests -v
-```
-
-最后一条命令应以 `OK` 结束。若显示 `skipped`，检查跳过原因和安装依赖所用的解释器。MCP 测试会启动本地 Python 子进程。LangGraph 演示使用临时 SQLite 文件，结束后自动清理。
-
-| 文件 | 实现范围 | 动手改一个条件 |
-| --- | --- | --- |
-| `examples/retrieval_lab.py` | 字面检索、手工向量或可选本地嵌入、RRF | 加入没见过的说法 |
-| `examples/helpdesk.py` | 只读 FastAPI、规则选文或本地模型选文 | 复现误答并分组评测 |
-| `examples/approval_lab.py` | 独立的 LangGraph 审批与模拟工单回执 | 重启和重复提交 |
-| `examples/mcp_lab.py` | 本地标准输入输出，只读工具 | 验证兼容性 |
-
-### 自己完成的毕业项目
-
-沿用制度导入器的数据，先写只读查询，再做提问界面。服务端从登录态确定身份，问答只读，另一个接口保存待确认工单，人工确认时重验权限、写入并返回可查询的单号。保留回放测试。
-
-配套代码没有接入公司身份系统、真实工单平台或生产向量库。`/ask` 不会创建工单。当前先验证查询，毕业演示时再补齐身份校验、审批与重复提交的记录。
-
-## 项目练习 · V0.1 项目初始化、目录、配置、日志、测试
-
-- **目标**：一个能跑、能测、能配置的最小 Python 服务骨架。
-- **不变量**：密钥不进代码库；配置来自环境变量；日志不打印密钥/PII；测试不依赖外网。
-- **目录建议**：`app/`（API）、`rag/`（解析/检索）、`agent/`、`evaluation/`、`tests/`、`migrations/`；`pyproject.toml` 锁定依赖与 Python 版本。
-- **实现**：FastAPI `/health`；`Settings`（pydantic-settings）读取 `.env`；JSON 结构化日志含 `request_id`；`pytest`/`unittest` 一个健康检查测试；`.env.example`。
-- **验收**：`python -m unittest discover -s tests -v` 通过；`GET /health` 返回 `{"status":"ok"}`；日志含 request_id；密钥不出现在日志。
-- **故障分析**：启动时报配置缺失——区分“未设置”与“空字符串”；不要在 import 时连接数据库/模型。
-- **练习**：加一个请求耗时中间件，记录 p95 所需的原始延迟日志。
-
-<details>
-<summary>难点复盘 · 试着解释案例中发生了什么</summary>
-
-**难点 1 · 依赖注入在解决什么**
-
-- 直觉：路由只声明"我需要什么"（数据库会话、当前用户、配置），由框架负责创建、复用和清理，方便替换与测试。
-- 卡点：把依赖写成全局变量，测试时无法替换；带 yield 的依赖在请求结束后才清理。
-- 自测：为什么测试里用 dependency_overrides 能换掉真实数据库依赖？
-
-**难点 2 · async def 路由里用同步阻塞调用会怎样**
-
-- 直觉：async 路由跑在事件循环线程上，阻塞调用会卡住所有请求；同步路由 def 会被框架放到线程池执行。
-- 卡点：用同步数据库驱动却写成 async def；两种驱动混用。
-- 自测：如果必须用同步库，路由应该写成 def 还是 async def，为什么？
-
-</details>
-
-<details>
-<summary>选读 · 原课补充讲解、速查与练习</summary>
-
-> 类比：FastAPI 像"会自动给文件夹生成索引"的图书管理员。你只要把书（路由）放上架并贴上标签（Pydantic 类型），它就替你写好"目录"（OpenAPI 文档）、"借阅卡"（请求校验）、"归还单"（响应序列化）。
-
-
-**1. 为什么是 FastAPI**
-
-
-- **异步原生**：基于 ASGI（Starlette），单进程并发上万连接
-- **类型即合约**：Pydantic 模型一处定义，三处复用（校验 / 文档 / 序列化）
-- **自动 OpenAPI**：访问 `/docs` 直接交互式调试
-- **依赖注入**：清晰的可测试架构
-- **生态**：SQLModel / SQLAlchemy / Tortoise / Beanie 任选
-
-直接对比 Flask：Flask 你要自己写 Marshmallow / apispec / pytest fixtures，FastAPI 全部内置。
-
-
-**5. 模块化：APIRouter + 项目结构**
-
+### 模块化：APIRouter + 项目结构
 
 参考社区 [`fastapi-best-practices`](https://github.com/zhanymkanov/fastapi-best-practices)：
 
@@ -358,9 +254,31 @@ app.include_router(users_router, prefix="/api")
 app.include_router(articles_router, prefix="/api")
 ```
 
+## 第 4 步 · 给调用方一个可判断的结果
 
-**7. 中间件**
+### 全局异常处理
 
+```python
+from fastapi import Request
+from fastapi.responses import JSONResponse
+
+class BizError(Exception):
+    def __init__(self, code: str, message: str, status: int = 400):
+        self.code, self.message, self.status = code, message, status
+
+@app.exception_handler(BizError)
+async def biz_error_handler(req: Request, exc: BizError):
+    return JSONResponse(
+        status_code=exc.status,
+        content={"error": {"code": exc.code, "message": exc.message}},
+    )
+```
+
+业务里直接 `raise BizError("EMAIL_TAKEN", "邮箱已注册", 409)`，前端拿到统一结构。
+
+刚才的小程序只返回 `received`，不能拿它做课末的引用检查。现在切换到仓库服务的 `/ask`。依次发送空白、VPN 申请入口、VPN 报销标准。后两次都能成功处理，一个有引用，一个缺证据。要区分它们，除了 HTTP 状态码还要查看响应体中的 status。
+
+### 中间件
 
 ```python
 from fastapi.middleware.cors import CORSMiddleware
@@ -394,9 +312,7 @@ class RequestIDMiddleware(BaseHTTPMiddleware):
 app.add_middleware(RequestIDMiddleware)
 ```
 
-
-**9. 后台任务**
-
+### 后台任务
 
 ```python
 from fastapi import BackgroundTasks
@@ -413,9 +329,8 @@ def register(payload: UserCreate, bg: BackgroundTasks, svc=Depends(get_user_serv
 
 注意：BackgroundTasks 是**同进程**任务，崩了就没。要可靠投递走 第 23 课 的任务队列。
 
-
-**实战：CRUD（用户 / 文章 / 评论）**
-
+<details>
+<summary>按需展开 · 实战：CRUD（用户 / 文章 / 评论）</summary>
 
 最小可用 SQLite + SQLModel：
 
@@ -494,9 +409,114 @@ def delete(id: int, db: Session = Depends(get_session), me=Depends(get_current_u
 
 打开 /docs，点 Authorize 输入 token，逐个端点点 Try it out 跑通。
 
+</details>
 
-**原课自测清单**
+## 专题深化与配套实验
 
+主线之外的配套讲义、实验和速查工具集中放在这里。首轮按当前实验需要展开，不必逐字通读；上面的编号步骤和后面的闭卷复盘才是主线必做内容。
+
+### 配套实验 · 企业 IT 服务台实验
+
+一家虚构企业有四条公开制度，一条仅乙部门可见的公告，一条已废止的旧规。让员工查到正确的原文，证据不足时明确说不知道。需要办事时，先生成草稿，再由有权限的人确认。
+
+#### 在本机跑起来
+
+在已下载的 [项目代码](https://github.com/borderf/python-agent-lab) 根目录激活 Python 3.12 环境。实验无需云端密钥。如果配置过本地模型，在当前 PowerShell 执行 `$env:HELPDESK_MODEL=""`，先使用离线规则。
+
+```powershell
+python -m pip install -r requirements.txt
+python -m examples.helpdesk
+python -m examples.retrieval_lab
+python -m uvicorn examples.helpdesk:app --host 127.0.0.1 --port 8000
+```
+
+打开 [本机接口调试页](http://127.0.0.1:8000/docs)，展开 POST /ask，点 Try it out，输入 `{"question":"VPN 申请入口"}`，执行后应看到 `quote`、`F2` 和申请原文。改为 `VPN 报销标准` 应返回 `unknown`。用 Ctrl+C 停掉服务。
+
+#### 哪些已经能跑
+
+本课先完成 `/ask` 验证。下表后两项会在 Agent 阶段动手，想预览时可在停止服务后运行下面的命令。
+
+```powershell
+python -m pip install -r requirements-agent.txt
+python -m examples.approval_lab
+python -m examples.mcp_lab
+python -m unittest discover -s tests -v
+```
+
+最后一条命令应以 `OK` 结束。若显示 `skipped`，检查跳过原因和安装依赖所用的解释器。MCP 测试会启动本地 Python 子进程。LangGraph 演示使用临时 SQLite 文件，结束后自动清理。
+
+| 文件 | 实现范围 | 动手改一个条件 |
+| --- | --- | --- |
+| `examples/retrieval_lab.py` | 字面检索、手工向量或可选本地嵌入、RRF | 加入没见过的说法 |
+| `examples/helpdesk.py` | 只读 FastAPI、规则选文或本地模型选文 | 复现误答并分组评测 |
+| `examples/approval_lab.py` | 独立的 LangGraph 审批与模拟工单回执 | 重启和重复提交 |
+| `examples/mcp_lab.py` | 本地标准输入输出，只读工具 | 验证兼容性 |
+
+#### 自己完成的毕业项目
+
+沿用制度导入器的数据，先写只读查询，再做提问界面。服务端从登录态确定身份，问答只读，另一个接口保存待确认工单，人工确认时重验权限、写入并返回可查询的单号。保留回放测试。
+
+配套代码没有接入公司身份系统、真实工单平台或生产向量库。`/ask` 不会创建工单。当前先验证查询，毕业演示时再补齐身份校验、审批与重复提交的记录。
+
+<details>
+<summary>原课开篇导言（保留原文备查）</summary>
+
+> 类比：FastAPI 像"会自动给文件夹生成索引"的图书管理员。你只要把书（路由）放上架并贴上标签（Pydantic 类型），它就替你写好"目录"（OpenAPI 文档）、"借阅卡"（请求校验）、"归还单"（响应序列化）。
+
+</details>
+
+## 项目练习 · V0.1 项目初始化、目录、配置、日志、测试
+
+- **目标**：一个能跑、能测、能配置的最小 Python 服务骨架。
+- **不变量**：密钥不进代码库；配置来自环境变量；日志不打印密钥/PII；测试不依赖外网。
+- **目录建议**：`app/`（API）、`rag/`（解析/检索）、`agent/`、`evaluation/`、`tests/`、`migrations/`；`pyproject.toml` 锁定依赖与 Python 版本。
+- **实现**：FastAPI `/health`；`Settings`（pydantic-settings）读取 `.env`；JSON 结构化日志含 `request_id`；`pytest`/`unittest` 一个健康检查测试；`.env.example`。
+- **验收**：`python -m unittest discover -s tests -v` 通过；`GET /health` 返回 `{"status":"ok"}`；日志含 request_id；密钥不出现在日志。
+- **故障分析**：启动时报配置缺失——区分“未设置”与“空字符串”；不要在 import 时连接数据库/模型。
+- **练习**：加一个请求耗时中间件，记录 p95 所需的原始延迟日志。
+
+## 闭卷复盘
+
+先合上笔记作答，再展开核对。哪一题答不完整，就回到对应步骤把原理再推一遍，不要带着模糊点进入下一课。
+
+**本课难点自测（先逐题作答）**
+
+**自测 1 · 依赖注入在解决什么**
+
+为什么测试里用 dependency_overrides 能换掉真实数据库依赖？
+
+**自测 2 · async def 路由里用同步阻塞调用会怎样**
+
+如果必须用同步库，路由应该写成 def 还是 async def，为什么？
+
+<details>
+<summary>展开核对「本课难点自测」的直觉与卡点解析</summary>
+
+**1. 依赖注入在解决什么**
+
+- 直觉：路由只声明"我需要什么"（数据库会话、当前用户、配置），由框架负责创建、复用和清理，方便替换与测试。
+- 卡点：把依赖写成全局变量，测试时无法替换；带 yield 的依赖在请求结束后才清理。
+
+**2. async def 路由里用同步阻塞调用会怎样**
+
+- 直觉：async 路由跑在事件循环线程上，阻塞调用会卡住所有请求；同步路由 def 会被框架放到线程池执行。
+- 卡点：用同步数据库驱动却写成 async def；两种驱动混用。
+
+</details>
+
+<details>
+<summary>核心原理要点清单（自测后展开核对）</summary>
+
+- FastAPI 的依赖注入（`Depends`）是认证与租户隔离的天然位置：从 token/会话解析出 principal 后注入路由函数，业务函数永远不接收前端传来的 `tenant_id`/`user_id` 作为权限依据。
+- Pydantic 请求/响应模型定义边界契约：`extra='forbid'` 防越权字段、`response_model` 过滤内部字段防泄露；同步路由函数里不能直接调阻塞库（用 `def` 让 FastAPI 放线程池，或全链路 `async` 且用异步客户端）。
+- 异常处理要分层：请求校验由 FastAPI 自动 422；业务冲突返回 409；未捕获异常统一 500 且响应不泄露堆栈；日志记录 trace_id 与错误分类，不记录密码/完整隐私文本。
+
+</details>
+
+<details>
+<summary>原课自查清单汇总（逐项打勾，确认没有漏学）</summary>
+
+**本课 Checklist**
 
 - [ ] 能默写最小 FastAPI 应用
 - [ ] 路径参数 / 查询参数 / 请求体三种参数熟练

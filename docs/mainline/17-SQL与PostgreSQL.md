@@ -1,6 +1,6 @@
 # 17 SQL与PostgreSQL
 
-> 后端、数据库与部署　·　主课　·　本课焦点：用 SQL 保存工单　·　含验收约 2 小时
+> 后端、数据库与部署　·　主课　·　本课焦点：用 SQL 保存工单　·　含验收约 2.5 小时
 
 ## 引子 · 为什么报表说建了三张单，列表里却只有两张？
 
@@ -8,7 +8,7 @@ T1 有两条处理记录，T2 还没人接手。要显示每张单的进展，�
 
 **学到什么程度**　能手算查询行数、NULL 和分组结果。数据库内部执行算法等慢查询出现再看。
 
-## 第一层 · 先决定一行代表一件什么事
+## 第 1 步 · 先决定一行代表一件什么事
 
 如果 T1 的两次处理都写回工单的同一列，第二次会覆盖第一次。拆成两张表，工单号在工单表只出现一次，在处理表可以多次出现。
 
@@ -159,7 +159,14 @@ ON CONFLICT (email) DO UPDATE
 
 `ON CONFLICT DO NOTHING` 是另一个常用变体，适合"有就跳过"。
 
-## 第二层 · 两张单如何变成三行
+<details>
+<summary>按需展开 · 为什么这一部分很重要</summary>
+
+前 5 章你写的接口，所有数据都存在内存里或者 JSON 文件里，重启就没。**真实项目离不开数据库**：用户、订单、文章、评论，都得有个稳的地方放。这一周把 SQL 这门"40 多年没过时的语言"学透，后面 5 周才有根基。
+
+</details>
+
+## 第 2 步 · 两张单如何变成三行
 
 先读最后三行。`t` 和 `e` 分别是工单表和动作表的简称。沿着每张工单往右找，动作表里每找到一条匹配记录就抄一行。`LEFT JOIN` 还要求没有匹配的工单也留一行，右侧填 `NULL`，表示这里没有对应值。
 
@@ -180,6 +187,8 @@ sql = """SELECT 'T1', '接收';"""
 print(db.execute(sql).fetchall())
 db.close()
 ```
+
+**案例推演（先自己预测结果，再看演示）**
 
 从工单出发做左连接，纸上会出现 `(T1,记录甲)`、`(T1,记录乙)` 和 `(T2,NULL)`。`COUNT(*)` 得到 3，按工单主键去重得到 2。若要统计各单的处理次数，按工单分组后数非空的记录主键，才会得到 2 和 0。
 
@@ -233,7 +242,7 @@ FROM employees e
 LEFT JOIN employees m ON m.id = e.manager_id;
 ```
 
-## 第三层 · 让每张单重新只占一行
+## 第 3 步 · 让每张单重新只占一行
 
 保留前两行数据定义，把 SELECT 及其后面的内容换成下面三行。先不要删掉两个计数中的任何一个。
 ```sql
@@ -260,11 +269,11 @@ ORDER BY day;
 
 **WHERE vs HAVING**：WHERE 在分组前过滤行，HAVING 在分组后过滤组。
 
-### 原理推演 · 没人处理和处理耗时为零，平均值里有什么差别？
+**原理推演 · 没人处理和处理耗时为零，平均值里有什么差别？**
 
 三张单的处理分钟数是 0、10、NULL。`COUNT(*)` 是 3，`COUNT(minutes)` 是 2，`AVG(minutes)` 是 5。先用 COALESCE 把空值补成 0 再求平均就变成约 3.33。若 NULL 表示尚未办结，补零会让等待越久的积压单看起来处理越快。把已完成单的平均耗时和待处理数量分开报告。
 
-## 第四层 · 当报表还要筛选动作
+## 第 4 步 · 当报表还要筛选动作
 
 只统计“处理”时，把 `AND e.action = '处理'` 接到 ON 后，再试把条件放到 WHERE。第二版连 T2 那一行也删了。先决定报表要不要保留零记录工单，再选择过滤位置。
 
@@ -330,34 +339,52 @@ FROM exam;
 | LAG/LEAD | 取前/后 N 行 |
 | SUM/AVG OVER | 累计/分组聚合保留行 |
 
+### jsonb 与数组
+
+```sql
+-- 包含
+SELECT * FROM users WHERE metadata @> '{"vip": true}';
+
+-- 取值
+SELECT metadata->'addr'->>'city' FROM users;
+
+-- 路径查询
+SELECT jsonb_path_query(metadata, '$.tags[*]') FROM users;
+
+-- 数组
+SELECT * FROM users WHERE 'admin' = ANY(tags);
+SELECT * FROM users WHERE tags && ARRAY['admin','vip'];   -- 交集非空
+```
+
+### 视图与物化视图
+
+```sql
+-- 视图：每次查实时计算
+CREATE VIEW v_active_user_post AS
+SELECT u.id, u.username, count(p.id) AS posts
+FROM users u LEFT JOIN posts p ON p.author_id = u.id
+WHERE u.is_active GROUP BY u.id;
+
+-- 物化视图：结果存盘，要手动 REFRESH，适合慢报表
+CREATE MATERIALIZED VIEW mv_daily_stats AS
+SELECT date_trunc('day', created_at) AS d, count(*) FROM posts GROUP BY 1;
+
+REFRESH MATERIALIZED VIEW CONCURRENTLY mv_daily_stats;
+```
+
+### 本课练习
+
+1. **LeetCode SQL 50 题**全做（Easy → Medium）
+2. **SQLZoo** 全部 9 关
+3. 设计博客系统 schema：`users / posts / comments / tags / post_tags`，写出建表 SQL，造 100 条假数据，写 10 条业务 SQL（最热文章、近 7 天活跃作者…）
+4. 用 jsonb 设计一个"动态表单提交"表，写 5 条查询
+
+## 专题深化与配套实验
+
+主线之外的配套讲义、实验和速查工具集中放在这里。首轮按当前实验需要展开，不必逐字通读；上面的编号步骤和后面的闭卷复盘才是主线必做内容。
+
 <details>
-<summary>难点复盘 · 试着解释案例中发生了什么</summary>
-
-**难点 1 · 为什么 NULL = NULL 不成立**
-
-- 直觉：NULL 表示未知，任何与未知的比较结果还是未知，只能用 IS NULL 判断。
-- 卡点：`NOT IN (子查询)` 里只要有一行 NULL，整个条件就可能永不成立；用 NOT EXISTS 更稳。
-- 自测：解释 `WHERE status != 'closed'` 为什么漏掉 status 为 NULL 的行。
-
-**难点 2 · LEFT JOIN 后加 WHERE 为什么变成了 INNER JOIN**
-
-- 直觉：LEFT JOIN 保留左表所有行，右表没匹配的列补 NULL；随后 WHERE 对右表列要求非空，就把这些行滤掉了。
-- 卡点：把右表的过滤条件写在 WHERE 而不是 ON 里。
-- 自测：要保留所有用户并只统计已支付订单，过滤条件应放 ON 还是 WHERE？
-
-</details>
-
-<details>
-<summary>选读 · 原课补充讲解、速查与练习</summary>
-
-**一、为什么这一部分很重要**
-
-
-前 5 章你写的接口，所有数据都存在内存里或者 JSON 文件里，重启就没。**真实项目离不开数据库**：用户、订单、文章、评论，都得有个稳的地方放。这一周把 SQL 这门"40 多年没过时的语言"学透，后面 5 周才有根基。
-
-
-**四、数据类型速查**
-
+<summary>速查 · 数据类型速查（用到再查）</summary>
 
 | 类型 | 说明 | 示例 |
 |---|---|---|
@@ -379,55 +406,50 @@ FROM exam;
 - 时间统一存 `timestamptz`，应用层显示再转时区
 - 字符串别写死 `varchar(20)`，业务一改就崩，用 `text` 配 CHECK 约束
 
+</details>
 
-**十一、jsonb 与数组**
+## 闭卷复盘
 
+先合上笔记作答，再展开核对。哪一题答不完整，就回到对应步骤把原理再推一遍，不要带着模糊点进入下一课。
 
-```sql
--- 包含
-SELECT * FROM users WHERE metadata @> '{"vip": true}';
+**本课难点自测（先逐题作答）**
 
--- 取值
-SELECT metadata->'addr'->>'city' FROM users;
+**自测 1 · 为什么 NULL = NULL 不成立**
 
--- 路径查询
-SELECT jsonb_path_query(metadata, '$.tags[*]') FROM users;
+解释 `WHERE status != 'closed'` 为什么漏掉 status 为 NULL 的行。
 
--- 数组
-SELECT * FROM users WHERE 'admin' = ANY(tags);
-SELECT * FROM users WHERE tags && ARRAY['admin','vip'];   -- 交集非空
-```
+**自测 2 · LEFT JOIN 后加 WHERE 为什么变成了 INNER JOIN**
 
+要保留所有用户并只统计已支付订单，过滤条件应放 ON 还是 WHERE？
 
-**十二、视图与物化视图**
+<details>
+<summary>展开核对「本课难点自测」的直觉与卡点解析</summary>
 
+**1. 为什么 NULL = NULL 不成立**
 
-```sql
--- 视图：每次查实时计算
-CREATE VIEW v_active_user_post AS
-SELECT u.id, u.username, count(p.id) AS posts
-FROM users u LEFT JOIN posts p ON p.author_id = u.id
-WHERE u.is_active GROUP BY u.id;
+- 直觉：NULL 表示未知，任何与未知的比较结果还是未知，只能用 IS NULL 判断。
+- 卡点：`NOT IN (子查询)` 里只要有一行 NULL，整个条件就可能永不成立；用 NOT EXISTS 更稳。
 
--- 物化视图：结果存盘，要手动 REFRESH，适合慢报表
-CREATE MATERIALIZED VIEW mv_daily_stats AS
-SELECT date_trunc('day', created_at) AS d, count(*) FROM posts GROUP BY 1;
+**2. LEFT JOIN 后加 WHERE 为什么变成了 INNER JOIN**
 
-REFRESH MATERIALIZED VIEW CONCURRENTLY mv_daily_stats;
-```
+- 直觉：LEFT JOIN 保留左表所有行，右表没匹配的列补 NULL；随后 WHERE 对右表列要求非空，就把这些行滤掉了。
+- 卡点：把右表的过滤条件写在 WHERE 而不是 ON 里。
 
+</details>
 
-**十三、本课练习**
+<details>
+<summary>核心原理要点清单（自测后展开核对）</summary>
 
+- 关系模型与约束：主键唯一标识行、外键保证引用完整、`UNIQUE` 约束是幂等与防重最后防线、`NOT NULL`/`CHECK` 把不变量下沉到数据库；应用校验可被绕过，数据库约束不会。
+- JOIN 语义：INNER JOIN 只保留匹配行，LEFT JOIN 保留左表全部行（右表无匹配为 NULL），WHERE 过滤右表条件写在 ON 还是 WHERE 结果不同；聚合后过滤用 HAVING，分组前过滤用 WHERE。
+- NULL 三值逻辑：`NULL = NULL` 结果是 UNKNOWN，判断用 `IS NULL`；`NOT IN (子查询含 NULL)` 会返回空结果，改用 `NOT EXISTS`。分页用 `LIMIT/OFFSET` 在深分页时性能差，改用基于游标（keyset）分页。
 
-1. **LeetCode SQL 50 题**全做（Easy → Medium）
-2. **SQLZoo** 全部 9 关
-3. 设计博客系统 schema：`users / posts / comments / tags / post_tags`，写出建表 SQL，造 100 条假数据，写 10 条业务 SQL（最热文章、近 7 天活跃作者…）
-4. 用 jsonb 设计一个"动态表单提交"表，写 5 条查询
+</details>
 
+<details>
+<summary>原课自查清单汇总（逐项打勾，确认没有漏学）</summary>
 
-**原课自测清单**
-
+**Checklist**
 
 - [ ] 能在 5 分钟内用 Docker 起一个 PG，并用 psql 连上
 - [ ] 默写 8 种数据类型适用场景

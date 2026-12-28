@@ -1,6 +1,6 @@
 # 35 DOM与事件
 
-> JavaScript 与浏览器　·　主课　·　本课焦点：用事件更新页面　·　含验收约 2 小时
+> JavaScript 与浏览器　·　主课　·　本课焦点：用事件更新页面　·　含验收约 2.5 小时
 
 ## 引子 · 用户输入了一对尖括号，页面应该显示什么？
 
@@ -8,7 +8,9 @@
 
 **学到什么程度**　能用事件路径解释委托、默认行为和动态内容。浏览器内部派发算法可延后。
 
-## 第一层 · 先把用户的话原样放回页面
+**本课主线**　DOM 是一棵常驻内存的对象树，HTML 只是它最初的序列化文本；改 DOM 就是改这棵树的节点，事件则沿着树上的路径从外到内再由内向外传播。后面的委托、拖拽、防抖、动画和观察器，全都是在“树怎么组织”和“主线程什么时候有空”这两件事上做文章。
+
+## 第 1 步 · 先把用户的话原样放回页面
 
 页面里放一个 `<p id="answer"></p>`。在浏览器控制台运行下面两行。页面应该连尖括号一起显示，元素面板里也没有新增 b 节点。
 ```js
@@ -113,9 +115,11 @@ el.innerHTML = userInput;  // ❌ XSS！
 el.textContent = userInput; // ✅
 ```
 
-## 第二层 · 把点击和回车收进同一个入口
+## 第 2 步 · 把点击和回车收进同一个入口
 
 给表单下方再放一个空的 `<ul id="sources"></ul>` 保存来源。新问题提交时先清空旧来源，否则用户会把上一次的引用当成本次证据。
+
+**案例推演（先自己预测结果，再看演示）**
 
 提交时用 `event.preventDefault()` 保持页面，再用 `sources.replaceChildren()` 清除旧引用，最后把问题赋给 `output.textContent`。从树上看，output 里面只增加一个文本节点，浏览器没有创建 b 元素。
 
@@ -176,7 +180,7 @@ btn.addEventListener('click', (e) => {
 
 > 📖 **target vs currentTarget**：你点 `<button><span>OK</span></button>` 的 span，`target` 是 span，`currentTarget` 是 button（事件实际绑在 button 上）。
 
-## 第三层 · 从图标点下去，谁收到了事件
+## 第 3 步 · 从图标点下去，谁收到了事件
 
 ### 事件流：捕获 → 目标 → 冒泡
 
@@ -232,13 +236,67 @@ DOM 不是 HTML 文本本身，而是浏览器按 HTML 解析出来的一棵常�
 
 事件流就是沿着这棵树上某个节点的祖先链派发的：从 window 一路往下到目标节点叫捕获阶段，在目标上触发后，再沿原路往上冒泡叫冒泡阶段。事件委托只是利用“子节点的点击一定会冒泡到父节点”这条物理性质：把监听器挂在父元素上，在回调里通过 `event.target.closest('button')` 找出真正被点的按钮——好处不只是少绑几百个监听器，更在于后来动态新增的列表项自动拥有同样的交互。`preventDefault()` 拦的是浏览器默认动作（比如表单提交或链接跳转），`stopPropagation()` 拦的是传播，两者解决不同问题，混用常导致“事件明明触发了却不冒泡”的困惑。
 
-### 原理推演 · 点击按钮里的图标，为什么找不到工单号？
+**原理推演 · 点击按钮里的图标，为什么找不到工单号？**
 
 事件监听器挂在列表上，点击按钮中的图标时，target 可能是图标，currentTarget 是列表。先确认 target 是 Element，再用 `event.target.closest('button[data-id]')` 向上找按钮，最后核对按钮在当前列表范围内。阻止默认跳转用 preventDefault，阻止继续冒泡用 stopPropagation，二者解决的问题不同。
 
 在上面脚本末尾加 `form.addEventListener("click", event => console.log(event.target, event.currentTarget))`。这次观察的是点击事件，提交事件的目标仍是表单。先点按钮文字，再点内部图标。若使用列表统一监听，要从目标向上找对应按钮，并确认它属于这份列表。
 
-## 第四层 · 连续输入时，哪些动作值得推迟
+### 综合实战：TodoList（事件委托版）
+
+```html
+<input id="input" placeholder="输入任务" />
+<button id="add">添加</button>
+<ul id="list"></ul>
+```
+
+```javascript
+const list = document.querySelector('#list');
+const input = document.querySelector('#input');
+
+document.querySelector('#add').addEventListener('click', () => {
+  if (!input.value.trim()) return;
+  const li = document.createElement('li');
+  li.innerHTML = `<span>${input.value}</span> <button class="del">删除</button>`;
+  list.append(li);
+  input.value = '';
+});
+
+// 一个监听器搞定所有 li 的删除（事件委托）
+list.addEventListener('click', (e) => {
+  if (e.target.matches('.del')) {
+    e.target.parentElement.remove();
+  }
+});
+```
+
+<details>
+<summary>按需展开 · 拖拽实战</summary>
+
+```javascript
+const box = document.querySelector('.draggable');
+let offsetX, offsetY, dragging = false;
+
+box.addEventListener('mousedown', (e) => {
+  dragging = true;
+  offsetX = e.clientX - box.offsetLeft;
+  offsetY = e.clientY - box.offsetTop;
+});
+
+document.addEventListener('mousemove', (e) => {
+  if (!dragging) return;
+  box.style.left = (e.clientX - offsetX) + 'px';
+  box.style.top = (e.clientY - offsetY) + 'px';
+});
+
+document.addEventListener('mouseup', () => dragging = false);
+```
+
+> ⚠️ `mousemove` 必须绑在 `document` 上（否则鼠标移出 box 就丢失）。
+
+</details>
+
+## 第 4 步 · 连续输入时，哪些动作值得推迟
 
 ### 防抖 vs 节流（手写）
 
@@ -318,126 +376,17 @@ new MutationObserver(records => { /* ... */ })
   .observe(el, { childList: true, attributes: true, subtree: true });
 ```
 
+</details>
+
 **机制串讲 · 防抖、节流、rAF、Observer 的共同目标：别拖慢主线程**
 
 刷新率为 60 Hz 时，相邻两帧只隔约 16.7 毫秒。滚动或 resize 一秒能触发几十上百次，如果每次回调都做复杂计算，主线程就被占满，页面掉帧卡顿；防抖（等用户停下来再算）和节流（固定时间间隔最多算一次）都是把执行频率降到合理水平。`requestAnimationFrame` 更进一步：它和浏览器下一次绘制对齐，保证你改完样式后刚好赶上下一次帧刷新，不会在一帧里反复改样式触发多次布局。
 
 `IntersectionObserver`、`ResizeObserver` 这些观察器解决的是同一个痛点的高级版本：以前想知道“元素有没有进入屏幕视野”或“元素尺寸变了”，只能在 scroll/resize 事件里主动调 `getBoundingClientRect()` 去量——量尺寸这个动作可能强迫浏览器立刻做一次布局（强制同步布局）。交给 Observer 后，由浏览器在合适的渲染时机顺带检测并通知你，既准又不添乱。你会发现“事件驱动改 DOM”和“批量读写分离、减少同步布局”其实是前端性能的一体两面。
 
-</details>
-
 联想查询可以等用户停顿后再发。明确按下回车则应立即提交，并清掉待触发的联想计时器。数一次实际请求，验证有没有重复发送。
 
-## 要点复盘
-
-- DOM 是树形对象模型；**事件冒泡**从目标向祖先传播，**捕获**从祖先向目标传播；`addEventListener(type, fn, {capture})` 可选阶段，`stopPropagation` 阻止继续传播但不阻止同元素其他监听器。
-- 事件委托利用冒泡：在父容器监听一次，通过 `event.target.closest(...)` 判断来源，减少大量监听器并支持动态子节点；`preventDefault` 阻止默认行为（表单提交/链接跳转），不阻止冒泡。
-- 频繁读写布局属性会触发同步重排（layout thrashing）：先批量读、再批量写；动画优先用 `transform`/`opacity` 走合成层。
-
-<details>
-<summary>难点复盘 · 试着解释案例中发生了什么</summary>
-
-**难点 1 · 事件流与事件委托**
-
-- 直觉：事件先捕获（从外到内）到目标，再冒泡（从内到外）；在父元素监听并判断 event.target 就是事件委托。
-- 卡点：stopPropagation 会阻止冒泡让委托失效；preventDefault 只阻止默认行为，不阻止冒泡。
-- 自测：给列表 ul 绑一个点击事件，如何判断点的是哪个 li 且只在按钮上触发？
-
-**难点 2 · 防抖和节流的区别**
-
-- 直觉：防抖是"停下来一会儿才执行一次"（搜索联想）；节流是"固定频率最多执行一次"（滚动、拖拽）。
-- 卡点：输入框用节流仍会频繁请求；滚动用防抖会等停止才响应。
-- 自测：窗口 resize 时重新计算布局，应该用防抖还是节流？为什么？
-
-</details>
-
-<details>
-<summary>选读 · 原课补充讲解、速查与练习</summary>
-
-DOM 是一棵常驻内存的对象树，HTML 只是它最初的序列化文本；改 DOM 就是改这棵树的节点，事件则沿着树上的路径从外到内再由内向外传播。后面的委托、拖拽、防抖、动画和观察器，全都是在“树怎么组织”和“主线程什么时候有空”这两件事上做文章。
-
-> 💡 **本课目标**：让 JavaScript 真正能"操控网页"——点按钮、改文字、加元素、监听用户行为。这是前端的"灵魂"。
-
-
-**🔍 二、选择元素**
-
-
-```javascript
-// 1. 单个：getElementById（最快）
-const el = document.getElementById('app');
-
-// 2. 单个 CSS 选择器
-const btn = document.querySelector('.btn-primary');
-
-// 3. 多个 CSS 选择器（返回 NodeList）
-const items = document.querySelectorAll('.item');
-items.forEach(it => console.log(it));
-
-// 4. 老 API（很少用了）
-document.getElementsByClassName('item');  // HTMLCollection（动态）
-document.getElementsByTagName('div');
-```
-
-> ⚠️ **HTMLCollection vs NodeList**：前者是"动态"（DOM 变它也变），后者是"静态快照"。优先用 `querySelectorAll`。
-
-
-**🖱️ 六、拖拽实战**
-
-
-```javascript
-const box = document.querySelector('.draggable');
-let offsetX, offsetY, dragging = false;
-
-box.addEventListener('mousedown', (e) => {
-  dragging = true;
-  offsetX = e.clientX - box.offsetLeft;
-  offsetY = e.clientY - box.offsetTop;
-});
-
-document.addEventListener('mousemove', (e) => {
-  if (!dragging) return;
-  box.style.left = (e.clientX - offsetX) + 'px';
-  box.style.top = (e.clientY - offsetY) + 'px';
-});
-
-document.addEventListener('mouseup', () => dragging = false);
-```
-
-> ⚠️ `mousemove` 必须绑在 `document` 上（否则鼠标移出 box 就丢失）。
-
-
-**🏋️ 十、综合实战：TodoList（事件委托版）**
-
-
-```html
-<input id="input" placeholder="输入任务" />
-<button id="add">添加</button>
-<ul id="list"></ul>
-```
-
-```javascript
-const list = document.querySelector('#list');
-const input = document.querySelector('#input');
-
-document.querySelector('#add').addEventListener('click', () => {
-  if (!input.value.trim()) return;
-  const li = document.createElement('li');
-  li.innerHTML = `<span>${input.value}</span> <button class="del">删除</button>`;
-  list.append(li);
-  input.value = '';
-});
-
-// 一个监听器搞定所有 li 的删除（事件委托）
-list.addEventListener('click', (e) => {
-  if (e.target.matches('.del')) {
-    e.target.parentElement.remove();
-  }
-});
-```
-
-
-**📝 本课练习**
-
+### 本课练习
 
 1. 实现 `debounce` + `throttle`，并写出"前缘 + 后缘"两种触发模式。
 2. 实现可拖拽 div（边界限制：不能拖出窗口）。
@@ -445,9 +394,7 @@ list.addEventListener('click', (e) => {
 4. 长列表虚拟滚动：1 万条数据，只渲染可视区域 + buffer。
 5. TodoList 升级：本地存储、编辑、过滤完成项。
 
-
-**参考答案（节流前缘+后缘）**
-
+#### 参考答案（节流前缘+后缘）
 
 ```javascript
 function throttle(fn, delay, { leading = true, trailing = true } = {}) {
@@ -471,20 +418,35 @@ function throttle(fn, delay, { leading = true, trailing = true } = {}) {
 }
 ```
 
+## 专题深化与配套实验
 
-**原课自测清单**
+主线之外的配套讲义、实验和速查工具集中放在这里。首轮按当前实验需要展开，不必逐字通读；上面的编号步骤和后面的闭卷复盘才是主线必做内容。
 
+<details>
+<summary>速查 · 选择元素（用到再查）</summary>
 
-- [ ] 能解释 `target` 与 `currentTarget` 的区别
-- [ ] 知道事件流三阶段
-- [ ] 会用事件委托优化大量子元素
-- [ ] 手写防抖、节流
-- [ ] 知道 `innerHTML` 的 XSS 风险
-- [ ] 用过 IntersectionObserver
+```javascript
+// 1. 单个：getElementById（最快）
+const el = document.getElementById('app');
 
+// 2. 单个 CSS 选择器
+const btn = document.querySelector('.btn-primary');
 
-**🐛 常见错误**
+// 3. 多个 CSS 选择器（返回 NodeList）
+const items = document.querySelectorAll('.item');
+items.forEach(it => console.log(it));
 
+// 4. 老 API（很少用了）
+document.getElementsByClassName('item');  // HTMLCollection（动态）
+document.getElementsByTagName('div');
+```
+
+> ⚠️ **HTMLCollection vs NodeList**：前者是"动态"（DOM 变它也变），后者是"静态快照"。优先用 `querySelectorAll`。
+
+</details>
+
+<details>
+<summary>速查 · 常见错误（用到再查）</summary>
 
 | 现象 | 原因 |
 |---|---|
@@ -494,13 +456,75 @@ function throttle(fn, delay, { leading = true, trailing = true } = {}) {
 | 滚动卡顿 | 没用 passive: true 或没节流 |
 | forEach NodeList 不行 | 老浏览器；用 `Array.from(nodeList)` |
 
+</details>
 
-**补充阅读**
+<details>
+<summary>原课补充阅读与外链资源汇总</summary>
 
+**资源**
 
 - MDN [DOM 文档](https://developer.mozilla.org/zh-CN/docs/Web/API/Document_Object_Model)
 - [JavaScript.info DOM 章节](https://zh.javascript.info/document)
 - 张鑫旭《现代 Web 布局》
+
+</details>
+
+<details>
+<summary>原课开篇导言（保留原文备查）</summary>
+
+> 💡 **本课目标**：让 JavaScript 真正能"操控网页"——点按钮、改文字、加元素、监听用户行为。这是前端的"灵魂"。
+
+</details>
+
+## 闭卷复盘
+
+先合上笔记作答，再展开核对。哪一题答不完整，就回到对应步骤把原理再推一遍，不要带着模糊点进入下一课。
+
+**本课难点自测（先逐题作答）**
+
+**自测 1 · 事件流与事件委托**
+
+给列表 ul 绑一个点击事件，如何判断点的是哪个 li 且只在按钮上触发？
+
+**自测 2 · 防抖和节流的区别**
+
+窗口 resize 时重新计算布局，应该用防抖还是节流？为什么？
+
+<details>
+<summary>展开核对「本课难点自测」的直觉与卡点解析</summary>
+
+**1. 事件流与事件委托**
+
+- 直觉：事件先捕获（从外到内）到目标，再冒泡（从内到外）；在父元素监听并判断 event.target 就是事件委托。
+- 卡点：stopPropagation 会阻止冒泡让委托失效；preventDefault 只阻止默认行为，不阻止冒泡。
+
+**2. 防抖和节流的区别**
+
+- 直觉：防抖是"停下来一会儿才执行一次"（搜索联想）；节流是"固定频率最多执行一次"（滚动、拖拽）。
+- 卡点：输入框用节流仍会频繁请求；滚动用防抖会等停止才响应。
+
+</details>
+
+<details>
+<summary>核心原理要点清单（自测后展开核对）</summary>
+
+- DOM 是树形对象模型；**事件冒泡**从目标向祖先传播，**捕获**从祖先向目标传播；`addEventListener(type, fn, {capture})` 可选阶段，`stopPropagation` 阻止继续传播但不阻止同元素其他监听器。
+- 事件委托利用冒泡：在父容器监听一次，通过 `event.target.closest(...)` 判断来源，减少大量监听器并支持动态子节点；`preventDefault` 阻止默认行为（表单提交/链接跳转），不阻止冒泡。
+- 频繁读写布局属性会触发同步重排（layout thrashing）：先批量读、再批量写；动画优先用 `transform`/`opacity` 走合成层。
+
+</details>
+
+<details>
+<summary>原课自查清单汇总（逐项打勾，确认没有漏学）</summary>
+
+**自测 Checklist**
+
+- [ ] 能解释 `target` 与 `currentTarget` 的区别
+- [ ] 知道事件流三阶段
+- [ ] 会用事件委托优化大量子元素
+- [ ] 手写防抖、节流
+- [ ] 知道 `innerHTML` 的 XSS 风险
+- [ ] 用过 IntersectionObserver
 
 </details>
 

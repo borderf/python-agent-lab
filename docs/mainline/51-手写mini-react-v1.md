@@ -8,9 +8,11 @@
 
 **学到什么程度**　能画出一次可暂停的渲染过程即可。生产版 Fiber 字段和调度实现可选。
 
-## 第一层 · 把按钮和列表放到纸上
+## 第 1 步 · 把按钮和列表放到纸上
 
 画一棵小树。form 的两个孩子依次是 button 和 ul，ul 下面只有一个 li。为了观察顺序，先忽略文本节点。每处理一个元素就画一个圈，真正接到页面时再把圈涂实。
+
+**案例推演（先自己预测结果，再看演示）**
 
 在教学实现里，form 描述的 children 是 button 与 ul，ul 下面还有 li。建立这份描述时只是在组织数据。等渲染器遍历它、创建并挂接 DOM，页面才看得到内容。
 
@@ -39,7 +41,7 @@ Renderer（渲染器：react-dom / react-native）
 - **Scheduler** = 项目经理（排期，可暂停）
 - **Renderer** = 工人（真砸墙）
 
-### 第 1 步：JSX 转换 + 自己实现 createElement
+### JSX 转换 + 自己实现 createElement
 
 JSX 不是 React 语法，是 Babel/SWC 把它编译成函数调用：
 
@@ -98,7 +100,7 @@ console.log(el)
 
 控制台会看到一棵嵌套对象，这就是 Element Tree。
 
-### 第 2 步：Element → DOM（递归版，演示问题）
+### Element → DOM（递归版，演示问题）
 
 ```ts
 function render(el: Element, container: HTMLElement) {
@@ -125,9 +127,31 @@ function render(el: Element, container: HTMLElement) {
 
 现在能描述页面，却还没有解释如何逐个处理节点。先写出 form、button、ul、li 的访问顺序，再假设处理完 button 必须暂停。
 
-## 第二层 · 怎样记住暂停的位置
+### 为什么要手写
 
-### 第 3 步：Fiber 是什么
+- 面试常问"React 怎么不卡"——背答案没用，写过才能答得自然。
+- 看官方源码（几十万行）会劝退；先写**乞丐版**，再去看源码就像看注释。
+- 真正吃透三件事：**JSX、Fiber、调度**。
+
+### 画图理解（务必动手画）
+
+练习：在纸上画下面这棵树的 Fiber 结构（含 child/sibling/return 三个指针），并写出 `performUnitOfWork` 的访问顺序：
+
+```tsx
+<App>
+  <Header>
+    <Logo/>
+    <Nav/>
+  </Header>
+  <Main>
+    <Article/>
+  </Main>
+</App>
+```
+
+## 第 2 步 · 怎样记住暂停的位置
+
+### Fiber 是什么
 
 把递归的"调用栈"，**改成可遍历的链表**。每个 Fiber 节点长这样：
 
@@ -159,11 +183,11 @@ type Fiber = {
 
 遍历顺序（深度优先）：A → B → E → C → D。每访问一个节点 = **一个工作单元 (unit of work)**。
 
-### 原理推演 · 保存一棵树还不够，暂停以后从哪里继续？
+**原理推演 · 保存一棵树还不够，暂停以后从哪里继续？**
 
 对 form、button、ul、li 依次安排工作。处理完 button 时，若它没有子节点就找同级 ul。处理完 li 时找不到同级，就沿父节点向上寻找未处理的分支。把子节点、兄弟和父节点关系保存在工作单元里，遍历进度就能脱离递归调用栈。暂停时保存下一单元，恢复时无需从 form 重来。
 
-### 第 4 步：双缓冲（current vs workInProgress）
+### 双缓冲（current vs workInProgress）
 
 > 一边渲染，一边页面照常跑，怎么不打架？**两棵树**。
 
@@ -182,7 +206,7 @@ current ──┐         wipRoot ──┐
 
 从 button 先找孩子，没有就找兄弟，找不到再向父级回退。给每个节点画上对应的箭头，再比较代码的下一步选择。
 
-### 第 5 步：requestIdleCallback 调度
+### requestIdleCallback 调度
 
 浏览器每帧大概 16.6ms。React 的承诺：**渲染可以中断，让浏览器先处理用户输入**。
 
@@ -254,9 +278,9 @@ function reconcileChildren(wipFiber: Fiber, children: Element[]) {
 
 **关键点**：**不要在 performUnitOfWork 里挂载 DOM**——挂一半被中断，用户会看到残缺页面。
 
-## 第三层 · 一半新树和一半旧树能一起显示吗
+## 第 3 步 · 一半新树和一半旧树能一起显示吗
 
-### 第 6 步：commit 阶段
+### commit 阶段
 
 构建完整棵 wip 后，**一次同步**地把 DOM 全挂上去：
 
@@ -322,63 +346,83 @@ rerender()
 
 在教学实现的提交前暂停，核对已创建的节点是否真的接入页面。继续提交后再检查一次。最后保存第一次渲染的树，下一课会用它决定哪些旧节点还可以复用。
 
-## 要点复盘
+## 专题深化与配套实验
 
-- Fiber 架构把递归渲染改成**可中断的链表遍历**：每个 Fiber 节点记录 child/sibling/return 指针，渲染工作可分片执行并在浏览器帧间让出，避免长任务卡死交互。
-- 渲染分两阶段：render 阶段（协调，可中断、纯计算、不碰真实 DOM）与 commit 阶段（把变更一次性应用到 DOM，不可中断）。
+主线之外的配套讲义、实验和速查工具集中放在这里。首轮按当前实验需要展开，不必逐字通读；上面的编号步骤和后面的闭卷复盘才是主线必做内容。
 
 <details>
-<summary>难点复盘 · 试着解释案例中发生了什么</summary>
+<summary>速查 · 常见错误（用到再查）</summary>
 
-**难点 1 · 为什么需要 Fiber**
-
-- 直觉：递归渲染一旦开始就无法中断，大组件树会卡住主线程；Fiber 把树变成链表节点，每个节点是一个工作单元，可以暂停、恢复、丢弃。
-- 卡点：把 Fiber 当成"更快的虚拟 DOM"；它的核心是调度单位。
-- 自测：Fiber 用哪三个指针遍历整棵树？为什么不用递归？
-
-**难点 2 · 双缓冲在解决什么**
-
-- 直觉：current 是屏幕上正在显示的树，workInProgress 在内存里构建下一棵树，构建完一次性 commit 切换。
-- 卡点：边渲染边改真实 DOM 会让用户看到半成品或闪烁；alternate 指向旧节点方便 diff。
-- 自测：为什么 commit 阶段要一次做完，而 render 阶段可以中断？
+| 现象 | 原因 | 解法 |
+| --- | --- | --- |
+| JSX 不识别 `MiniReact` | tsconfig `jsx`/`jsxFactory` 没改，或文件没加 `/** @jsx */` 注释 | 二选一加上 |
+| 页面渲染一半 | 在 `performUnitOfWork` 里 appendChild | 移到 `commitRoot` |
+| children 是字符串报错 | 没把字符串转 TEXT_ELEMENT | `createTextElement` 别忘 |
+| 死循环 | sibling/parent 链断了 | 检查 `prevSibling.sibling = newFiber` |
 
 </details>
 
 <details>
-<summary>选读 · 原课补充讲解、速查与练习</summary>
+<summary>原课补充阅读与外链资源汇总</summary>
+
+**资源**
+
+- Build your own React (didact)：https://pomb.us/build-your-own-react/
+- big-react（卡颂手把手版）：https://github.com/BetaSu/big-react
+- React 源码导读：https://react.iamkasong.com/
+- React 团队 RFC：https://github.com/reactjs/rfcs
+
+</details>
+
+<details>
+<summary>原课开篇导言（保留原文备查）</summary>
 
 > "**用过 ≠ 懂**"。本课用 ~300 行代码复刻一个能跑的小 React，
 > 直到你能在白板上画出 Fiber 树。
 
+</details>
 
-**一、为什么要手写**
+## 闭卷复盘
 
+先合上笔记作答，再展开核对。哪一题答不完整，就回到对应步骤把原理再推一遍，不要带着模糊点进入下一课。
 
-- 面试常问"React 怎么不卡"——背答案没用，写过才能答得自然。
-- 看官方源码（几十万行）会劝退；先写**乞丐版**，再去看源码就像看注释。
-- 真正吃透三件事：**JSX、Fiber、调度**。
+**本课难点自测（先逐题作答）**
 
+**自测 1 · 为什么需要 Fiber**
 
-**十一、画图理解（务必动手画）**
+Fiber 用哪三个指针遍历整棵树？为什么不用递归？
 
+**自测 2 · 双缓冲在解决什么**
 
-练习：在纸上画下面这棵树的 Fiber 结构（含 child/sibling/return 三个指针），并写出 `performUnitOfWork` 的访问顺序：
+为什么 commit 阶段要一次做完，而 render 阶段可以中断？
 
-```tsx
-<App>
-  <Header>
-    <Logo/>
-    <Nav/>
-  </Header>
-  <Main>
-    <Article/>
-  </Main>
-</App>
-```
+<details>
+<summary>展开核对「本课难点自测」的直觉与卡点解析</summary>
 
+**1. 为什么需要 Fiber**
 
-**原课自测清单**
+- 直觉：递归渲染一旦开始就无法中断，大组件树会卡住主线程；Fiber 把树变成链表节点，每个节点是一个工作单元，可以暂停、恢复、丢弃。
+- 卡点：把 Fiber 当成"更快的虚拟 DOM"；它的核心是调度单位。
 
+**2. 双缓冲在解决什么**
+
+- 直觉：current 是屏幕上正在显示的树，workInProgress 在内存里构建下一棵树，构建完一次性 commit 切换。
+- 卡点：边渲染边改真实 DOM 会让用户看到半成品或闪烁；alternate 指向旧节点方便 diff。
+
+</details>
+
+<details>
+<summary>核心原理要点清单（自测后展开核对）</summary>
+
+- Fiber 架构把递归渲染改成**可中断的链表遍历**：每个 Fiber 节点记录 child/sibling/return 指针，渲染工作可分片执行并在浏览器帧间让出，避免长任务卡死交互。
+- 渲染分两阶段：render 阶段（协调，可中断、纯计算、不碰真实 DOM）与 commit 阶段（把变更一次性应用到 DOM，不可中断）。
+
+</details>
+
+<details>
+<summary>原课自查清单汇总（逐项打勾，确认没有漏学）</summary>
+
+**周末 Checklist**
 
 - [ ] 自己实现的 `createElement` 输出对的 Element Tree
 - [ ] 跑通递归版 `render`
@@ -388,26 +432,6 @@ rerender()
 - [ ] 能解释双缓冲（current vs wip）
 - [ ] commit 阶段一次性挂载 DOM 跑通
 - [ ] 计数器 demo 能跑
-
-
-**常见错误**
-
-
-| 现象 | 原因 | 解法 |
-| --- | --- | --- |
-| JSX 不识别 `MiniReact` | tsconfig `jsx`/`jsxFactory` 没改，或文件没加 `/** @jsx */` 注释 | 二选一加上 |
-| 页面渲染一半 | 在 `performUnitOfWork` 里 appendChild | 移到 `commitRoot` |
-| children 是字符串报错 | 没把字符串转 TEXT_ELEMENT | `createTextElement` 别忘 |
-| 死循环 | sibling/parent 链断了 | 检查 `prevSibling.sibling = newFiber` |
-
-
-**补充阅读**
-
-
-- Build your own React (didact)：https://pomb.us/build-your-own-react/
-- big-react（卡颂手把手版）：https://github.com/BetaSu/big-react
-- React 源码导读：https://react.iamkasong.com/
-- React 团队 RFC：https://github.com/reactjs/rfcs
 
 </details>
 

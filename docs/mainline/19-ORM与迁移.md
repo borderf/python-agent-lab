@@ -8,7 +8,7 @@
 
 **学到什么程度**　能解释查询次数和迁移期间的新旧代码兼容性。多套 ORM 的 API 可按需查。
 
-## 第一层 · 找出页面里哪一次读取会发 SQL
+## 第 1 步 · 找出页面里哪一次读取会发 SQL
 
 ### ORM 是什么
 
@@ -175,7 +175,30 @@ from sqlalchemy import text
 rows = await session.execute(text("SELECT * FROM users WHERE email = :e"), {"e": "a@x.com"})
 ```
 
-## 第二层 · 给延迟加载算一笔账
+<details>
+<summary>按需展开 · Drizzle ORM（Node 现代选择）</summary>
+
+```ts
+import { drizzle } from "drizzle-orm/node-postgres";
+import { pgTable, text, integer, timestamp } from "drizzle-orm/pg-core";
+
+export const users = pgTable("users", {
+  id: text("id").primaryKey(),
+  email: text("email").notNull().unique(),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+const db = drizzle(pool);
+const list = await db.select().from(users).where(eq(users.email, "a@x.com")).limit(10);
+```
+
+特点：TypeScript 一等公民、SQL-like API、零运行时反射、支持 edge runtime。
+
+</details>
+
+## 第 2 步 · 给延迟加载算一笔账
+
+**案例推演（先自己预测结果，再看演示）**
 
 在循环外画一条列表查询，循环里每次访问懒加载关系再画一条。把十个申请人 ID 收集起来，一次用 IN 查询，第二排十条就合成了一条。
 
@@ -219,7 +242,7 @@ stmt = select(User).options(joinedload(User.posts)).limit(20)
 
 把十张单改成同一位申请人，在新会话里重跑。若关系对应的对象已经在当前会话中，访问次数未必等于 SQL 次数。请以日志为准。
 
-## 第三层 · 改成一次加载就结束了吗
+## 第 3 步 · 改成一次加载就结束了吗
 
 申请人只有一个，处理记录却可能有一百条。直接连接会把工单字段重复传一百次。比较两种方案时，同时数往返次数、实际行数和返回的唯一单号。
 
@@ -247,7 +270,7 @@ class RoutedSession(AsyncSession):
 - `pool_pre_ping=True`：防"中间网络断了"
 - `pool_recycle=1800`：30 分钟回收一次
 
-## 第四层 · 要把新字段加到这些工单上
+## 第 4 步 · 要把新字段加到这些工单上
 
 ### Alembic 迁移
 
@@ -282,15 +305,27 @@ def upgrade():
     op.alter_column("users", "display_name", nullable=False)
 ```
 
-### 原理推演 · 为什么一次增加必填列会影响旧实例？
+**原理推演 · 为什么一次增加必填列会影响旧实例？**
 
 旧代码插入工单时不会写新列。若直接加一个没有默认值的非空列，旧数据或旧写入就可能失败。先允许列为空，让新版本开始写入，分批补齐旧行，再等旧写入者退出并验证没有空值，最后收紧约束。回滚应用前也要检查旧代码是否还写得进去。
 
 在迁移测试里保留一条由旧程序写入的工单。新程序读得出它，旧程序在过渡期也写得进，才算完成双向验证。
 
-## 原理复盘
+### 本课实战：用 SQLAlchemy 2.0 + Alembic 重写 Conduit 模型层
 
-### SQL、B+ 树索引、事务隔离与 MVCC · 动手实验
+W3 的 Conduit（你已经用裸 SQL 或 Tortoise 写过）改造成 SQLAlchemy 2.0：
+
+1. 模型：`User / Article / Comment / Tag / Follow / Favorite`
+2. Alembic 初始迁移 + 一次"加列"迁移演示
+3. 接口实现注意 N+1：列表接口加 `selectinload(Article.author).selectinload(...)`
+4. 用 pytest + httpx 跑通现有测试套件
+5. 用 `echo=True` 抓出每个接口实际 SQL，写一份"SQL 审计报告"附在 README
+
+## 专题深化与配套实验
+
+主线之外的配套讲义、实验和速查工具集中放在这里。首轮按当前实验需要展开，不必逐字通读；上面的编号步骤和后面的闭卷复盘才是主线必做内容。
+
+### 原理配套实验 · 动手实验
 
 `examples/principles_lab.py` 提供了不依赖数据库的 `IdempotentStore`（原子“按键查重 + 冲突检测 + 原子写结果”）和 `OptimisticRecord`（版本号 CAS），并有 20 个线程并发提交的测试 `tests/test_principles_lab.py`。学完它们后，把同样思路改写成 PostgreSQL SQL：
 
@@ -303,64 +338,8 @@ ON CONFLICT (tenant_id, request_id) DO NOTHING;
 
 注意：在同一事务里 `INSERT ... ON CONFLICT DO NOTHING` 后紧接着同一条语句内读取不到刚冲突的已有行吗？在 PG 的 READ COMMITTED 下用**后续新的 SQL 语句**查回冲突行，并比对 `payload_hash`——相同返回首次结果，不同抛 409。
 
-### SQL、B+ 树索引、事务隔离与 MVCC · 闭卷自测
-
-1. 为什么“先 `SELECT` 查幂等键是否存在，不存在再 `INSERT`”挡不住 20 个并发请求？正确方案是什么？
-2. 联合索引 `(tenant_id, status, created_at)` 为什么对 `WHERE tenant_id=? AND created_at>?` 的 `created_at` 范围定位不如 `(tenant_id, created_at)`？
-3. 两个医生并发请假为什么都能成功？这属于脏读吗？用哪种手段防最干净？
-4. MVCC 下普通 `SELECT` 为什么通常不被写事务阻塞？旧版本元组谁来清理？
-5. 为什么在数据库事务里调用耗时 20 秒的 LLM API 是反模式？
-
-### SQL、B+ 树索引、事务隔离与 MVCC · 自测参考
-
-1. 检查和插入不是原子操作，两个事务会同时读到“不存在”。用数据库唯一约束 + `INSERT ... ON CONFLICT`（或插入唯一幂等表捕获冲突后查回），并用 payload 哈希识别“同键不同参”的误用。
-2. B+ 树字典序排序下，`created_at` 只在每个固定 `status` 分段内有序；中间隔了未限定的 `status` 就无法形成一个全局连续区间，扫描跨度变大。若查询模式主要是“某租户最近 N 天工单”，`(tenant_id, created_at)` 更贴合。
-3. 写偏斜。不是脏读（读的都是已提交快照），各自局部条件成立但合并破坏全局约束。用同一聚合根行加锁（`SELECT ... FOR UPDATE` 锁值班表行）或 SERIALIZABLE，或显式设计唯一约束。
-4. 读事务读自己的快照可见版本，写事务修改生成新版本并持行锁到提交；互不覆盖旧版本。旧版本由 autovacuum 在没有活跃快照引用后回收（长事务会拖住回收造成表膨胀）。
-5. 长事务长期占用连接池连接（连接耗尽），持有未提交锁阻塞其他请求，且外部 API 失败与 DB 回滚无法天然统一成原子操作。外部调用应在事务外完成，DB 事务只包住原子状态变更。
-
 <details>
-<summary>难点复盘 · 试着解释案例中发生了什么</summary>
-
-**难点 1 · N+1 是怎么发生的**
-
-- 直觉：查列表 1 条 SQL，循环里访问每行的关联属性又各发 1 条，共 N+1 条；用预加载（selectinload、joinedload）合并。
-- 卡点：功能正确但没人数 SQL 条数；异步 ORM 里懒加载还会直接报错。
-- 自测：说出至少两种预加载方式，以及怎么在测试里断言 SQL 次数不随行数增长。
-
-**难点 2 · 改了模型为什么数据库没变**
-
-- 直觉：Python 类只是映射描述，数据库 schema 不会自动跟着改；要生成并执行迁移脚本，且迁移要有回滚路径。
-- 卡点：开发时用 create_all 建表，生产改字段却没迁移；迁移脚本进了版本库才可复现。
-- 自测：新增一个非空列时，为什么需要默认值或分步迁移？
-
-</details>
-
-<details>
-<summary>选读 · 原课补充讲解、速查与练习</summary>
-
-**七、Drizzle ORM（Node 现代选择）**
-
-
-```ts
-import { drizzle } from "drizzle-orm/node-postgres";
-import { pgTable, text, integer, timestamp } from "drizzle-orm/pg-core";
-
-export const users = pgTable("users", {
-  id: text("id").primaryKey(),
-  email: text("email").notNull().unique(),
-  createdAt: timestamp("created_at").defaultNow(),
-});
-
-const db = drizzle(pool);
-const list = await db.select().from(users).where(eq(users.email, "a@x.com")).limit(10);
-```
-
-特点：TypeScript 一等公民、SQL-like API、零运行时反射、支持 edge runtime。
-
-
-**八、ORM 对比表**
-
+<summary>速查 · ORM 对比表（用到再查）</summary>
 
 | 工具 | 语言 | 特点 |
 |---|---|---|
@@ -373,21 +352,69 @@ const list = await db.select().from(users).where(eq(users.email, "a@x.com")).lim
 | **GORM** | Go | 生态最全 |
 | **sqlx / sqlc** | Go/Rust | 写 SQL + 生成类型，反 ORM 派 |
 
+</details>
 
-**九、本课实战：用 SQLAlchemy 2.0 + Alembic 重写 Conduit 模型层**
+## 闭卷复盘
 
+先合上笔记作答，再展开核对。哪一题答不完整，就回到对应步骤把原理再推一遍，不要带着模糊点进入下一课。
 
-W3 的 Conduit（你已经用裸 SQL 或 Tortoise 写过）改造成 SQLAlchemy 2.0：
+**本课难点自测（先逐题作答）**
 
-1. 模型：`User / Article / Comment / Tag / Follow / Favorite`
-2. Alembic 初始迁移 + 一次"加列"迁移演示
-3. 接口实现注意 N+1：列表接口加 `selectinload(Article.author).selectinload(...)`
-4. 用 pytest + httpx 跑通现有测试套件
-5. 用 `echo=True` 抓出每个接口实际 SQL，写一份"SQL 审计报告"附在 README
+**自测 1 · N+1 是怎么发生的**
 
+说出至少两种预加载方式，以及怎么在测试里断言 SQL 次数不随行数增长。
 
-**原课自测清单**
+**自测 2 · 改了模型为什么数据库没变**
 
+新增一个非空列时，为什么需要默认值或分步迁移？
+
+<details>
+<summary>展开核对「本课难点自测」的直觉与卡点解析</summary>
+
+**1. N+1 是怎么发生的**
+
+- 直觉：查列表 1 条 SQL，循环里访问每行的关联属性又各发 1 条，共 N+1 条；用预加载（selectinload、joinedload）合并。
+- 卡点：功能正确但没人数 SQL 条数；异步 ORM 里懒加载还会直接报错。
+
+**2. 改了模型为什么数据库没变**
+
+- 直觉：Python 类只是映射描述，数据库 schema 不会自动跟着改；要生成并执行迁移脚本，且迁移要有回滚路径。
+- 卡点：开发时用 create_all 建表，生产改字段却没迁移；迁移脚本进了版本库才可复现。
+
+</details>
+
+**原理闭卷自测 · SQL、B+ 树索引、事务隔离与 MVCC**
+
+1. 为什么“先 `SELECT` 查幂等键是否存在，不存在再 `INSERT`”挡不住 20 个并发请求？正确方案是什么？
+2. 联合索引 `(tenant_id, status, created_at)` 为什么对 `WHERE tenant_id=? AND created_at>?` 的 `created_at` 范围定位不如 `(tenant_id, created_at)`？
+3. 两个医生并发请假为什么都能成功？这属于脏读吗？用哪种手段防最干净？
+4. MVCC 下普通 `SELECT` 为什么通常不被写事务阻塞？旧版本元组谁来清理？
+5. 为什么在数据库事务里调用耗时 20 秒的 LLM API 是反模式？
+
+<details>
+<summary>展开核对 · SQL、B+ 树索引、事务隔离与 MVCC 自测参考答案</summary>
+
+1. 检查和插入不是原子操作，两个事务会同时读到“不存在”。用数据库唯一约束 + `INSERT ... ON CONFLICT`（或插入唯一幂等表捕获冲突后查回），并用 payload 哈希识别“同键不同参”的误用。
+2. B+ 树字典序排序下，`created_at` 只在每个固定 `status` 分段内有序；中间隔了未限定的 `status` 就无法形成一个全局连续区间，扫描跨度变大。若查询模式主要是“某租户最近 N 天工单”，`(tenant_id, created_at)` 更贴合。
+3. 写偏斜。不是脏读（读的都是已提交快照），各自局部条件成立但合并破坏全局约束。用同一聚合根行加锁（`SELECT ... FOR UPDATE` 锁值班表行）或 SERIALIZABLE，或显式设计唯一约束。
+4. 读事务读自己的快照可见版本，写事务修改生成新版本并持行锁到提交；互不覆盖旧版本。旧版本由 autovacuum 在没有活跃快照引用后回收（长事务会拖住回收造成表膨胀）。
+5. 长事务长期占用连接池连接（连接耗尽），持有未提交锁阻塞其他请求，且外部 API 失败与 DB 回滚无法天然统一成原子操作。外部调用应在事务外完成，DB 事务只包住原子状态变更。
+
+</details>
+
+<details>
+<summary>核心原理要点清单（自测后展开核对）</summary>
+
+- ORM 把表映射为对象，但**不能替代理解 SQL**：懒加载会导致 N+1 查询（循环里逐条查关联），用预加载/`selectinload` 或手写 JOIN 解决；复杂报表与批量更新用原生 SQL/查询构建器更清晰。
+- 迁移是 schema 的版本控制：每次变更一个迁移文件、可前滚可回滚、先在开发/测试库验证；生产大表加索引用并发建索引（`CREATE INDEX CONCURRENTLY`），加非空列先给默认值或分步迁移，避免长锁表。
+- 事务边界放在服务层用例上而不是每个 Repository 方法上：一个业务操作（建工单 + 写 outbox + 扣配额）在同一事务内提交；事务里绝不调用慢的模型/外部 HTTP。
+
+</details>
+
+<details>
+<summary>原课自查清单汇总（逐项打勾，确认没有漏学）</summary>
+
+**Checklist**
 
 - [ ] 用 `Mapped[]` 写得出 4 种关系
 - [ ] 知道 selectinload vs joinedload 何时选哪个

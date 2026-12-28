@@ -1,6 +1,6 @@
 # 72 LangGraph源码导读
 
-> Agent、工具与可靠执行　·　深入　·　本课焦点：用源码解释重放　·　首轮约 1 小时，精读约 2 小时
+> Agent、工具与可靠执行　·　深入　·　本课焦点：用源码解释重放　·　首轮约 1 小时，精读约 2.5 小时
 
 ## 引子 · 从源码怎么判断一段代码会不会执行两次？
 
@@ -8,14 +8,11 @@
 
 **学到什么程度**　能从源码找到状态何时可见、何时保存和恢复。无需通读全部调度实现。
 
-<details>
-<summary>版本说明与示例差异</summary>
+**阅读提示（版本与勘误）**
 
 - 原文可能引用 `langgraph/prebuilt/__init__.py` 等旧路径；当前版本入口与模块拆分已变化，务必按本地安装版本核对源码。
 
-</details>
-
-## 第一层 · 用一次可复现实验确定阅读起点
+## 第 1 步 · 用一次可复现实验确定阅读起点
 
 在仓库环境运行下方代码，先找到本机实际加载的中断函数。记录版本、文件和起始行。教材里提到的目录若有差异，按本机输出追。
 ```python
@@ -27,11 +24,95 @@ print(version("langgraph"))
 print(inspect.getsourcefile(interrupt), inspect.getsourcelines(interrupt)[1])
 ```
 
+**案例推演（先自己预测结果，再看演示）**
+
 先在安装版本里找到触发中断的函数，再从调用栈追到负责保存状态和调度下一步的地方。恢复时观察节点入口日志是否重复。若写入后还没保存进度就退出，恢复点落在写入之前，业务动作就可能再次执行。
 
 先把上面输出的文件路径记下来，它只说明中断在哪里定义。再到仓库的 `examples/approval_lab.py` 中找 `interrupt(` 和 `Command(resume=`，把实际调用、暂停和交付决定按时间连起来。这样即使包的目录调整，也知道接下来要找哪种行为。
 
-## 第二层 · 节点调用了谁，谁又决定下一步
+### 准备工作
+
+```bash
+git clone https://github.com/langchain-ai/langgraph.git
+cd langgraph
+git checkout v0.2.x  # 选个稳定 tag，避免主干太动
+code .  # VS Code 或 Cursor，方便跳转
+```
+
+库结构（核心包 `libs/langgraph/langgraph/`）：
+
+```
+graph/
+  __init__.py
+  state.py      # StateGraph, CompiledStateGraph
+  graph.py      # 基类
+  message.py    # MessagesState 等便捷类
+pregel/
+  __init__.py
+  loop.py       # 主循环（PregelLoop）
+  read.py       # PregelRead（节点读 channel）
+  write.py      # PregelWrite（节点写 channel）
+  _runner.py    # 任务调度器
+  io.py         # 输入输出处理
+  algo.py       # superstep 算法
+channels/
+  base.py
+  last_value.py
+  topic.py
+  binop.py
+  context.py
+checkpoint/
+  base.py
+  memory.py
+  serde/
+prebuilt/
+  chat_agent_executor.py  # create_react_agent 的实现
+  tool_node.py
+```
+
+阅读心法：**先 demo 再源码**。先用框架跑通最小例子，再把那个例子的执行流程"在源码里走一遍"。
+
+<details>
+<summary>按需展开 · 为什么读源码</summary>
+
+类比：开车的人多，懂发动机原理的人少。但能修车、能改装、能造车的人，永远是更稀缺的。
+
+具体收益：
+
+- 出 bug 时不用瞎猜（"为什么 state 没更新？"——你看一眼 channel 实现就知道了）
+- 性能优化心里有数（哪些操作 O(n)、哪些操作 O(1)）
+- 设计自己 Agent SDK 时有「最佳实践参考」（第 73 课 我们就要造一个）
+- 面试时谈源码，比谈使用经验高一档
+
+</details>
+
+<details>
+<summary>按需展开 · 阅读路线推荐</summary>
+
+按这个顺序读最好懂：
+
+1. `graph/state.py` 的 `StateGraph` 类（30 分钟）
+2. `pregel/__init__.py` 的 `Pregel` 类签名（10 分钟，先认识接口）
+3. `pregel/loop.py` 的 `tick`（重点，1 小时）
+4. `pregel/algo.py` 的 `prepare_next_tasks` 和 `apply_writes`（1 小时）
+5. `channels/last_value.py` + `topic.py`（30 分钟）
+6. `checkpoint/base.py` 和 `memory.py`（30 分钟）
+7. `prebuilt/chat_agent_executor.py`（看官方 ReAct 怎么写，0.5 小时）
+8. `pregel/_runner.py`（最难，留到最后）
+
+
+**关键 commit 推荐**
+
+
+- 加入 Pregel 模型的初版 commit（搜 commit message "pregel"）
+- 引入 interrupt 的 commit
+- v0.2 里 Send / Command 的引入
+
+不必每行都懂，**先看主线，跳过细枝末节**。
+
+</details>
+
+## 第 2 步 · 节点调用了谁，谁又决定下一步
 
 ### StateGraph 内部
 
@@ -211,11 +292,35 @@ counter: Annotated[int, add]   # 多个写入会被加起来
 
 把"运行时依赖"（如 db connection）注入到节点，不参与 checkpoint。
 
-### 原理推演 · 同一步里先完成的写入，会立刻被另一节点读到吗？
+**原理推演 · 同一步里先完成的写入，会立刻被另一节点读到吗？**
 
 在采用分步更新的图中，设开始时 count 为 0，A 与 B 同一步都读到 0，分别提交加一的增量。加法合并后下一步能看到 2。若 B 必须依据 A 计算出的新值做判断，应通过依赖把 B 放到后一步。在自己安装的版本跟踪读取、写入暂存和合并三个位置，别用日志打印顺序推断可见性。
 
-## 第三层 · 恢复时究竟重跑了哪一段
+<details>
+<summary>按需展开 · 流式实现</summary>
+
+`Pregel.astream`：
+
+```python
+async def astream(self, input, config=None, *, stream_mode="values"):
+    async with PregelLoop(...) as loop:
+        while await loop.tick():
+            for chunk in loop.output(stream_mode):
+                yield chunk
+```
+
+stream_mode 几种：
+
+- `values`：每个 superstep 后输出完整 state
+- `updates`：只输出本 step 的增量
+- `messages`：输出 LLM token 级流式（基于 LangChain callback）
+- `debug`：极详细，包含每个 task 的输入输出
+
+底层用 Python 的 async generator + 协程，把 LLM 流式 token 也透传出来。
+
+</details>
+
+## 第 3 步 · 恢复时究竟重跑了哪一段
 
 ### 中断（interrupt）实现
 
@@ -272,7 +377,7 @@ class Checkpoint(TypedDict):
 
 只在自己的实验节点入口、中断后和写入后记录事件。分别对比拒绝、通过和恢复的顺序。把“节点从头执行”和“业务库新增一行”画成两列，逐行核对。
 
-## 第四层 · 把发现写成下次还能用的测试
+## 第 4 步 · 把发现写成下次还能用的测试
 
 ### 边读边记笔记
 
@@ -286,148 +391,9 @@ class Checkpoint(TypedDict):
 
 把容易随版本改变的行号放进阅读记录。测试只断言恢复后可见的行为，例如按同一请求号查询只能得到一份业务回执。
 
-## 要点复盘
+### 实战：给 _runner.py 加中文注释 + 写博客
 
-- 读 LangGraph 源码前先锁定版本：`pip show langgraph` 看版本，再 checkout 到对应 tag/commit。当前 `main` 的 `libs/langgraph/langgraph/pregel/__init__.py` 只有 4 行 re-export（`from langgraph.pregel.main import NodeBuilder, Pregel`），直接在旧路径找实现会扑空。
-- 核心抽象：Pregel 超步（super-step）执行模型——每个超步激活一批节点并行执行，更新通道（channels）状态，再决定下一超步激活哪些节点；checkpoint 在超步边界持久化，`interrupt` 通过抛出特殊中断信号暂停。
-- 源码阅读方法：从 `StateGraph.compile()` → `Pregel.stream/invoke` → 通道与 checkpoint saver 接口，沿一条最小图执行链读；不要从目录第一行开始通读。
-
-<details>
-<summary>难点复盘 · 试着解释案例中发生了什么</summary>
-
-**难点 1 · Pregel 超步**
-
-- 直觉：每个 superstep 并行执行被激活的节点，读取上一步 channel 的值，写入更新；全部完成后进入下一步，类似 BSP 同步屏障。
-- 卡点：以为节点之间随意并发读写；同一步内的节点看到的是上一步的状态。
-- 自测：两个并行节点同时更新同一个没有 reducer 的字段，会发生什么？
-
-**难点 2 · channel 是状态容器**
-
-- 直觉：每个 State 字段对应一个 channel，类型决定合并方式：LastValue 覆盖、Topic 累积、BinaryOperator 用 reducer。
-- 卡点：把 reducer 当成函数调用；它决定的是"多份写入怎么合并"。
-
-</details>
-
-<details>
-<summary>选读 · 原课补充讲解、速查与练习</summary>
-
-**一句话开场**
-
-
-会用框架的人多，懂框架的人少。这一课我们一起把 LangGraph 拆开看，搞懂它的"图执行引擎"是怎么写的——既能让你写 bug 时一眼看出根因，也是面试 Agent 工程师的硬通货。
-
-
-**1. 为什么读源码**
-
-
-类比：开车的人多，懂发动机原理的人少。但能修车、能改装、能造车的人，永远是更稀缺的。
-
-具体收益：
-
-- 出 bug 时不用瞎猜（"为什么 state 没更新？"——你看一眼 channel 实现就知道了）
-- 性能优化心里有数（哪些操作 O(n)、哪些操作 O(1)）
-- 设计自己 Agent SDK 时有「最佳实践参考」（第 73 课 我们就要造一个）
-- 面试时谈源码，比谈使用经验高一档
-
-
-**2. 准备工作**
-
-
-```bash
-git clone https://github.com/langchain-ai/langgraph.git
-cd langgraph
-git checkout v0.2.x  # 选个稳定 tag，避免主干太动
-code .  # VS Code 或 Cursor，方便跳转
-```
-
-库结构（核心包 `libs/langgraph/langgraph/`）：
-
-```
-graph/
-  __init__.py
-  state.py      # StateGraph, CompiledStateGraph
-  graph.py      # 基类
-  message.py    # MessagesState 等便捷类
-pregel/
-  __init__.py
-  loop.py       # 主循环（PregelLoop）
-  read.py       # PregelRead（节点读 channel）
-  write.py      # PregelWrite（节点写 channel）
-  _runner.py    # 任务调度器
-  io.py         # 输入输出处理
-  algo.py       # superstep 算法
-channels/
-  base.py
-  last_value.py
-  topic.py
-  binop.py
-  context.py
-checkpoint/
-  base.py
-  memory.py
-  serde/
-prebuilt/
-  chat_agent_executor.py  # create_react_agent 的实现
-  tool_node.py
-```
-
-阅读心法：**先 demo 再源码**。先用框架跑通最小例子，再把那个例子的执行流程"在源码里走一遍"。
-
-
-**9. 流式实现**
-
-
-`Pregel.astream`：
-
-```python
-async def astream(self, input, config=None, *, stream_mode="values"):
-    async with PregelLoop(...) as loop:
-        while await loop.tick():
-            for chunk in loop.output(stream_mode):
-                yield chunk
-```
-
-stream_mode 几种：
-
-- `values`：每个 superstep 后输出完整 state
-- `updates`：只输出本 step 的增量
-- `messages`：输出 LLM token 级流式（基于 LangChain callback）
-- `debug`：极详细，包含每个 task 的输入输出
-
-底层用 Python 的 async generator + 协程，把 LLM 流式 token 也透传出来。
-
-
-**10. 阅读路线推荐**
-
-
-按这个顺序读最好懂：
-
-1. `graph/state.py` 的 `StateGraph` 类（30 分钟）
-2. `pregel/__init__.py` 的 `Pregel` 类签名（10 分钟，先认识接口）
-3. `pregel/loop.py` 的 `tick`（重点，1 小时）
-4. `pregel/algo.py` 的 `prepare_next_tasks` 和 `apply_writes`（1 小时）
-5. `channels/last_value.py` + `topic.py`（30 分钟）
-6. `checkpoint/base.py` 和 `memory.py`（30 分钟）
-7. `prebuilt/chat_agent_executor.py`（看官方 ReAct 怎么写，0.5 小时）
-8. `pregel/_runner.py`（最难，留到最后）
-
-
-**关键 commit 推荐**
-
-
-- 加入 Pregel 模型的初版 commit（搜 commit message "pregel"）
-- 引入 interrupt 的 commit
-- v0.2 里 Send / Command 的引入
-
-不必每行都懂，**先看主线，跳过细枝末节**。
-
-
-**12. 实战：给 _runner.py 加中文注释 + 写博客**
-
-
-
-**12.1 加注释**
-
+#### 加注释
 
 fork 一份 langgraph，在 `pregel/_runner.py` 的每个函数 / 关键分支加中文注释。例：
 
@@ -445,9 +411,7 @@ async def arun_with_retry(task, retry_policy, ...):
 
 PR 不一定能合并（项目主语为英文），但你的注释版可以放自己 GitHub 仓库。
 
-
-**12.2 写博客**
-
+#### 写博客
 
 主题建议（任选一）：
 
@@ -458,9 +422,7 @@ PR 不一定能合并（项目主语为英文），但你的注释版可以放�
 
 每篇配 3-5 张时序图 / 流程图。这种博客在中文 AI 社群极少，很容易出圈。
 
-
-**13. 练习**
-
+### 练习
 
 1. 画 Pregel 一次 superstep 的时序图（含 prepare_next_tasks → run → apply_writes → checkpoint）
 2. 给一个最小 demo（2 个节点，1 条边）打断点，单步看 PregelLoop 是怎么跑的
@@ -468,9 +430,59 @@ PR 不一定能合并（项目主语为英文），但你的注释版可以放�
 4. 用 SqliteSaver 跑同一个 graph，停下来，重启进程恢复 → 观察 thread / checkpoint 表的变化
 5. 把你的注释版 fork push 到 GitHub，README 写阅读顺序
 
+## 专题深化与配套实验
 
-**原课自测清单**
+主线之外的配套讲义、实验和速查工具集中放在这里。首轮按当前实验需要展开，不必逐字通读；上面的编号步骤和后面的闭卷复盘才是主线必做内容。
 
+<details>
+<summary>速查 · 一句话开场（用到再查）</summary>
+
+会用框架的人多，懂框架的人少。这一课我们一起把 LangGraph 拆开看，搞懂它的"图执行引擎"是怎么写的——既能让你写 bug 时一眼看出根因，也是面试 Agent 工程师的硬通货。
+
+</details>
+
+## 闭卷复盘
+
+先合上笔记作答，再展开核对。哪一题答不完整，就回到对应步骤把原理再推一遍，不要带着模糊点进入下一课。
+
+**本课难点自测（先逐题作答）**
+
+**自测 1 · Pregel 超步**
+
+两个并行节点同时更新同一个没有 reducer 的字段，会发生什么？
+
+**自测 2 · channel 是状态容器**
+
+两个并行分支同时往一个列表字段写结果，如果该字段没有配置 reducer 会发生什么？配上 `add_messages` 后又会怎样合并？
+
+<details>
+<summary>展开核对「本课难点自测」的直觉与卡点解析</summary>
+
+**1. Pregel 超步**
+
+- 直觉：每个 superstep 并行执行被激活的节点，读取上一步 channel 的值，写入更新；全部完成后进入下一步，类似 BSP 同步屏障。
+- 卡点：以为节点之间随意并发读写；同一步内的节点看到的是上一步的状态。
+
+**2. channel 是状态容器**
+
+- 直觉：每个 State 字段对应一个 channel，类型决定合并方式：LastValue 覆盖、Topic 累积、BinaryOperator 用 reducer。
+- 卡点：把 reducer 当成函数调用；它决定的是"多份写入怎么合并"。
+
+</details>
+
+<details>
+<summary>核心原理要点清单（自测后展开核对）</summary>
+
+- 读 LangGraph 源码前先锁定版本：`pip show langgraph` 看版本，再 checkout 到对应 tag/commit。当前 `main` 的 `libs/langgraph/langgraph/pregel/__init__.py` 只有 4 行 re-export（`from langgraph.pregel.main import NodeBuilder, Pregel`），直接在旧路径找实现会扑空。
+- 核心抽象：Pregel 超步（super-step）执行模型——每个超步激活一批节点并行执行，更新通道（channels）状态，再决定下一超步激活哪些节点；checkpoint 在超步边界持久化，`interrupt` 通过抛出特殊中断信号暂停。
+- 源码阅读方法：从 `StateGraph.compile()` → `Pregel.stream/invoke` → 通道与 checkpoint saver 接口，沿一条最小图执行链读；不要从目录第一行开始通读。
+
+</details>
+
+<details>
+<summary>原课自查清单汇总（逐项打勾，确认没有漏学）</summary>
+
+**checklist**
 
 - [ ] 能口述 Pregel 模型的三步循环
 - [ ] 看过 `pregel/loop.py` 的 tick 方法源码

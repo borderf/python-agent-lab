@@ -1,6 +1,6 @@
-# 76 Java AI 与混合架构
+# 77 Java AI 与混合架构
 
-> 毕业项目与求职　·　深入　·　本课焦点：约定跨服务的失败语义　·　首轮约 1 小时，精读约 3 小时
+> 毕业项目与求职　·　深入　·　本课焦点：约定跨服务的失败语义　·　首轮约 1.5 小时，精读约 3.5 小时
 
 ## 引子 · Spring 收到 Python 服务的 409，应该自动再发一遍吗？
 
@@ -8,9 +8,13 @@
 
 **学到什么程度**　能解释跨服务约定、超时预算与最终写入责任。Java 熟手优先掌握这一层，框架二选一。
 
-## 第一层 · 两个服务先约定同一种失败
+**学习提示**　本课标记为「深入」。非 Java 背景的首轮只需掌握“Java 业务系统 + Python AI 服务”的接口契约、认证透传、Outbox 与降级边界，画出架构图并写清契约即可交付 V1.2；Spring AI 与 LangChain4j 代码细节可留到第二轮或确定走 Java 混合岗时精读。
+
+## 第 1 步 · 两个服务先约定同一种失败
 
 **环境说明与验收边界**：本课 Java 示例面向 JDK 17+、Spring Boot 3.x 与 Spring AI 稳定 API；仓库当前未内置 JDK 17+ 编译环境，示例代码与接口契约未在本机编译验证，请以你本地 JDK / Spring AI 版本文档为准微调注解与包名。若暂不做 Java 联调，按课末练习只交付接口契约（请求字段、错误码、重试语义）与 Python 侧 mock 测试即可；做联调时优先验证超时、429 与重复提交三种跨服务行为，而不是只测一次成功调用。
+
+**案例推演（先自己预测结果，再看演示）**
 
 先约定线路上的一条消息 `{"code":"request_conflict","request_id":"R7","retryable":false}`。Java 与 Python 都要能读写这份样本，尤其注意 Java 常用的 requestId 与 JSON 中 request_id 的映射。把 HTTP 状态和业务码一起交给调用方判断。
 
@@ -26,6 +30,25 @@
 | 注意 | 版本迭代快，升级前看迁移说明；不要绕过 Spring Security 自己解析身份 | 同样要自己补权限、幂等、超时与审计；避免把业务规则写进 prompt |
 
 **建议**：主项目 Spring Boot 业务系统用 Spring AI 或 LangChain4j 都可以；关键是**模型调用层、工具层、RAG 层、权限层分离**，不要把模型调用散落在 Controller 里。
+
+### Java 侧 RAG 与 MCP
+
+#### RAG 放 Java 还是 Python？
+
+- **Java 侧 RAG（Spring AI ETL + VectorStore / LangChain4j RAG）**：适合文档量中等、已有 Java 搜索/权限体系、希望少一套服务；ETL 读取器 → 切分 → Embedding → 写入 pgvector/ES；检索时加 metadata filter（tenant/revision/active）。
+- **Python 侧 RAG**：适合需要复杂解析（OCR/版面/表格）、混合检索、重排、Query Rewrite、Agentic RAG、快速实验与评测；Java 只做业务与权限。
+- **混合**：Java 负责权限、文档元数据与审批，Python 负责解析/检索/生成；两边共享同一套 `source_id/revision/scope/embedding_model` 契约。
+
+#### Java MCP Client/Server
+
+- Spring AI/LangChain4j 均提供 MCP 集成；Server 暴露工具/资源，Client 在 Host 内调用。
+- 传输：本地用 stdio（**日志只写 stderr**，stdout 留给 JSON-RPC），远程用 Streamable HTTP；都要校验 token 的 `aud` 是否等于本服务规范 URI。
+- 权限：Host 侧决定哪些工具暴露给模型；Server 侧仍要校验调用者身份与参数；不要把数据库凭证直接给模型可调用的通用 SQL 工具。
+- 超时/取消/重试：MCP 调用要有超时与取消；只读工具可重试，写工具必须幂等。
+
+## 第 2 步 · 把一条错误放进四秒预算
+
+假设第一次调用已用 2.5 秒，留 0.3 秒把结果返回页面。先算出还剩 1.2 秒，再决定能否安排等待和下一次调用。如果对端要求至少等 2 秒，即使错误允许重试，本轮也来不及了。
 
 ### 最小接入：同步与流式
 
@@ -83,17 +106,13 @@ Flux<ServerSentEvent<String>> stream(@RequestParam String q, Authentication auth
 - **输出校验**：结构化输出优先用模型/框架的 JSON Schema 支持，再做服务端字段集合、枚举、长度与业务校验；语法合法不等于语义合法。
 - **不要在前端直接放模型 API Key**：所有模型调用经后端；密钥放环境变量/密钥管理，日志脱敏。
 
-## 第二层 · 把一条错误放进四秒预算
-
-假设第一次调用已用 2.5 秒，留 0.3 秒把结果返回页面。先算出还剩 1.2 秒，再决定能否安排等待和下一次调用。如果对端要求至少等 2 秒，即使错误允许重试，本轮也来不及了。
-
-### 原理推演 · 两套服务都想保证成功，谁负责重试？
+**原理推演 · 两套服务都想保证成功，谁负责重试？**
 
 入口给整次请求 4 秒，Java 校验和排队用了 0.6 秒，给最终响应预留 0.4 秒，Python 最多还有 3 秒。若两层各自从零开始计时并重试，客户端超时后下游可能仍在工作。约定由一层负责重试，跨服务传递可信的剩余预算，并区分跟踪一次尝试的 trace 和贯穿同一业务动作的请求号。
 
 把返回码从 409 分别换成 403 和 429。前者要检查访问权限，后者还要看建议等待时长与剩余期限。若等待就会耗尽期限，本轮到此为止。
 
-## 第三层 · 跨语言后，谁能决定创建工单
+## 第 3 步 · 跨语言后，谁能决定创建工单
 
 ### Function Calling / `@Tool`：权限在服务端
 
@@ -138,11 +157,23 @@ class TicketTools {
 
 让 Java 服务保留认证与写入事务，Python 返回建议动作。先模拟参数错误，再模拟提交成功后连接断开。第一轮不产生回执，第二轮用同一请求号能查回记录。若只做了契约测试，在演示中标明还没实际联调。
 
-## 深入 · 混合架构与生产交付：把 AI 接进企业系统并稳住
+### 动手任务
+
+1. 用 Spring Boot 写 `/api/ask`（同步）与 `/api/ask/stream`（SSE），实现超时、429/5xx 分类与降级 JSON。
+2. 注册一个只读工具 `searchKb` 与一个写工具 `createTicket`；写工具加幂等键、确认与权限校验，写测试验证模型传错 tenant/参数时被拒绝。
+3. 用 Spring AI 的 ETL/VectorStore 或直接 SQL 在 pgvector 建一张 chunk 表（含 `tenant_id/revision/scope/active`），实现检索前过滤。
+4. 起一个最小 MCP Server（Python 或 Java 均可），用 Java Client 调用，验证 `aud` 不匹配时拒绝、stdio stdout 无日志污染。
+5. 写一份威胁清单：提示注入、工具越权、跨租户、SSRF、日志泄露、密钥泄露，各对应一个已落地控制。
+
+## 专题深化与配套实验
+
+主线之外的配套讲义、实验和速查工具集中放在这里。首轮按当前实验需要展开，不必逐字通读；上面的编号步骤和后面的闭卷复盘才是主线必做内容。
+
+### 深入 · 混合架构与生产交付：把 AI 接进企业系统并稳住
 
 这一篇回答“怎么上线、怎么压测、怎么降级、怎么回滚”。目标架构不是把所有东西塞进一个 Python 服务，而是让 Java 业务系统与 Python AI 服务各司其职，用清晰契约、幂等、Outbox、网关治理与可观测性把它们连成一个可运维的系统。
 
-### 混合架构的边界与契约
+#### 混合架构的边界与契约
 
 ```text
 React/TS ──HTTPS/SSE──▶ Spring Boot（认证、租户、权限、审批、工单、计费、审计）
@@ -162,7 +193,7 @@ React/TS ──HTTPS/SSE──▶ Spring Boot（认证、租户、权限、审�
 - **超时预算**：端到端预算从入口分配（如 20s）：Java 调 Python 读超时 18s，Python 调模型 12s + 重排 2s；每层不能各自无限重试（重试放大：1 次入口 × 3 层重试 = 27 次下游调用）。
 - **幂等**：写操作由 Java 生成 `Idempotency-Key` 并落唯一约束；Python 工具/Agent 写操作使用同一键与业务指纹；重复提交返回首次结果，参数不同返回 409。
 
-### SSE 代理、流式与取消
+#### SSE 代理、流式与取消
 
 - 前端 POST SSE → Java `WebFlux` 代理 → Python FastAPI `StreamingResponse` → 模型流式输出。
 - Java 侧用 `WebClient` 以 `Flux<ServerSentEvent<String>>` 转发，设置连接/读超时、首字节超时与总超时；客户端断开时向上游传播取消（取消信号/关闭连接），避免继续烧 token。
@@ -170,7 +201,7 @@ React/TS ──HTTPS/SSE──▶ Spring Boot（认证、租户、权限、审�
 - **事件协议**：`delta`（增量文本）、`citation`（来源与原文）、`done`（最终状态/usage）、`error`（错误码/可重试）；事件必须按空行分帧、UTF-8 跨 chunk 解码（`examples/principles_web.mjs`）。
 - **中途失败**：已输出部分文本后失败，前端展示“已生成部分 + 可重试错误”，不要静默重发导致重复内容；重试由用户确认或后端从 checkpoint 恢复。
 
-### 一致性：事务、Outbox 与长任务
+#### 一致性：事务、Outbox 与长任务
 
 - **不在数据库事务里调用模型**：模型调用可能几秒到几十秒，长事务会占锁、放大连接池压力、拖垮数据库。
 - **Outbox**：业务写（如“创建工单并触发 AI 摘要/分类”）在同一事务写业务表 + outbox 表；独立 worker 扫描 outbox 投递到 MQ/Kafka 或直接调用 Python AI 服务；投递失败重试，消费端幂等（事件 id 唯一约束）。
@@ -178,7 +209,7 @@ React/TS ──HTTPS/SSE──▶ Spring Boot（认证、租户、权限、审�
 - **审批**：Java 业务系统是审批状态权威源；AI 只能创建“草稿/待审批”，审批通过后由 Java 执行写操作（或调用幂等工具），AI 不直接改核心业务表。
 - **Saga/补偿**：跨服务写失败时按业务补偿（取消草稿、释放额度），不要依赖分布式事务；模型生成失败不影响已提交业务事务。
 
-### 模型网关：路由、故障切换、限流、成本
+#### 模型网关：路由、故障切换、限流、成本
 
 `examples/ai_infra_lab.py` 实现了一个最小 `ModelGateway`：
 
@@ -198,7 +229,7 @@ python -m unittest tests.test_ai_infra_lab -v
 
 生产网关还要补：TPM 维度限流、优先级队列/排队上限、流式超时、按模型/租户/路由的指标、密钥轮换、内容安全、审计、灰度路由（按租户/百分比）、模型降级链（强模型→小模型→缓存→静态答复）。
 
-### 推理部署与容量：Ollama、vLLM、SGLang、GPU
+#### 推理部署与容量：Ollama、vLLM、SGLang、GPU
 
 | 方式 | 适合 | 注意 |
 | --- | --- | --- |
@@ -223,7 +254,7 @@ python -m unittest tests.test_ai_infra_lab -v
 - 降级恢复：切到小模型/缓存/静态答复，验证指标与恢复步骤。
 - 取消：用户中断 SSE，确认上游请求被取消、不计费/不继续占用 GPU。
 
-### 可观测性、安全与交付
+#### 可观测性、安全与交付
 
 - **Trace 贯通**：前端 `traceparent` → Java 网关 → Python FastAPI → 检索/重排 → 模型 → 工具；Java 与 Python 都用 OpenTelemetry，异步任务/MQ 从消息头提取 `traceparent` 续链。
 - **指标**：入口 QPS/错误率/p95、模型 TTFT/TPOT/成功率/限流率、检索召回延迟、重排延迟、token 用量与成本、队列长度、熔断状态、预算剩余；按租户/模型/路由分组。
@@ -232,7 +263,7 @@ python -m unittest tests.test_ai_infra_lab -v
 - **交付**：Docker Compose 一键起 API + PG/pgvector + Redis（可选）；CI 跑单测/静态检查/镜像构建；CD 灰度（按租户/百分比）与蓝绿切换；数据库迁移前向兼容；回滚开关（模型版本、Prompt 版本、索引 release、功能开关）三位一体可回滚。
 - **Runbook**：坏回答、超时飙升、429、成本异常、跨租户告警、索引切换失败各自的定位步骤与止损动作。
 
-### 动手任务
+#### 动手任务
 
 1. 画出你的业务系统接入 AI 的时序图：登录 → 鉴权 → `/ask` SSE → 检索 → 模型 → 引用返回 → 写工单（审批/幂等/Outbox）。
 2. 用 `ModelGateway` 模拟主供应商故障，验证熔断/切换/冷却恢复，并给网关加 TPM 维度与“降级到缓存/小模型”策略。
@@ -240,7 +271,7 @@ python -m unittest tests.test_ai_infra_lab -v
 4. 做一次故障演练：杀掉模型服务/注入超时，确认 API 返回可读降级、trace 能看到断点、恢复后指标回归正常。
 5. 写一页 Runbook：坏回答如何从 trace 定位到检索/切分/模型/权限，各自止损与回滚动作。
 
-### 闭卷自测
+#### 闭卷自测
 
 1. 为什么不能在数据库事务里调用模型？Outbox 如何保证业务写与异步 AI 任务最终一致？
 2. SSE 代理链路要设置哪些超时与取消机制？客户端断开后上游应发生什么？
@@ -249,7 +280,7 @@ python -m unittest tests.test_ai_infra_lab -v
 5. 压测为什么要画“并发 vs 延迟/吞吐”曲线？TTFT 与 TPOT 分别反映什么？
 6. 供应商不可用时，完整的降级与恢复流程是什么？
 
-#### 自测参考
+##### 自测参考
 
 1. 模型调用慢且可能失败，长事务会占锁、耗连接、放大故障；Outbox 把“业务写 + 待发送事件”放在同一本地事务，worker 异步投递并重试，消费端按事件 id 幂等，达到最终一致。
 2. 连接/首字节/读/总超时、心跳与缓冲关闭；客户端断开时通过取消信号/关闭连接传播到 Python 与模型，停止生成与计费，避免资源泄漏。
@@ -257,6 +288,13 @@ python -m unittest tests.test_ai_infra_lab -v
 4. 权重约 14GB，剩余显存给 KV Cache、激活与运行时；KV 随层数、KV 头数、head_dim、上下文长度、并发线性增长，32K×高并发很快超过 10GB；需要 GQA/MLA、量化、限制 `max_model_len`/并发或分页管理。
 5. 吞吐随并发上升但延迟在拐点后非线性恶化（排队/显存墙）；TTFT 反映排队 + Prefill，TPOT 反映 Decode 每 token 速度；只测单用户会高估容量。
 6. 检测到失败/超时/429 → 重试预算内退避 → 熔断主供应商 → 切备用模型/小模型/缓存/静态答复 → 前端展示可读降级 → 告警与 trace 定位 → 供应商恢复后探测放行 → 逐步恢复流量并回归指标。
+
+<details>
+<summary>原课开篇导言（保留原文备查）</summary>
+
+这一篇面向已有 Spring 经验的后端。目标不是背 API，而是把 Java 侧接入 AI 的契约、流式、工具权限、RAG 与安全讲清楚。具体依赖版本与注解以 Spring AI / LangChain4j 官方当前文档为准，示例展示稳定概念与常见写法。
+
+</details>
 
 ## 项目练习 · V1.2 Java 业务系统集成
 
@@ -267,61 +305,36 @@ python -m unittest tests.test_ai_infra_lab -v
 - **故障分析**：在事务里调模型拖垮连接池；Java/Python 字段枚举不一致导致 422；重试放大（每层各自重试）。
 - **练习**：画时序图并标注每层超时/重试/幂等键；写一个故障注入测试（Python 返回 503）。
 
-<details>
-<summary>难点复盘 · 试着解释案例中发生了什么</summary>
+## 闭卷复盘
 
-**难点 1 · 为什么 Java 项目接 AI 要"权限在服务端"**
+先合上笔记作答，再展开核对。哪一题答不完整，就回到对应步骤把原理再推一遍，不要带着模糊点进入下一课。
+
+**本课难点自测（先逐题作答）**
+
+**自测 1 · 为什么 Java 项目接 AI 要"权限在服务端"**
+
+一个查询订单的 @Tool，如何在服务端保证用户 A 查不到用户 B 的订单？
+
+**自测 2 · 混合架构的分工**
+
+企业已有 Spring Boot 工单系统，要加“自动总结工单并给处理建议”，为什么通常让 Java 管权限与落库、Python 管模型与检索？
+
+<details>
+<summary>展开核对「本课难点自测」的直觉与卡点解析</summary>
+
+**1. 为什么 Java 项目接 AI 要"权限在服务端"**
 
 - 直觉：模型和工具的输出都不可信，授权必须在业务层；@Tool 只是把能力暴露给模型，不代表调用者有权使用。
 - 卡点：把工具注册当授权；在 prompt 里写"只能查自己的数据"。
-- 自测：一个查询订单的 @Tool，如何在服务端保证用户 A 查不到用户 B 的订单？
 
-**难点 2 · 混合架构的分工**
+**2. 混合架构的分工**
 
 - 直觉：Python 侧做模型实验、检索与评测，Java 侧做业务集成与权限；两边用稳定契约和统一可观测对接。
 - 卡点：把模型实验代码直接搬进业务系统；两侧指标和日志各自为政。
 
 </details>
 
-<details>
-<summary>选读 · 原课补充讲解、速查与练习</summary>
-
-这一篇面向已有 Spring 经验的后端。目标不是背 API，而是把 Java 侧接入 AI 的契约、流式、工具权限、RAG 与安全讲清楚。具体依赖版本与注解以 Spring AI / LangChain4j 官方当前文档为准，示例展示稳定概念与常见写法。
-
-
-**4. Java 侧 RAG 与 MCP**
-
-
-
-**RAG 放 Java 还是 Python？**
-
-
-- **Java 侧 RAG（Spring AI ETL + VectorStore / LangChain4j RAG）**：适合文档量中等、已有 Java 搜索/权限体系、希望少一套服务；ETL 读取器 → 切分 → Embedding → 写入 pgvector/ES；检索时加 metadata filter（tenant/revision/active）。
-- **Python 侧 RAG**：适合需要复杂解析（OCR/版面/表格）、混合检索、重排、Query Rewrite、Agentic RAG、快速实验与评测；Java 只做业务与权限。
-- **混合**：Java 负责权限、文档元数据与审批，Python 负责解析/检索/生成；两边共享同一套 `source_id/revision/scope/embedding_model` 契约。
-
-
-**Java MCP Client/Server**
-
-
-- Spring AI/LangChain4j 均提供 MCP 集成；Server 暴露工具/资源，Client 在 Host 内调用。
-- 传输：本地用 stdio（**日志只写 stderr**，stdout 留给 JSON-RPC），远程用 Streamable HTTP；都要校验 token 的 `aud` 是否等于本服务规范 URI。
-- 权限：Host 侧决定哪些工具暴露给模型；Server 侧仍要校验调用者身份与参数；不要把数据库凭证直接给模型可调用的通用 SQL 工具。
-- 超时/取消/重试：MCP 调用要有超时与取消；只读工具可重试，写工具必须幂等。
-
-
-**6. 动手任务**
-
-
-1. 用 Spring Boot 写 `/api/ask`（同步）与 `/api/ask/stream`（SSE），实现超时、429/5xx 分类与降级 JSON。
-2. 注册一个只读工具 `searchKb` 与一个写工具 `createTicket`；写工具加幂等键、确认与权限校验，写测试验证模型传错 tenant/参数时被拒绝。
-3. 用 Spring AI 的 ETL/VectorStore 或直接 SQL 在 pgvector 建一张 chunk 表（含 `tenant_id/revision/scope/active`），实现检索前过滤。
-4. 起一个最小 MCP Server（Python 或 Java 均可），用 Java Client 调用，验证 `aud` 不匹配时拒绝、stdio stdout 无日志污染。
-5. 写一份威胁清单：提示注入、工具越权、跨租户、SSRF、日志泄露、密钥泄露，各对应一个已落地控制。
-
-
-**7. 闭卷自测**
-
+**原课闭卷自测 · 闭卷自测**
 
 1. Spring Boot 调模型时，超时、429、401/403、5xx、输出截断分别应该怎么处理？哪些可重试？
 2. 为什么工具函数不能接受模型传入的 `tenant_id`/`user_id`？工具内部还要做哪些校验？
@@ -329,9 +342,8 @@ python -m unittest tests.test_ai_infra_lab -v
 4. MCP stdio 为什么不能往 stdout 打印调试日志？远程 MCP 的 `aud` 校验防什么？
 5. 如何防止模型输出或检索文档导致的 XSS/SSRF/提示注入？
 
-
-**自测参考**
-
+<details>
+<summary>展开核对 · 闭卷自测 自测参考答案</summary>
 
 1. 超时可重试（退避+预算）；429 可重试但限流/降级；401/403 不重试（检查密钥/权限）；5xx 可重试或降级；输出截断/非 JSON 不重试，返回 `invalid_output` 并记录。
 2. 身份只能来自服务端认证上下文，模型参数是不可信输入；工具内部要做认证、租户注入、角色/资源权限、参数长度/枚举校验、幂等与审计。
@@ -356,4 +368,4 @@ python -m unittest tests.test_ai_infra_lab -v
 
 本站按主题合编，补充原理、勘误与实验。[CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
 
-[← 上一课](./75-架构设计与技术选型.md)　·　[主线目录](./index.md)　·　[下一课 · 77 MVP开发流程 →](./77-MVP开发流程.md)
+[← 上一课](./76-架构设计与技术选型.md)　·　[主线目录](./index.md)　·　[下一课 · 78 MVP迭代、可观测与性能成本 →](./78-MVP迭代、可观测与性能成本.md)

@@ -1,6 +1,6 @@
 # 38 TypeScript 与接口校验
 
-> JavaScript 与浏览器　·　主课　·　本课焦点：拒绝伪造的引用结果　·　含验收约 2 小时
+> JavaScript 与浏览器　·　主课　·　本课焦点：拒绝伪造的引用结果　·　含验收约 3.5 小时
 
 ## 引子 · 编辑器保证有来源，用户却点开一个空链接。
 
@@ -8,14 +8,13 @@
 
 **学到什么程度**　能在边界验证 unknown，在内部穷尽合法状态。复杂条件类型先按实际需求学。
 
-<details>
-<summary>版本说明与示例差异</summary>
+**本课主线**　TS 的类型系统可以理解为“在编译期跑的另一种程序”：联合类型是数据可能取值，类型守卫是在分支里缩小范围，泛型是带参数的函数，条件类型与 infer 是类型层的 if 与变量解构。把握“类型在运行时被完全擦掉”这条底线，所有高级类型都有共同的用途。
+
+**阅读提示（版本与勘误）**
 
 - TypeScript 7 计划移除部分旧编译配置项（如过时的 `target: es5`/旧模块解析选项）；新项目直接用现代 `moduleResolution: bundler/nodenext` 与 `strict: true`，以官方迁移文档为准。
 
-</details>
-
-## 第一层 · 让错误在自己的电脑上出现
+## 第 1 步 · 让错误在自己的电脑上出现
 
 下面把 `Quote` 当成一份字段约定。`unknown` 要求先检查再使用，`as Quote` 则让编译器接受你给出的判断。先读代码预测，按下方安装步骤准备好 TypeScript 后再运行。先猜编译器能检查到什么，再看运行时实际打印的对象。
 ```ts
@@ -94,7 +93,67 @@ if (typeof u === 'string') u.toUpperCase();  // ✅ 收窄后可用
 
 > 💡 **能用 unknown 就别用 any**。`unknown` 强制你做类型判断，安全得多。
 
-## 第二层 · 能否让非法组合根本写不出来
+### 为什么需要 TypeScript？
+
+> 📖 **类比**：JS 像没有质检的小作坊——东西做出来才知道哪里不对。TS 是给生产线加传感器，每一道工序都帮你检查。
+
+```javascript
+// JS：运行时才崩
+function getName(user) {
+  return user.name.toUpperCase();
+}
+getName(null);  // 💥 TypeError
+```
+
+```typescript
+function getName(user: { name: string } | null) {
+  return user?.name.toUpperCase();  // 强制处理 null
+}
+```
+
+**真实案例**：Airbnb 引入 TS 后，38% 的生产事故被编译器提前发现。
+
+### interface vs type
+
+| 维度 | interface | type |
+|---|---|---|
+| 对象/类形状 | ✅ | ✅ |
+| 联合/交叉/字面量 | ❌ | ✅ |
+| 重复声明合并 | ✅ | ❌ |
+| 继承 | extends | & |
+| 性能（编译） | 略快 | 略慢 |
+
+```typescript
+interface User { name: string }
+interface User { age: number }   // 自动合并
+// 等价于 { name: string; age: number }
+
+type Status = 'a' | 'b';         // type 才能写联合
+```
+
+**经验法则**：
+
+- **库的公开 API** → interface（用户可扩展）
+- **内部工具类型 / 联合 / 工具组合** → type
+
+### 枚举 enum
+
+```typescript
+enum Role { Admin, User, Guest }   // 0, 1, 2
+Role.Admin;     // 0
+Role[0];        // 'Admin'（反向映射）
+
+// 字符串枚举（推荐）
+enum Status { Pending = 'PENDING', Done = 'DONE' }
+
+// const enum：编译时被替换成字面量，0 运行时开销
+const enum Color { Red, Blue }
+const c = Color.Red;   // 编译为 const c = 0;
+```
+
+> 💡 现代项目更喜欢用**字面量联合**：`type Status = 'pending' | 'done'`，更轻量。
+
+## 第 2 步 · 能否让非法组合根本写不出来
 
 ### 联合 | 与交叉 &
 
@@ -108,13 +167,80 @@ function format(id: ID) {
 }
 ```
 
-### 原理推演 · 为什么给每个字段都加问号反而更难用？
+### 泛型 Generics（核心！）
+
+```typescript
+function identity<T>(x: T): T { return x; }
+identity<string>('hi');
+identity(42);   // T 自动推导为 number
+
+// 多参数
+function pair<A, B>(a: A, b: B): [A, B] { return [a, b]; }
+
+// 约束
+function getKey<T, K extends keyof T>(obj: T, key: K): T[K] {
+  return obj[key];
+}
+
+// 默认值
+type ApiResp<T = unknown> = { code: number; data: T };
+```
+
+#### 实战：类型安全 EventEmitter
+
+```typescript
+type Events = {
+  login: { user: string };
+  logout: void;
+  error: Error;
+};
+
+class Emitter<E extends Record<string, any>> {
+  private h: { [K in keyof E]?: ((p: E[K]) => void)[] } = {};
+  on<K extends keyof E>(name: K, fn: (p: E[K]) => void) {
+    (this.h[name] ??= []).push(fn);
+  }
+  emit<K extends keyof E>(name: K, p: E[K]) {
+    this.h[name]?.forEach(fn => fn(p));
+  }
+}
+
+const e = new Emitter<Events>();
+e.on('login', p => p.user.toUpperCase());  // ✅
+e.emit('login', { user: 'tom' });
+e.emit('login', { user: 1 });              // ❌ 类型错
+e.emit('xxx', null);                       // ❌ 不存在的事件
+```
+
+**机制串讲 · 联合、收窄、泛型是“描述可能性”到“保留精确性”的过程**
+
+TS 基础类型那一节（string、number、enum、interface/type）都在做一件事：描述一个位置可能装什么形状的数据。联合类型 `A | B` 用“或”描述可能性；交叉类型 `A & B` 用“且”把结构叠在一起；类型守卫则利用控制流分析——编译器追踪你在 if 分支里做过哪些判断，从而缩小该变量在这个分支里的类型，这和你写普通 JS 逻辑完全一致，只是编译器在替你做证明。这就是为什么 `any` 危险：它等于告诉编译器放弃跟踪，`unknown` 才安全，因为它强制你先收窄再使用。
+
+泛型解决的是另一个常见问题：一个函数的返回值类型取决于传入参数的类型。`function first<T>(arr: T[]): T` 里的 `<T>` 像函数的“类型参数”，调用 `first([1, 2])` 时 T 被推断为 number，返回就是 number；如果只写 `unknown[]` 返回类型就退化成 unknown，丢失了信息。interface 和 type 大多数时候可以互换（interface 适合可扩展的对象/类契约、支持声明合并，type 能写联合和映射类型），记住它们都是编译期的结构约束，不是运行时的类。
+
+**原理推演 · 为什么给每个字段都加问号反而更难用？**
 
 若 status、source 都是可选字段，类型就允许“有引用状态却没有来源”。用联合类型分别描述三种状态，让 quote 分支必须有 source，另两种状态不展示链接。对已校验的 reply 用 switch 分支处理，默认分支写 `const missing: never = reply`。以后新增状态却忘记渲染时，编译器会指出哪一种还没处理。
 
 先列三个状态。引用要带来源和原文，缺少资料和系统不可用则需要不同提示。按 status 分支后，只有一个分支可以访问来源。
 
-## 第三层 · 收到字节以后，谁兑现这份约定
+<details>
+<summary>按需展开 · 函数重载</summary>
+
+```typescript
+function fn(x: string): string;
+function fn(x: number): number;
+function fn(x: any): any { return x; }
+
+fn('hi');   // string
+fn(42);     // number
+```
+
+</details>
+
+## 第 3 步 · 收到字节以后，谁兑现这份约定
+
+**案例推演（先自己预测结果，再看演示）**
 
 让入口先接收 unknown，确认它是非空对象，再读 status。进入 quote 分支后还要检查 source 的真实结构。假设契约要求非空字符串，就要验证它是字符串且去空格后有内容，才能交给显示组件。
 
@@ -192,88 +318,6 @@ TS 主要采用**结构化类型（鸭子类型）**：对象只要具备目标�
 先补齐正文，使用 `{status:"quote", source:null, text:"申请入口"}`。保持 text 不变，只把 `source` 从 null 依次换成空串、空格和 F2。若漏掉 text，四次都失败，就判断不出是哪一项出了问题。若纯空格也应拒绝，字符串类型检查之后还要检查 trim 后的长度。用同一组输入核对下面的解析器。
 
 <details>
-<summary>按需展开 · interface vs type</summary>
-
-| 维度 | interface | type |
-|---|---|---|
-| 对象/类形状 | ✅ | ✅ |
-| 联合/交叉/字面量 | ❌ | ✅ |
-| 重复声明合并 | ✅ | ❌ |
-| 继承 | extends | & |
-| 性能（编译） | 略快 | 略慢 |
-
-```typescript
-interface User { name: string }
-interface User { age: number }   // 自动合并
-// 等价于 { name: string; age: number }
-
-type Status = 'a' | 'b';         // type 才能写联合
-```
-
-**经验法则**：
-
-- **库的公开 API** → interface（用户可扩展）
-- **内部工具类型 / 联合 / 工具组合** → type
-
-</details>
-
-<details>
-<summary>按需展开 · 泛型 Generics（核心！）</summary>
-
-```typescript
-function identity<T>(x: T): T { return x; }
-identity<string>('hi');
-identity(42);   // T 自动推导为 number
-
-// 多参数
-function pair<A, B>(a: A, b: B): [A, B] { return [a, b]; }
-
-// 约束
-function getKey<T, K extends keyof T>(obj: T, key: K): T[K] {
-  return obj[key];
-}
-
-// 默认值
-type ApiResp<T = unknown> = { code: number; data: T };
-```
-
-
-**实战：类型安全 EventEmitter**
-
-
-```typescript
-type Events = {
-  login: { user: string };
-  logout: void;
-  error: Error;
-};
-
-class Emitter<E extends Record<string, any>> {
-  private h: { [K in keyof E]?: ((p: E[K]) => void)[] } = {};
-  on<K extends keyof E>(name: K, fn: (p: E[K]) => void) {
-    (this.h[name] ??= []).push(fn);
-  }
-  emit<K extends keyof E>(name: K, p: E[K]) {
-    this.h[name]?.forEach(fn => fn(p));
-  }
-}
-
-const e = new Emitter<Events>();
-e.on('login', p => p.user.toUpperCase());  // ✅
-e.emit('login', { user: 'tom' });
-e.emit('login', { user: 1 });              // ❌ 类型错
-e.emit('xxx', null);                       // ❌ 不存在的事件
-```
-
-**机制串讲 · 联合、收窄、泛型是“描述可能性”到“保留精确性”的过程**
-
-TS 基础类型那一节（string、number、enum、interface/type）都在做一件事：描述一个位置可能装什么形状的数据。联合类型 `A | B` 用“或”描述可能性；交叉类型 `A & B` 用“且”把结构叠在一起；类型守卫则利用控制流分析——编译器追踪你在 if 分支里做过哪些判断，从而缩小该变量在这个分支里的类型，这和你写普通 JS 逻辑完全一致，只是编译器在替你做证明。这就是为什么 `any` 危险：它等于告诉编译器放弃跟踪，`unknown` 才安全，因为它强制你先收窄再使用。
-
-泛型解决的是另一个常见问题：一个函数的返回值类型取决于传入参数的类型。`function first<T>(arr: T[]): T` 里的 `<T>` 像函数的“类型参数”，调用 `first([1, 2])` 时 T 被推断为 number，返回就是 number；如果只写 `unknown[]` 返回类型就退化成 unknown，丢失了信息。interface 和 type 大多数时候可以互换（interface 适合可扩展的对象/类契约、支持声明合并，type 能写联合和映射类型），记住它们都是编译期的结构约束，不是运行时的类。
-
-</details>
-
-<details>
 <summary>按需展开 · 条件类型 + infer</summary>
 
 ```typescript
@@ -341,17 +385,51 @@ type PublicUser = Omit<User, 'pwd'>;
 type UserMap = Record<string, User>;
 ```
 
+</details>
+
 **机制串讲 · 条件类型、infer、Mapped Types 是类型世界的函数式编程**
 
 看到条件类型 `T extends U ? X : Y` 和 infer，很多人以为要学一套全新的魔法符号，其实它们和 JS 代码里的三元表达式、解构赋值一一对应：`extends ? :` 就是 if 判断，用来检查类型形状是否符合条件；`infer R` 就是解构赋值里“把匹配到的这个部分起个名字存成变量”——比如从函数类型里把返回值部分提取出来命名 R。Mapped Types 里的 `[K in keyof T]` 则是对对象类型的每个键做遍历映射，`Partial<T>`、`Pick<T, K>`、`Readonly<T>` 全是用这几块积木拼出来的普通小函数。
 
 把它们当成编程而不是背模板，`内置必背` 那几行就不需要死记：知道 Partial 的意思是“把每个属性值都包成 `原类型 | undefined`（对属性而言就是可选）”，ReturnType 的意思是“infer 出函数类型的返回值部分”，工具类型一推就写出来。最后仍要守住那条底线：这些类型在编译后被完全擦掉，运行时接口返回什么、表单提交什么，都要靠 Zod 之类的运行时 schema 校验兜底——TS 类型保证代码自洽，schema 保证外部数据可信，两者缺一不可。
 
-</details>
+### 综合实战
 
-## 原理复盘
+1. 完成 [type-challenges](https://github.com/type-challenges/type-challenges) easy 全部（13 题）+ medium 5 题
+2. 把 W8 的 mini-lodash 全量类型化（10 个函数都要类型安全）
+3. 写一个类型安全的 `pick(obj, ['a','b'])` —— 只能传 obj 里存在的 key
 
-### JavaScript 运行时与 TypeScript 类型边界 · 动手实验
+```typescript
+function pick<T, K extends keyof T>(obj: T, keys: K[]): Pick<T, K> {
+  const out = {} as Pick<T, K>;
+  keys.forEach(k => out[k] = obj[k]);
+  return out;
+}
+const u = { id: 1, name: 'a', age: 18 };
+pick(u, ['id', 'name']);   // ✅
+pick(u, ['xxx']);          // ❌
+```
+
+### 本课练习
+
+1. 写 `DeepReadonly<T>` 让对象嵌套全部 readonly
+2. 写 `DeepPartial<T>`
+3. 写 `Get<O, P>`：`Get<{a:{b:1}}, 'a.b'>` = `1`
+4. 用模板字面量实现一个 SQL 类型解析器（极简）
+
+#### 参考：DeepReadonly
+
+```typescript
+type DeepReadonly<T> = {
+  readonly [K in keyof T]: T[K] extends object ? DeepReadonly<T[K]> : T[K];
+};
+```
+
+## 专题深化与配套实验
+
+主线之外的配套讲义、实验和速查工具集中放在这里。首轮按当前实验需要展开，不必逐字通读；上面的编号步骤和后面的闭卷复盘才是主线必做内容。
+
+### 原理配套实验 · 动手实验
 
 ```bash
 node examples/principles_web.mjs
@@ -360,21 +438,7 @@ node --test tests/test_web_principles.mjs
 
 打开 `examples/principles_web.mjs`，找到状态批处理模拟：同一个批次里连续三次 `setCount(1)` 和三次 `setCount(c => c + 1)` 结果为什么不同？用“每次渲染都看到一份状态快照”解释。
 
-### JavaScript 运行时与 TypeScript 类型边界 · 闭卷自测
-
-1. 执行 `Promise.resolve().then(() => console.log(1)); console.log(2)`，输出顺序是什么？如果在 `then` 里再排入一个 `then`，第二个 `then` 会等下一个宏任务吗？
-2. React 组件里 `setTimeout(() => setText(input), 1000)` 有什么坑？为什么 `input` 可能是旧值？
-3. 后端接口字段已经从 `string` 改成了 `number`，前端写 `const r = raw as Reply` 能发现问题吗？TypeScript 为什么拦不住？
-4. 为什么用 `AbortController.abort()` 后，最好仍保留请求序号或忽略过期响应的保护？
-
-### JavaScript 运行时与 TypeScript 类型边界 · 自测参考
-
-1. 先输出 2 后输出 1；微任务在执行期间新加入的微任务会在当前轮继续排空，不等下一个宏任务。
-2. 定时器回调闭包捕获的是创建那次渲染时的 `input` 变量绑定快照（1 秒后的新渲染不会改写这次渲染的旧作用域变量）。应在依赖里响应 `input` 变化并清理旧定时器，或从 ref 读最新值。
-3. 不能；`as` 编译后完全擦除，没有运行时检查代码。只有运行时类型守卫或 schema 校验库能拦住脏数据。
-4. 因为 abort 只是发出取消信号：若响应在 abort 前已经完成解析或底层请求没有响应 signal，旧的异步流程仍可能继续执行到 `setState`；序号门保证无论请求何时完成都不会覆盖更新的状态。
-
-## 项目练习 · 把协议错误和业务结果分开
+### 专项练习 · 把协议错误和业务结果分开
 
 ```ts
 type Reply =
@@ -397,86 +461,7 @@ function parseReply(value: unknown): Reply {
 为什么 `as Reply` 不够？它不会检查实际字节。试传 `{status:"quote",source:null}`。如果误显示“无资料”，接口故障就被统计成知识缺口，运营会去补一份已经存在的文档。
 
 <details>
-<summary>难点复盘 · 试着解释案例中发生了什么</summary>
-
-**难点 1 · 类型检查通过为什么运行时还会崩**
-
-- 直觉：TS 类型在编译后被擦除，运行时不存在；它只检查代码内部一致性，不检查外部数据真实形状。
-- 卡点：把 API 响应当成已校验；用 as 断言掩盖不确定。
-- 自测：为什么接口返回的 JSON 需要用 Zod 等做运行时校验，而不能只写 interface？
-
-**难点 2 · 联合类型怎么收窄**
-
-- 直觉：typeof、instanceof、in、判别联合（共同的 kind 字段）能让编译器在分支里确定具体类型。
-- 卡点：`as` 只是告诉编译器"相信我"，不做运行时检查；自定义类型守卫返回类型谓词。
-- 自测：写出一个带 kind 字段的判别联合，并说明 switch 为什么能自动收窄。
-
-</details>
-
-<details>
-<summary>选读 · 原课补充讲解、速查与练习</summary>
-
-TS 的类型系统可以理解为“在编译期跑的另一种程序”：联合类型是数据可能取值，类型守卫是在分支里缩小范围，泛型是带参数的函数，条件类型与 infer 是类型层的 if 与变量解构。把握“类型在运行时被完全擦掉”这条底线，所有高级类型都有共同的用途。
-
-> 💡 **本课目标**：从"会写 JS"升级到"写有类型的 JS"。让 IDE 当你的副驾驶，编译期发现 90% 的 bug。
-
-
-**❓ 一、为什么需要 TypeScript？**
-
-
-> 📖 **类比**：JS 像没有质检的小作坊——东西做出来才知道哪里不对。TS 是给生产线加传感器，每一道工序都帮你检查。
-
-```javascript
-// JS：运行时才崩
-function getName(user) {
-  return user.name.toUpperCase();
-}
-getName(null);  // 💥 TypeError
-```
-
-```typescript
-function getName(user: { name: string } | null) {
-  return user?.name.toUpperCase();  // 强制处理 null
-}
-```
-
-**真实案例**：Airbnb 引入 TS 后，38% 的生产事故被编译器提前发现。
-
-
-**🏷️ 四、枚举 enum**
-
-
-```typescript
-enum Role { Admin, User, Guest }   // 0, 1, 2
-Role.Admin;     // 0
-Role[0];        // 'Admin'（反向映射）
-
-// 字符串枚举（推荐）
-enum Status { Pending = 'PENDING', Done = 'DONE' }
-
-// const enum：编译时被替换成字面量，0 运行时开销
-const enum Color { Red, Blue }
-const c = Color.Red;   // 编译为 const c = 0;
-```
-
-> 💡 现代项目更喜欢用**字面量联合**：`type Status = 'pending' | 'done'`，更轻量。
-
-
-**📞 九、函数重载**
-
-
-```typescript
-function fn(x: string): string;
-function fn(x: number): number;
-function fn(x: any): any { return x; }
-
-fn('hi');   // string
-fn(42);     // number
-```
-
-
-**📝 十一、模板字面量类型**
-
+<summary>速查 · 模板字面量类型（用到再查）</summary>
 
 ```typescript
 type Greet = `Hello, ${string}!`;
@@ -494,9 +479,10 @@ type Params = ExtractParam<'/:userId/post/:postId'>;
 // 'userId' | 'postId'
 ```
 
+</details>
 
-**🎀 十三、装饰器（实验性 → Stage 3）**
-
+<details>
+<summary>速查 · 装饰器（实验性 → Stage 3）（用到再查）</summary>
 
 ```typescript
 function log(target: any, key: string, desc: PropertyDescriptor) {
@@ -515,58 +501,10 @@ class Api {
 
 > ⚠️ 旧装饰器需要 `experimentalDecorators: true`；TS 5+ 的新版规范不需要，但语法略有差异。
 
+</details>
 
-**🏋️ 十四、综合实战**
-
-
-1. 完成 [type-challenges](https://github.com/type-challenges/type-challenges) easy 全部（13 题）+ medium 5 题
-2. 把 W8 的 mini-lodash 全量类型化（10 个函数都要类型安全）
-3. 写一个类型安全的 `pick(obj, ['a','b'])` —— 只能传 obj 里存在的 key
-
-```typescript
-function pick<T, K extends keyof T>(obj: T, keys: K[]): Pick<T, K> {
-  const out = {} as Pick<T, K>;
-  keys.forEach(k => out[k] = obj[k]);
-  return out;
-}
-const u = { id: 1, name: 'a', age: 18 };
-pick(u, ['id', 'name']);   // ✅
-pick(u, ['xxx']);          // ❌
-```
-
-
-**📝 本课练习**
-
-
-1. 写 `DeepReadonly<T>` 让对象嵌套全部 readonly
-2. 写 `DeepPartial<T>`
-3. 写 `Get<O, P>`：`Get<{a:{b:1}}, 'a.b'>` = `1`
-4. 用模板字面量实现一个 SQL 类型解析器（极简）
-
-
-**参考：DeepReadonly**
-
-
-```typescript
-type DeepReadonly<T> = {
-  readonly [K in keyof T]: T[K] extends object ? DeepReadonly<T[K]> : T[K];
-};
-```
-
-
-**原课自测清单**
-
-
-- [ ] tsconfig 关键字段全懂
-- [ ] 知道 any/unknown/never 区别
-- [ ] 写得出泛型函数 + 约束
-- [ ] 用 infer 抓返回值类型
-- [ ] 解释分布式条件类型
-- [ ] 至少做完 type-challenges easy
-
-
-**🐛 常见错误**
-
+<details>
+<summary>速查 · 常见错误（用到再查）</summary>
 
 | 现象 | 原因 |
 |---|---|
@@ -576,14 +514,94 @@ type DeepReadonly<T> = {
 | as 强转后运行时崩 | as 只骗编译器，不改值 |
 | 泛型推导不对 | 加约束 `<T extends ...>` |
 
+</details>
 
-**补充阅读**
+<details>
+<summary>原课补充阅读与外链资源汇总</summary>
 
+**资源**
 
 - [TS 中文手册](https://www.typescriptlang.org/zh/docs/)
 - [Total TypeScript](https://www.totaltypescript.com/)（Matt Pocock）
 - [type-challenges](https://github.com/type-challenges/type-challenges)
 - 《Effective TypeScript》62 条建议
+
+</details>
+
+<details>
+<summary>原课开篇导言（保留原文备查）</summary>
+
+> 💡 **本课目标**：从"会写 JS"升级到"写有类型的 JS"。让 IDE 当你的副驾驶，编译期发现 90% 的 bug。
+
+</details>
+
+## 闭卷复盘
+
+先合上笔记作答，再展开核对。哪一题答不完整，就回到对应步骤把原理再推一遍，不要带着模糊点进入下一课。
+
+**本课难点自测（先逐题作答）**
+
+**自测 1 · 类型检查通过为什么运行时还会崩**
+
+为什么接口返回的 JSON 需要用 Zod 等做运行时校验，而不能只写 interface？
+
+**自测 2 · 联合类型怎么收窄**
+
+写出一个带 kind 字段的判别联合，并说明 switch 为什么能自动收窄。
+
+<details>
+<summary>展开核对「本课难点自测」的直觉与卡点解析</summary>
+
+**1. 类型检查通过为什么运行时还会崩**
+
+- 直觉：TS 类型在编译后被擦除，运行时不存在；它只检查代码内部一致性，不检查外部数据真实形状。
+- 卡点：把 API 响应当成已校验；用 as 断言掩盖不确定。
+
+**2. 联合类型怎么收窄**
+
+- 直觉：typeof、instanceof、in、判别联合（共同的 kind 字段）能让编译器在分支里确定具体类型。
+- 卡点：`as` 只是告诉编译器"相信我"，不做运行时检查；自定义类型守卫返回类型谓词。
+
+</details>
+
+**原理闭卷自测 · JavaScript 运行时与 TypeScript 类型边界**
+
+1. 执行 `Promise.resolve().then(() => console.log(1)); console.log(2)`，输出顺序是什么？如果在 `then` 里再排入一个 `then`，第二个 `then` 会等下一个宏任务吗？
+2. React 组件里 `setTimeout(() => setText(input), 1000)` 有什么坑？为什么 `input` 可能是旧值？
+3. 后端接口字段已经从 `string` 改成了 `number`，前端写 `const r = raw as Reply` 能发现问题吗？TypeScript 为什么拦不住？
+4. 为什么用 `AbortController.abort()` 后，最好仍保留请求序号或忽略过期响应的保护？
+
+<details>
+<summary>展开核对 · JavaScript 运行时与 TypeScript 类型边界 自测参考答案</summary>
+
+1. 先输出 2 后输出 1；微任务在执行期间新加入的微任务会在当前轮继续排空，不等下一个宏任务。
+2. 定时器回调闭包捕获的是创建那次渲染时的 `input` 变量绑定快照（1 秒后的新渲染不会改写这次渲染的旧作用域变量）。应在依赖里响应 `input` 变化并清理旧定时器，或从 ref 读最新值。
+3. 不能；`as` 编译后完全擦除，没有运行时检查代码。只有运行时类型守卫或 schema 校验库能拦住脏数据。
+4. 因为 abort 只是发出取消信号：若响应在 abort 前已经完成解析或底层请求没有响应 signal，旧的异步流程仍可能继续执行到 `setState`；序号门保证无论请求何时完成都不会覆盖更新的状态。
+
+</details>
+
+<details>
+<summary>核心原理要点清单（自测后展开核对）</summary>
+
+- TypeScript 类型在编译后被**擦除**，运行时不检查任何类型：`as Reply` 只是命令编译器闭嘴，不会验证 JSON 结构；来自网络/存储的数据必须用 `unknown` 接收并写运行时类型守卫（`narrowReply`）。
+- 结构化类型（鸭子类型）：只要结构兼容就赋值成功，但对象字面量会触发多余属性检查；`unknown` 是安全顶层类型，使用前必须收窄，`any` 会关闭检查应避免。
+- 联合类型用判别字段收窄（`if (reply.status === 'quote')`），`never` 用于穷尽检查（`switch` 漏分支时编译报错）；泛型用于保持输入输出类型关联，而非到处 `any`。
+- 类型断言与类型守卫的差别是“编译期谎言 vs 运行时验证”；`satisfies` 校验表达式符合类型但不改变推断结果。
+
+</details>
+
+<details>
+<summary>原课自查清单汇总（逐项打勾，确认没有漏学）</summary>
+
+**自测 Checklist**
+
+- [ ] tsconfig 关键字段全懂
+- [ ] 知道 any/unknown/never 区别
+- [ ] 写得出泛型函数 + 约束
+- [ ] 用 infer 抓返回值类型
+- [ ] 解释分布式条件类型
+- [ ] 至少做完 type-challenges easy
 
 </details>
 
@@ -603,6 +621,27 @@ type DeepReadonly<T> = {
 ```powershell
 node --test tests/test_web_principles.mjs
 ```
+
+## 阶段交付
+
+交付可键盘操作的问答表单，用一份非法响应和一个乱序请求验证显示逻辑。
+
+**面试追问**　换成 TypeScript 还能收到坏响应吗？用一条缺少来源的真实 JSON 演示静态类型与运行时校验的分工。
+
+**跨课回炉自测（先闭卷作答，再展开核对）**
+
+1. TypeScript 声明了 `{ source: string }`，页面却还是渲染了缺少来源的回答，TS 为什么没拦住？
+
+2. 把方法 `f = obj.method` 摘出来传给按钮回调，与 `addEventListener` 后事件委托，两件事里 `this` 和 `event.target` 各看什么？
+
+<details>
+<summary>展开核对 · 跨课回炉自测参考思路</summary>
+
+**1.** TS 类型在编译后擦除，`fetch` 回来的 JSON 在运行时只是 `unknown`。必须在边界用类型守卫或 Schema 校验窄化，静态类型只约束校验之后的内部代码。
+
+**2.** 普通调用下非严格模式 `this` 指向全局对象、严格模式为 `undefined`；事件监听回调的 `this` 是绑定监听的那个元素，`event.target` 是最初触发的子节点，`currentTarget` 才是当前监听所在元素。
+
+</details>
 
 ---
 

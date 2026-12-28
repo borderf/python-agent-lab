@@ -2,7 +2,7 @@
 
 > 模型、检索与评测　·　深入　·　本课焦点：验证注意力看不到未来　·　首轮约 3 小时，精读约 7 小时
 
-## 引子：GPT 看着无所不能，核心动作其实只有一个
+## 引子 · GPT 看着无所不能，核心动作其实只有一个
 
 你跟 ChatGPT 或 Claude 聊天，它能写代码、改病句、做推理，感觉像一个住在电脑里的全能大脑。但拆开最底层，GPT 每一次前向计算**只做一件事**：给它一串已经出现的 token，它吐出下一个位置可能是词表里每个 token 的概率分布（比如 `"VPN"` 0.4、`"报销"` 0.3、`" 超时"` 0.1……），然后选其中一个接在末尾，再算下一个。
 
@@ -10,7 +10,9 @@
 
 这节课我们就沿着这条“不够用”的链条走：模型只认数字所以要有 Tokenizer → 数字本身没有语义所以要有 Embedding → 单个词的向量不懂上下文所以要有 Self-Attention → 词与词匹配深一层不够细所以拆成 Multi-Head → 注意力不懂先后顺序所以加位置编码 → 十几层网络叠起来容易训崩所以要残差、LayerNorm 和 FFN → 最后串成完整 GPT，用纯 Python 亲手跑一次**损失真实下降的训练**和**自回归生成**。所有核心算法块都不依赖 GPU 和第三方库，你在本机就能直接跑通验证。
 
-## 第零层：先 10 分钟搞懂神经网络到底在干什么
+**学到什么程度**　能跟踪注意力张量的形状、因果遮罩和训练标签。高性能算子实现按目标岗位选读。
+
+## 第 1 步 · 先 10 分钟搞懂神经网络到底在干什么
 
 抛开所有黑话，神经网络就是一台**拥有大量旋钮（参数，也叫权重）的复杂函数**：
 
@@ -21,7 +23,7 @@
 
 PyTorch 在这件事里的角色，就是帮你把这三件苦力活自动化：用 `torch.Tensor` 装多维数组并用底层 C++/CUDA 加速矩阵运算；你只管写前向计算，`loss.backward()` 自动用链式法则把所有参数的梯度存进 `.grad`；`torch.optim.AdamW(model.parameters(), lr=...)` 负责按梯度更新参数并维护动量。本课仓库虚拟环境未强制安装 torch（CPU 训练也慢），下面我们把所有核心机制用**纯 Python 列表**手写一遍——没有框架遮蔽，你反而看得最清楚。
 
-## 第一层：Tokenizer 怎样把文本变成编号
+## 第 2 步 · Tokenizer 怎样把文本变成编号
 
 上一课是三个分数对应三个选项。现在把选项换成整个词表里的候选 token，每个位置都要为“下一个 token 是谁”给出一排分数。读到代码时跟住两件事，输入编号怎样变成一排数，预测时又怎样把分数变成概率。
 
@@ -77,7 +79,7 @@ for step in range(4):
 - 常见词（如 `" the"`、`"function"`）被合并成**1 个 token**，罕见词或拼错词会被拆成几个子词碎片——所以**永远不会 OOV（词表外未知词）**，遇到中文生僻字或 emoji 也能用字节级 BPE 兜底拆成字节。
 - **token ≠ 字数，也 ≠ 英文单词数**：中文常见字有的 1 个字 1 个 token（好的现代模型词表大甚至 1 个词 1 token），生僻汉字可能被拆成 2–3 个 token；英文单词平均约 1.3 个 token；代码里的空格缩进和换行符也会占 token。**API 计费（按输入/输出 token 收费）和上下文长度限制（如 128K tokens）算的都是 token 数，不是字符数**——所以生产里估算上下文预算要用对应模型的 tokenizer（`tiktoken` / `transformers.AutoTokenizer`）实测，不要拿 `len(text)` 直接当 token 数。
 
-## 第二层：整数编号只是门牌号，Embedding 才给词一张“意义坐标”
+## 第 3 步 · 整数编号只是门牌号，Embedding 才给词一张“意义坐标”
 
 假设 tokenizer 把 `"猫"` 编成 1024，`"狗"` 编成 5873，`"微积分"` 编成 42。这几个整数本身没有任何大小含义：`1024 < 5873` 不代表猫比狗小，相减更没有意义，直接拿整数喂进神经网络会让模型误以为编号大小有关系。
 
@@ -86,9 +88,9 @@ for step in range(4):
 - 输入整数 `1024`，就去第 1024 行取出那 768 个浮点数作为 `"猫"` 的初始向量；
 - 输出头的反向操作正好相反：最后模型内部向量要变成“词表里每个候选 token 的得分”，用一个形状为 `[d_model, 词表大小]` 的线性矩阵一乘，就得到每个 token 的原始分数（**logits**，未归一化的分数）。很多 GPT 实现会让输出矩阵直接复用 Embedding 矩阵的转置（叫**权重绑定 tied embeddings**），既省参数又让“意思相近的词向量方向接近”这一性质首尾呼应。
 
-`nn.Embedding(vocab_size, d_model)` 在 PyTorch 里做的是一个非常高效的查表操作（本质和列表 `table[token_id]` 一模一样，只是能把梯度传回表里对应的行去更新向量）。训练开始时这张表里的数字是**纯随机初始化**的——“猫”和“狗”一开始的向量一点都不接近；经过海量文本训练，经常出现在相似上下文里的词被梯度推着靠近， Embedding 空间里方向才慢慢有了“语义相近”的几何含义（第 55 课的向量检索模型也是这么训出来的）。
+`nn.Embedding(vocab_size, d_model)` 在 PyTorch 里做的是一个非常高效的查表操作（本质和列表 `table[token_id]` 一模一样，只是能把梯度传回表里对应的行去更新向量）。训练开始时这张表里的数字是**纯随机初始化**的——“猫”和“狗”一开始的向量一点都不接近；经过海量文本训练，经常出现在相似上下文里的词被梯度推着靠近， Embedding 空间里方向才慢慢有了“语义相近”的几何含义（第 56 课的向量检索模型也是这么训出来的）。
 
-## 第三层：一句话里“它”指谁？—— Self-Attention 与 Q/K/V
+## 第 4 步 · 一句话里“它”指谁？—— Self-Attention 与 Q/K/V
 
 有了 Embedding，句子 `"小明把书放进书包，因为它太重了"` 就变成了 10 个向量排成一行。但这些向量此刻还是**各管各的**——每个向量只包含“这个词本身”的意思，并不知道上下文。
 
@@ -145,9 +147,9 @@ print("注意力加权汇总后的三个位置新向量：", out)
 
 注意输出的新向量形状和输入一样是 `3 × 2`——Self-Attention 是**位置数不变、每个位置的内容被上下文更新**的操作。
 
-## 第四层：GPT 不能偷看未来 + 词序也很重要——因果掩码与位置编码
+## 第 5 步 · GPT 不能偷看未来 + 词序也很重要——因果掩码与位置编码
 
-### 4.1 训练想并行算，但第 i 个位置绝不能看到答案
+### 训练想并行算，但第 i 个位置绝不能看到答案
 
 生成文本时是一个字一个字往外蹦的（写完 `今天` 才猜 `天气`）。训练时如果我们也像 RNN 那样一个字一个字串行喂，GPU 几千个核心只能干瞪眼，速度慢得没法训。所以训练时我们会**把整句话一次性并行喂进模型**。
 
@@ -192,11 +194,11 @@ for i in range(len(tokens)):
 print("错误地把未来分数设为 0 后，第 0 行分给 B、C 的权重：", [round(w, 3) for w in wrong[0][1:]], "（不为 0，未来泄漏了！）")
 ```
 
-**主线案例推演**
+**主线案例推演（先预测结果）**
 
 把行当作正在预测的位置，列当作能读取的位置。三行允许看到的列依次为 A、AB、ABC。对禁止的格子，在 softmax 前把分数设为负无穷，取指数后它们才变成零。若只把分数改成 0，指数仍是 1，未来信息就会漏进来。
 
-### 4.2 注意力本身是个“脸盲”——必须注入位置编码
+### 注意力本身是个“脸盲”——必须注入位置编码
 
 现在注意力算完了，可仔细想一想：如果把输入句子的 token 顺序打乱（比如把 `"狗 咬 人"` 换成 `"人 咬 狗"`），由于自注意力的点积和加权求和只看集合里有哪些向量，**它不区分谁排第 1 谁排第 2**——对模型来说输入只是一个被打乱的集合（数学上叫**置换等变/不变性**：把输入打乱，输出也只是对应位置跟着打乱，模型本身没有“先后顺序”的概念）。
 
@@ -235,7 +237,7 @@ Embedding 矩阵是一个形状为 `[词表大小, 隐藏维度 d_model]` 的二
 - **残差连接与归一化**。以 Pre-LN 为例，输出为 `x + Sublayer(LN(x))`。如果子层暂时输出零，原输入仍能沿加法路径传下去。求导时也会有一条恒等路径，这有助于优化深层网络，仍需控制学习率和数值稳定性。
 - **旋转位置编码 RoPE**。先想二维平面。把位置 m 的查询旋转 mθ，把位置 n 的键旋转 nθ。两者一起平移一个位置，就都多转 θ，相对夹角保持不变。因而点积中的位置因素取决于相对位移，内容向量仍决定基础匹配程度。实际实现把向量分成多对分量，用不同频率重复这个操作。
 
-## 第五层：一组 Q/K/V 只能盯一种关系——Multi-Head Attention
+## 第 6 步 · 一组 Q/K/V 只能盯一种关系——Multi-Head Attention
 
 单头注意力算一次加权平均，只能学出一种“关注模式”。可一句话里同时存在好几种关系需要抓：
 
@@ -283,7 +285,7 @@ merged = [[val for h in range(num_heads) for val in head_outputs[h][pos]] for po
 print("各头输出维度：", [len(head_outputs[0][0])] * num_heads, "→ 拼接后每个位置维度：", len(merged[0]))
 ```
 
-## 第六层：叠 12 层网络不塌方的三件法宝——残差、LayerNorm、FFN
+## 第 7 步 · 叠 12 层网络不塌方的三件法宝——残差、LayerNorm、FFN
 
 一个 GPT 模型通常不是一个注意力块，而是把同一种 **Transformer Block** 叠上 12 层、32 层甚至 80 层。真把简单函数一层层叠这么深，马上会遇到两个致命问题：
 
@@ -322,7 +324,7 @@ residual_out = [orig + delta for orig, delta in zip(x, sublayer_out)]
 print("残差输出长度（维度不变）：", len(residual_out), "| 结果：", [round(v, 3) for v in residual_out])
 ```
 
-## 第七层：把积木拼成完整 GPT，并亲手让“损失”降下来
+## 第 8 步 · 把积木拼成完整 GPT，并亲手让“损失”降下来
 
 现在把整条数据流串起来。一个 GPT 模型收到 `n` 个 token 后，完整前向过程是：
 
@@ -351,7 +353,7 @@ logits 矩阵 [n, vocab_size] —— 每个位置对所有候选下一个 token 
 
 如果把 `target_ids` 也写成 `[A, B, C]`（忘了错一位），那么位置 0 的理想答案就变成了 `A`——**模型只需学会把当前看到的词原样复述一遍，损失就会降到极低，而且因果掩码完全正常你也挑不出错！**（PyTorch 封装的因果语言模型如 `LlamaForCausalLM` 内部会自动帮你做 `logits[:, :-1]` 和 `labels[:, 1:]` 的移位；但如果你像本课标题那样从零手写训练循环，这个移位必须自己写对。）
 
-### 原理推演 · 遮住未来位置后，为什么训练损失仍可能低得可疑？
+**原理推演 · 遮住未来位置后，为什么训练损失仍可能低得可疑？**
 
 把 A、B、C、D 切成输入 A、B、C，监督目标依次是 B、C、D。第一行可以读取 A，应该预测 B。若误把 A、B、C 同时当作逐位置目标，模型只需学会复述当前位置，即使遮罩完全正确也会得到很低的损失。手写损失时检查错位一次，使用封装好的因果语言模型时再确认内部是否已经移位，避免多移一格。
 
@@ -446,9 +448,9 @@ else:
 
 数据层面原课提到的 tinyshakespeare（莎士比亚小文本）只是提供了一小段真实的字符序列供你数 token 和切训练样本；本课全部代码用微型序列演示同样原理，不依赖下载外部数据集。真正训练 LLM 时的大批量做法是：把很长的文本 token 流切成很多长度为 `block_size`（上下文窗口）的片段，输入取 `chunk[:-1]`、目标取 `chunk[1:]`，一次并行喂一批（mini-batch）片段算平均交叉熵。
 
-## 第八层：模型训练好了，推理时怎么生成、怎么提速？
+## 第 9 步 · 模型训练好了，推理时怎么生成、怎么提速？
 
-### 8.1 生成策略：Greedy、Temperature 与 Top-k
+### 生成策略：Greedy、Temperature 与 Top-k
 
 训练完成后，模型每个位置输出的是一个 **logits 向量**（未归一化分数，比如 `[2.5, 1.2, 0.1, -0.4]`），要变成实际选哪个 token，有几种策略：
 
@@ -486,7 +488,7 @@ print("T=1.0 且 Top-2 概率：", softmax_temp(logits, temperature=1.0, top_k=2
 
 自回归生成还有个边界参数叫 `max_new_tokens`（或 `max_tokens`）：模型本身**不知道什么时候该停**（除非训练数据里有结束符 `<EOS>`，模型学会了在合适位置给 `<EOS>` 打出高分概率）。所以推理代码一般循环两个终止条件：要么采样出了 `<EOS>` 特殊 token 立刻 break，要么生成的 token 数达到 `max_new_tokens` 硬上限强制截断——不设上限的话模型可能永远啰嗦下去，烧光 API 额度。
 
-### 8.2 推理提速的命根子：KV Cache（键值缓存）
+### 推理提速的命根子：KV Cache（键值缓存）
 
 最后理解一个推理时最影响速度和显存的概念：**为什么有了 GPU，生成 1000 个 token 还是要一个一个串行蹦，不能并行？**
 
@@ -518,7 +520,7 @@ simulate_kv_cache(5)
 
 KV Cache 是**用显存换计算**：它让解码每一步省去重算历史前缀的巨大开销，但缓存本身要占显存——**序列越长、并发请求越多、层数和头数越大，KV Cache 占的显存就越大**（这也是大模型服务容量规划的核心瓶颈：GPU 显存不只装着模型权重，还装着所有在跑请求的 KV Cache，估算时要把每个请求实际保留的上下文长度算进去）。
 
-## 收尾：一张全景图与三条认知
+## 主线小结 · 一张全景图与三条认知
 
 ```text
 原始文本 "VPN 报销"
@@ -539,27 +541,125 @@ KV Cache 是**用显存换计算**：它让解码每一步省去重算历史前�
 2. **深度模型不训崩靠三件套**：残差连接留信息高速路与梯度直通车，LayerNorm 稳住每个 token 的特征尺度，多头注意力用相同计算量并行捕捉多种关系；训练目标一定要和输入**错位一位**。
 3. **生成是按 token 自回归循环 + 概率采样**：温度是除在 logits 上（越低越保守）；KV Cache 用显存换掉了每步重算历史 K/V 的计算，但也因此成为长上下文高并发推理的显存瓶颈。
 
+## 专题深化与配套实验
 
-## 实验与自测
+主线之外的配套讲义、实验和速查工具集中放在这里。首轮按当前实验需要展开，不必逐字通读；上面的编号步骤和后面的闭卷复盘才是主线必做内容。
 
-### Tokenizer、Transformer 与采样解码 · 闭卷自测
+### 深入 · Transformer 内部结构：从 token ID 到 logits 的完整数据流
 
-1. 注意力公式里的 `1/√d_k` 是防什么问题的？如果去掉它在 `d_k = 4096` 时会发生什么？
-2. 为什么“温度设为 0”在工业高并发服务里不能严格当作每次输出字符串完全一样的保证？
-3. 模型为什么不能可靠地回答“strawberry 里有几个 r”？最稳的工程解法是什么？
-4. 预训练、SFT、RAG 三者分别擅长解决什么问题？为什么私有制度文档更新了 10 条内容，首选 RAG 而不是立刻全参微调？
-5. Top-p = 0.9 和 Top-k = 5 的核心区别是什么？
+理解了注意力之后，本节把现代 Decoder-only 大模型的结构补全：Tokenizer 的三种主流算法、Embedding 与 RoPE、MHA/GQA/MQA/MLA、RMSNorm/残差/SwiGLU、Dense 与 MoE，以及一条完整的数据流。学完你应该能看着模型配置（如 `hidden_size/layers/heads/kv_heads/intermediate_size`）估算参数量与 KV Cache。
 
-### Tokenizer、Transformer 与采样解码 · 自测参考
+#### Tokenizer：BPE、WordPiece、SentencePiece
 
-1. 防点积方差随维度 `d_k` 增大导致 softmax 饱和到近似 one-hot，从而梯度接近 0 无法训练。去掉后高维向量内积尺度大，`d_k=4096` 时标准差被放大 `√4096 = 64` 倍，注意力权重极易极端化。
-2. 浮点运算非严格结合律：并发批次大小改变底层矩阵乘法分块累加顺序会产生末位浮点差异；当两个候选 logits 极其接近时末位差异足以改变 argmax。temp=0 只是消除主动采样随机性。
-3. 模型输入单位是 token 子词块而非字符数组，字符计数信息在切分后不是直接显式序列。最稳是调用代码执行工具（Python 一行 `text.count('r')`）或程序计算，不让 LLM 心算。
-4. 预训练学通用语言与世界模式；SFT 学指令遵循与输出风格；RAG 注入可更新、可引用、带权限边界的外部事实。私有制度更新频繁且需精确引用与撤权，微调既慢又难精确擦除/定位来源，RAG 改索引即可秒级生效。
-5. Top-k 固定保留候选个数 k，不随概率分布形状变化；Top-p 按累计概率阈值保留最小集合，自适应保留候选数量（可能 1 个也可能 50 个）。
+| 算法 | 合并/切分单位 | 训练目标 | 代表模型 | 特点 |
+| --- | --- | --- | --- | --- |
+| BPE | 字符/字节对，反复合并最高频相邻对 | 频率（出现次数） | GPT 系列、LLaMA（byte-level BPE） | 简单、可处理未登录词；词表大小可控 |
+| WordPiece | 子词，合并使语言模型似然提升最大的相邻对 | 似然增益（带 `##` 续接标记） | BERT、DistilBERT | 对词边界更敏感，常用于理解类模型 |
+| SentencePiece | 把句子当原始字节流（含空格 `▁`），BPE 或 Unigram 均可 | 频率或 Unigram 语言模型 | LLaMA 2/3、T5、Gemma | 不依赖预分词，中文/多语言友好 |
+
+工程要点：
+
+- **词表大小是权衡**：词表大，序列短、推理快、Embedding 参数多；词表小，序列长、单 token 语义弱、上下文更费 token。常见 32K–152K。
+- **byte-level BPE** 把字节作为初始单元，永远不会出现 `<unk>`；代价是某些 UTF-8 字符会被拆成多个 byte token，中文尤其明显。
+- **特殊 token**（`<s>`、`</s>`、`<|im_start|>`、`<|eot_id|>`）必须在词表里并作为原子 token 处理；训练/推理时用 tokenizer 的 chat template，不要手动拼字符串再 encode，否则特殊 token 可能被拆碎。
+- **`apply_chat_template` 生成的是 token id 序列**，不是文本；SFT 掩码、loss 对齐都依赖它。
+- **Tokenizer 与模型绑定**：换 tokenizer 等于换 token id 语义，权重无法直接复用。
+
+`examples/ai_core_lab.py` 的 `bpe_train`/`bpe_encode` 用 30 行展示“统计相邻对 → 合并最高频对 → 记录 merges → 按 merges 顺序编码”的完整过程。
+
+#### Embedding 与位置编码
+
+- **Token Embedding**：形状 `[vocab_size, d_model]` 的可训练查表；输入 token id `i` 取第 `i` 行。输出层 `lm_head` 常与它**权重共享**（weight tying），省参数且提升泛化。
+- **位置编码的三种路线**：
+  1. **可学习绝对位置**（BERT/GPT-2）：`pos_emb[0..max_len]` 直接相加，简单但外推差。
+  2. **正弦/余弦固定编码**（原始 Transformer）：`sin(pos/10000^{2i/d})`，无需训练但现代大模型少用。
+  3. **RoPE（旋转位置编码）**：对每对维度 `(2i, 2i+1)` 按位置 `m` 旋转角度 `θ_i = m / base^{2i/d}`。旋转后 `q_m·k_n` 只依赖相对距离 `m-n`，天然适合长上下文外推；LLaMA/Qwen/DeepSeek 等主流模型采用，配合 `rope_theta`（如 1e6）支持更长窗口。
+- **RoPE 的工程直觉**：Q/K 不额外加位置向量，而是在计算点积前“转一下”；推理时位置从 KV Cache 的长度继续递增；长上下文外推可调 `rope_theta` 或做位置插值（NTK/YaRN），但效果需评测验证。
+
+#### 注意力家族：MHA、GQA、MQA、MLA
+
+标准缩放点积注意力：
+
+```text
+scores = Q K^T / sqrt(d_k) + causal_mask
+weights = softmax(scores, dim=-1)
+out = weights V
+```
+
+- **MHA（Multi-Head Attention）**：`H` 个 query 头、`H` 个 key/value 头，各自独立投影；表达力强，KV Cache 最大。
+- **MQA（Multi-Query Attention）**：所有 query 头共享 1 组 K/V；KV Cache 缩到 `1/H`，但质量损失较明显。
+- **GQA（Grouped-Query Attention）**：把 `H` 个 query 头分成 `G` 组，每组共享 1 组 K/V（`H_kv = G`）；在质量与显存之间折中，LLaMA 2/3、Qwen 等广泛采用。
+- **MLA（Multi-head Latent Attention，DeepSeek 系）**：把 K/V 联合压缩到一个低秩 latent 向量 `c_KV`（如 512 维），再上投影回多头；另保留少量解耦 RoPE 分量（如 64 维）。缓存的是压缩后的 `c_KV + k_rope`，而不是每头完整的 K/V。
+
+##### KV Cache 每 token 字节数（手算）
+
+对 MHA/GQA/MQA：`bytes = 2 × layers × kv_heads × head_dim × dtype_bytes`（K 和 V 各一份）。以 32 层、32 头、head_dim=128、fp16（2 字节）为例：
+
+- MHA（32 KV 头）：`2×32×32×128×2 = 524,288 B = 512 KiB/token`；
+- GQA（8 KV 头）：`128 KiB/token`，是 MHA 的 1/4；
+- MQA（1 KV 头）：`16 KiB/token`，是 MHA 的 1/32；
+- MLA（latent 512 + rope 64）：`32×(512+64)×2 = 36,864 B = 36 KiB/token`，远小于 MHA，质量接近 MHA。
+
+注意：MLA 的 36 KiB 比 MQA 的 16 KiB 大，但比 GQA/MHA 小得多；它不是“无脑最小”，而是用略多于 MQA 的缓存换回接近 MHA 的表达力。
+
+`examples/ai_core_lab.py` 提供 `kv_cache_bytes_per_token` 与 `kv_cache_mla_bytes_per_token`，测试覆盖 MHA/GQA/MQA/MLA 的比例关系。
+
+#### 归一化、残差、FFN 与 MoE
+
+- **残差连接**：`x = x + Sublayer(Norm(x))`。让梯度有一条恒等路径直达浅层，几十层 Transformer 才能稳定训练。
+- **LayerNorm vs RMSNorm**：LayerNorm 对每个 token 的隐藏维做减均值除标准差再缩放平移；RMSNorm 只除以均方根 `sqrt(mean(x²)+ε)` 再乘可学习缩放 `γ`，不减均值、无偏置，计算更省、训练更稳，LLaMA 等采用。Pre-LN（先 Norm 再进子层）是现代主流，Post-LN 需 warmup 更谨慎。
+- **FFN**：对每个 token 独立做 `W2 · act(W1 x)`；传统 `d_ff = 4 d_model`，SwiGLU 结构为 `down_proj( SiLU(gate_proj(x)) * up_proj(x) )`，三个矩阵、中间维常取 `≈ 8/3 d_model` 以对齐参数量。FFN 通常占模型参数的大头，负责“知识存储与非线性加工”。
+- **MoE（Mixture of Experts）**：把 FFN 换成 `N` 个专家 + 一个 router。每个 token 由 router 选 top-k 个专家（如 k=2）计算并加权求和；总参数量随专家数线性增长，但**每个 token 只激活少数专家**，所以计算量（FLOPs）远小于同参数量的 Dense 模型。代价：显存要装下所有专家、路由负载不均需要 auxiliary loss 或 capacity factor、分布式训练/推理通信复杂、微调时容易路由塌缩。MoE 省的是计算，不是显存。
+
+#### Decoder-only 完整数据流
+
+```text
+token ids [B, n]
+  → token_embedding → x [B, n, d]
+  → for each layer (×L):
+        h = x + Attention(RMSNorm(x))          # 含 RoPE、因果掩码、GQA/MLA
+        x = h + FFN(RMSNorm(h))                # SwiGLU 或 MoE
+  → final RMSNorm
+  → lm_head [d, vocab] → logits [B, n, vocab]
+  → 采样/贪婪 → 下一个 token id
+```
+
+- **训练**：一次前向并行计算所有位置的 next-token 预测（教师强制），loss 只在需要的位置计算；因果掩码保证位置 `i` 看不到 `i+1` 及以后。
+- **推理**：Prefill 一次性处理整个 prompt 并填满 KV Cache；Decode 每次只输入 1 个新 token，复用历史 KV，逐 token 生成。
+- **参数量粗算**：每层注意力约 `4 d²`（Q/K/V/O，GQA 的 K/V 更小）+ FFN（SwiGLU 约 `3 d d_ff`）+ Embedding `vocab·d`（若共享则一份）。看到 `hidden_size`、`num_layers`、`intermediate_size`、`vocab_size` 就能估算 7B/70B 量级。
+
+#### 动手实验
+
+```bash
+python -m examples.ai_core_lab
+python -m unittest tests.test_ai_core_lab -v
+```
+
+1. 修改 `attention()` 的 `d`（如 4、64、256）与 `scale`，观察行熵与权重分布：不缩放时高维更容易接近 one-hot。
+2. 打开 `causal=True`，验证位置 0 只能看到自己，未来位置权重严格为 0。
+3. 调 `kv_cache_bytes_per_token` 的头数，手算 7B 模型（32 层、32 头、head_dim=128）在 32K 上下文、batch=8 下的 KV Cache 总量。
+4. 跑 `python examples/transformer_torch_demo.py`（需 `pip install torch`）看一个 2 层小 Transformer 的前向与训练。
+
+#### 闭卷自测
+
+1. BPE、WordPiece、SentencePiece 的核心区别是什么？为什么中文在 byte-level BPE 下 token 数可能偏多？
+2. RoPE 为什么能让内积只依赖相对位置？长上下文外推时 `rope_theta` 起什么作用？
+3. 写出 GQA 的 KV Cache 公式，并计算 80 层、64 头、8 组 KV、head_dim=128、fp16 的每 token 缓存。
+4. RMSNorm 与 LayerNorm 的差异是什么？为什么现代 LLM 偏爱 Pre-RMSNorm？
+5. MoE 为什么“省算力不省显存”？路由不均会带来什么问题？
+6. 画出 Decoder-only 一个 Transformer Block 的数据流，标出残差与 Norm 的位置。
+
+##### 自测参考
+
+1. BPE 按频率合并相邻对；WordPiece 按语言模型似然增益合并并用 `##` 标记续接；SentencePiece 直接在原始文本（含空格 `▁`）上训练，可 BPE 或 Unigram。byte-level BPE 以字节为初始单元，一个汉字通常 3 个 UTF-8 字节，可能被拆成多个 token，词表没覆盖的词尤其明显。
+2. 旋转矩阵使 `q_m·k_n` 展开后只含 `(m-n)` 的三角函数项；`rope_theta` 控制不同维度旋转频率的基，调大可缓解长距离旋转过快导致的周期冲突，但需配合长上下文训练/评测。
+3. `2×80×8×128×2 = 327,680 B = 320 KiB/token`；32K 上下文单条序列约 10 GiB，batch=8 约 80 GiB，必须靠 GQA/MLA、量化或分页管理。
+4. RMSNorm 不减均值、无偏置，只做均方根归一化再缩放；Pre-Norm 把归一化放在子层前，残差主干保持恒等路径，深层训练更稳定、对 warmup 不敏感。
+5. 总参数包含所有专家所以显存要全装；每个 token 只路由 top-k 专家所以 FLOPs 低。路由不均会导致某些专家过载、其他专家闲置（负载塌缩），需要 aux loss、capacity factor、随机路由或专家并行。
+6. `x → RMSNorm → Attention（Q/K/V 投影、RoPE、因果 mask、softmax、输出投影）→ +x → RMSNorm → SwiGLU FFN → +x`；堆叠 L 层后 final RMSNorm → lm_head。
 
 <details>
-<summary>原课分节讲义与原课练习存档（本课已按问题链重讲，查原表述或原课分节练习时展开）</summary>
+<summary>原课分节讲义与原课练习存档（本课已按问题链重讲，查原表述时展开）</summary>
 
 > 这一周是**整章的终极挑战**：你将不再把 LLM 当黑盒，而是亲手把 Transformer 的每一个齿轮拼起来。完成它，你看 Claude / GPT 的眼神都不一样了。
 
@@ -1000,124 +1100,68 @@ llama.cpp + GGUF 让 70B 模型在你笔记本上跑成为可能。
 - **第 53 课** 知道 LLM 是什么、市场上有什么、怎么调 API
 - **第 54 课** 能用 prompt 精确控制模型
 - **第 61 课** 让模型动手做事（Tool Use）
-- **第 56 课** 给模型外接知识库（RAG）
+- **第 55 课** 给模型外接知识库（RAG）
 - **第 57 课** 能科学地评测 LLM 应用
 - **第 59 课** 从零实现了 Transformer，建立了终极心智模型
 
 </details>
 
-## 深入 · Transformer 内部结构：从 token ID 到 logits 的完整数据流
+## 闭卷复盘
 
-理解了注意力之后，本节把现代 Decoder-only 大模型的结构补全：Tokenizer 的三种主流算法、Embedding 与 RoPE、MHA/GQA/MQA/MLA、RMSNorm/残差/SwiGLU、Dense 与 MoE，以及一条完整的数据流。学完你应该能看着模型配置（如 `hidden_size/layers/heads/kv_heads/intermediate_size`）估算参数量与 KV Cache。
+先合上笔记作答，再展开核对。哪一题答不完整，就回到对应步骤把原理再推一遍，不要带着模糊点进入下一课。
 
-### Tokenizer：BPE、WordPiece、SentencePiece
+**本课难点自测（先逐题作答）**
 
-| 算法 | 合并/切分单位 | 训练目标 | 代表模型 | 特点 |
-| --- | --- | --- | --- | --- |
-| BPE | 字符/字节对，反复合并最高频相邻对 | 频率（出现次数） | GPT 系列、LLaMA（byte-level BPE） | 简单、可处理未登录词；词表大小可控 |
-| WordPiece | 子词，合并使语言模型似然提升最大的相邻对 | 似然增益（带 `##` 续接标记） | BERT、DistilBERT | 对词边界更敏感，常用于理解类模型 |
-| SentencePiece | 把句子当原始字节流（含空格 `▁`），BPE 或 Unigram 均可 | 频率或 Unigram 语言模型 | LLaMA 2/3、T5、Gemma | 不依赖预分词，中文/多语言友好 |
+**自测 1 · 注意力的 Q、K、V 到底在做什么**
 
-工程要点：
+为什么注意力本身对输入顺序不敏感，必须加位置编码？
 
-- **词表大小是权衡**：词表大，序列短、推理快、Embedding 参数多；词表小，序列长、单 token 语义弱、上下文更费 token。常见 32K–152K。
-- **byte-level BPE** 把字节作为初始单元，永远不会出现 `<unk>`；代价是某些 UTF-8 字符会被拆成多个 byte token，中文尤其明显。
-- **特殊 token**（`<s>`、`</s>`、`<|im_start|>`、`<|eot_id|>`）必须在词表里并作为原子 token 处理；训练/推理时用 tokenizer 的 chat template，不要手动拼字符串再 encode，否则特殊 token 可能被拆碎。
-- **`apply_chat_template` 生成的是 token id 序列**，不是文本；SFT 掩码、loss 对齐都依赖它。
-- **Tokenizer 与模型绑定**：换 tokenizer 等于换 token id 语义，权重无法直接复用。
+**自测 2 · 为什么需要 causal mask 和 KV Cache**
 
-`examples/ai_core_lab.py` 的 `bpe_train`/`bpe_encode` 用 30 行展示“统计相邻对 → 合并最高频对 → 记录 merges → 按 merges 顺序编码”的完整过程。
+如果没有 causal mask，模型训练时会发生什么？
 
-### Embedding 与位置编码
+<details>
+<summary>展开核对「本课难点自测」的直觉与卡点解析</summary>
 
-- **Token Embedding**：形状 `[vocab_size, d_model]` 的可训练查表；输入 token id `i` 取第 `i` 行。输出层 `lm_head` 常与它**权重共享**（weight tying），省参数且提升泛化。
-- **位置编码的三种路线**：
-  1. **可学习绝对位置**（BERT/GPT-2）：`pos_emb[0..max_len]` 直接相加，简单但外推差。
-  2. **正弦/余弦固定编码**（原始 Transformer）：`sin(pos/10000^{2i/d})`，无需训练但现代大模型少用。
-  3. **RoPE（旋转位置编码）**：对每对维度 `(2i, 2i+1)` 按位置 `m` 旋转角度 `θ_i = m / base^{2i/d}`。旋转后 `q_m·k_n` 只依赖相对距离 `m-n`，天然适合长上下文外推；LLaMA/Qwen/DeepSeek 等主流模型采用，配合 `rope_theta`（如 1e6）支持更长窗口。
-- **RoPE 的工程直觉**：Q/K 不额外加位置向量，而是在计算点积前“转一下”；推理时位置从 KV Cache 的长度继续递增；长上下文外推可调 `rope_theta` 或做位置插值（NTK/YaRN），但效果需评测验证。
+**1. 注意力的 Q、K、V 到底在做什么**
 
-### 注意力家族：MHA、GQA、MQA、MLA
+- 直觉：query 是"我在找什么"，key 是"我能被什么匹配"，value 是"我携带的信息"；QK 点积算相关性权重，再对 V 加权求和。
+- 卡点：把注意力当成硬查表；它是可微的软加权，权重由训练学出来。
 
-标准缩放点积注意力：
+**2. 为什么需要 causal mask 和 KV Cache**
 
-```text
-scores = Q K^T / sqrt(d_k) + causal_mask
-weights = softmax(scores, dim=-1)
-out = weights V
-```
+- 直觉：自回归模型预测下一个 token，训练时不能看到未来，所以用下三角 mask 遮住未来位置；推理时历史 token 的 K 和 V 不变，缓存起来避免重复计算。
+- 卡点：mask 加错位置导致训练泄漏；KV Cache 随上下文变长占显存。
 
-- **MHA（Multi-Head Attention）**：`H` 个 query 头、`H` 个 key/value 头，各自独立投影；表达力强，KV Cache 最大。
-- **MQA（Multi-Query Attention）**：所有 query 头共享 1 组 K/V；KV Cache 缩到 `1/H`，但质量损失较明显。
-- **GQA（Grouped-Query Attention）**：把 `H` 个 query 头分成 `G` 组，每组共享 1 组 K/V（`H_kv = G`）；在质量与显存之间折中，LLaMA 2/3、Qwen 等广泛采用。
-- **MLA（Multi-head Latent Attention，DeepSeek 系）**：把 K/V 联合压缩到一个低秩 latent 向量 `c_KV`（如 512 维），再上投影回多头；另保留少量解耦 RoPE 分量（如 64 维）。缓存的是压缩后的 `c_KV + k_rope`，而不是每头完整的 K/V。
+</details>
 
-#### KV Cache 每 token 字节数（手算）
+**原理闭卷自测 · Tokenizer、Transformer 与采样解码**
 
-对 MHA/GQA/MQA：`bytes = 2 × layers × kv_heads × head_dim × dtype_bytes`（K 和 V 各一份）。以 32 层、32 头、head_dim=128、fp16（2 字节）为例：
+1. 注意力公式里的 `1/√d_k` 是防什么问题的？如果去掉它在 `d_k = 4096` 时会发生什么？
+2. 为什么“温度设为 0”在工业高并发服务里不能严格当作每次输出字符串完全一样的保证？
+3. 模型为什么不能可靠地回答“strawberry 里有几个 r”？最稳的工程解法是什么？
+4. 预训练、SFT、RAG 三者分别擅长解决什么问题？为什么私有制度文档更新了 10 条内容，首选 RAG 而不是立刻全参微调？
+5. Top-p = 0.9 和 Top-k = 5 的核心区别是什么？
 
-- MHA（32 KV 头）：`2×32×32×128×2 = 524,288 B = 512 KiB/token`；
-- GQA（8 KV 头）：`128 KiB/token`，是 MHA 的 1/4；
-- MQA（1 KV 头）：`16 KiB/token`，是 MHA 的 1/32；
-- MLA（latent 512 + rope 64）：`32×(512+64)×2 = 36,864 B = 36 KiB/token`，远小于 MHA，质量接近 MHA。
+<details>
+<summary>展开核对 · Tokenizer、Transformer 与采样解码 自测参考答案</summary>
 
-注意：MLA 的 36 KiB 比 MQA 的 16 KiB 大，但比 GQA/MHA 小得多；它不是“无脑最小”，而是用略多于 MQA 的缓存换回接近 MHA 的表达力。
+1. 防点积方差随维度 `d_k` 增大导致 softmax 饱和到近似 one-hot，从而梯度接近 0 无法训练。去掉后高维向量内积尺度大，`d_k=4096` 时标准差被放大 `√4096 = 64` 倍，注意力权重极易极端化。
+2. 浮点运算非严格结合律：并发批次大小改变底层矩阵乘法分块累加顺序会产生末位浮点差异；当两个候选 logits 极其接近时末位差异足以改变 argmax。temp=0 只是消除主动采样随机性。
+3. 模型输入单位是 token 子词块而非字符数组，字符计数信息在切分后不是直接显式序列。最稳是调用代码执行工具（Python 一行 `text.count('r')`）或程序计算，不让 LLM 心算。
+4. 预训练学通用语言与世界模式；SFT 学指令遵循与输出风格；RAG 注入可更新、可引用、带权限边界的外部事实。私有制度更新频繁且需精确引用与撤权，微调既慢又难精确擦除/定位来源，RAG 改索引即可秒级生效。
+5. Top-k 固定保留候选个数 k，不随概率分布形状变化；Top-p 按累计概率阈值保留最小集合，自适应保留候选数量（可能 1 个也可能 50 个）。
 
-`examples/ai_core_lab.py` 提供 `kv_cache_bytes_per_token` 与 `kv_cache_mla_bytes_per_token`，测试覆盖 MHA/GQA/MQA/MLA 的比例关系。
+</details>
 
-### 归一化、残差、FFN 与 MoE
+<details>
+<summary>核心原理要点清单（自测后展开核对）</summary>
 
-- **残差连接**：`x = x + Sublayer(Norm(x))`。让梯度有一条恒等路径直达浅层，几十层 Transformer 才能稳定训练。
-- **LayerNorm vs RMSNorm**：LayerNorm 对每个 token 的隐藏维做减均值除标准差再缩放平移；RMSNorm 只除以均方根 `sqrt(mean(x²)+ε)` 再乘可学习缩放 `γ`，不减均值、无偏置，计算更省、训练更稳，LLaMA 等采用。Pre-LN（先 Norm 再进子层）是现代主流，Post-LN 需 warmup 更谨慎。
-- **FFN**：对每个 token 独立做 `W2 · act(W1 x)`；传统 `d_ff = 4 d_model`，SwiGLU 结构为 `down_proj( SiLU(gate_proj(x)) * up_proj(x) )`，三个矩阵、中间维常取 `≈ 8/3 d_model` 以对齐参数量。FFN 通常占模型参数的大头，负责“知识存储与非线性加工”。
-- **MoE（Mixture of Experts）**：把 FFN 换成 `N` 个专家 + 一个 router。每个 token 由 router 选 top-k 个专家（如 k=2）计算并加权求和；总参数量随专家数线性增长，但**每个 token 只激活少数专家**，所以计算量（FLOPs）远小于同参数量的 Dense 模型。代价：显存要装下所有专家、路由负载不均需要 auxiliary loss 或 capacity factor、分布式训练/推理通信复杂、微调时容易路由塌缩。MoE 省的是计算，不是显存。
+- 最小 GPT 组件：Token Embedding + 位置编码 → N 层 Transformer Block（多头因果自注意力 + FFN + 残差 + LayerNorm）→ 输出投影到词表 → Softmax/交叉熵；训练时用 teacher forcing 并行算整段 loss，推理时逐 token 自回归采样。
+- 注意力公式 `Attention(Q,K,V)=softmax(QKᵀ/√d_k + causal_mask)V`：缩放防止点积方差过大导致 softmax 饱和，因果掩码保证位置 t 只能看 ≤t 的 token；多头让不同子空间关注不同关系。
+- 小模型实验能验证机制（形状、掩码、采样温度），但不代表大模型能力；不要把玩具模型的输出质量当工程结论，重点是用它理解张量形状与训练/推理差异。
 
-### Decoder-only 完整数据流
-
-```text
-token ids [B, n]
-  → token_embedding → x [B, n, d]
-  → for each layer (×L):
-        h = x + Attention(RMSNorm(x))          # 含 RoPE、因果掩码、GQA/MLA
-        x = h + FFN(RMSNorm(h))                # SwiGLU 或 MoE
-  → final RMSNorm
-  → lm_head [d, vocab] → logits [B, n, vocab]
-  → 采样/贪婪 → 下一个 token id
-```
-
-- **训练**：一次前向并行计算所有位置的 next-token 预测（教师强制），loss 只在需要的位置计算；因果掩码保证位置 `i` 看不到 `i+1` 及以后。
-- **推理**：Prefill 一次性处理整个 prompt 并填满 KV Cache；Decode 每次只输入 1 个新 token，复用历史 KV，逐 token 生成。
-- **参数量粗算**：每层注意力约 `4 d²`（Q/K/V/O，GQA 的 K/V 更小）+ FFN（SwiGLU 约 `3 d d_ff`）+ Embedding `vocab·d`（若共享则一份）。看到 `hidden_size`、`num_layers`、`intermediate_size`、`vocab_size` 就能估算 7B/70B 量级。
-
-### 动手实验
-
-```bash
-python -m examples.ai_core_lab
-python -m unittest tests.test_ai_core_lab -v
-```
-
-1. 修改 `attention()` 的 `d`（如 4、64、256）与 `scale`，观察行熵与权重分布：不缩放时高维更容易接近 one-hot。
-2. 打开 `causal=True`，验证位置 0 只能看到自己，未来位置权重严格为 0。
-3. 调 `kv_cache_bytes_per_token` 的头数，手算 7B 模型（32 层、32 头、head_dim=128）在 32K 上下文、batch=8 下的 KV Cache 总量。
-4. 跑 `python examples/transformer_torch_demo.py`（需 `pip install torch`）看一个 2 层小 Transformer 的前向与训练。
-
-### 闭卷自测
-
-1. BPE、WordPiece、SentencePiece 的核心区别是什么？为什么中文在 byte-level BPE 下 token 数可能偏多？
-2. RoPE 为什么能让内积只依赖相对位置？长上下文外推时 `rope_theta` 起什么作用？
-3. 写出 GQA 的 KV Cache 公式，并计算 80 层、64 头、8 组 KV、head_dim=128、fp16 的每 token 缓存。
-4. RMSNorm 与 LayerNorm 的差异是什么？为什么现代 LLM 偏爱 Pre-RMSNorm？
-5. MoE 为什么“省算力不省显存”？路由不均会带来什么问题？
-6. 画出 Decoder-only 一个 Transformer Block 的数据流，标出残差与 Norm 的位置。
-
-#### 自测参考
-
-1. BPE 按频率合并相邻对；WordPiece 按语言模型似然增益合并并用 `##` 标记续接；SentencePiece 直接在原始文本（含空格 `▁`）上训练，可 BPE 或 Unigram。byte-level BPE 以字节为初始单元，一个汉字通常 3 个 UTF-8 字节，可能被拆成多个 token，词表没覆盖的词尤其明显。
-2. 旋转矩阵使 `q_m·k_n` 展开后只含 `(m-n)` 的三角函数项；`rope_theta` 控制不同维度旋转频率的基，调大可缓解长距离旋转过快导致的周期冲突，但需配合长上下文训练/评测。
-3. `2×80×8×128×2 = 327,680 B = 320 KiB/token`；32K 上下文单条序列约 10 GiB，batch=8 约 80 GiB，必须靠 GQA/MLA、量化或分页管理。
-4. RMSNorm 不减均值、无偏置，只做均方根归一化再缩放；Pre-Norm 把归一化放在子层前，残差主干保持恒等路径，深层训练更稳定、对 warmup 不敏感。
-5. 总参数包含所有专家所以显存要全装；每个 token 只路由 top-k 专家所以 FLOPs 低。路由不均会导致某些专家过载、其他专家闲置（负载塌缩），需要 aux loss、capacity factor、随机路由或专家并行。
-6. `x → RMSNorm → Attention（Q/K/V 投影、RoPE、因果 mask、softmax、输出投影）→ +x → RMSNorm → SwiGLU FFN → +x`；堆叠 L 层后 final RMSNorm → lm_head。
+</details>
 
 ## 本课验收
 

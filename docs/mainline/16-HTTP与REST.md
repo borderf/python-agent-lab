@@ -1,6 +1,6 @@
 # 16 HTTP与REST
 
-> 后端、数据库与部署　·　主课　·　本课焦点：说明一次请求的结果是否已知　·　含验收约 2 小时
+> 后端、数据库与部署　·　主课　·　本课焦点：说明一次请求的结果是否已知　·　含验收约 2.5 小时
 
 ## 引子 · 点了提交，页面转了五秒后超时。再点一次会建两张单吗？
 
@@ -8,7 +8,7 @@
 
 **学到什么程度**　能解释重试、版本冲突和 HTTP 状态的边界。报文二进制格式可以后查。
 
-## 第一层 · 把客户端看到的和服务器做过的分开
+## 第 1 步 · 把客户端看到的和服务器做过的分开
 
 这里的“提交”有两个时刻。点击按钮只表示客户端打算发出请求，数据库提交才表示服务端已把这次变更保存下来。先假设中途没有撤销。
 
@@ -76,9 +76,76 @@ IP / 路由 / DNS（把主机名解析为 IP，把包尽力送达下一跳；UDP
 
 因此**超时后无脑重试非幂等 POST，是重复建单、重复扣款最常见的根因**。安全做法是先用原请求号查询状态，再用同一幂等键重放。
 
+**案例推演（先自己预测结果，再看演示）**
+
 把故障移到第 1 秒之前。用户仍只看见超时，数据库却从一条变成零条。两种历史产生同一现象，所以客户端需要保留第一次就生成的请求号，用它查询处理结果。
 
-## 第二层 · 收到响应时，可以推断多少
+### OpenAPI 3.1（API 的"图纸"）
+
+OpenAPI 是描述 REST API 的 YAML/JSON 规范，写完可以：
+- 自动生成文档（Swagger UI / Redoc）
+- 自动生成客户端 SDK（任意语言）
+- Mock 服务、契约测试
+
+最小例子：
+
+```yaml
+openapi: 3.1.0
+info:
+  title: Blog API
+  version: 1.0.0
+paths:
+  /articles:
+    get:
+      summary: 列出文章
+      parameters:
+        - name: tag
+          in: query
+          schema: { type: string }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Article' }
+    post:
+      summary: 创建文章
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ArticleCreate' }
+      responses:
+        '201':
+          description: Created
+components:
+  schemas:
+    Article:
+      type: object
+      required: [id, title, body]
+      properties:
+        id: { type: integer }
+        title: { type: string }
+        body: { type: string }
+    ArticleCreate:
+      type: object
+      required: [title, body]
+      properties:
+        title: { type: string, minLength: 1 }
+        body: { type: string }
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+```
+
+好消息：第 20 课 起 FastAPI 会**自动**生成这个文档，你只要写 Pydantic 模型即可。
+
+## 第 2 步 · 收到响应时，可以推断多少
 
 分别演练三次。第一次创建成功并拿到单号，第二次参数无效并收到错误响应，第三次客户端没收到响应。先分清哪两种可以查看状态码，再看请求方法约定了什么。
 
@@ -156,7 +223,7 @@ HTTP 方法的两个独立属性经常被混淆：
 
 现在假定服务端按用户和请求号保存回执。第二次用同一请求号提交完全相同的内容，可以返回第一次的单号。若用户换了工单类别，旧回执就不能直接用。
 
-## 第三层 · 两个人分别提交合法请求，为什么仍会丢数据
+## 第 3 步 · 两个人分别提交合法请求，为什么仍会丢数据
 
 ### 关键 Headers
 
@@ -177,7 +244,7 @@ HTTP 方法的两个独立属性经常被混淆：
 - **Session**：服务端存"sid → 用户信息"，下发 sid 到 Cookie。**有状态**，扩容要共享存储（如 Redis）。
 - **Token (JWT)**：服务端不存，用户每次自带；**无状态**，但很难主动失效（要靠黑名单或短过期）。
 
-### 原理推演 · 重放保护能阻止覆盖别人的修改吗？
+**原理推演 · 重放保护能阻止覆盖别人的修改吗？**
 
 甲乙都读到草稿版本 v3。甲先提交，服务器保存为 v4。乙的请求号是新的，单靠去重无法识别它仍基于 v3。若读取时返回强 ETag，修改时带 `If-Match: "v3"`，服务端在执行更新时核对当前版本，不匹配就返回 412。请求号回答“这次操作做过没有”，版本条件回答“依据的数据还有效吗”。
 
@@ -204,7 +271,7 @@ Roy Fielding 2000 年博士论文提出的 6 条架构约束：
 
 把原请求号、资源编号、资源版本写在三张纸上。重复发送用第一张，定位工单用第二张，判断能否覆盖已保存的修改用第三张。
 
-## 第四层 · 换了传输方式，刚才的判断还成立吗
+## 第 4 步 · 换了传输方式，刚才的判断还成立吗
 
 ### HTTPS 与 TLS（30 秒版）
 
@@ -233,114 +300,9 @@ Roy Fielding 2000 年博士论文提出的 6 条架构约束：
 
 即使每个字节都通过加密连接发送，客户端仍可能在业务提交后失联。再画一次开头的时间线，圈出只能由业务回执回答的问题。
 
-<details>
-<summary>难点复盘 · 试着解释案例中发生了什么</summary>
+### 实战练习
 
-**难点 1 · 幂等到底在说什么**
-
-- 直觉：幂等指同一请求执行一次和多次对服务器状态的影响相同；GET、PUT、DELETE 幂等，POST 通常不幂等。
-- 卡点：把"幂等"理解成"返回相同响应"；重试 POST 会重复下单。
-- 自测：为什么支付接口常要求客户端生成幂等键，而不是简单重试？
-
-**难点 2 · 401、403、404 怎么选**
-
-- 直觉：401 是没认证或凭证无效，403 是认证了但没权限，404 是资源不存在。
-- 卡点：为了不泄露资源是否存在，有时对无权限也返回 404；前后端要约定一致。
-- 自测：普通用户访问管理员接口，返回 403 与 404 各有什么取舍？
-
-</details>
-
-<details>
-<summary>选读 · 原课补充讲解、速查与练习</summary>
-
-> 类比：HTTP 是邮局的"信件协议"。你写的不是信，是按格式填的明信片：
-> 第一行写"做什么 + 寄给谁"（method + URL），中间写收件须知（headers），最后才是正文（body）。对方收到后，回一张同样格式的明信片，第一行写"成功了 / 失败了"（status code）。
-
-学会任何后端框架之前，先把"信件格式"看懂。这一周不写一行业务代码，但会决定你后面 7 周写得有多稳。
-
-
-**8. OpenAPI 3.1（API 的"图纸"）**
-
-
-OpenAPI 是描述 REST API 的 YAML/JSON 规范，写完可以：
-- 自动生成文档（Swagger UI / Redoc）
-- 自动生成客户端 SDK（任意语言）
-- Mock 服务、契约测试
-
-最小例子：
-
-```yaml
-openapi: 3.1.0
-info:
-  title: Blog API
-  version: 1.0.0
-paths:
-  /articles:
-    get:
-      summary: 列出文章
-      parameters:
-        - name: tag
-          in: query
-          schema: { type: string }
-      responses:
-        '200':
-          description: OK
-          content:
-            application/json:
-              schema:
-                type: array
-                items: { $ref: '#/components/schemas/Article' }
-    post:
-      summary: 创建文章
-      security: [{ bearerAuth: [] }]
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema: { $ref: '#/components/schemas/ArticleCreate' }
-      responses:
-        '201':
-          description: Created
-components:
-  schemas:
-    Article:
-      type: object
-      required: [id, title, body]
-      properties:
-        id: { type: integer }
-        title: { type: string }
-        body: { type: string }
-    ArticleCreate:
-      type: object
-      required: [title, body]
-      properties:
-        title: { type: string, minLength: 1 }
-        body: { type: string }
-  securitySchemes:
-    bearerAuth:
-      type: http
-      scheme: bearer
-      bearerFormat: JWT
-```
-
-好消息：第 20 课 起 FastAPI 会**自动**生成这个文档，你只要写 Pydantic 模型即可。
-
-
-**9. 调试工具对比**
-
-
-- **curl**：必学，所有服务器都有
-- **HTTPie**：`http GET api.example.com/users name==alice`，人类友好
-- **Postman**：图形化，团队共享集合，有 mock 和测试
-- **Bruno**：开源 + 文件存储 + 走 git，新宠
-
-
-**实战练习**
-
-
-
-**任务 A：用 curl 调 GitHub API**
-
+#### 任务 A：用 curl 调 GitHub API
 
 ```bash
 # 1. 列出某用户的仓库
@@ -358,9 +320,7 @@ curl -I -H "Authorization: Bearer $GH_TOKEN" https://api.github.com/users/octoca
 # 关注响应头里的 X-RateLimit-Limit / X-RateLimit-Remaining
 ```
 
-
-**任务 B：设计博客 REST API**
-
+#### 任务 B：设计博客 REST API
 
 资源：User / Article / Comment / Tag。要求：
 - 用 OpenAPI 3.1 描述至少 8 个端点
@@ -383,9 +343,72 @@ DELETE /comments/{id}
 GET    /tags
 ```
 
+## 专题深化与配套实验
 
-**原课自测清单**
+主线之外的配套讲义、实验和速查工具集中放在这里。首轮按当前实验需要展开，不必逐字通读；上面的编号步骤和后面的闭卷复盘才是主线必做内容。
 
+<details>
+<summary>速查 · 调试工具对比（用到再查）</summary>
+
+- **curl**：必学，所有服务器都有
+- **HTTPie**：`http GET api.example.com/users name==alice`，人类友好
+- **Postman**：图形化，团队共享集合，有 mock 和测试
+- **Bruno**：开源 + 文件存储 + 走 git，新宠
+
+</details>
+
+<details>
+<summary>原课开篇导言（保留原文备查）</summary>
+
+> 类比：HTTP 是邮局的"信件协议"。你写的不是信，是按格式填的明信片：
+> 第一行写"做什么 + 寄给谁"（method + URL），中间写收件须知（headers），最后才是正文（body）。对方收到后，回一张同样格式的明信片，第一行写"成功了 / 失败了"（status code）。
+
+学会任何后端框架之前，先把"信件格式"看懂。这一周不写一行业务代码，但会决定你后面 7 周写得有多稳。
+
+</details>
+
+## 闭卷复盘
+
+先合上笔记作答，再展开核对。哪一题答不完整，就回到对应步骤把原理再推一遍，不要带着模糊点进入下一课。
+
+**本课难点自测（先逐题作答）**
+
+**自测 1 · 幂等到底在说什么**
+
+为什么支付接口常要求客户端生成幂等键，而不是简单重试？
+
+**自测 2 · 401、403、404 怎么选**
+
+普通用户访问管理员接口，返回 403 与 404 各有什么取舍？
+
+<details>
+<summary>展开核对「本课难点自测」的直觉与卡点解析</summary>
+
+**1. 幂等到底在说什么**
+
+- 直觉：幂等指同一请求执行一次和多次对服务器状态的影响相同；GET、PUT、DELETE 幂等，POST 通常不幂等。
+- 卡点：把"幂等"理解成"返回相同响应"；重试 POST 会重复下单。
+
+**2. 401、403、404 怎么选**
+
+- 直觉：401 是没认证或凭证无效，403 是认证了但没权限，404 是资源不存在。
+- 卡点：为了不泄露资源是否存在，有时对无权限也返回 404；前后端要约定一致。
+
+</details>
+
+<details>
+<summary>核心原理要点清单（自测后展开核对）</summary>
+
+- HTTP 语义：方法 + 状态码 + 幂等性 + 可缓存性；GET/HEAD/PUT/DELETE 应幂等，POST 通常非幂等，但业务可通过幂等键让 POST 安全重试。**超时后调用方不知道服务端是否已执行**，所以写操作不能盲目重试。
+- 状态码语义：400 参数格式错、401 未认证（你是谁）、403 已认证但无权限、404 资源不存在、409 冲突（版本/幂等键参数不一致）、422 校验失败、429 限流、5xx 服务端错误；不要把业务失败一律 200 返回。
+- REST 资源建模与分页/过滤/版本化：列表接口必须有稳定排序与分页上限，避免全量扫描拖垮服务；时间用 UTC ISO-8601，金额用整数分或 decimal。
+
+</details>
+
+<details>
+<summary>原课自查清单汇总（逐项打勾，确认没有漏学）</summary>
+
+**本课 Checklist**
 
 - [ ] 能口述 HTTP 请求/响应四部分
 - [ ] 9 大方法及其幂等性写在脑子里

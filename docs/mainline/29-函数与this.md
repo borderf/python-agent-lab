@@ -1,6 +1,6 @@
 # 29 函数与this
 
-> JavaScript 与浏览器　·　主课　·　本课焦点：传递回调时保留调用者　·　含验收约 1.5 小时
+> JavaScript 与浏览器　·　主课　·　本课焦点：传递回调时保留调用者　·　含验收约 2 小时
 
 ## 引子 · 直接点客户端的方法能查到数据，把方法交给按钮却出错了。
 
@@ -8,7 +8,9 @@
 
 **学到什么程度**　分清普通调用、方法调用和箭头函数。手写完整 bind 可以后学。
 
-## 第一层 · 取出一个方法，和调用它有什么区别
+**本课主线**　前半段函数写法、参数和解构都在说“函数是值，可以传来传去”；后半段的 this 恰恰是这个特点的副作用——函数一旦被单独拿出来调用，原来所属的对象就丢了。学完这一课你应该能用“调用点是谁”统一解释所有 this 现象，而不是背五种口诀。
+
+## 第 1 步 · 取出一个方法，和调用它有什么区别
 
 `client.ask` 取到函数，`client.ask()` 当场调用它。先对照 Python 里取出的实例方法，猜猜 JavaScript 会不会也替你记住原来的对象。
 ```js
@@ -85,41 +87,9 @@ showUser({ name: 'Tom' });    // Tom 0
 
 </details>
 
-<details>
-<summary>按需展开 · 高阶函数三剑客</summary>
+## 第 2 步 · 把一次调用拆成函数和接收者
 
-"高阶函数"= 接受函数为参数，或返回函数。
-
-```javascript
-const nums = [1, 2, 3, 4, 5];
-
-// map：一对一变换
-nums.map(x => x * 2);                   // [2,4,6,8,10]
-
-// filter：筛选
-nums.filter(x => x % 2 === 0);          // [2,4]
-
-// reduce：累积成单值
-nums.reduce((acc, x) => acc + x, 0);    // 15
-
-// 链式
-const result = nums
-  .filter(x => x > 2)        // [3,4,5]
-  .map(x => x * 10)          // [30,40,50]
-  .reduce((a, b) => a + b);  // 120
-```
-
-> 类比 Python：`map/filter/reduce` 概念一致，但 Python 更推荐列表推导 `[x*2 for x in nums]`。JS 没有列表推导，链式 API 是首选。
-
-**机制串讲 · 参数与解构是“怎么把值递给函数”，JS 默认参数每次调用才算**
-
-把函数作为参数传递时，先弄清它在何时创建。函数声明会被整体提升（执行前就能调用），函数表达式存在变量里所以受变量声明规则约束；箭头函数省掉了 `function` 关键字、写法紧凑，更重要的是它自己不创建 this（后面讲）。默认参数和剩余参数让函数接口有弹性，解构赋值让函数能直接从对象参数里挑需要的字段，减少 `opts.a`、`opts.b` 的重复书写。
-
-这里有一个和 Python 对照特别值得记的原理差异：Python 的默认参数在函数定义时只求值一次（所以可变默认列表会累积），JS 的默认参数表达式是在每次调用且该参数为 undefined 时重新求值的——`function f(x = Date.now())` 每次调用拿到的是当时的新时间，默认写 `{}` 或 `[]` 也不会跨调用共享同一个数组。高阶函数 map/filter/reduce 之所以在 JS 里天天用，是因为函数值传参没有额外仪式；它们的共同点是接收回调并决定“怎么遍历、怎么把结果收起来”，reduce 只是把“累加器 + 当前项”合并这一步抽象出来。
-
-</details>
-
-## 第二层 · 把一次调用拆成函数和接收者
+**案例推演（先自己预测结果，再看演示）**
 
 看调用时点号左边是谁。普通方法被单独取出后，严格模式下独立调用的 this 是 undefined。把 `() => client.ask()` 交给按钮，回调执行时仍然明确通过 client 调用，就能取回原地址。
 
@@ -186,7 +156,7 @@ obj.fn2();      // undefined  fn2 的外层是全局，没有 name
 
 #### 优先级：new > 显式 > 隐式 > 默认
 
-## 第三层 · 注册回调时，到底固定了什么
+## 第 3 步 · 注册回调时，到底固定了什么
 
 ### 箭头函数
 
@@ -204,7 +174,38 @@ const make = x => ({ value: x });       // 返回对象字面量要套 ()
 4. **没有 `prototype`**
 5. **不能 `yield`**（不能写 generator）
 
-### 原理推演 · 箭头函数究竟在哪一刻取得接收者？
+### 高阶函数三剑客
+
+"高阶函数"= 接受函数为参数，或返回函数。
+
+```javascript
+const nums = [1, 2, 3, 4, 5];
+
+// map：一对一变换
+nums.map(x => x * 2);                   // [2,4,6,8,10]
+
+// filter：筛选
+nums.filter(x => x % 2 === 0);          // [2,4]
+
+// reduce：累积成单值
+nums.reduce((acc, x) => acc + x, 0);    // 15
+
+// 链式
+const result = nums
+  .filter(x => x > 2)        // [3,4,5]
+  .map(x => x * 10)          // [30,40,50]
+  .reduce((a, b) => a + b);  // 120
+```
+
+> 类比 Python：`map/filter/reduce` 概念一致，但 Python 更推荐列表推导 `[x*2 for x in nums]`。JS 没有列表推导，链式 API 是首选。
+
+**机制串讲 · 参数与解构是“怎么把值递给函数”，JS 默认参数每次调用才算**
+
+把函数作为参数传递时，先弄清它在何时创建。函数声明会被整体提升（执行前就能调用），函数表达式存在变量里所以受变量声明规则约束；箭头函数省掉了 `function` 关键字、写法紧凑，更重要的是它自己不创建 this（后面讲）。默认参数和剩余参数让函数接口有弹性，解构赋值让函数能直接从对象参数里挑需要的字段，减少 `opts.a`、`opts.b` 的重复书写。
+
+这里有一个和 Python 对照特别值得记的原理差异：Python 的默认参数在函数定义时只求值一次（所以可变默认列表会累积），JS 的默认参数表达式是在每次调用且该参数为 undefined 时重新求值的——`function f(x = Date.now())` 每次调用拿到的是当时的新时间，默认写 `{}` 或 `[]` 也不会跨调用共享同一个数组。高阶函数 map/filter/reduce 之所以在 JS 里天天用，是因为函数值传参没有额外仪式；它们的共同点是接收回调并决定“怎么遍历、怎么把结果收起来”，reduce 只是把“累加器 + 当前项”合并这一步抽象出来。
+
+**原理推演 · 箭头函数究竟在哪一刻取得接收者？**
 
 在对象的普通方法 `make(){ return () => this.url }` 中创建箭头函数。用 `const read = client.make()` 得到它，再用 `read.call(other)` 调用，读到的仍是 client 的地址。箭头函数沿定义时所在的作用域找 this，call 无法替换这个绑定。若随后修改 client.url，回调会读到新值，保存的并非旧网址字符串。
 
@@ -248,56 +249,9 @@ Function.prototype.myCall = function(ctx, ...args) {
 
 把两种回调各调用一次，记录是哪一个改用了新逻辑。需要固定旧行为还是读取新行为，决定你选哪种写法。
 
-## 要点复盘
+### 实战练习
 
-- `this` 由**调用方式**决定（默认绑定、隐式方法调用、显式 `call/apply/bind`、`new` 绑定），箭头函数没有自己的 `this`，它捕获外层词法作用域。
-- 函数声明会提升（hoisted），函数表达式/箭头函数赋给 `const` 不提升；回调里用普通函数时 `this` 可能丢失（如 `setTimeout(obj.method, 0)`），用箭头函数或 `bind` 固定。
-
-<details>
-<summary>难点复盘 · 试着解释案例中发生了什么</summary>
-
-**难点 1 · this 由谁决定**
-
-- 直觉：普通函数的 this 由调用方式决定：默认绑定、隐式绑定（obj.fn()）、显式绑定（call/apply/bind）、new 绑定；箭头函数没有自己的 this，取定义处外层。
-- 卡点：把方法当回调传出去（setTimeout(obj.method)）会丢失隐式绑定。
-- 自测：为什么 `const f = obj.method; f()` 里 this 不是 obj？给出两种修复。
-
-**难点 2 · bind 与 call、apply 的区别**
-
-- 直觉：call 和 apply 立即调用并指定 this；bind 返回一个永久绑定 this 的新函数，可稍后调用。
-- 卡点：bind 之后再 call 改不了 this；bind 还能预置参数。
-- 自测：手写 myBind 时，为什么返回函数里要用 apply 而不是直接调用？
-
-</details>
-
-<details>
-<summary>选读 · 原课补充讲解、速查与练习</summary>
-
-前半段函数写法、参数和解构都在说“函数是值，可以传来传去”；后半段的 this 恰恰是这个特点的副作用——函数一旦被单独拿出来调用，原来所属的对象就丢了。学完这一课你应该能用“调用点是谁”统一解释所有 this 现象，而不是背五种口诀。
-
-> 本课目标：把 JS 函数玩明白。重点是 `this` 的 5 种绑定（这是 JS 区别于 Python 的最大坑），以及箭头函数为何不绑 this。结束时你应该能手写 `myCall / myApply / myBind`。
-
-
-**8. 立即执行函数 IIFE**
-
-
-```javascript
-(function() {
-  console.log('我立即执行');
-})();
-
-(() => console.log('箭头版 IIFE'))();
-```
-
-历史用途：模块化（在没有模块系统的时代，靠 IIFE 隔离作用域）。今天用 ES Module 就行。
-
-
-**9. 实战练习**
-
-
-
-**练习 1：手写 EventEmitter（Node 同款）**
-
+#### 练习 1：手写 EventEmitter（Node 同款）
 ```javascript
 class EventEmitter {
   constructor() { this.events = {}; }
@@ -317,9 +271,7 @@ bus.on('msg', x => console.log('收到', x));
 bus.emit('msg', 'hello');   // 收到 hello
 ```
 
-
-**练习 2：this 谜题**
-
+#### 练习 2：this 谜题
 ```javascript
 const obj = {
   x: 10,
@@ -333,9 +285,7 @@ console.log(f());                          // undefined（默认绑定）
 console.log(obj.fn.call({ x: 99 }));       // 99
 ```
 
-
-**练习 3：链式调用计算器**
-
+#### 练习 3：链式调用计算器
 ```javascript
 class Calc {
   constructor(v = 0) { this.v = v; }
@@ -347,31 +297,99 @@ class Calc {
 new Calc(10).add(5).sub(3).mul(2).result(); // 24
 ```
 
+## 专题深化与配套实验
 
-**原课自测清单**
+主线之外的配套讲义、实验和速查工具集中放在这里。首轮按当前实验需要展开，不必逐字通读；上面的编号步骤和后面的闭卷复盘才是主线必做内容。
 
+<details>
+<summary>速查 · 立即执行函数 IIFE（用到再查）</summary>
 
-- [ ] 能默写箭头函数 5 大特性
-- [ ] 看到任意函数能立即说出 `this` 指向
-- [ ] 手写过 `myBind` 至少一次（不看答案）
-- [ ] 能用 `map/filter/reduce` 链式处理数据
-- [ ] 理解解构 + 默认参数 + 剩余参数
+```javascript
+(function() {
+  console.log('我立即执行');
+})();
 
+(() => console.log('箭头版 IIFE'))();
+```
 
-**常见错误**
+历史用途：模块化（在没有模块系统的时代，靠 IIFE 隔离作用域）。今天用 ES Module 就行。
 
+</details>
+
+<details>
+<summary>速查 · 常见错误（用到再查）</summary>
 
 1. **回调里 this 丢失**：`btn.onclick = obj.handle` → 用 `obj.handle.bind(obj)` 或箭头包裹
 2. **箭头函数当方法**：`obj = { fn: () => this.x }` 永远拿不到 obj
 3. **箭头函数当构造器**：`new (() => {})()` 直接报错
 4. **`forEach` 不能 break**：用 `for...of` 或 `some/every`
 
+</details>
 
-**补充阅读**
+<details>
+<summary>原课补充阅读与外链资源汇总</summary>
 
+**资源**
 
 - 你不知道的 JavaScript（上卷）第 2 部分 this
 - MDN this：https://developer.mozilla.org/zh-CN/docs/Web/JavaScript/Reference/Operators/this
+
+</details>
+
+<details>
+<summary>原课开篇导言（保留原文备查）</summary>
+
+> 本课目标：把 JS 函数玩明白。重点是 `this` 的 5 种绑定（这是 JS 区别于 Python 的最大坑），以及箭头函数为何不绑 this。结束时你应该能手写 `myCall / myApply / myBind`。
+
+</details>
+
+## 闭卷复盘
+
+先合上笔记作答，再展开核对。哪一题答不完整，就回到对应步骤把原理再推一遍，不要带着模糊点进入下一课。
+
+**本课难点自测（先逐题作答）**
+
+**自测 1 · this 由谁决定**
+
+为什么 `const f = obj.method; f()` 里 this 不是 obj？给出两种修复。
+
+**自测 2 · bind 与 call、apply 的区别**
+
+手写 myBind 时，为什么返回函数里要用 apply 而不是直接调用？
+
+<details>
+<summary>展开核对「本课难点自测」的直觉与卡点解析</summary>
+
+**1. this 由谁决定**
+
+- 直觉：普通函数的 this 由调用方式决定：默认绑定、隐式绑定（obj.fn()）、显式绑定（call/apply/bind）、new 绑定；箭头函数没有自己的 this，取定义处外层。
+- 卡点：把方法当回调传出去（setTimeout(obj.method)）会丢失隐式绑定。
+
+**2. bind 与 call、apply 的区别**
+
+- 直觉：call 和 apply 立即调用并指定 this；bind 返回一个永久绑定 this 的新函数，可稍后调用。
+- 卡点：bind 之后再 call 改不了 this；bind 还能预置参数。
+
+</details>
+
+<details>
+<summary>核心原理要点清单（自测后展开核对）</summary>
+
+- `this` 由**调用方式**决定（默认绑定、隐式方法调用、显式 `call/apply/bind`、`new` 绑定），箭头函数没有自己的 `this`，它捕获外层词法作用域。
+- 函数声明会提升（hoisted），函数表达式/箭头函数赋给 `const` 不提升；回调里用普通函数时 `this` 可能丢失（如 `setTimeout(obj.method, 0)`），用箭头函数或 `bind` 固定。
+
+</details>
+
+<details>
+<summary>原课自查清单汇总（逐项打勾，确认没有漏学）</summary>
+
+**周末 Checklist**
+
+- [ ] 能默写箭头函数 5 大特性
+- [ ] 看到任意函数能立即说出 `this` 指向
+- [ ] 手写过 `myBind` 至少一次（不看答案）
+- [ ] 能用 `map/filter/reduce` 链式处理数据
+- [ ] 理解解构 + 默认参数 + 剩余参数
 
 </details>
 

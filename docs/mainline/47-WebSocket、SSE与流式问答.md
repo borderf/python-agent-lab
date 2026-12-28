@@ -1,6 +1,6 @@
 # 47 WebSocket、SSE 与流式问答
 
-> React 与流式交互　·　主课　·　本课焦点：把任意网络块还原成事件　·　含验收约 2 小时
+> React 与流式交互　·　主课　·　本课焦点：把任意网络块还原成事件　·　含验收约 2.5 小时
 
 ## 引子 · 收到一次网络数据，就能显示一条消息吗？
 
@@ -8,7 +8,7 @@
 
 **学到什么程度**　必须掌握解码、分帧、中断与恢复。双向协作功能可以等有需求时再学。
 
-## 第一层 · 先决定是谁需要主动说话
+## 第 1 步 · 先决定是谁需要主动说话
 
 一次提问后服务端持续发送文字，和聊天室里双方随时发言，所需的通信方向不同。先让服务台只发送回答。区分一个 HTTP 响应、一次读取和一个完整事件。
 
@@ -59,7 +59,18 @@ es.onmessage = e => console.log(JSON.parse(e.data));
 es.addEventListener("token", e => render(JSON.parse(e.data)));
 ```
 
-## 第二层 · 把一个汉字从字节中间切开
+### WebSocket vs SSE vs Long Polling
+
+| 场景 | 选 | 理由 |
+|---|---|---|
+| 双向高频（聊天 / 游戏） | WebSocket | 全双工 |
+| 服务端推为主（行情 / AI 流式） | SSE | 简单 + 自动重连 + HTTP 友好 |
+| 偶尔有事（评论数刷新） | 短轮询 | 实现成本最低 |
+| 浏览器不支持 WS（极少） | Long Polling | fallback |
+
+SSE 优势常被低估：能复用 HTTP 中间件、CDN、鉴权；HTTP/2 下还能多路复用；Cloudflare / Nginx 默认放行。
+
+## 第 2 步 · 把一个汉字从字节中间切开
 
 用 Node 22 执行。第一块在“申”的第一个字节后结束。先预测分别解码和连续解码哪一组能还原原文。
 ```js
@@ -72,6 +83,8 @@ const text = parts.map(p => decoder.decode(p, {stream:true})).join("") + decoder
 console.log(text === wire, text.split("\n\n").filter(Boolean))
 ```
 第一行是 false，第二行是 true 和两段数据。把切点从 7 改为 10，字节已完整，第一块仍缺事件结束的空行。这里只处理示例的 LF 换行，正式解析还要考虑 CRLF、多行 data 和不完整尾部。
+
+**案例推演（先自己预测结果，再看演示）**
 
 对手动读取的 UTF-8 字节流，先用同一个解码器持续解码，避免半个汉字变成乱码。再把新文本接到上次残留后，按行处理，到空行才派发事件。一次读取可能凑不齐一个事件，也可能同时凑齐两个。
 
@@ -96,7 +109,7 @@ console.log(collect("data: 申\n\n"), collect("data: 申\n"))
 ```
 第一组只有“申”，第二组为空。字符已经完整和事件已经结束是两次独立判断。再把第一组换成两个连续事件，确认顺序和数量。
 
-## 第三层 · 收齐一帧就算回答成功了吗
+## 第 3 步 · 收齐一帧就算回答成功了吗
 
 ### 实战：AI 流式回复（SSE）
 
@@ -146,13 +159,13 @@ fetch('/ask', { method: 'POST', headers, body: JSON.stringify(question), signal:
 2. **网络 chunk ≠ SSE 事件边界**：一个 chunk 里可能有半条事件，也可能有 5 条完整事件。必须保留未遇到空行的尾部字符串拼接到下一轮，只有空行 `\n\n`（兼容 `\r\n\r\n`）才触发分发。
 3. **取消要前后端配合**：前端 `controller.abort()` 中止读取后，HTTP 连接关闭或收到取消信号，后端应尽快停止消费模型流并释放上游连接；后端写 SSE 循环里捕获断连/取消（`asyncio.CancelledError`）做好资源清理。对已经执行过的非幂等动作，取消网络读取≠回滚数据库事务（呼应第 11、13 篇）。
 
-### 原理推演 · 一条流断开时，怎样知道回答完整了？
+**原理推演 · 一条流断开时，怎样知道回答完整了？**
 
 假设协议依次发送两段文字、引用列表和完成事件。网络在第二段后结束，用户已经能读到整句话，却没有来源。把正常完成定义成“收到协议约定的结束标志，且引用校验通过”。普通连接关闭只说明没有更多字节。需要断点续传时，服务端还要保存可重放事件，客户端按事件编号去重。
 
 让服务端发出两个片段后分别正常结束、主动报错、直接断流。只有符合约定的完成事件才把界面标成完成。对 POST 请求用 fetch 读取流，原生 EventSource 的 GET 示例单独运行。
 
-## 第四层 · 如果客户端也需要随时发消息
+## 第 4 步 · 如果客户端也需要随时发消息
 
 ### WebSocket 协议
 
@@ -224,49 +237,7 @@ async def ping_loop(ws: WebSocket):
 
 把需求改成客服与员工同时在线。写下双方都可能主动发出的消息，再选择连接方式。无论用哪一种，断线后都要根据消息编号或请求状态决定如何恢复。
 
-## 原理复盘
-
-### 浏览器渲染、React 状态快照与流式交互 · 闭卷自测
-
-1. 为什么按钮连续快速点击三次 `setCount(count + 1)` 只加了 1，而 `setCount(c => c + 1)` 加了 3？
-2. 用数组下标做 key 在哪些情况下会出 bug？根因是 key 重复还是组件身份错位？
-3. 搜索框输入后自动发请求，同时做两件事才能避免旧结果覆盖新结果，分别是什么？
-4. 为什么 SSE 解析不能对每个网络 chunk 直接 `JSON.parse` 或直接 `decode`？列出至少三种边界情况。
-5. 乐观更新审批状态后接口返回 409 冲突，正确的前端处理步骤是什么？
-
-### 浏览器渲染、React 状态快照与流式交互 · 自测参考
-
-1. 同一次渲染快照里 `count` 都是同一个旧值，三次直接值更新后入队的都是同一个结果；函数式更新接收队列上一个状态递推，所以累加三次。
-2. 列表头部插入、删除中间项、重新排序时会错；根因是业务项换了位置而 key 没变，React 复用了原本属于另一项的组件实例及其内部 state，产生身份错位。
-3. 对上一个请求调 `AbortController.abort()`；同时给请求分配递增序号，仅最新序号响应允许更新 state。
-4. 网络 chunk 是任意字节切片：可能把一个 UTF-8 汉字切开、把半行 `data:` 切开、一次包含多条事件、包含 `: ping` 心跳注释或多行 `data` 字段；要用流式 TextDecoder + 行缓冲 + 空行事件边界解析。
-5. 取消相关在途查询 → 回滚到 mutation 前的快照数据 → 提示具体冲突原因（如“工单已被他人更新”）→ 主动重新拉取最新工单数据与版本号供用户确认后重试，而不是盲目自动重发。
-
-<details>
-<summary>难点复盘 · 试着解释案例中发生了什么</summary>
-
-**难点 1 · SSE 和 WebSocket 怎么选**
-
-- 直觉：SSE 是服务端到客户端的单向流，走普通 HTTP，文本协议，浏览器自动重连；WebSocket 是全双工，需要协议升级。
-- 卡点：LLM 流式输出只需要单向推送，SSE 更简单、过代理更友好；聊天室和协同编辑需要双向才用 WebSocket。
-- 自测：一个"用户只提问、服务端逐字返回"的场景，用 SSE 还是 WebSocket？为什么？
-
-**难点 2 · 为什么流式响应会被缓冲**
-
-- 直觉：反向代理和框架默认可能攒够缓冲再发；需要关闭缓冲（如 X-Accel-Buffering: no）并逐块 flush。
-- 卡点：本地能流式，部署到 Nginx 后变成一次性返回。
-- 自测：流式接口上线后变成整段返回，你会按哪几层排查？
-
-</details>
-
-<details>
-<summary>选读 · 原课补充讲解、速查与练习</summary>
-
-> 类比：HTTP 请求像"敲门递条子"——你问一句我答一句；WebSocket 像"装好对讲机"——挂着随时双向喊话；SSE 像"广播电台"——只有我说你听，但持续地说。
-
-
-**4. ConnectionManager：管理多客户端**
-
+### ConnectionManager：管理多客户端
 
 ```python
 from collections import defaultdict
@@ -299,9 +270,7 @@ class ConnectionManager:
 manager = ConnectionManager()
 ```
 
-
-**5. 鉴权 + 房间聊天**
-
+### 鉴权 + 房间聊天
 
 WebSocket 没法用普通 `Authorization` 头（浏览器原生 API 不让设），常见做法：
 - 拼到查询参数 `?token=`（注意日志泄漏）
@@ -334,9 +303,21 @@ async def chat(ws: WebSocket, room: str, token: str = Query(...)):
         await manager.broadcast(room, {"type": "leave", "user": uid})
 ```
 
+### 实战：实时聊天 + AI 流式问答
 
-**7. Redis Pub/Sub：多机分发**
+最少两端点：
+1. `WS /ws/rooms/{room}?token=` — 房间聊天，跨进程靠 Redis Pub/Sub
+2. `POST /chat/stream` — SSE 流式 AI 回复
 
+bonus：
+- WS 收到的消息持久化到 PostgreSQL（第 20 课 已学）
+- 上线时拉最近 50 条历史
+- "正在输入..." 提示（broadcast typing 事件）
+
+跑两个 uvicorn 进程（端口 8000 / 8001），前端连 8000，后端用 Redis 转发，两边都收到——这才叫"过了横向扩展这一关"。
+
+<details>
+<summary>按需展开 · Redis Pub/Sub：多机分发</summary>
 
 部署多副本时，房间里的连接散落在不同进程。用 Redis 做"广播总线"：
 
@@ -366,22 +347,10 @@ async def subscribe_loop():
 
 发消息走 `fan_out`，启动时 `asyncio.create_task(subscribe_loop())`。每个进程自己只管本地连接，跨进程靠 Redis。
 
+</details>
 
-**10. WebSocket vs SSE vs Long Polling**
-
-
-| 场景 | 选 | 理由 |
-|---|---|---|
-| 双向高频（聊天 / 游戏） | WebSocket | 全双工 |
-| 服务端推为主（行情 / AI 流式） | SSE | 简单 + 自动重连 + HTTP 友好 |
-| 偶尔有事（评论数刷新） | 短轮询 | 实现成本最低 |
-| 浏览器不支持 WS（极少） | Long Polling | fallback |
-
-SSE 优势常被低估：能复用 HTTP 中间件、CDN、鉴权；HTTP/2 下还能多路复用；Cloudflare / Nginx 默认放行。
-
-
-**11. 文件上传 + 静态文件**
-
+<details>
+<summary>按需展开 · 文件上传 + 静态文件</summary>
 
 ```python
 from fastapi import UploadFile, File
@@ -406,24 +375,80 @@ app.mount("/static", StaticFiles(directory="static"), name="static")
 
 大文件分片：前端切块（5MB / 块）+ 各自带 `chunk_index / total / upload_id`，全收到后合并。或直接走 S3 `multipart_upload` 让客户端直传，后端只签 URL。
 
+</details>
 
-**实战：实时聊天 + AI 流式问答**
+## 专题深化与配套实验
 
+主线之外的配套讲义、实验和速查工具集中放在这里。首轮按当前实验需要展开，不必逐字通读；上面的编号步骤和后面的闭卷复盘才是主线必做内容。
 
-最少两端点：
-1. `WS /ws/rooms/{room}?token=` — 房间聊天，跨进程靠 Redis Pub/Sub
-2. `POST /chat/stream` — SSE 流式 AI 回复
+<details>
+<summary>原课开篇导言（保留原文备查）</summary>
 
-bonus：
-- WS 收到的消息持久化到 PostgreSQL（第 20 课 已学）
-- 上线时拉最近 50 条历史
-- "正在输入..." 提示（broadcast typing 事件）
+> 类比：HTTP 请求像"敲门递条子"——你问一句我答一句；WebSocket 像"装好对讲机"——挂着随时双向喊话；SSE 像"广播电台"——只有我说你听，但持续地说。
 
-跑两个 uvicorn 进程（端口 8000 / 8001），前端连 8000，后端用 Redis 转发，两边都收到——这才叫"过了横向扩展这一关"。
+</details>
 
+## 闭卷复盘
 
-**原课自测清单**
+先合上笔记作答，再展开核对。哪一题答不完整，就回到对应步骤把原理再推一遍，不要带着模糊点进入下一课。
 
+**本课难点自测（先逐题作答）**
+
+**自测 1 · SSE 和 WebSocket 怎么选**
+
+一个"用户只提问、服务端逐字返回"的场景，用 SSE 还是 WebSocket？为什么？
+
+**自测 2 · 为什么流式响应会被缓冲**
+
+流式接口上线后变成整段返回，你会按哪几层排查？
+
+<details>
+<summary>展开核对「本课难点自测」的直觉与卡点解析</summary>
+
+**1. SSE 和 WebSocket 怎么选**
+
+- 直觉：SSE 是服务端到客户端的单向流，走普通 HTTP，文本协议，浏览器自动重连；WebSocket 是全双工，需要协议升级。
+- 卡点：LLM 流式输出只需要单向推送，SSE 更简单、过代理更友好；聊天室和协同编辑需要双向才用 WebSocket。
+
+**2. 为什么流式响应会被缓冲**
+
+- 直觉：反向代理和框架默认可能攒够缓冲再发；需要关闭缓冲（如 X-Accel-Buffering: no）并逐块 flush。
+- 卡点：本地能流式，部署到 Nginx 后变成一次性返回。
+
+</details>
+
+**原理闭卷自测 · 浏览器渲染、React 状态快照与流式交互**
+
+1. 为什么按钮连续快速点击三次 `setCount(count + 1)` 只加了 1，而 `setCount(c => c + 1)` 加了 3？
+2. 用数组下标做 key 在哪些情况下会出 bug？根因是 key 重复还是组件身份错位？
+3. 搜索框输入后自动发请求，同时做两件事才能避免旧结果覆盖新结果，分别是什么？
+4. 为什么 SSE 解析不能对每个网络 chunk 直接 `JSON.parse` 或直接 `decode`？列出至少三种边界情况。
+5. 乐观更新审批状态后接口返回 409 冲突，正确的前端处理步骤是什么？
+
+<details>
+<summary>展开核对 · 浏览器渲染、React 状态快照与流式交互 自测参考答案</summary>
+
+1. 同一次渲染快照里 `count` 都是同一个旧值，三次直接值更新后入队的都是同一个结果；函数式更新接收队列上一个状态递推，所以累加三次。
+2. 列表头部插入、删除中间项、重新排序时会错；根因是业务项换了位置而 key 没变，React 复用了原本属于另一项的组件实例及其内部 state，产生身份错位。
+3. 对上一个请求调 `AbortController.abort()`；同时给请求分配递增序号，仅最新序号响应允许更新 state。
+4. 网络 chunk 是任意字节切片：可能把一个 UTF-8 汉字切开、把半行 `data:` 切开、一次包含多条事件、包含 `: ping` 心跳注释或多行 `data` 字段；要用流式 TextDecoder + 行缓冲 + 空行事件边界解析。
+5. 取消相关在途查询 → 回滚到 mutation 前的快照数据 → 提示具体冲突原因（如“工单已被他人更新”）→ 主动重新拉取最新工单数据与版本号供用户确认后重试，而不是盲目自动重发。
+
+</details>
+
+<details>
+<summary>核心原理要点清单（自测后展开核对）</summary>
+
+- SSE（Server-Sent Events）是**单向**服务端推送，基于普通 HTTP 长连接、文本 `text/event-stream`、自动重连与 `Last-Event-ID`；WebSocket 是**全双工**长连接（HTTP Upgrade），适合双向实时交互，但鉴权、代理与重连要自己处理。
+- SSE 帧格式：`event:`、`data:`（多行用 `\n` 拼接）、`id:`、`retry:`、空行分隔一次事件、`:` 开头是注释心跳；客户端必须按字节流解码 UTF-8（`decoder.decode(chunk, {stream:true})`），不能按网络 chunk 当事件边界。
+- POST SSE（带请求体的流式问答）不能用原生 `EventSource`（只支持 GET），要用 `fetch` + `ReadableStream` 手动解析；流式响应必须考虑客户端断开后的取消传播，避免后端继续烧模型 token。
+
+</details>
+
+<details>
+<summary>原课自查清单汇总（逐项打勾，确认没有漏学）</summary>
+
+**本课 Checklist**
 
 - [ ] 看懂 WebSocket 握手报文
 - [ ] FastAPI 写 echo / 房间聊天

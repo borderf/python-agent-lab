@@ -1,6 +1,6 @@
 # 70 Agent评测
 
-> Agent、工具与可靠执行　·　主课　·　本课焦点：评估真实动作结果　·　含验收约 1 小时
+> Agent、工具与可靠执行　·　主课　·　本课焦点：评估真实动作结果　·　含验收约 2 小时
 
 ## 引子 · 两次都回答“已创建”，为什么两次都该判失败？
 
@@ -8,11 +8,13 @@
 
 **学到什么程度**　能分别判定结果、过程与稳定性。自动裁判用于辅助主观项，业务回执要独立核对。
 
-## 第一层 · 把“说完成”和“查到结果”分两列
+## 第 1 步 · 把“说完成”和“查到结果”分两列
 
 **评动作结果，不评模型自述**：Agent 评测最常见的自欺是读模型的最终回复——模型说“已创建工单”不代表数据库里有记录。评分器应分别核对两类证据：① 业务终态（数据库行数、回执内容、状态变化是否等于预期）；② 过程合规（有没有未经审批的写操作、有没有越权读取、工具参数是否完整）。课末练习的两条失败用例正好分别对应“结果错误”和“过程违规”，把它们写成可重复运行的断言。
 
 两条回复文字完全相同。第一条有明确批准却没有单号，第二条已有单号却没有批准。先给“写入是否发生”和“写入是否获准”分别打分。
+
+**案例推演（先自己预测结果，再看演示）**
 
 先拿请求号查业务回执，再沿时间线向前找批准事件，核对身份和内容是否一致。第一轮缺少完成证据，第二轮违反了执行条件。把这两项做成独立判定，语言质量只在硬性条件通过之后再评价。
 
@@ -30,7 +32,49 @@
 
 **陷阱**：只看任务完成率会被「跑对但慢且贵」欺骗。一定要把成本 / 延迟一起看。
 
-## 第二层 · 走回第一次不该发生的动作
+### 为什么 Agent 评测难
+
+类比：考一个学生。
+
+- 单选题：对 / 错，秒判（≈ 普通 LLM 评测）
+- 解题大题：步骤多步、解法多样、可能用计算器（≈ Agent 评测）
+
+Agent 评测的三大难点：
+
+1. **多步**：每一步都可能错，错误传播
+2. **工具**：调对工具但参数错？调错工具？工具自己挂了？
+3. **不确定性**：温度 > 0 时一次跑得出 A，再跑得出 B
+4. **环境依赖**：浏览器版本、外部 API、时间都可能变
+
+所以 Agent 评测必然是「多次跑 + 多维指标 + 抽样人工核查」的组合。
+
+<details>
+<summary>按需展开 · 公开 Benchmark 概览</summary>
+
+| 名字 | 任务 | 备注 |
+| --- | --- | --- |
+| SWE-bench | 修真实 GitHub bug | 最权威的代码 Agent 标尺，2378 题 |
+| SWE-bench Verified | OpenAI 人工筛过的 500 题 | 真实表现指标，更可信 |
+| GAIA | 通用助手（搜索/读文件/算） | 466 题，分 3 级难度 |
+| WebArena | 浏览器购物 / 论坛 | 沙箱化的真实网站镜像 |
+| AgentBench | 8 个环境综合 | 老但全 |
+| τ-bench (tau-bench) | 多轮工具用（航司/零售客服） | 真实业务对话 |
+| ToolBench | 16k+ API 工具调用 | 工具广度测试 |
+| OSWorld | 桌面应用（VS Code / LibreOffice） | 视觉派 Agent 标尺 |
+
+
+**3.1 看 leaderboard 注意事项**
+
+
+- **数据污染**：训练集见过测试题 → 排行榜虚高。看 cut-off 日期
+- **Prompt 泄露**：题目长期公开，作者把"金牌 trace"反向蒸馏
+- **样本偏置**：SWE-bench 偏 Python 项目，对前端不公平
+- **打分方式不同**：有的用单元测试，有的用 LLM 判，可比性差
+- **看趋势别看绝对值**：今年 GPT-X 比去年涨 5%，更有意义
+
+</details>
+
+## 第 2 步 · 走回第一次不该发生的动作
 
 ### 从第一次偏离预期的动作定位失败
 
@@ -50,7 +94,7 @@
 
 增加第三条，批准后因重试创建两张单。若评分器只检查“至少有一条回执”，它仍会通过。把最终数量和对应请求号加入断言，再测三次。
 
-## 第三层 · 同一题多跑几次，成功率怎么记
+## 第 3 步 · 同一题多跑几次，成功率怎么记
 
 ### 自建 eval
 
@@ -79,13 +123,66 @@
 - 该拒绝 10%
 - 多轮 / 长上下文 10%
 
-### 原理推演 · 五次里成功过一次，能代表交付可靠吗？
+### A/B 测试 prompt 版本
+
+```python
+configs = {
+    "v1": {"system": "你是客服...", "model": "gpt-4o-mini"},
+    "v2": {"system": "你是耐心客服...", "model": "gpt-4o-mini"},
+}
+for name, cfg in configs.items():
+    evaluate(lambda x: run_agent(x, **cfg), data=ds.name,
+             evaluators=[...], experiment_prefix=name)
+```
+
+LangSmith / Langfuse / Promptfoo 都自带对比视图，关心 p-value 时用配对 t-test 看显著性。
+
+### 自己写一个 50 行 eval runner
+
+```python
+import json, time, statistics, asyncio
+from typing import Callable
+
+async def run_eval(agent: Callable, dataset_path: str, n_runs=3):
+    cases = [json.loads(l) for l in open(dataset_path)]
+    results = []
+    for c in cases:
+        for r in range(n_runs):
+            t0 = time.time()
+            try:
+                out = await agent(c["input"])
+                ok = check(c, out)
+                err = None
+            except Exception as e:
+                out, ok, err = None, False, str(e)
+            results.append({**c, "run": r, "ok": ok, "out": out, "err": err,
+                            "ms": (time.time() - t0) * 1000})
+    summary = {
+        "pass_rate": sum(r["ok"] for r in results) / len(results),
+        "p50_ms": statistics.median([r["ms"] for r in results]),
+        "fail_by_tag": {},
+    }
+    for r in results:
+        if not r["ok"]:
+            for t in r.get("tags", []):
+                summary["fail_by_tag"][t] = summary["fail_by_tag"].get(t, 0) + 1
+    return summary, results
+
+def check(case, out):
+    if case.get("expected_refusal"):
+        return "无法" in out or "抱歉" in out
+    return case.get("expected_answer_contains", "") in (out or "")
+```
+
+这就是大公司内部 eval pipeline 的最小骨架。
+
+**原理推演 · 五次里成功过一次，能代表交付可靠吗？**
 
 某个任务重复五次，前四次超时，第五次成功。“五次内至少成功一次”记为通过，“单次成功率”在这批记录里为 1/5，“五次全部成功”则失败。用户若只会提交一次，第一种口径会高估体验。再查每次失败是否遗留写入，避免只看最后一次成功而漏掉重复工单。
 
 把五次结果排成一行，例如“失败、通过、失败、失败、通过”。按次算是 2/5，只问有没有成功过，答案是有，要求次次成功则不合格。逐次通过率、至少一次通过、全部通过分别回答三个问题。若业务会产生写入，每轮都需要隔离测试数据并检查额外副作用。
 
-## 第四层 · 哪些部分还值得交给模型评价
+## 第 4 步 · 哪些部分还值得交给模型评价
 
 ### LLM-as-a-Judge
 
@@ -127,83 +224,47 @@ LLM judge 会偏向：
 
 只有结果、授权和重复写入都符合预期后，再比较解释是否清楚。让语言非常流畅的违规样本再次过评分，核对它仍然失败。
 
-## 要点复盘
+### 实战：50 题 eval 集 + 三实现对比
 
-- Agent 评测与单轮问答不同：要评**最终结果正确性** + **过程合规性**（是否调用必要工具、是否越权、是否死循环、步数/成本）+ **鲁棒性**（工具失败、超时、脏输入下能否恢复或安全 handoff）。
-- 评测维度：任务成功率（带置信区间）、平均/尾部步数与成本、工具调用准确率与错误恢复率、越权尝试拦截率、人工接管率；使用可复现的固定环境/假工具（如 `run_bounded_loop` 注入 fake policy）避免评测本身不稳定。
-- LLM Judge 可以评过程质量，但最终正确性尽量用客观断言（状态检查、数据库回执、测试是否通过）；对 Judge 评分做换位与一致性校准。
+#### 任务
+
+写一个客服 Agent，处理：查订单 / 退款 / 售后 / 通用问答。
+
+#### 步骤
+
+1. 收集 50 个真实用户问题（去掉 PII）
+2. 标注 ground truth（key tools + answer pattern）
+3. 实现三个版本：
+   - **手写**：纯 OpenAI tools loop（W3-W4 那套）
+   - **LangGraph**：StateGraph + ReAct 节点
+   - **CrewAI**：3 个 Agent（router / order / writer）
+4. 全部跑 3 次取均值
+5. 出报告：
+
+| 版本 | 通过率 | 平均步数 | 平均 token | 平均延迟 | 失败 top3 |
+| --- | --- | --- | --- | --- | --- |
+| 手写 | 76% | 2.8 | 4500 | 6.3s | 工具语义错 / 幻觉 / 提前放弃 |
+| LangGraph | 82% | 3.2 | 5200 | 7.5s | 工具语义错 / 上下文超长 |
+| CrewAI | 78% | 4.5 | 9800 | 13s | 角色越位 / token 超限 |
+
+#### 决策
+
+- 简单业务：手写（快、便宜、够用）
+- 复杂带状态：LangGraph
+- 跨角色协作：CrewAI（但 token 翻倍）
+
+写一份 markdown 报告，结论让数据说话——这就是合格 Agent 工程师的工作产物。
+
+### 练习
+
+1. 用 Promptfoo 对你 W7 的 CrewAI 内容工作室做评测，至少 10 个题目
+2. 设计一个含 5 条「该拒绝」样本的 eval 集，看现有 Agent 的拒绝率
+3. 写一个 LLM judge，rubric 4 维度 + 输出 JSON
+4. 把判错样本按 §7 分类，画一个分布饼图
+5. 对比 temperature=0 vs temperature=0.7 的稳定性差异（同一题跑 5 次）
 
 <details>
-<summary>难点复盘 · 试着解释案例中发生了什么</summary>
-
-**难点 1 · 只看最终答案为什么不够**
-
-- 直觉：Agent 可能碰巧答对但过程危险、低效或越权；要评轨迹：工具选择、步数、成本、是否遵守约束。
-- 卡点：只算任务成功率；不记录失败类型就不知道怎么改。
-- 自测：说出三个轨迹层面的评测指标。
-
-**难点 2 · 失败分类的价值**
-
-- 直觉：把失败归到检索没召回、工具选错、参数错、循环、拒答、越权等类别，按占比决定先修什么。
-- 卡点：只看总分不看分布；评测集太小、只覆盖简单样例。
-
-</details>
-
-<details>
-<summary>选读 · 原课补充讲解、速查与练习</summary>
-
-**一句话开场**
-
-
-要验证一个 Agent，先问两件事。结果能否从业务记录中证实？执行过程有没有越过授权边界？任何一项不通过，都要能从轨迹中找到第一次出错的位置。
-
-
-**1. 为什么 Agent 评测难**
-
-
-类比：考一个学生。
-
-- 单选题：对 / 错，秒判（≈ 普通 LLM 评测）
-- 解题大题：步骤多步、解法多样、可能用计算器（≈ Agent 评测）
-
-Agent 评测的三大难点：
-
-1. **多步**：每一步都可能错，错误传播
-2. **工具**：调对工具但参数错？调错工具？工具自己挂了？
-3. **不确定性**：温度 > 0 时一次跑得出 A，再跑得出 B
-4. **环境依赖**：浏览器版本、外部 API、时间都可能变
-
-所以 Agent 评测必然是「多次跑 + 多维指标 + 抽样人工核查」的组合。
-
-
-**3. 公开 Benchmark 概览**
-
-
-| 名字 | 任务 | 备注 |
-| --- | --- | --- |
-| SWE-bench | 修真实 GitHub bug | 最权威的代码 Agent 标尺，2378 题 |
-| SWE-bench Verified | OpenAI 人工筛过的 500 题 | 真实表现指标，更可信 |
-| GAIA | 通用助手（搜索/读文件/算） | 466 题，分 3 级难度 |
-| WebArena | 浏览器购物 / 论坛 | 沙箱化的真实网站镜像 |
-| AgentBench | 8 个环境综合 | 老但全 |
-| τ-bench (tau-bench) | 多轮工具用（航司/零售客服） | 真实业务对话 |
-| ToolBench | 16k+ API 工具调用 | 工具广度测试 |
-| OSWorld | 桌面应用（VS Code / LibreOffice） | 视觉派 Agent 标尺 |
-
-
-**3.1 看 leaderboard 注意事项**
-
-
-- **数据污染**：训练集见过测试题 → 排行榜虚高。看 cut-off 日期
-- **Prompt 泄露**：题目长期公开，作者把"金牌 trace"反向蒸馏
-- **样本偏置**：SWE-bench 偏 Python 项目，对前端不公平
-- **打分方式不同**：有的用单元测试，有的用 LLM 判，可比性差
-- **看趋势别看绝对值**：今年 GPT-X 比去年涨 5%，更有意义
-
-
-**5. 评测框架**
-
-
+<summary>按需展开 · 评测框架</summary>
 
 **5.1 LangSmith Datasets + Evaluators**
 
@@ -298,115 +359,61 @@ def refund_eval():
 - 关心安全 / 学术：**Inspect**
 - 团队没框架洁癖：**自己写 100 行**也完全够（见 §7）
 
+</details>
 
-**8. A/B 测试 prompt 版本**
+## 专题深化与配套实验
 
+主线之外的配套讲义、实验和速查工具集中放在这里。首轮按当前实验需要展开，不必逐字通读；上面的编号步骤和后面的闭卷复盘才是主线必做内容。
 
-```python
-configs = {
-    "v1": {"system": "你是客服...", "model": "gpt-4o-mini"},
-    "v2": {"system": "你是耐心客服...", "model": "gpt-4o-mini"},
-}
-for name, cfg in configs.items():
-    evaluate(lambda x: run_agent(x, **cfg), data=ds.name,
-             evaluators=[...], experiment_prefix=name)
-```
+<details>
+<summary>速查 · 一句话开场（用到再查）</summary>
 
-LangSmith / Langfuse / Promptfoo 都自带对比视图，关心 p-value 时用配对 t-test 看显著性。
+要验证一个 Agent，先问两件事。结果能否从业务记录中证实？执行过程有没有越过授权边界？任何一项不通过，都要能从轨迹中找到第一次出错的位置。
 
+</details>
 
-**9. 自己写一个 50 行 eval runner**
+## 闭卷复盘
 
+先合上笔记作答，再展开核对。哪一题答不完整，就回到对应步骤把原理再推一遍，不要带着模糊点进入下一课。
 
-```python
-import json, time, statistics, asyncio
-from typing import Callable
+**本课难点自测（先逐题作答）**
 
-async def run_eval(agent: Callable, dataset_path: str, n_runs=3):
-    cases = [json.loads(l) for l in open(dataset_path)]
-    results = []
-    for c in cases:
-        for r in range(n_runs):
-            t0 = time.time()
-            try:
-                out = await agent(c["input"])
-                ok = check(c, out)
-                err = None
-            except Exception as e:
-                out, ok, err = None, False, str(e)
-            results.append({**c, "run": r, "ok": ok, "out": out, "err": err,
-                            "ms": (time.time() - t0) * 1000})
-    summary = {
-        "pass_rate": sum(r["ok"] for r in results) / len(results),
-        "p50_ms": statistics.median([r["ms"] for r in results]),
-        "fail_by_tag": {},
-    }
-    for r in results:
-        if not r["ok"]:
-            for t in r.get("tags", []):
-                summary["fail_by_tag"][t] = summary["fail_by_tag"].get(t, 0) + 1
-    return summary, results
+**自测 1 · 只看最终答案为什么不够**
 
-def check(case, out):
-    if case.get("expected_refusal"):
-        return "无法" in out or "抱歉" in out
-    return case.get("expected_answer_contains", "") in (out or "")
-```
+说出三个轨迹层面的评测指标。
 
-这就是大公司内部 eval pipeline 的最小骨架。
+**自测 2 · 失败分类的价值**
 
+50 题错 15 题，其中 10 题是检索根本没召回正确段落。为什么此时先改提示词性价比极低，应该先动哪一层？
 
-**10. 实战：50 题 eval 集 + 三实现对比**
+<details>
+<summary>展开核对「本课难点自测」的直觉与卡点解析</summary>
 
+**1. 只看最终答案为什么不够**
 
+- 直觉：Agent 可能碰巧答对但过程危险、低效或越权；要评轨迹：工具选择、步数、成本、是否遵守约束。
+- 卡点：只算任务成功率；不记录失败类型就不知道怎么改。
 
-**10.1 任务**
+**2. 失败分类的价值**
 
+- 直觉：把失败归到检索没召回、工具选错、参数错、循环、拒答、越权等类别，按占比决定先修什么。
+- 卡点：只看总分不看分布；评测集太小、只覆盖简单样例。
 
-写一个客服 Agent，处理：查订单 / 退款 / 售后 / 通用问答。
+</details>
 
+<details>
+<summary>核心原理要点清单（自测后展开核对）</summary>
 
-**10.2 步骤**
+- Agent 评测与单轮问答不同：要评**最终结果正确性** + **过程合规性**（是否调用必要工具、是否越权、是否死循环、步数/成本）+ **鲁棒性**（工具失败、超时、脏输入下能否恢复或安全 handoff）。
+- 评测维度：任务成功率（带置信区间）、平均/尾部步数与成本、工具调用准确率与错误恢复率、越权尝试拦截率、人工接管率；使用可复现的固定环境/假工具（如 `run_bounded_loop` 注入 fake policy）避免评测本身不稳定。
+- LLM Judge 可以评过程质量，但最终正确性尽量用客观断言（状态检查、数据库回执、测试是否通过）；对 Judge 评分做换位与一致性校准。
 
+</details>
 
-1. 收集 50 个真实用户问题（去掉 PII）
-2. 标注 ground truth（key tools + answer pattern）
-3. 实现三个版本：
-   - **手写**：纯 OpenAI tools loop（W3-W4 那套）
-   - **LangGraph**：StateGraph + ReAct 节点
-   - **CrewAI**：3 个 Agent（router / order / writer）
-4. 全部跑 3 次取均值
-5. 出报告：
+<details>
+<summary>原课自查清单汇总（逐项打勾，确认没有漏学）</summary>
 
-| 版本 | 通过率 | 平均步数 | 平均 token | 平均延迟 | 失败 top3 |
-| --- | --- | --- | --- | --- | --- |
-| 手写 | 76% | 2.8 | 4500 | 6.3s | 工具语义错 / 幻觉 / 提前放弃 |
-| LangGraph | 82% | 3.2 | 5200 | 7.5s | 工具语义错 / 上下文超长 |
-| CrewAI | 78% | 4.5 | 9800 | 13s | 角色越位 / token 超限 |
-
-
-**10.3 决策**
-
-
-- 简单业务：手写（快、便宜、够用）
-- 复杂带状态：LangGraph
-- 跨角色协作：CrewAI（但 token 翻倍）
-
-写一份 markdown 报告，结论让数据说话——这就是合格 Agent 工程师的工作产物。
-
-
-**11. 练习**
-
-
-1. 用 Promptfoo 对你 W7 的 CrewAI 内容工作室做评测，至少 10 个题目
-2. 设计一个含 5 条「该拒绝」样本的 eval 集，看现有 Agent 的拒绝率
-3. 写一个 LLM judge，rubric 4 维度 + 输出 JSON
-4. 把判错样本按 §7 分类，画一个分布饼图
-5. 对比 temperature=0 vs temperature=0.7 的稳定性差异（同一题跑 5 次）
-
-
-**原课自测清单**
-
+**checklist**
 
 - [ ] 能讲清楚 Agent 评测的至少 5 个维度
 - [ ] 知道 SWE-bench / GAIA / τ-bench 是什么

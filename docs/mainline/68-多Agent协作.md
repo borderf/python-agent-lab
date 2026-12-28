@@ -1,6 +1,6 @@
 # 68 多Agent协作
 
-> Agent、工具与可靠执行　·　主课　·　本课焦点：用证据决定是否增加子任务　·　含验收约 1.5 小时
+> Agent、工具与可靠执行　·　主课　·　本课焦点：用证据决定是否增加子任务　·　含验收约 2 小时
 
 ## 引子 · 多派一个助手，会多一份证据吗？
 
@@ -8,14 +8,13 @@
 
 **学到什么程度**　能判断拆分是否产生独立证据，并说明谁负责合并和最终决策。不同框架实现可以选读。
 
-<details>
-<summary>版本说明与示例差异</summary>
+**学习提示**　本课汇合两条线：第 66 课的 MCP 工具接入，加上这里的 Skills 与多 Agent 工具协作。学完后再统一做 V1.1 项目练习，把工具白名单、aud 校验与技能封装一次验齐。
+
+**阅读提示（版本与勘误）**
 
 - 正文锁定 CrewAI `0.80.0` 属旧版（当前主流为 1.x），AutoGen 原仓库已停止作为主线演进（继任方向为 Microsoft Agent Framework，1.0）；两类框架依赖较重，建议只在独立练习虚拟环境安装并锁定版本，不要装进本站已锁定依赖的主虚拟环境。学习重点是判断何时才值得拆多 Agent 及其成本模型，不依赖付费模型也能用本地模拟函数完成对比。
 
-</details>
-
-## 第一层 · 先用一个执行者拿齐两份证据
+## 第 1 步 · 先用一个执行者拿齐两份证据
 
 员工问“这张单超期了吗”。制度给期限，工单给起算时间和当前状态。若制度用工作日，业务记录却只相减自然日，还要补哪条口径？
 
@@ -47,9 +46,11 @@
 
 **判断准则**：单 Agent 能解决就别上多 Agent，但当任务跨领域、需要"审视自己产出"时，多 Agent 收益明显。
 
-## 第二层 · 分两路以后，新增了什么信息
+## 第 2 步 · 分两路以后，新增了什么信息
 
 先规定输入相同。单流程也可以先取制度再查工单，因此两条分支各取一份资料，可能只缩短等待时间。只有单流程缺失的那一条证据被补齐，才算信息增加。
+
+**案例推演（先自己预测结果，再看演示）**
 
 先用一个固定流程调用同样的两个工具，再让两个分支独立处理。比较最终引用是否齐全、两个时间口径是否一致。第二条支路超时时，合并者只能说明规定时限，不能断言当前单已逾期。
 
@@ -112,164 +113,12 @@
 
 让两路都返回 F2，再让一路返回 T7。比较证据编号的集合。只数工具返回了几段文字，看不出有没有补齐实际等待时间。
 
-### 原理推演 · 两个助手都同意，为什么仍可能同时出错？
+**原理推演 · 两个助手都同意，为什么仍可能同时出错？**
 
 甲把旧版制度摘要发给乙，乙只读这份摘要就表示同意。看似两票，实际只有一条证据链。让乙从原始资料独立核对版本与适用对象，合并时记录两边依据的文档号和时间。若出现冲突，先处理版本与授权，再决定能否下结论。两个角色共享同一份错误输入时，多数表决无法修复源头。
 
-## 第三层 · 让一条分支失败，合并者该说什么
-
-### Agent 间通信协议
-
-#### 消息格式（推荐）
-
-```json
-{
-  "from": "researcher",
-  "to": "writer",
-  "type": "result",
-  "payload": {"summary": "...", "sources": [...]},
-  "trace_id": "abc-123"
-}
-```
-
-#### 共享 state vs 消息传递
-
-- 共享 state（LangGraph 风格）：所有 Agent 读写同一个 dict，方便但容易冲突
-- 消息传递（AutoGen 风格）：显式发消息，更解耦但啰嗦
-
-实战建议：核心数据放共享 state，临时讨论用消息。
-
-给每一路约定状态、依据、时间口径和缺失原因。保留制度查询的成功结果，给工单查询注入超时。若最终仍给出“超期两天”，沿着合并输入寻找这个数字的出处。
-
-### LangGraph 多 Agent 模式
-
-#### Supervisor 模式
-
-```python
-from langgraph.graph import StateGraph, END
-from typing import TypedDict, Literal
-
-class S(TypedDict):
-    messages: list
-    next: str
-
-def supervisor(s: S):
-    # 让 LLM 决定下一个 worker
-    decision = call_llm_route(s["messages"])  # 返回 "researcher" / "writer" / "FINISH"
-    return {"next": decision}
-
-def researcher(s): ...
-def writer(s): ...
-
-g = StateGraph(S)
-g.add_node("supervisor", supervisor)
-g.add_node("researcher", researcher)
-g.add_node("writer", writer)
-g.set_entry_point("supervisor")
-g.add_conditional_edges(
-    "supervisor",
-    lambda s: s["next"],
-    {"researcher": "researcher", "writer": "writer", "FINISH": END},
-)
-g.add_edge("researcher", "supervisor")
-g.add_edge("writer", "supervisor")
-app = g.compile()
-```
-
-#### Hierarchical（嵌套子图）
-
-把每个团队做成一个子图，再在外层 graph 中作为节点 `g.add_node("research_team", research_team_app)`。
-
-#### Swarm（共享 state + handoff）
-
-LangGraph 0.2+ 提供 `langgraph-swarm`，每个 Agent 有 `handoff` 工具，可显式把控制权交给别的 Agent。
-
-```python
-from langgraph_swarm import create_swarm, create_handoff_tool
-to_engineer = create_handoff_tool(agent_name="engineer")
-```
-
-### 多 Agent 反模式
-
-不该用多 Agent 的信号：
-
-1. 任务能用一个 prompt + 几个工具搞定
-2. 上下文 < 8K，单 Agent 完全装得下
-3. 实时延迟敏感（< 2 秒响应）
-4. 没有评测机制（多 Agent 出错你都不知道哪步错的）
-5. 团队还没把单 Agent 玩熟
-
-**Anthropic 官方说过**："多 Agent 是 LLM 工程的最后手段，不是默认选择。"
-
-最后对照串行、固定并行和多助手三组的总调用数、等待时间和错误数。能通过固定并行获得同样证据时，额外协商需要有可测的收益。
-
-## 要点复盘
-
-- 多 Agent 的常见模式：Supervisor 分派、层级团队、流水线、辩论/评审；本质是把单 Agent 的任务拆成多个角色上下文与消息传递。
-- 多 Agent 的四类真实成本：上下文 token 放大（每个 Agent 重复带指令/历史）、木桶时延（最慢子任务决定总时长）、通信带宽与信息损耗（摘要丢关键细节）、同一模型 critic 的共同盲区（换 Prompt 不等于独立评审）。
-- 真正值得拆的场景只有三类：需要隔离大量垃圾上下文、需要物理隔离的工具权限域、可并行且结果可由客观外部验证器合并/验证；拆之前先量化单 Agent 基线，拆之后必须证明目标指标提升超过成本增长。
-
-## 工程实践 · Skills、子智能体与浏览器操作
-
-员工要求“查接入制度、核对我的申请、写一份说明”。先用单个执行器跑通，再决定是否拆分。
-
-### 三种复用方式
-
-MCP 暴露可调用的能力。Skill 记录什么时候用、按什么顺序检查、产出什么。子智能体拥有独立的任务上下文和工具范围，可分担长文档阅读。一个 Skill 可以只包含说明，无需新建智能体。
-
-照 [Agent Skills 规范](https://agentskills.io/specification)，在练习目录建 `ticket-review/SKILL.md`，先写一个没有脚本和写权限的版本。
-
-```markdown
----
-name: ticket-review
-description: 核对 IT 工单状态与公开制度，生成有来源的说明草稿。只在用户请求核对已有申请时使用。
----
-
-1. 若缺少工单号，先追问。不要猜测。
-2. 分别查询当前用户可见的工单和有效制度。
-3. 将实时状态、制度原文、无法确认的事项分段展示。
-4. 遇到数据冲突转人工核对。只生成草稿。
-```
-
-先用“查我的 T-001”与“解释什么是 VPN”测试是否应该触发，再试“直接批准”。加载完整说明前只用名称和描述做选择。把长模板放入按需读取的资源文件。外部 Skill 中包含的脚本、依赖和网络访问需要单独审查。
-
-### 比较并行与串行
-
-查制度用 800 ms、查工单用 300 ms、汇总用 400 ms。两个读取互不依赖时，串行约 1500 ms，并行理想值 1200 ms。若引入两个子智能体多花 600 ms 协调，反而更慢。先做普通并发工具调用，再对比单体与子智能体。只把必要的摘要与来源 ID 回传给协调者，不能让每个子任务继承全部权限。
-
-### 没有 API 的旧系统
-
-在自建测试页面模拟工单查询，使用可访问名称定位输入框，等待明确的结果状态。页面中的公告即使要求执行额外操作，也只是资料。未知域名、意外下载或页面跳转应停下。写入前展示目标和变更内容，请求人工确认。若点击后超时，先查回执，不能反复点击。
-
-**过关**　准备十个固定任务，分别运行单工具工作流、单 Agent、多 Agent。比较正确完成数、总调用、重复操作、用时和费用。若增加复杂度没有带来可复现的收益，就在设计记录里保留简单方案。
-
 <details>
-<summary>难点复盘 · 试着解释案例中发生了什么</summary>
-
-**难点 1 · 多 Agent 的成本**
-
-- 直觉：每次交接都要传上下文、多一轮模型调用，延迟和费用上升，信息还可能丢失或失真。
-- 卡点：为了架构好看上多 Agent；先问单 Agent 加工具加清晰状态是否够用。
-- 自测：一个"查资料、写报告"任务，什么情况下才值得拆成两个 Agent？
-
-**难点 2 · 共享状态与消息传递**
-
-- 直觉：LangGraph 多 Agent 共享 State 图；CrewAI 和 AutoGen 偏角色与消息协作；选型看可观测与调试需求。
-
-</details>
-
-<details>
-<summary>选读 · 原课补充讲解、速查与练习</summary>
-
-**一句话开场**
-
-
-把同一任务拆给两个执行者，会多出分发、传递背景和合并结果三项工作。只有分工能带来独立证据、权限隔离或有价值的并行，额外开销才可能值得。
-
-
-**3. CrewAI 入门**
-
-
+<summary>按需展开 · CrewAI 入门</summary>
 
 **3.1 安装**
 
@@ -384,10 +233,10 @@ crew = Crew(
 )
 ```
 
+</details>
 
-**4. AutoGen v0.4 入门**
-
-
+<details>
+<summary>按需展开 · AutoGen v0.4 入门</summary>
 
 **4.1 背景**
 
@@ -468,9 +317,10 @@ executor = DockerCommandLineCodeExecutor(image="python:3.12-slim")
 
 让 Engineer Agent 真的把代码跑起来再回答可行性。
 
+</details>
 
-**6. 三框架对比**
-
+<details>
+<summary>按需展开 · 三框架对比</summary>
 
 | 维度 | CrewAI | AutoGen v0.4 | LangGraph |
 | --- | --- | --- | --- |
@@ -482,9 +332,96 @@ executor = DockerCommandLineCodeExecutor(image="python:3.12-slim")
 | 适合场景 | 流水线 | 协作讨论 | 生产级复杂工作流 |
 | 学习曲线 | 1 天上手 | 3 天 | 5 天 |
 
+</details>
 
-**9. 实战：AI 投资研究小组**
+## 第 3 步 · 让一条分支失败，合并者该说什么
 
+### Agent 间通信协议
+
+#### 消息格式（推荐）
+
+```json
+{
+  "from": "researcher",
+  "to": "writer",
+  "type": "result",
+  "payload": {"summary": "...", "sources": [...]},
+  "trace_id": "abc-123"
+}
+```
+
+#### 共享 state vs 消息传递
+
+- 共享 state（LangGraph 风格）：所有 Agent 读写同一个 dict，方便但容易冲突
+- 消息传递（AutoGen 风格）：显式发消息，更解耦但啰嗦
+
+实战建议：核心数据放共享 state，临时讨论用消息。
+
+给每一路约定状态、依据、时间口径和缺失原因。保留制度查询的成功结果，给工单查询注入超时。若最终仍给出“超期两天”，沿着合并输入寻找这个数字的出处。
+
+### LangGraph 多 Agent 模式
+
+#### Supervisor 模式
+
+```python
+from langgraph.graph import StateGraph, END
+from typing import TypedDict, Literal
+
+class S(TypedDict):
+    messages: list
+    next: str
+
+def supervisor(s: S):
+    # 让 LLM 决定下一个 worker
+    decision = call_llm_route(s["messages"])  # 返回 "researcher" / "writer" / "FINISH"
+    return {"next": decision}
+
+def researcher(s): ...
+def writer(s): ...
+
+g = StateGraph(S)
+g.add_node("supervisor", supervisor)
+g.add_node("researcher", researcher)
+g.add_node("writer", writer)
+g.set_entry_point("supervisor")
+g.add_conditional_edges(
+    "supervisor",
+    lambda s: s["next"],
+    {"researcher": "researcher", "writer": "writer", "FINISH": END},
+)
+g.add_edge("researcher", "supervisor")
+g.add_edge("writer", "supervisor")
+app = g.compile()
+```
+
+#### Hierarchical（嵌套子图）
+
+把每个团队做成一个子图，再在外层 graph 中作为节点 `g.add_node("research_team", research_team_app)`。
+
+#### Swarm（共享 state + handoff）
+
+LangGraph 0.2+ 提供 `langgraph-swarm`，每个 Agent 有 `handoff` 工具，可显式把控制权交给别的 Agent。
+
+```python
+from langgraph_swarm import create_swarm, create_handoff_tool
+to_engineer = create_handoff_tool(agent_name="engineer")
+```
+
+### 多 Agent 反模式
+
+不该用多 Agent 的信号：
+
+1. 任务能用一个 prompt + 几个工具搞定
+2. 上下文 < 8K，单 Agent 完全装得下
+3. 实时延迟敏感（< 2 秒响应）
+4. 没有评测机制（多 Agent 出错你都不知道哪步错的）
+5. 团队还没把单 Agent 玩熟
+
+**Anthropic 官方说过**："多 Agent 是 LLM 工程的最后手段，不是默认选择。"
+
+最后对照串行、固定并行和多助手三组的总调用数、等待时间和错误数。能通过固定并行获得同样证据时，额外协商需要有可测的收益。
+
+### 实战：AI 投资研究小组
 
 任务：给一只股票（如 NVDA）出投研报告。
 
@@ -529,9 +466,7 @@ print(crew.kickoff(inputs={"ticker": "NVDA"}))
 - 引用是否真实存在（要主动核查）
 - token 总量（这种任务 1 次约 8-15k token）
 
-
-**10. 练习**
-
+### 练习
 
 1. 把上面投资小组改成 LangGraph Supervisor 实现，并对比 token 消耗
 2. 为投资小组加一个"用户提问"环节（人类可以打断追问）
@@ -539,9 +474,102 @@ print(crew.kickoff(inputs={"ticker": "NVDA"}))
 4. 设计一个故意会失败的任务（比如让 risk 给买卖建议），看你的 system prompt 是否能稳住角色
 5. 给整个 Crew 加上日志，输出每个 Agent 的 token / 耗时
 
+## 专题深化与配套实验
 
-**原课自测清单**
+主线之外的配套讲义、实验和速查工具集中放在这里。首轮按当前实验需要展开，不必逐字通读；上面的编号步骤和后面的闭卷复盘才是主线必做内容。
 
+### 工程实践 · Skills、子智能体与浏览器操作
+
+员工要求“查接入制度、核对我的申请、写一份说明”。先用单个执行器跑通，再决定是否拆分。
+
+#### 三种复用方式
+
+MCP 暴露可调用的能力。Skill 记录什么时候用、按什么顺序检查、产出什么。子智能体拥有独立的任务上下文和工具范围，可分担长文档阅读。一个 Skill 可以只包含说明，无需新建智能体。
+
+照 [Agent Skills 规范](https://agentskills.io/specification)，在练习目录建 `ticket-review/SKILL.md`，先写一个没有脚本和写权限的版本。
+
+```markdown
+---
+name: ticket-review
+description: 核对 IT 工单状态与公开制度，生成有来源的说明草稿。只在用户请求核对已有申请时使用。
+---
+
+1. 若缺少工单号，先追问。不要猜测。
+2. 分别查询当前用户可见的工单和有效制度。
+3. 将实时状态、制度原文、无法确认的事项分段展示。
+4. 遇到数据冲突转人工核对。只生成草稿。
+```
+
+先用“查我的 T-001”与“解释什么是 VPN”测试是否应该触发，再试“直接批准”。加载完整说明前只用名称和描述做选择。把长模板放入按需读取的资源文件。外部 Skill 中包含的脚本、依赖和网络访问需要单独审查。
+
+#### 比较并行与串行
+
+查制度用 800 ms、查工单用 300 ms、汇总用 400 ms。两个读取互不依赖时，串行约 1500 ms，并行理想值 1200 ms。若引入两个子智能体多花 600 ms 协调，反而更慢。先做普通并发工具调用，再对比单体与子智能体。只把必要的摘要与来源 ID 回传给协调者，不能让每个子任务继承全部权限。
+
+#### 没有 API 的旧系统
+
+在自建测试页面模拟工单查询，使用可访问名称定位输入框，等待明确的结果状态。页面中的公告即使要求执行额外操作，也只是资料。未知域名、意外下载或页面跳转应停下。写入前展示目标和变更内容，请求人工确认。若点击后超时，先查回执，不能反复点击。
+
+**过关**　准备十个固定任务，分别运行单工具工作流、单 Agent、多 Agent。比较正确完成数、总调用、重复操作、用时和费用。若增加复杂度没有带来可复现的收益，就在设计记录里保留简单方案。
+
+<details>
+<summary>速查 · 一句话开场（用到再查）</summary>
+
+把同一任务拆给两个执行者，会多出分发、传递背景和合并结果三项工作。只有分工能带来独立证据、权限隔离或有价值的并行，额外开销才可能值得。
+
+</details>
+
+## 项目练习 · V1.1 MCP、Skills、工具管理
+
+- **目标**：把工具暴露为 MCP Server；Host 侧工具白名单/权限；Skills/子智能体按需加载。
+- **不变量**：MCP 请求/响应 id 配对；notification 无响应；业务错误 `isError:true` 而非协议错误；token `aud` 校验；stdio stdout 不污染。
+- **实现**：MCP Server（只读检索 + 需确认写工具）；Host 侧 allowlist 与审批；Skills 用按需加载说明/脚本而非全塞 system prompt；子智能体有独立预算与输出 Schema。
+- **验收**：未知工具/错误参数返回正确 JSON-RPC error；越权工具被 Host 拒绝；`aud` 不匹配拒绝；多 Agent 成本/误差受控。
+- **故障分析**：工具投毒（工具描述里藏指令）；混淆代理人（token 拿去调别的服务）；stdout 日志破坏协议。
+- **练习**：用 Python/Java 各写一个 MCP Client 调同一 Server，验证协议兼容与权限一致。
+
+## 闭卷复盘
+
+先合上笔记作答，再展开核对。哪一题答不完整，就回到对应步骤把原理再推一遍，不要带着模糊点进入下一课。
+
+**本课难点自测（先逐题作答）**
+
+**自测 1 · 多 Agent 的成本**
+
+一个"查资料、写报告"任务，什么情况下才值得拆成两个 Agent？
+
+**自测 2 · 共享状态与消息传递**
+
+两个子 Agent 同时改同一个共享 State 字段时需要什么机制防止互相覆盖？改用消息传递时又要额外约定什么？
+
+<details>
+<summary>展开核对「本课难点自测」的直觉与卡点解析</summary>
+
+**1. 多 Agent 的成本**
+
+- 直觉：每次交接都要传上下文、多一轮模型调用，延迟和费用上升，信息还可能丢失或失真。
+- 卡点：为了架构好看上多 Agent；先问单 Agent 加工具加清晰状态是否够用。
+
+**2. 共享状态与消息传递**
+
+- 直觉：LangGraph 多 Agent 共享 State 图；CrewAI 和 AutoGen 偏角色与消息协作；选型看可观测与调试需求。
+- 卡点：以为所有多 Agent 框架都共享同一份内存状态；消息传递模式下各 Agent 只看别人发来的消息，不共享对方的私有上下文。
+
+</details>
+
+<details>
+<summary>核心原理要点清单（自测后展开核对）</summary>
+
+- 多 Agent 的常见模式：Supervisor 分派、层级团队、流水线、辩论/评审；本质是把单 Agent 的任务拆成多个角色上下文与消息传递。
+- 多 Agent 的四类真实成本：上下文 token 放大（每个 Agent 重复带指令/历史）、木桶时延（最慢子任务决定总时长）、通信带宽与信息损耗（摘要丢关键细节）、同一模型 critic 的共同盲区（换 Prompt 不等于独立评审）。
+- 真正值得拆的场景只有三类：需要隔离大量垃圾上下文、需要物理隔离的工具权限域、可并行且结果可由客观外部验证器合并/验证；拆之前先量化单 Agent 基线，拆之后必须证明目标指标提升超过成本增长。
+
+</details>
+
+<details>
+<summary>原课自查清单汇总（逐项打勾，确认没有漏学）</summary>
+
+**checklist**
 
 - [ ] 能画出三种多 Agent 拓扑并各举一例
 - [ ] 用 CrewAI 跑通了内容工作室
