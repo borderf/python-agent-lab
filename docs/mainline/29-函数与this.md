@@ -1,6 +1,6 @@
 # 29 函数与this
 
-> JavaScript 与浏览器　·　主课　·　本课焦点：传递回调时保留调用者　·　含验收约 2 小时
+> JavaScript 与浏览器　·　主课　·　本课焦点：传递回调时保留调用者　·　含验收约 2.5 小时
 
 ## 引子 · 直接点客户端的方法能查到数据，把方法交给按钮却出错了。
 
@@ -89,7 +89,7 @@ showUser({ name: 'Tom' });    // Tom 0
 
 ## 第 2 步 · 把一次调用拆成函数和接收者
 
-**案例推演（先自己预测结果，再看演示）**
+### 案例推演 · 先预测结果，再看演示
 
 看调用时点号左边是谁。普通方法被单独取出后，严格模式下独立调用的 this 是 undefined。把 `() => client.ask()` 交给按钮，回调执行时仍然明确通过 client 调用，就能取回原地址。
 
@@ -98,6 +98,9 @@ showUser({ name: 'Tom' });    // Tom 0
 > Python 的 `self` 必须显式写在第一个参数；JS 的 `this` 是隐式的，调用方式决定 `this` 指向。
 
 #### 规则 1：默认绑定（普通调用）
+
+普通函数裸调用 `show()`（前面没有 `对象.`、没有 `new`、没有 `call`）属于默认绑定，此时 `this` 只看当前是不是严格模式：非严格模式下兜底指向全局对象（浏览器 `window` / Node `global`），严格模式或 ES Module 里是 `undefined`。真正容易出事故的是在函数里写 `this.count = 1`：非严格模式下你以为操作某个对象，实际悄悄在 `window` 上挂了全局属性，污染全局还不报错。
+
 ```javascript
 function show() { console.log(this); }
 show();
@@ -106,6 +109,9 @@ show();
 ```
 
 #### 规则 2：隐式绑定（作为方法调用）
+
+判断 `this` 看调用那一行不看定义处：`user.hi()` 点号左边是 user，`this` 就是 user。但 `const fn = user.hi` 只拷走了函数对象、不记住原主人；再执行 `fn()` 前面没有点号，走默认绑定——严格模式下 `this` 是 `undefined`，访问 `this.name` 直接抛 TypeError。想把方法当回调传又保住 this，写成 `() => user.hi()` 或 `user.hi.bind(user)`。
+
 ```javascript
 const user = {
   name: 'Tom',
@@ -117,6 +123,9 @@ fn();             // undefined  this 丢了！
 ```
 
 #### 规则 3：显式绑定（call / apply / bind）
+
+三者都显式指定 `this`：`call` 逐个传参、`apply` 传参数数组（A 记 Array），两者都**立即执行**原函数。`bind` 不执行，而是返回一个把 `this` 永久锁成 `tom` 的新函数；`bind(tom, '北京')` 里多传的 `'北京'` 会预填第一个参数，等后面调 `bound('写代码')` 再把剩余参数拼上一起执行。
+
 ```javascript
 function intro(city, hobby) {
   console.log(`${this.name} 来自 ${city}，喜欢 ${hobby}`);
@@ -136,6 +145,9 @@ bound('写代码');                            // 后续可继续传参
 | `bind` | ❌ | 逐个 | 新函数 |
 
 #### 规则 4：new 绑定
+
+`new User('Tom')` 走固定四步：建空对象 → 原型指向 `User.prototype` → 函数内 `this` 指向它并执行 `this.name = name` → 默认返回这个新对象。两个反直觉点：构造函数里若显式 `return` 了一个对象，new 会返回你 return 的那个对象而非刚建的那个；`new` 优先级极高，连 `bind` 提前绑好的 `this` 都能覆盖。
+
 ```javascript
 function User(name) { this.name = name; }
 const u = new User('Tom');
@@ -144,6 +156,9 @@ console.log(u.name); // 'Tom'
 ```
 
 #### 规则 5：箭头函数（继承外层）
+
+箭头函数没有自己的 `this`，在代码定义那一刻就继承外层作用域的 `this`，之后怎么调都改不了。`fn1` 是普通函数，`obj.fn1()` 让它内部 `this` 等于 `obj`，里面返回的箭头函数继承这个 `this` 所以得 `'Tom'`；而 `fn2` 本身是箭头函数，定义在对象字面量里时外层作用域是全局/模块（严格模式 `this` 为 undefined），故 `obj.fn2()` 取不到 name。
+
 ```javascript
 const obj = {
   name: 'Tom',
@@ -155,6 +170,9 @@ obj.fn2();      // undefined  fn2 的外层是全局，没有 name
 ```
 
 #### 优先级：new > 显式 > 隐式 > 默认
+
+绑定优先级从高到低：`new` ＞ 显式（`bind`/`call`/`apply`）＞ 隐式（`obj.fn()`）＞ 默认（裸调用 `fn()`），排前面的赢。比如 `obj.fn.bind({x:1})()` 中 bind 压过左边的 obj；`new (User.bind({}))()` 中 new 又压过 bind。唯一例外是箭头函数：不参与这套优先级，`call`/`bind`/`new` 都改不了它的 `this`。
+
 
 ## 第 3 步 · 注册回调时，到底固定了什么
 
@@ -199,19 +217,21 @@ const result = nums
 
 > 类比 Python：`map/filter/reduce` 概念一致，但 Python 更推荐列表推导 `[x*2 for x in nums]`。JS 没有列表推导，链式 API 是首选。
 
-**机制串讲 · 参数与解构是“怎么把值递给函数”，JS 默认参数每次调用才算**
+### 机制串讲 · 参数与解构是“怎么把值递给函数”，JS 默认参数每次调用才算
 
 把函数作为参数传递时，先弄清它在何时创建。函数声明会被整体提升（执行前就能调用），函数表达式存在变量里所以受变量声明规则约束；箭头函数省掉了 `function` 关键字、写法紧凑，更重要的是它自己不创建 this（后面讲）。默认参数和剩余参数让函数接口有弹性，解构赋值让函数能直接从对象参数里挑需要的字段，减少 `opts.a`、`opts.b` 的重复书写。
 
 这里有一个和 Python 对照特别值得记的原理差异：Python 的默认参数在函数定义时只求值一次（所以可变默认列表会累积），JS 的默认参数表达式是在每次调用且该参数为 undefined 时重新求值的——`function f(x = Date.now())` 每次调用拿到的是当时的新时间，默认写 `{}` 或 `[]` 也不会跨调用共享同一个数组。高阶函数 map/filter/reduce 之所以在 JS 里天天用，是因为函数值传参没有额外仪式；它们的共同点是接收回调并决定“怎么遍历、怎么把结果收起来”，reduce 只是把“累加器 + 当前项”合并这一步抽象出来。
 
-**原理推演 · 箭头函数究竟在哪一刻取得接收者？**
+### 原理推演 · 箭头函数究竟在哪一刻取得接收者？
 
 在对象的普通方法 `make(){ return () => this.url }` 中创建箭头函数。用 `const read = client.make()` 得到它，再用 `read.call(other)` 调用，读到的仍是 client 的地址。箭头函数沿定义时所在的作用域找 this，call 无法替换这个绑定。若随后修改 client.url，回调会读到新值，保存的并非旧网址字符串。
 
 对比 `client.ask.bind(client)` 和 `() => client.ask()`。注册后把 client.ask 换成一个新函数。前者仍持有原函数，后者等按钮被点时才读取属性。
 
 ### 手写 `myBind`（面试高频）
+
+`myBind` 把原函数存进闭包 `fn`，调用时用 `fn.apply(ctx, [...preArgs, ...laterArgs])` 拼参数并指定 `this`（简化版未处理被 new 调用的情形）。`myCall` 把函数临时挂到 `ctx` 的 `Symbol()` 键上，借 `ctx[key](...)` 隐式绑定让 `this` 变成 `ctx`，执行完 `delete` 并返回结果；用 Symbol 当键是防止覆盖 `ctx` 已有属性。
 
 ```javascript
 Function.prototype.myBind = function(ctx, ...preArgs) {
@@ -241,7 +261,7 @@ Function.prototype.myCall = function(ctx, ...args) {
 };
 ```
 
-**机制串讲 · this 只看调用现场：谁点号前面的对象在调用它**
+### 机制串讲 · this 只看调用现场：谁点号前面的对象在调用它
 
 新手背五种 this 绑定老混，是因为把定义位置和调用位置搞反了。普通函数里的 this 不看函数写在哪、也不看函数在哪定义，只看这一次函数是怎么被调用的：直接 `fn()` 是默认绑定（严格模式下 undefined）；`obj.fn()` 是隐式绑定，点号左边的 obj 就是 this；`fn.call(obj)` / `apply` 是显式指定 this；`new Fn()` 强制创建新对象当 this。箭头函数不参与这套规则，它没有自己的 this，而是像普通变量一样沿作用域链用定义处外层的 this。
 
@@ -252,6 +272,9 @@ Function.prototype.myCall = function(ctx, ...args) {
 ### 实战练习
 
 #### 练习 1：手写 EventEmitter（Node 同款）
+
+核心是 `事件名 → 回调数组` 字典：`this.events[name] ??= []` 在数组不存在时才建空数组再 push，支持同一事件订阅多个回调；`emit` 遍历数组把 `...args` 逐个传给回调，所以打印 `收到 hello`。坑在 `off`：它靠函数引用相等过滤数组，若 `on` 时写匿名箭头、 `off` 时写另一个新箭头是删不掉的——必须先把回调存进变量，注册和解绑传同一个变量。
+
 ```javascript
 class EventEmitter {
   constructor() { this.events = {}; }
@@ -272,6 +295,9 @@ bus.emit('msg', 'hello');   // 收到 hello
 ```
 
 #### 练习 2：this 谜题
+
+四行依次输出 `10`、`undefined`、`undefined`、`99`：`obj.fn()` 隐式绑定读到 10；`obj.arrow()` 是箭头函数不认点号，继承外层 `this` 取不到 x；`f()` 裸调用退回默认绑定同样取不到；`call({x:99})` 显式指定 this 得 99。再试 `obj.arrow.call({x:99})` 仍是 undefined，箭头函数连 call 都改不了 this。
+
 ```javascript
 const obj = {
   x: 10,
@@ -286,6 +312,9 @@ console.log(obj.fn.call({ x: 99 }));       // 99
 ```
 
 #### 练习 3：链式调用计算器
+
+链式原理就一句话：每个中间方法干完活 `return this` 返回实例自身，下一环点号才能接着调。`new Calc(10)` 经 `.add(5)`（15）→ `.sub(3)`（12）→ `.mul(2)`（24），最后 `.result()` 返回普通数字 24 结束链条。任意一环漏写 `return this` 会返回 `undefined`，下一步再调方法立刻报 `Cannot read properties of undefined`。
+
 ```javascript
 class Calc {
   constructor(v = 0) { this.v = v; }
@@ -327,19 +356,16 @@ new Calc(10).add(5).sub(3).mul(2).result(); // 24
 </details>
 
 <details>
-<summary>原课补充阅读与外链资源汇总</summary>
+<summary>原课开篇导言与补充阅读资源汇总（按需展开）</summary>
+
+**原课开篇导言**
+
+> 本课目标：把 JS 函数玩明白。重点是 `this` 的 5 种绑定（这是 JS 区别于 Python 的最大坑），以及箭头函数为何不绑 this。结束时你应该能手写 `myCall / myApply / myBind`。
 
 **资源**
 
 - 你不知道的 JavaScript（上卷）第 2 部分 this
 - MDN this：https://developer.mozilla.org/zh-CN/docs/Web/JavaScript/Reference/Operators/this
-
-</details>
-
-<details>
-<summary>原课开篇导言（保留原文备查）</summary>
-
-> 本课目标：把 JS 函数玩明白。重点是 `this` 的 5 种绑定（这是 JS 区别于 Python 的最大坑），以及箭头函数为何不绑 this。结束时你应该能手写 `myCall / myApply / myBind`。
 
 </details>
 

@@ -12,6 +12,11 @@
 - 跑单测/代码实跑前设置 `TEMP` 和 `TMP` 到 `.learning-labs/tmp`，并 patch `tempfile.TemporaryDirectory.cleanup` 吞 `OSError`（参考 `.learning-labs/run_unittests.py`），否则 Windows 下会在仓库根留下 `tmp*` 目录，甚至被误提交进 git。
 - `.learning-labs/migrate_progression.py` 是一次性迁移脚本，已经执行并写盘，**切勿再次运行**（会二次叠加 `SPEC`）。
 - 改完主线后执行 `npm run book`（重建主线 + 离线书 `从这里开始.html`），再 `npm run docs:test`。
+- **Windows 沙箱 `safe-delete` 钩子会让 `vitepress build` 的 `emptyDir(rmSync)` 因 `genie-trash` ETIMEDOUT 失败**：先在 Bash 里把 `.vitepress/dist` `mv` 到 `.learning-labs/tmp/` 下挪走，再在 PowerShell 里设 `$env:TEMP=$env:TMP='D:\workspace\ai\learn\python-agent-lab\.learning-labs\tmp'` 后跑 `npm run docs:build`。根目录若残留测试生成的空 `tmp*` 目录，用 `rmdir` 删空目录即可。
+
+## 薄小节定制讲解（coaching）机制
+- `scripts/lesson_coaching.py` 按 `(key, 标题路径)` 把 120–240 字左右的机制讲解插到薄小节直属散文后、代码/`<details>` 前；模块在 `scripts/coaching_notes_01.py`–`08.py`（由 `all_drafts.json` 经 `build_coaching_modules.py` 生成）。
+- 标题路径口径：H2 剥 `第 N 步 · `，其余过 `clean_heading_name` 后以 `" / "` 连接；构建末尾 `verify_coaching_hits()` 强制 478 条全部命中，改标题或加/删注记后必须保持零未命中。
 
 ## 边界约束
 - 用户未授权删除“查阅资料”源文档；`docs/karovia-roadmap` 原课源文件、`src/`、`tests/`、`examples/` 默认不动。

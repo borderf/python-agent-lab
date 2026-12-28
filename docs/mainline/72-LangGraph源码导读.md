@@ -1,6 +1,6 @@
 # 72 LangGraph源码导读
 
-> Agent、工具与可靠执行　·　深入　·　本课焦点：用源码解释重放　·　首轮约 1 小时，精读约 2.5 小时
+> Agent、工具与可靠执行　·　深入　·　本课焦点：用源码解释重放　·　首轮约 1 小时，精读约 3 小时
 
 ## 引子 · 从源码怎么判断一段代码会不会执行两次？
 
@@ -24,7 +24,7 @@ print(version("langgraph"))
 print(inspect.getsourcefile(interrupt), inspect.getsourcelines(interrupt)[1])
 ```
 
-**案例推演（先自己预测结果，再看演示）**
+### 案例推演 · 先预测结果，再看演示
 
 先在安装版本里找到触发中断的函数，再从调用栈追到负责保存状态和调度下一步的地方。恢复时观察节点入口日志是否重复。若写入后还没保存进度就退出，恢复点落在写入之前，业务动作就可能再次执行。
 
@@ -139,6 +139,8 @@ def add_node(self, node, action=None, *, metadata=None, input=None, retry=None):
 
 #### add_edge / add_conditional_edges
 
+`edges` 存 set 自动去重普通边；`branches[source][name] = Branch` 存条件边（同名分支再写会静默覆盖，名字别重）。Branch 含 `condition`（执行时才调的路径函数）、`ends`（返回键到节点名映射）和 `then`。只存拓扑的好处：编译期检查节点名拼错与入口缺失、`draw_mermaid()` 自动生成流程图、同一张拓扑兼容 invoke/ainvoke/stream。
+
 ```python
 self.edges.add((source, target))  # 普通边
 self.branches[source][name] = Branch(condition, ends, then)  # 条件边
@@ -194,6 +196,8 @@ loop:
 
 `pregel/loop.py`，简化伪代码：
 
+Pregel 一次 `tick()` 是一个超级步：按 channel 版本与 `versions_seen` 差异算本轮任务，无任务返回 False 让外层 while 自然退出；任务并发跑但写入先攒在 task.writes，步末统一 apply 再升版本存 checkpoint。统一写入保证结果不依赖先后完成顺序；因此同轮两个并行任务写同一默认 LastValue 字段会报 `InvalidUpdateError`（需配 reducer）。
+
 ```python
 class PregelLoop:
     async def tick(self) -> bool:
@@ -223,6 +227,8 @@ while await self.tick():
 ```
 
 #### PregelExecutableTask
+
+同一节点被 `Send` 扇出 5 次对应 5 个不同 `id`/`input` 的 task 实例。`writes` 缓冲本实例写入步末统一应用，`triggers` 用于更新 `versions_seen`。核心是确定性 `id`：已完成写入按 id 记入 checkpoint_writes，中途崩溃重启时凭它认出已完成的 3 个不重跑、只补剩余 2 个；`path` 区分嵌套子图命名空间。
 
 ```python
 @dataclass
@@ -272,6 +278,8 @@ class LastValue(BaseChannel):
 
 `channels/topic.py`：append 模式，所有写入都保留。`messages` 字段就是 Topic（叫 `add_messages`）。
 
+`update(values)` 返回 True 表示值变了，框架才 bump 版本触发订阅节点（乱返 False 会写了不更新）。`Topic` 纯 `extend` 追加。精确纠偏：messages 的 `add_messages` 底层其实是 `BinaryOperatorAggregate` 而非纯 Topic——它多做同 ID 消息更新和类型转换，而 Topic 重复值也照加两份。
+
 ```python
 class Topic(BaseChannel):
     def update(self, values):
@@ -283,6 +291,8 @@ class Topic(BaseChannel):
 
 `channels/binop.py`：用任意二元算子聚合（求和 / 取最大 / 拼接）。
 
+`Annotated[int, operator.add]` 让并行两路各返 `counter:1` 时不冲突而是折叠累加成 +2（默认 LastValue 会报错）；也能拼列表（`Annotated[list, add]`）或写 max 取最大值。自定义二元算子必须满足结合律（最好也满足交换律），否则并行结果顺序不同结果不同——减法、除法这类非结合算子别用来合并并发写入，合并字典可用 `{**a, **b}` 且注意键冲突顺序。
+
 ```python
 from operator import add
 counter: Annotated[int, add]   # 多个写入会被加起来
@@ -290,9 +300,11 @@ counter: Annotated[int, add]   # 多个写入会被加起来
 
 #### Context
 
+`Context` 放 db 连接池等运行时依赖不进 checkpoint：连接含 socket 不可序列化、隔天恢复该注入新连接、密码不随快照落库（经 `context_schema`+Runtime 或旧版 config 注入）。安全延伸：登录 `user_id` 和租户角色也从服务端可信 Context 传入，别放用户初始输入可写的 State 里防传 `"admin"` 覆盖身份。
+
 把"运行时依赖"（如 db connection）注入到节点，不参与 checkpoint。
 
-**原理推演 · 同一步里先完成的写入，会立刻被另一节点读到吗？**
+### 原理推演 · 同一步里先完成的写入，会立刻被另一节点读到吗？
 
 在采用分步更新的图中，设开始时 count 为 0，A 与 B 同一步都读到 0，分别提交加一的增量。加法合并后下一步能看到 2。若 B 必须依据 A 计算出的新值做判断，应通过依赖把 B 放到后一步。在自己安装的版本跟踪读取、写入暂存和合并三个位置，别用日志打印顺序推断可见性。
 
@@ -347,6 +359,8 @@ def node(state):
 
 #### 数据模型
 
+`channel_values` 存各通道当前真实值，`channel_versions` 记各通道版本号，`versions_seen` 记每个节点上次消费时的版本表——调度就是对比“某节点订阅通道的当前版本 > 它见过的版本”则触发它，跑完更新它的 seen，普通边/分支/循环统一这一套规则。`pending_sends` 存未消费的分发任务防崩溃丢并行派发；配合另存的 checkpoint_writes 记录已完成任务写入，才能做到恢复不重不漏。
+
 ```python
 class Checkpoint(TypedDict):
     v: int
@@ -396,6 +410,8 @@ class Checkpoint(TypedDict):
 #### 加注释
 
 fork 一份 langgraph，在 `pregel/_runner.py` 的每个函数 / 关键分支加中文注释。例：
+
+三条注释抓意图：指数退避给过载服务恢复时间；只重试超时/429 等瞬时错误（401 密钥错、参数错重试白花钱）；`GraphInterrupt` 永不重试——它是 `interrupt()` 故意抛出的“暂停存档等审批”控制流信号不是故障，若被笼统 except 当失败重试会反复中断永远进不了等待审批状态（CancelledError 同理不能吞）。读源码写注释用四问：谁调用我、我改哪状态、哪些分支提前抛/返回、崩了谁保证幂等。
 
 ```python
 async def arun_with_retry(task, retry_policy, ...):

@@ -1,6 +1,6 @@
 # 68 多Agent协作
 
-> Agent、工具与可靠执行　·　主课　·　本课焦点：用证据决定是否增加子任务　·　含验收约 2 小时
+> Agent、工具与可靠执行　·　主课　·　本课焦点：用证据决定是否增加子任务　·　含验收约 2.5 小时
 
 ## 引子 · 多派一个助手，会多一份证据吗？
 
@@ -50,13 +50,15 @@
 
 先规定输入相同。单流程也可以先取制度再查工单，因此两条分支各取一份资料，可能只缩短等待时间。只有单流程缺失的那一条证据被补齐，才算信息增加。
 
-**案例推演（先自己预测结果，再看演示）**
+### 案例推演 · 先预测结果，再看演示
 
 先用一个固定流程调用同样的两个工具，再让两个分支独立处理。比较最终引用是否齐全、两个时间口径是否一致。第二条支路超时时，合并者只能说明规定时限，不能断言当前单已逾期。
 
 ### 多 Agent 三种拓扑
 
 #### Supervisor（中心调度）
+
+星形拓扑工人互不直连、只向 Supervisor 汇报，老板有全局视角能及时纠偏。三笔账：① Supervisor 是上下文汇聚瓶颈——工人长输出全回流几轮就撑满窗口，让工人写共享状态只回短摘要加引用位置；② 中转有传话失真风险，关键限制条件放结构化字段传；③ 每派一次活多一次老板 LLM 决策往返，固定两步顺序任务别硬上 Supervisor。决策输出用结构化标签含 FINISH 并加 max_steps 兜底。
 
 ```
         ┌──────────┐
@@ -74,6 +76,8 @@
 
 #### Hierarchical（树形）
 
+树形层级：CEO 只指挥 Mgr、Mgr 再管叶子工人，上级不越级、跨团队不直连。好处是每个 Manager 领域聚焦、可子树并行；最大风险是层层汇总导致传话失真和证据出处丢失——让各层摘要向上走、原始证据和引用 ID 在共享 state 原样透传。每深一层多一层规划成本，3–4 个明确子任务用单层 Supervisor 更简单。
+
 ```
        CEO
       /   \
@@ -87,6 +91,8 @@
 - 例子：CrewAI 的 hierarchical process、AutoGen 的嵌套群聊
 
 #### Network / Swarm（点对点）
+
+Swarm 去中心谁合适谁接手，灵活但极易互踢死循环。注意局部步数上限在 A→B→A 转圈时可能重置失效——必须用**全局共享 state 里的总步数/token 预算/超时**兜底，加交接链循环检测（同对互转 ≥2 次强制打破）和指定终局角色。交接消息写清“已做什么、卡在哪、要你做什么”，防接手者重复搜索烧 token。
 
 ```
    A ──── B
@@ -113,7 +119,7 @@
 
 让两路都返回 F2，再让一路返回 T7。比较证据编号的集合。只数工具返回了几段文字，看不出有没有补齐实际等待时间。
 
-**原理推演 · 两个助手都同意，为什么仍可能同时出错？**
+### 原理推演 · 两个助手都同意，为什么仍可能同时出错？
 
 甲把旧版制度摘要发给乙，乙只读这份摘要就表示同意。看似两票，实际只有一条证据链。让乙从原始资料独立核对版本与适用对象，合并时记录两边依据的文档号和时间。若出现冲突，先处理版本与授权，再决定能否下结论。两个角色共享同一份错误输入时，多数表决无法修复源头。
 
@@ -340,6 +346,8 @@ executor = DockerCommandLineCodeExecutor(image="python:3.12-slim")
 
 #### 消息格式（推荐）
 
+用 JSON 信封代替自由文本让接收方免猜。按 `type` 枚举分支处理（task/result/error/clarify）——最易漏处理 `error` 分支，上游失败发来非 result 时直接取 `payload["summary"]` 会 KeyError 崩合并。`payload` 里 sources 单列给下游核查出处，`trace_id` 串全局链路；并发场景再补唯一 `task_id` 关联回请求，防慢任务结果张冠李戴。
+
 ```json
 {
   "from": "researcher",
@@ -362,6 +370,8 @@ executor = DockerCommandLineCodeExecutor(image="python:3.12-slim")
 ### LangGraph 多 Agent 模式
 
 #### Supervisor 模式
+
+`add_edge("writer", "supervisor")` 把工人连回老板成回路。补三处：条件边映射里 `"FINISH"` 必须映射 `END`；路由输出用 Literal 枚举约束防大小写或幻觉节点名；invoke 设 `recursion_limit` 并捕获 GraphRecursionError。`messages` 无 add_messages 时需手动拼全列表返回。
 
 ```python
 from langgraph.graph import StateGraph, END
@@ -396,11 +406,15 @@ app = g.compile()
 
 #### Hierarchical（嵌套子图）
 
+把编译好的子图 `.compile()` 作为节点 `add_node`（传未编译 builder 会报错）实现封装。三机制：裸挂时父子靠**同名 State 键**互通（子图多返回的键父图没定义会丢，同名 reducer 要对齐）；私有字段不想污染父图就写包装函数显式映射输入输出；子图用 checkpointer/interrupt 时让子图继承父图保存器（编译别单独隔离），调试开 `subgraphs=True` 看子流。
+
 把每个团队做成一个子图，再在外层 graph 中作为节点 `g.add_node("research_team", research_team_app)`。
 
 #### Swarm（共享 state + handoff）
 
 LangGraph 0.2+ 提供 `langgraph-swarm`，每个 Agent 有 `handoff` 工具，可显式把控制权交给别的 Agent。
+
+`create_handoff_tool` 返回 `Command` 既更新共享 state 又 goto 目标。`agent_name` 必须与注册的 Agent 名完全一致；编译挂 checkpointer + thread_id 记住 active_agent 和上下文，设 `recursion_limit` 防互转死循环；长上下文贵时自定义只传精炼交接摘要。
 
 ```python
 from langgraph_swarm import create_swarm, create_handoff_tool

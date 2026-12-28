@@ -12,7 +12,7 @@
 
 在纸上写两列，左边 A、B，右边 X、A、B。把旧 B 的备注画在实例旁边，先连线，再写出哪一个需要新建。
 
-**案例推演（先自己预测结果，再看演示）**
+### 案例推演 · 先预测结果，再看演示
 
 按序号匹配，旧 0 交给 X，旧 1 交给 A，B 重新创建。按稳定 ID 和类型匹配，则只有 X 需要新建。确定实例后，实例内部的 Hook 还要按固定调用顺序找回各自的状态。
 
@@ -29,6 +29,8 @@
 
 #### 数据结构
 
+状态存在 fiber 的 hooks 数组而非函数局部变量里，重渲时按 `hookIndex` 下标取回。每个 Hook 对象含 `state` 和更新队列 `queue`：setState 先把更新函数塞进 queue，下次渲染统一消费算新值。这直接解释禁条件调用：一旦某次少调一个 Hook，后面所有 Hook 下标前移错位，读到别人的 state。
+
 ```ts
 type Hook<T = any> = {
   state: T
@@ -40,6 +42,8 @@ let hookIndex = 0
 ```
 
 #### 处理函数组件
+
+`type` 是函数走 `updateFunctionComponent`：先把全局 `wipFiber` 指到当前 fiber、`hookIndex` 归零，再执行组件函数——同步执行期间组件内 useState 才能借这两个游标存对位置；返回的 JSX 再交给 `reconcileChildren` 串子链。读取旧状态靠 `fiber.alternate`（上一次 commit 的旧 fiber）。
 
 ```ts
 function performUnitOfWork(fiber: Fiber): Fiber | null {
@@ -97,13 +101,15 @@ export function useState<T>(initial: T): [T, (a: T | ((p: T) => T)) => void] {
 - 之后渲染：从 `alternate.hooks[i]` 拿到旧 state，把累积的 actions 消费掉。
 - `setState` 只是把 action 推到 queue，然后**重置 wipRoot 让 workLoop 跑下一轮**。批量更新自然就实现了——一次事件里多次 setState，actions 都进同一个 queue，只触发一次 rerender。
 
-**原理推演 · 同一条消息没有换 key，备注为什么仍读错？**
+### 原理推演 · 同一条消息没有换 key，备注为什么仍读错？
 
 教学实现按调用次序保存状态。第一轮依次执行“是否展开、备注、颜色”三个 Hook，第二轮若用条件跳过备注，颜色就会读到第二个位置。实际 React 还可能直接报告 Hook 数量变化。应保持这些状态 Hook 的调用顺序，把判断移到返回内容或对应的逻辑里。
 
 假设第一格保存文字，第二格保存备注。下一轮如果跳过第一格调用，第二个调用就可能读到第一格。即使列表身份正确，内部顺序也需要稳定。
 
 ### 实现 useEffect
+
+effect 与 state 共用 `hookIndex` 存 hooks 链表。`deps` 逐个用 `Object.is` 比旧值，有一项不同或没传 deps 才算 changed 入待执行队列。commit 完 DOM 后执行时顺序是**先调旧 destroy 清理再调新 create**，把返回的清理函数存作下次 destroy。真实 React 在绘制后异步跑（passive effect）不挡首屏。
 
 ```ts
 type EffectHook = {
@@ -226,6 +232,8 @@ elements.forEach((el, i) => {
 
 #### commit 增加 UPDATE / DELETION 分支
 
+三分支对应 DOM 增改删：PLACEMENT 调 appendChild；UPDATE 调 `updateDom` 对比新旧 props 只改变化的属性与 `nodeValue` 文字——不销毁重建节点所以输入框焦点和光标不丢；DELETION 把子树 DOM 移除（删的是函数组件要递归找它底下带 dom 的后代宿主节点，删根后别再对子节点普通递归）。列表 key 作用就在 reconcile 对齐复用 fiber，乱用下标 key 易误判重建丢状态。
+
 ```ts
 function commitWork(fiber: Fiber | null) {
   if (!fiber) return
@@ -335,6 +343,8 @@ export function startTransition(fn: () => void) {
 
 ### 三类 Fiber
 
+HostRoot 的 `dom` 指向挂载容器本身；HostComponent（div 等）的 `dom` 是自己的 DOM 节点；FunctionComponent 只返回 JSX 不产生 DOM，`dom` 恒为 null（Fragment 也是）。所以 `commitWork` 用 `while (p && !p.dom)` 往上爬跳过中间函数组件，把子 DOM 挂到最近的真实父节点上。
+
 | Tag | 什么 | dom 字段 | 怎么处理 |
 | --- | --- | --- | --- |
 | `HostRoot` | 整棵树根 (`render` 入口) | 容器 dom | 不创建新 dom，children 挂到容器 |
@@ -430,7 +440,13 @@ MiniReact.render(<TodoApp />, document.getElementById('app')!)
 </details>
 
 <details>
-<summary>原课补充阅读与外链资源汇总</summary>
+<summary>原课开篇导言与补充阅读资源汇总（按需展开）</summary>
+
+**原课开篇导言**
+
+> 上一课把"骨架"立起来了：Element → Fiber → Commit。
+> 这一课往里塞**灵魂**：useState、useEffect、diff、优先级调度。
+> 写完你不仅会用 React，还能讲源码。
 
 **资源**
 
@@ -439,15 +455,6 @@ MiniReact.render(<TodoApp />, document.getElementById('app')!)
 - A Cartoon Intro to Fiber：https://www.youtube.com/watch?v=ZCuYPiUIONs
 - React 源码导读：https://react.iamkasong.com/
 - React Lane 模型源码：`packages/react-reconciler/src/ReactFiberLane.js`
-
-</details>
-
-<details>
-<summary>原课开篇导言（保留原文备查）</summary>
-
-> 上一课把"骨架"立起来了：Element → Fiber → Commit。
-> 这一课往里塞**灵魂**：useState、useEffect、diff、优先级调度。
-> 写完你不仅会用 React，还能讲源码。
 
 </details>
 

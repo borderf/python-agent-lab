@@ -1,6 +1,6 @@
 # 22 Redis全集
 
-> 后端、数据库与部署　·　主课　·　本课焦点：定义缓存的有效范围　·　含验收约 2 小时
+> 后端、数据库与部署　·　主课　·　本课焦点：定义缓存的有效范围　·　含验收约 2.5 小时
 
 ## 引子 · 员工刚调岗，旧制度还能在缓存里待十分钟。
 
@@ -23,6 +23,8 @@ Redis 还能干别的：分布式锁、限流、排行榜、消息队列、地�
 
 #### String（万能选手）
 
+`INCR` 在 Redis 服务端一步完成读改写，多客户端并发加计数也不会丢更新。`SETEX` 把写入和过期合成一条原子命令，避免 SET 后进程崩掉留下永不过期的 session。`SET key val NX EX 30` 是原子抢锁：`NX` 保证键不存在才写，`EX` 同时挂过期；注意普通 `SET` 覆盖已有键会抹掉旧 TTL（想保留需加 `KEEPTTL`）。
+
 ```bash
 SET name "alice"
 GET name
@@ -37,6 +39,8 @@ SET key val NX EX 30   # 不存在才设置 + 30s 过期（分布式锁基础）
 
 #### List（双端链表）
 
+`LPUSH q "task1" "task2"` 依次从左端塞，列表变成 `[task2, task1]`；左边进、右边 `RPOP` 出，弹出顺序仍是 task1 先、task2 后（FIFO）。`BLPOP q 5` 在队列空时最多等 5 秒。最大隐患是 `RPOP` 弹出即删：worker 拿到任务还没处理完就崩溃，这条消息就永久丢了；要求可靠投递改用 Redis Stream 的待确认机制。
+
 ```bash
 LPUSH q "task1" "task2"   # 左推
 RPUSH q "task3"            # 右推
@@ -50,6 +54,8 @@ LLEN q
 
 #### Hash（对象）
 
+Hash 是一个 key 里存多个字段，`HINCRBY user:1 age 1` 只原子修改 `age` 字段，不用像 String 存 JSON 那样整段读出、反序列化、再写回——既省流量，也避免两个客户端同时改不同字段时互相覆盖。注意两个边界：TTL 只能设在 `user:1` 整个键上（不能单给某字段设过期）；`HGETALL` 返回字段顺序不要当固定顺序依赖。
+
 ```bash
 HSET user:1 name alice age 30 city beijing
 HGET user:1 name
@@ -60,6 +66,8 @@ HINCRBY user:1 age 1
 **用途**：用对象式缓存代替"整个 JSON 反复序列化"。
 
 #### Set（无序集合）
+
+Set 底层哈希表自动去重，`SISMEMBER` 以 O(1) 判断“是否已领券”，重复 `SADD` 直接忽略。交并差在服务端算完返回，重点看 `SDIFF tags1 tags2` 是“在 tags1 但不在 tags2”，参数左右颠倒结果完全不同。`SMEMBERS` 一次取全量，集合到几十万成员以上会阻塞服务，改用 `SSCAN` 游标分批遍历。
 
 ```bash
 SADD tags "go" "rust" "python"
@@ -164,7 +172,7 @@ const v = await r.get("k");
 
 ## 第 2 步 · 十分钟后自动删除，能保证现在安全吗
 
-**案例推演（先自己预测结果，再看演示）**
+### 案例推演 · 先预测结果，再看演示
 
 先按最新权限确定能访问的资料集合，再去对应范围取结果。制度修订改变内容版本，调岗改变可见范围，两者要分开处理。让缓存里的旧值继续存在，再看已撤权用户能否取到它。
 
@@ -197,6 +205,8 @@ PERSIST key
 
 #### MULTI / EXEC
 
+`MULTI` 开启后，后面的 `INCR` 只放进队列不执行，敲 `EXEC` 才一口气按顺序跑完，跑的过程中其他客户端的命令插不进来（有隔离性）。正文提醒“不是 ACID”主要指**没有回滚**：比如某条 INCR 因为值是文字失败，前面已执行成功的命令不会撤销，你拿到的是逐条结果的数组（失败项是错误对象）。排队阶段如果有命令名拼错等语法错误，EXEC 会整批拒绝一条不跑。另外只想减少网络往返不要事务语义时，用客户端 pipeline 更合适。
+
 ```bash
 MULTI
 INCR counter
@@ -208,6 +218,8 @@ EXEC
 
 #### WATCH 乐观锁
 
+`WATCH` 是乐观锁：执行 `WATCH balance` 后，紧跟着在 `MULTI` 之前 `GET` 读到余额 100 算好结果；如果在你 `EXEC` 之前，任何别的客户端动过 `balance`（哪怕改了又改回来），`EXEC` 会整批放弃执行并返回 nil，队列里的 `DECRBY` 一条都没跑。所以客户端必须写重试循环：收到 nil 就重新 `WATCH`、重读最新余额、重算再提交（设最大重试次数）；中途不想执行了用 `UNWATCH` 解除监视。
+
 ```bash
 WATCH balance
 GET balance        # 假设是 100
@@ -217,6 +229,8 @@ EXEC               # 如果中间 balance 被别人改了，EXEC 返回 nil
 ```
 
 #### Lua（原子执行，工程首选）
+
+Lua 脚本在 Redis 主线程里作为一条命令原子执行完，“读余额-判断-扣减”中间不会插入别的客户端命令。注意 Lua 里 `GET` 拿到的是字符串（键不存在是 `false`），必须 `tonumber(...)` 转数字后才能比大小；脚本 `return 1/0` 比返回布尔值省心（Lua 的 false 映射到 Redis 会变 nil）。命令行的逗号分隔符左边归 `KEYS`、右边归 `ARGV`，写错位置会报键数不匹配。
 
 ```lua
 -- decr_if_enough.lua
@@ -234,7 +248,7 @@ redis-cli --eval decr_if_enough.lua balance , 50
 
 **原子保证**：脚本期间 Redis 单线程不会插其他命令。
 
-**原理推演 · 删过缓存，旧值是怎么回来的？**
+### 原理推演 · 删过缓存，旧值是怎么回来的？
 
 A 未命中缓存，从数据库读出 v1 后暂停。B 提交 v2 并删除缓存。A 恢复执行，把手里的 v1 填回原键。每条 Redis 命令都能原子完成，跨系统的先后关系仍然出了问题。若读取方从可信位置获得当前版本，并按版本取键，A 回填的 v1 就不会覆盖 v2。还要检查“当前版本”本身何时更新。
 
@@ -244,9 +258,11 @@ A 未命中缓存，从数据库读出 v1 后暂停。B 提交 v2 并删除缓�
 
 **缓存三兄弟别混名，练习不强制起 Redis**：缓存穿透是查“根本不存在的数据”，每次都绕过缓存打库（用空值短 TTL 或布隆过滤器挡）；缓存击穿是**单个热点 key** 恰好过期、所有请求同时回源（用单飞互斥锁或逻辑过期重建）；缓存雪崩是**大量 key 同时过期**（给 TTL 加随机抖动、分批预热）。本仓库未安装 redis 包，下面的键设计与撤权练习先用 Python 字典模拟缓存即可，重点是想清楚键里必须带租户与权限/语料版本。
 
-### 应用模式（重点）
+### 应用模式
 
 #### 分布式锁（SETNX + 过期 + Lua 释放）
+
+锁的 value 存随机 `token` 当主人标识，释放用 Lua 先 `GET` 比对再 `DEL`：如果任务跑超时、锁已过期被别人抢走，直接 `DEL` 就会误删别人的新锁；Lua 保证比对与删除之间不被插队。另外锁提前过期导致两段业务重叠执行时，扣款这类关键操作还得有幂等键兜底；多节点生产锁优先用 Redlock 库而非手写。
 
 ```python
 import uuid
@@ -276,6 +292,8 @@ async def release(token):
 
 #### 限流（令牌桶 / 滑动窗口 Lua）
 
+令牌桶按“距上次更新秒数 × 速率”惰性补币，并用 `min(capacity, ...)` 封顶——`capacity` 同时决定了允许的最大突发请求量。够 1 个令牌就扣减写回并顺手 `EXPIRE` 清理闲置键，不够返回 0。Lua 保证多实例并发扣减不竞态；脚本里时间由参数传入便于测试，但各应用服务器时钟若有偏差要统一时间源。
+
 ```lua
 -- KEYS[1] = key, ARGV[1] = capacity, ARGV[2] = rate(per sec), ARGV[3] = now
 local data = redis.call('HMGET', KEYS[1], 'tokens', 'ts')
@@ -295,6 +313,8 @@ end
 
 #### 排行榜
 
+ZSet 按 score 自动排序，`zincrby` 原子加分，key 名带年月（下月换新 key）即可按月重置榜单；`zrevrange(..., 0, 9)` 取下标 0 到 9 共 10 人。坑在 `zrevrank`：返回从 0 开始的名次下标，第 1 名是 0（展示要 `+1`），且没上榜返回 `None`，直接 `None + 1` 会报 TypeError，必须先判空。分数相同时按成员字符串字典序排。
+
 ```python
 await r.zincrby("lb:202606", 1, "alice")     # 加分
 top10 = await r.zrevrange("lb:202606", 0, 9, withscores=True)
@@ -302,6 +322,8 @@ my_rank = await r.zrevrank("lb:202606", "alice")
 ```
 
 #### 延迟队列
+
+延迟队列把执行时间戳存进 ZSet 的 score，靠 `zrangebyscore(key, 0, now, ...)` 捞出已到期任务。多 worker 同时抢到同一批任务时，靠 `if await r.zrem(...)` 原子删除抢占：只有返回 1 的那个 worker 真正执行 `handle`，其余自动跳过。注意 `zadd` 成员相同只会更新分数，所以任务内容要带唯一 ID；且 `handle` 中途崩溃不会重试，高可靠场景需配数据库状态机。
 
 ```python
 # 投递：score = 执行时间戳
@@ -319,6 +341,8 @@ while True:
 ```
 
 #### 短链
+
+先纠示例笔误：函数头写 `def shorten(url):` 内部却 `await r.set`，直接跑会报 SyntaxError，复制时必须改成 `async def` 且调用处 `await shorten(url)`。原理是取 md5 原始字节前 6 字节（48 位）转 URL 安全 base64 得到约 8 位短码。生产上两点别漏：48 位仍可能碰撞，写入用 `SET NX` 或先查冲突防不同网址撞码；不设 `ex` 过期活动短链会永久占内存。
 
 ```python
 import hashlib, base64

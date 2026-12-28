@@ -1,6 +1,6 @@
 # 42 React入门与JSX
 
-> React 与流式交互　·　主课　·　本课焦点：给每条消息稳定身份　·　含验收约 2 小时
+> React 与流式交互　·　主课　·　本课焦点：给每条消息稳定身份　·　含验收约 2.5 小时
 
 ## 引子 · 在聊天顶部插入一条消息，原来写给第二条的备注跑到了哪里？
 
@@ -101,6 +101,8 @@ return <A/><B/>                 // ❌ 编译报错
 
 ### 函数组件 vs 类组件
 
+函数组件接收 props 返回 JSX，省去 class、render 和易错的 `this` 绑定。类组件如今主要在维护老代码或写错误边界（Error Boundary）时遇到。重点记 Hook 铁律：只在组件顶层调用，别放进 `if` 或循环——React 按调用顺序对应每个 Hook 的状态，条件调用会让渲染间 Hook 顺序错位，state 全串。
+
 ```tsx
 // 类组件（旧，不学）
 class Hello extends React.Component {
@@ -142,6 +144,8 @@ import { Greet } from './components/Greet'
 
 #### Children prop
 
+`children` 是写在 `<Card>...</Card>` 开闭标签中间内容的特殊 prop，组件把它渲染在内部指定位置，外壳自己定、内容调用方定（组合思想）。TS 类型标 `React.ReactNode` 以涵盖文字、元素和数组（标窄成 `ReactElement` 传纯文本会报错）。注意 `children` 里的 JSX 是在父组件渲染时先创建好元素对象再传进来的。
+
 ```tsx
 interface CardProps {
   title: string
@@ -166,7 +170,7 @@ export function Card({ title, children }: CardProps) {
 
 `children` 是写在 `<Card>...</Card>` 中间的所有东西。
 
-#### 🔧 动手 1：写一个 `<Avatar src size name>` 组件
+#### 动手 1：写一个 `<Avatar src size name>` 组件
 
 要求：size 默认 48，缺省 src 时显示 name 首字母。
 
@@ -288,7 +292,7 @@ function Rows({ ids }: { ids: string[] }) {
 }
 ```
 
-**案例推演（先自己预测结果，再看演示）**
+### 案例推演 · 先预测结果，再看演示
 
 用位置作 key 时，原来第 2 个组件仍在第 2 个位置，显示的消息却成了 A。改用消息 ID 作 key，React 可以在同级列表中找到原来那个 B，即使它已经移到第三位。
 
@@ -321,6 +325,8 @@ return (
 
 判断标准：「**这段 JSX 我能起一个清晰的名字吗？**」能就拆。
 
+判断拆组件看能否起出具体业务名（如 `UserHeader`）或有无独立状态；三行标签也包组件属于过度拆分。回答标题问题：若备注输入框的 state 存在 `B` 内部，`B` 被条件渲染卸载时 state 随之销毁——想让切换后数据还在，要把 `useState` 提升到不会被卸载的共同父组件里（或持久化存储），这就是状态提升。
+
 ```tsx
 // 坏：UserPage 啥都管
 function UserPage() { return <div>{/* 100 行 */}</div> }
@@ -332,6 +338,8 @@ function UserPage() {
 ```
 
 ### 受控 vs 非受控组件
+
+受控用 `value={v}` 让 React state 说了算（输入 → onChange → setState → 回写 value），方便实时校验；非受控写 `defaultValue` 让 DOM 自己存值、用时读 `ref.current.value`，省去每次按键重渲染。两个坑：受控初值别给 undefined（一打字变成 string 触发受控/非受控切换警告）；`defaultValue` 只管首次挂载初值，之后改它输入框不会跟着变。
 
 ```tsx
 // 受控（推荐）：值由 React state 控制
@@ -348,7 +356,7 @@ const ref = useRef<HTMLInputElement>(null)
 
 99% 用受控；表单大、性能敏感时用非受控（第 46 课 React Hook Form 就是非受控）。
 
-**原理推演 · 备注应该保存在行组件里，还是提到父组件？**
+### 原理推演 · 备注应该保存在行组件里，还是提到父组件？
 
 稳定 key 能帮 React 在重排中识别原来的行。若用户过滤列表使该行真的卸载，局部状态也会消失。取消过滤时使用同一个 key 仍可能得到新实例。若要求备注跨过滤保留，把它放到继续存在的父组件，按消息 ID 存取。若还要求刷新后恢复，就需要更长寿命的存储。
 
@@ -402,9 +410,11 @@ export default function App() {
 
 把它粘进 StackBlitz 的 vite-react-ts 模板，立刻能跑。
 
-#### 🔧 动手 2：扩展 Todo
+#### 动手 2：扩展 Todo
 
 加一个"全部完成 / 未完成 / 全部"过滤按钮。
+
+过滤结果别存成第二个 state（双份数据不同步易出 bug），渲染前直接由 `todos` 和 `filter` 现场算出展示数组；按钮高亮用 `filter === 'all'` 条件加 class。注意“未完成筛选”是视图过滤不改数据，与“全部标为已完成”动作不同。自测：切到未完成新增一条应立即出现，把它勾完成后应立即从列表消失。
 
 <details><summary>提示</summary>
 
@@ -455,7 +465,7 @@ export default function App() {
 **周末检查**
 
 
-**✅ Checklist**
+**Checklist**
 
 - [ ] 能讲清"声明式 vs 命令式"
 - [ ] 用 Vite 起了一个 React-TS 项目
@@ -466,7 +476,7 @@ export default function App() {
 - [ ] Todo 实战跑通
 
 
-**🐛 错误清单**
+**错误清单**
 
 - "Each child should have unique key" → map 没加 key
 - "Objects are not valid as a React child" → 直接 `{obj}` 渲对象，要 `{obj.name}`
@@ -474,7 +484,7 @@ export default function App() {
 - `cannot read properties of null` → `useRef` 初始用得太早，加 `?.` 或 `if(ref.current)`
 
 
-**📚 资源**
+**资源**
 
 - 官方教程（**必读**）：<https://react.dev/learn>
 - 中文版：<https://zh-hans.react.dev/>

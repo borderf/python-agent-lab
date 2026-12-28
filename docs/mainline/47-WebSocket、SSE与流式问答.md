@@ -1,6 +1,6 @@
 # 47 WebSocket、SSE 与流式问答
 
-> React 与流式交互　·　主课　·　本课焦点：把任意网络块还原成事件　·　含验收约 2.5 小时
+> React 与流式交互　·　主课　·　本课焦点：把任意网络块还原成事件　·　含验收约 3 小时
 
 ## 引子 · 收到一次网络数据，就能显示一条消息吗？
 
@@ -84,7 +84,7 @@ console.log(text === wire, text.split("\n\n").filter(Boolean))
 ```
 第一行是 false，第二行是 true 和两段数据。把切点从 7 改为 10，字节已完整，第一块仍缺事件结束的空行。这里只处理示例的 LF 换行，正式解析还要考虑 CRLF、多行 data 和不完整尾部。
 
-**案例推演（先自己预测结果，再看演示）**
+### 案例推演 · 先预测结果，再看演示
 
 对手动读取的 UTF-8 字节流，先用同一个解码器持续解码，避免半个汉字变成乱码。再把新文本接到上次残留后，按行处理，到空行才派发事件。一次读取可能凑不齐一个事件，也可能同时凑齐两个。
 
@@ -159,7 +159,7 @@ fetch('/ask', { method: 'POST', headers, body: JSON.stringify(question), signal:
 2. **网络 chunk ≠ SSE 事件边界**：一个 chunk 里可能有半条事件，也可能有 5 条完整事件。必须保留未遇到空行的尾部字符串拼接到下一轮，只有空行 `\n\n`（兼容 `\r\n\r\n`）才触发分发。
 3. **取消要前后端配合**：前端 `controller.abort()` 中止读取后，HTTP 连接关闭或收到取消信号，后端应尽快停止消费模型流并释放上游连接；后端写 SSE 循环里捕获断连/取消（`asyncio.CancelledError`）做好资源清理。对已经执行过的非幂等动作，取消网络读取≠回滚数据库事务（呼应第 11、13 篇）。
 
-**原理推演 · 一条流断开时，怎样知道回答完整了？**
+### 原理推演 · 一条流断开时，怎样知道回答完整了？
 
 假设协议依次发送两段文字、引用列表和完成事件。网络在第二段后结束，用户已经能读到整句话，却没有来源。把正常完成定义成“收到协议约定的结束标志，且引用校验通过”。普通连接关闭只说明没有更多字节。需要断点续传时，服务端还要保存可重放事件，客户端按事件编号去重。
 
@@ -170,6 +170,8 @@ fetch('/ask', { method: 'POST', headers, body: JSON.stringify(question), signal:
 ### WebSocket 协议
 
 握手是一次特殊的 HTTP 请求：
+
+WS 握手是普通 HTTP GET 带 `Upgrade: websocket` 与随机 `Sec-WebSocket-Key`；服务端拼固定 GUID 做 SHA-1 再 base64 回 `Sec-WebSocket-Accept` 并返回 **101 Switching Protocols** 同意升级，此后这条 TCP 改传二进制帧不再说 HTTP。细节：浏览器发往服务端的帧必须加掩码（防代理缓存投毒），服务端不加；HTTPS 站点用 `wss://`。
 
 ```
 GET /ws HTTP/1.1
@@ -192,6 +194,8 @@ Sec-WebSocket-Accept: s3pPLMBiTxaQ9kYGzzhZRbK+xOo=
 之后 TCP 连接不再说 HTTP，改说 WebSocket 帧（opcode + mask + payload）。
 
 ### FastAPI WebSocket 基础
+
+WS 路由用 `@app.websocket` 不能 return dict：先 `await ws.accept()`，循环 `receive_text()` 挂起等消息不占 CPU；浏览器断开抛 `WebSocketDisconnect`，try/except 接住正常退循环。JS 端 `new WebSocket` 刚建处于 CONNECTING，`send` 必须放在 `onopen` 回调里执行，立刻发会抛 InvalidStateError。
 
 ```python
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect
@@ -238,6 +242,8 @@ async def ping_loop(ws: WebSocket):
 把需求改成客服与员工同时在线。写下双方都可能主动发出的消息，再选择连接方式。无论用哪一种，断线后都要根据消息编号或请求状态决定如何恢复。
 
 ### ConnectionManager：管理多客户端
+
+`defaultdict(set)` 访问新房间名自动建空 set；`leave` 用 `discard(ws)` 而非 `remove` 保证幂等（重复清理不抛 KeyError）。广播生产细节：遍历快照或对发送用 `gather` 并发防慢客户端拖住全房间，发送失败的死连接顺手清出集合。最大限制：`manager` 只是单进程内存对象，`--workers 4` 时 1 号进程广播不到另外 3 个进程——多实例需用 Redis Pub/Sub 转发。
 
 ```python
 from collections import defaultdict
@@ -382,7 +388,9 @@ app.mount("/static", StaticFiles(directory="static"), name="static")
 主线之外的配套讲义、实验和速查工具集中放在这里。首轮按当前实验需要展开，不必逐字通读；上面的编号步骤和后面的闭卷复盘才是主线必做内容。
 
 <details>
-<summary>原课开篇导言（保留原文备查）</summary>
+<summary>原课开篇导言与补充阅读资源汇总（按需展开）</summary>
+
+**原课开篇导言**
 
 > 类比：HTTP 请求像"敲门递条子"——你问一句我答一句；WebSocket 像"装好对讲机"——挂着随时双向喊话；SSE 像"广播电台"——只有我说你听，但持续地说。
 

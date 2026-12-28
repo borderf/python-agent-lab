@@ -1,6 +1,6 @@
 # 28 JavaScript 语法与类型
 
-> JavaScript 与浏览器　·　主课　·　本课焦点：保持旧消息不被改写　·　含验收约 2.5 小时
+> JavaScript 与浏览器　·　主课　·　本课焦点：保持旧消息不被改写　·　含验收约 3 小时
 
 ## 引子 · 用 const 保存草稿，为什么标题还能被改？
 
@@ -111,11 +111,13 @@ console.log(`Node 版本: ${process.version}`);
 
 ## 第 2 步 · 复制外层以后，为什么还有一个 true
 
-**案例推演（先自己预测结果，再看演示）**
+### 案例推演 · 先预测结果，再看演示
 
 两个名字都指向原对象，改属性时无需重新赋值给任何名字。换成 `const b = {...a}` 从头做一次，两个标题就可以独立变化。若对象里还有标签数组，回想第 07 课的浅拷贝，先预测再试。
 
 ### 数组（Array）
+
+JS 数组和 Python list 有两个容易踩的差异：`push`/`unshift` 返回的是**新长度数字**而非数组本身（链式调用容易拿错）；`slice(1, 3)` 只取索引 1 到 3 返回新数组、不改原数组，而 `splice(1, 2)` 是原地删掉下标 1 起的 2 个元素并把原数组改短。`map/filter/reduce` 都不改原数组，返回新结果。
 
 ```javascript
 const arr = [1, 2, 3, 'mix', true];
@@ -136,6 +138,8 @@ arr.splice(1, 2);     // 删除 index=1 起 2 个，改原数组
 > 类比 Python list：`append/pop/insert/del/[1:3]` 一一对应。`map/filter` 类似 Python 的列表推导和 `filter()`。
 
 ### 对象字面量 `{}`（≈ Python dict）
+
+`user.name` 点号写法简单，`user['age']` 方括号适合键名在变量里或含连字符时。`delete user.age` 是把键彻底删掉（`'age' in user` 变 false），而 `user.age = undefined` 只是值空了、键还在。`Object.keys(user)` 返回自身可枚举键数组 `['name', 'greet', 'email']`——对象字面量里写的方法也会被列进去，纯数据对象别混放方法。
 
 ```javascript
 const user = {
@@ -190,6 +194,8 @@ typeof function(){}    // 'function'  函数（特殊 object）
 
 #### `null` vs `undefined` 的微妙区别
 
+`undefined` 是语言默认产生的（变量未赋值、函数忘 return），`null` 是主动赋的“故意置空”。两行输出 `true` 和 `false` 的原因：`==` 宽松相等规范专门让 `null == undefined` 成立，`===` 严格相等不做类型转换所以为 false。日常统一用 `===`；真想同时挡住这两种空值，`x == null` 是少数被认可的简写。
+
 ```javascript
 let a;            // 声明没赋值 → undefined
 let b = null;     // 主动表示"空" → null
@@ -226,13 +232,15 @@ true + 1       // 2      true→1
 
 > 教训：**永远用 `===`**，本教程从此告别 `==`。
 
-**机制串讲 · 隐式转换不用背：记住一条“先转原始值”的入口**
+### 机制串讲 · 隐式转换不用背：记住一条“先转原始值”的入口
 
 JS 的坑多来自设计早期想对初学者宽容（比如表单 input 拿到的永远是字符串，直接相加却期望是数字），结果是 `+` 运算符被赋予了双重身份：两边只要有一边是字符串就做拼接，否则尝试转数字相加；而 `==` 在两边类型不同时会先尝试把对象转成原始值再比较。这就是为什么 `[] == ![]` 为 true：`![]` 先变成 `false`，左边 `[]` 转成原始值是空字符串 `""`，比较变成 `"" == 0`，最后两边都转成数字 0 等于 0——沿着规则推一遍，比把坑题背下来可靠得多。
 
 理解这一点，变量声明与类型选择的建议就有了统一理由：日常用 `const` 减少重新赋值，用 `===` 拒绝类型自动转换，用 `Number()`/`String()` 显式转换（并检查转换结果是不是 NaN）替代隐式猜测。JS 类型系统的问题不在规则多，而在“规则在你没注意时自动执行”。
 
-### `===` 严格相等（必背）
+### `===` 严格相等
+
+`NaN` 按 IEEE 754 标准不等于任何值包括它自己（`NaN === NaN` 是 false），判断它不能写 `x === NaN`，要用 `Number.isNaN(x)`（全局 `isNaN('abc')` 会先转字符串再判，容易误报 true）。另外 `0 === -0` 为 true，要区分正负零（`1/0` 与 `1/-0` 结果不同）用 `Object.is(0, -0)` 得到 false。
 
 ```javascript
 1 === '1'       // false  类型不同
@@ -242,6 +250,8 @@ NaN === NaN     // false  ⚠️ NaN 不等于自己！用 Number.isNaN(x) 检�
 ```
 
 ### 模板字符串
+
+模板字符串用反引号 `` ` `` 包起来（键盘左上角数字 1 左边的键，不是单引号），占位符写法是 `${}` 而不是 Python 的 `{name}`。`${}` 里可以放任意表达式——`${age + 1}` 会先算出 `19` 再拼成字符串，所以结果是“我叫 Tom，今年 19 岁”。第二个好处是原生支持多行：直接回车换行、缩进空格都会原样进字符串，写 HTML 模板片段很省事（注意别留多余前导空格影响排版）；字符串里若本身含反引号要用反斜杠转义 `` \` ``。
 
 ```javascript
 const name = 'Tom', age = 18;
@@ -258,15 +268,19 @@ const html = `
 
 ### 严格模式 `'use strict'`
 
+`'use strict'` 放在文件或函数体第一行生效，把静默错误变报错：不写 `let/const` 直接 `x = 5` 时，非严格模式会悄悄建全局变量污染 window，严格模式直接抛 ReferenceError；普通函数裸调用时 `this` 也变 `undefined` 而不再是 window。现在 ES Module（Vite 默认）代码自动开启严格模式，所以现代项目里很少手写这行。
+
 文件首行加上 `'use strict';` 或用 ES Module（自动严格）。变量必须声明、`this` 不再指 window 等，少踩坑。
 
-**原理推演 · 空输入怎么变成了合法数字？**
+### 原理推演 · 空输入怎么变成了合法数字？
 
 `Number('')` 和 `Number('  ')` 都是 0，`Number('0')` 也是 0。若先转换，再检查是否大于等于零，没填与明确填写零就无法区分。先检查原始字符串去掉空白后的长度，再转换并用 `Number.isFinite` 核对。重试次数还需检查整数和范围，与第 13 课的后端约定保持一致。
 
 ## 第 4 步 · 发给服务器的副本还保留什么
 
 ### JSON
+
+`localStorage` 只能存字符串，所以存对象靠 `JSON.stringify`、读回靠 `JSON.parse`。JSON 标准键名必须双引号，单引号、尾随逗号、注释会直接 parse 报错；而对象属性值是 `undefined` 或函数时，`stringify` 会**悄悄丢掉这个键**（数组里的 `undefined` 则变 `null`）——接口联调发现“少字段”时先查值是不是 undefined。
 
 ```javascript
 const obj = { name: 'Tom', tags: ['a', 'b'] };
@@ -276,7 +290,7 @@ const back = JSON.parse(str);      // 还原对象
 
 > JSON 不允许：单引号、尾随逗号、注释、function、undefined。
 
-**机制串讲 · 原始值、引用值与 JSON 是“内存里的数据”和“文本数据”的分界**
+### 机制串讲 · 原始值、引用值与 JSON 是“内存里的数据”和“文本数据”的分界
 
 原始值（string、number、boolean、undefined、null、bigint、symbol）赋值或传参时复制的是值本身，`let b = a` 之后改 b 不影响 a；对象和数组赋值时复制的是引用，两个变量指向堆上同一个对象——这一点和 Python 的可变/不可变完全对应。`const` 只锁定变量里的那个引用不变（不能让它改指向别的对象），不锁住对象里面的属性，所以 `const u = {}; u.x = 1` 合法。
 
@@ -287,6 +301,9 @@ JSON 则是把这种内存对象转成纯文本交换格式的协议：它只认
 ### 本课练习
 
 #### 练习 1：温度转换
+
+公式是 `华氏度 = 摄氏度 × 9/5 + 32`，按运算优先级先算左边的乘除。两个测试点选得非常好：冰点和沸点——`c2f(0)` 得 `32`，`c2f(100)` 算 `100*9/5=180` 加 `32` 得 `212`，一眼验证公式没写反。注意函数体里的 `return` 不能省：如果改成只写一行表达式不带 `return`，函数默认返回 `undefined`，打印出来就是 undefined。
+
 ```javascript
 function c2f(c) {
   return c * 9 / 5 + 32;
@@ -296,6 +313,9 @@ console.log(c2f(100)); // 212
 ```
 
 #### 练习 2：判断闰年
+
+闰年规则“四年一闰，百年不闰，四百年再闰”直接译成布尔表达式：括号内 `&&` 挡住 1900 这类普通世纪年，右边 `|| y % 400 === 0` 再把 2000 捞回来（`&&` 优先级高于 `||`，加括号更直观）。箭头函数只写一个表达式时自动返回它，无需 `return`；验证可用 2024（true）、1900（false）、2000（true）三个边界年。
+
 ```javascript
 const isLeap = y => (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0;
 console.log(isLeap(2024));  // true
@@ -303,6 +323,9 @@ console.log(isLeap(1900));  // false
 ```
 
 #### 练习 3：迷你计算器
+
+用对象存箭头函数当映射表，代替长 `switch`，通过 `ops[op]` 按键取出函数调用。除法里 `y === 0 ? NaN : x / y` 特意避免 JS 原生 `10/0` 不报错返回 `Infinity` 污染数据。末尾 `ops[op]?.(a, b) ?? '不支持的运算符'`：`?.(` 在键不存在时不调用返回 undefined，`??` 把它换成提示；`??` 只认 null/undefined，算出 `0`（如 `2-2`）不会被误替换。
+
 ```javascript
 function calc(a, op, b) {
   const ops = {
@@ -318,6 +341,9 @@ console.log(calc(10, '/', 0)); // NaN
 ```
 
 #### 练习 4：ASCII 抽象画
+
+`for` 括号里三段分号隔开：初始化 `let i = 1`、每轮开始前判断的继续条件 `i <= 5`、每轮结束后执行的 `i++`。循环体里的 `'*'.repeat(i)` 是字符串自带方法，生成由 `i` 个 `*` 组成的新字符串（不修改原字符串本身），所以依次打印 1 到 5 个星号。`console.log` 每次自动换行，形成五行的图案。小提醒：`repeat` 的参数不能是负数或非整数向下取整后的负数（如 `-1` 会抛 RangeError）。
+
 ```javascript
 for (let i = 1; i <= 5; i++) {
   console.log('*'.repeat(i));
@@ -359,20 +385,17 @@ for (let i = 1; i <= 5; i++) {
 </details>
 
 <details>
-<summary>原课补充阅读与外链资源汇总</summary>
+<summary>原课开篇导言与补充阅读资源汇总（按需展开）</summary>
+
+**原课开篇导言**
+
+> 本课目标：把 JS 当 Python 的"远房表哥"看待——长得像但脾气怪。会写第一行 JS、理解 7 种原始类型、看懂 `==` 的坑、能用数组对象模板字符串写小程序。
 
 **资源**
 
 - MDN：https://developer.mozilla.org/zh-CN/docs/Web/JavaScript
 - 现代 JavaScript 教程：https://zh.javascript.info/
 - 阮一峰 ES6 入门：https://es6.ruanyifeng.com/
-
-</details>
-
-<details>
-<summary>原课开篇导言（保留原文备查）</summary>
-
-> 本课目标：把 JS 当 Python 的"远房表哥"看待——长得像但脾气怪。会写第一行 JS、理解 7 种原始类型、看懂 `==` 的坑、能用数组对象模板字符串写小程序。
 
 </details>
 

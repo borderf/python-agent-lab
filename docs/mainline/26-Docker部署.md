@@ -71,6 +71,8 @@ CMD ["uv", "run", "uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "800
 
 构建期 vs 运行期分离，把编译产物拷出来，丢掉编译器：
 
+多阶段构建让 Stage 1 装编译器（如 `libpq-dev`）和全部依赖，Stage 2 只拷 `.venv` 或 `dist` 等运行产物，镜像才能从约 600MB 瘦到 150MB。先 `COPY pyproject.toml uv.lock` 再装依赖、最后拷业务代码是为了吃层缓存（改代码不重装依赖）。Node 示例 Stage 2 若整个拷 `node_modules` 会带进 devDependencies，严格瘦身需先裁剪生产依赖。
+
 ```dockerfile
 # ----- Stage 1: 构建 -----
 FROM python:3.13-slim AS builder
@@ -128,11 +130,13 @@ CMD ["node", "dist/index.js"]
 
 画两种顺序。第一种先复制整个项目再安装，第二种先复制依赖清单、安装，再复制源码。把提示语写在源码里，圈出两种顺序中最早能看到变化的步骤。它之前的步骤才有机会直接复用。
 
-**案例推演（先自己预测结果，再看演示）**
+### 案例推演 · 先预测结果，再看演示
 
 先复制依赖清单和锁文件，按锁文件安装第三方包，再复制业务源码。连续构建两次，第二次只改提示语，观察安装步骤是否命中缓存。若安装项目本身还需要源码，把那一步放到复制源码之后。
 
 ### .dockerignore 必写
+
+`.dockerignore` 最关键的两项是 `.venv` 和 `node_modules`：它们是在 Windows/macOS 宿主机上装的，若被 `COPY . .` 覆盖进 Linux 镜像，会顶掉容器里装好的 Linux 二进制依赖，启动时报 `Exec format error`。排除 `.git` 减小构建上下文传输体积，排除 `.env` 防本地密码被打进镜像层。
 
 ```
 .git
@@ -173,7 +177,7 @@ Docker 按指令缓存：上面没变的层复用，下面失效。**把变得�
 - **Env**：`env_file:` 指 `.env`，**永远不要**把 `.env` 提交到 git。`.env.example` 留模板。
 - **Secrets**：生产用 `docker secret` 或平台级（Fly secrets / GH Actions secrets），不要写在 compose 里。
 
-**原理推演 · 镜像里有文件，挂载后为什么看不见？**
+### 原理推演 · 镜像里有文件，挂载后为什么看不见？
 
 假设构建时把示例制度复制到 `/app/data`。运行时把宿主机一个空目录绑定挂载到同一路径，进程看到的就是这个空目录。去掉挂载重建容器，镜像里的文件又可见。把只读样例、可更新的数据和临时输出分开设路径，才能明确哪些内容要随镜像升级，哪些要随部署保留。
 
@@ -182,6 +186,8 @@ Docker 按指令缓存：上面没变的层复用，下面失效。**把变得�
 ### docker compose（多服务编排）
 
 `compose.yml`：
+
+Compose 给服务建了内部网络，容器之间用**服务名**互访：api 连数据库主机名写 `db`，写 `localhost` 会连到 api 容器自己。`ports: ["8000:8000"]` 冒号前是宿主机端口；只本机练习写 `"127.0.0.1:8000:8000"` 避免暴露局域网。`depends_on` 配 `condition: service_healthy` 等数据库就绪再启 api。`down` 保留数据卷，`down -v` 连库数据一起删。
 
 ```yaml
 services:
@@ -438,7 +444,9 @@ WebSocket、SSE 在 Fly 都原生支持。`min_machines_running=1` 防止冷启�
 </details>
 
 <details>
-<summary>原课开篇导言（保留原文备查）</summary>
+<summary>原课开篇导言与补充阅读资源汇总（按需展开）</summary>
+
+**原课开篇导言**
 
 > 类比：**集装箱**。古代船运每家货物形状不同，装卸要重新摆放，又慢又乱。集装箱标准化之后，码头机器一抓一放——管它是袜子还是冰箱。Docker 就是软件的集装箱：你的应用 + 依赖 + 系统库都打成一个标准包，谁的机器都能跑。
 

@@ -1,6 +1,6 @@
 # 43 Hooks、状态快照与副作用
 
-> React 与流式交互　·　主课　·　本课焦点：预测状态更新的结果　·　含验收约 2.5 小时
+> React 与流式交互　·　主课　·　本课焦点：预测状态更新的结果　·　含验收约 3 小时
 
 ## 引子 · 连续收到两段文字，为什么只留下后一段？
 
@@ -14,13 +14,15 @@
 
 把 `const [text, setText] = useState("")` 放进组件，想象在同一个按钮的点击函数里依次执行 `setText(text + "申")` 和 `setText(text + "请")`。本次渲染时 `text = ""`。先把表达式里的 text 都替换成这个值，暂时不要执行任何更新。两个表达式分别得到“申”和“请”。看看队列里究竟排进去了什么。
 
-**案例推演（先自己预测结果，再看演示）**
+### 案例推演 · 先预测结果，再看演示
 
 两次都读取同一份空串，队列里放进了两个替换值，后一个覆盖前一个。换成两次 `setText(t => t + 片段)`，把第一步算出的“申”交给第二步，才拼成“申请”。
 
 ### useState
 
 #### 基础
+
+`useState` 返回固定二元数组，`[count, setCount]` 只是按位置解构改名（约定 set+驼峰便于阅读）。`useState<User | null>(null)` 尖括号泛型很关键：初值给 null 若不标泛型，TS 会把状态类型推成只能存 null，后面 set 一个 User 直接报错。另外 setCount 不会立刻改本次函数里的变量值，而是触发下一次渲染。
 
 ```tsx
 const [count, setCount] = useState(0)
@@ -30,6 +32,8 @@ const [user, setUser] = useState<User | null>(null)
 `useState(initial)` 返回一对：当前值 + 修改函数。
 
 #### 函数式更新
+
+`setCount(count + 1)` 里的 count 是本次渲染捕获的快照，同一轮连写三次都是 0+1=1，批处理后仍是 1；函数式 `setCount(c => c + 1)` 传的是计算规则，React 按队列依次把前次结果喂给下个函数（0→1→2→3），故得 3。铁律：新值依赖旧值或写在 setTimeout/异步回调里，一律用函数式更新。
 
 ```tsx
 // ❌ 连点 3 次只 +1（闭包陷阱）
@@ -51,6 +55,8 @@ const inc = () => {
 
 #### 惰性初始化
 
+`useState(expensiveCalc())` 带括号先执行再传结果——虽然 React 只在首次用初值，但组件每次重渲染都会白跑一次这个昂贵函数；`useState(() => expensiveCalc())` 传函数本身，React 只首次调用一次。坑点：开发模式 StrictMode 会故意把初始化函数跑两遍检测副作用，所以里面别发请求或改全局变量，保持纯函数。
+
 ```tsx
 // ❌ 每次渲染都跑一遍 expensiveCalc
 const [data, setData] = useState(expensiveCalc())
@@ -60,6 +66,8 @@ const [data, setData] = useState(() => expensiveCalc())
 ```
 
 #### 对象/数组要"产生新引用"
+
+`useState` 用 `Object.is` 比引用：`user.name = 'Tom'` 后 `setUser(user)` 传的还是同一引用，React 判没变跳过重渲染。要改出 `{ ...user, name: 'Tom' }` 新对象。展开只是浅拷贝——改嵌套 `user.address.city` 得连内层 `address` 也一起展开拷贝；数组改某项用 `map` 返回新对象，别原地改属性。
 
 ```tsx
 // ❌ 不会触发渲染！React 用 Object.is 比较，引用没变
@@ -72,7 +80,7 @@ setList([...list, newItem])
 setList(list.filter(x => x.id !== id))
 ```
 
-#### 🔧 动手 1：写一个 Stopwatch
+#### 动手 1：写一个 Stopwatch
 
 要求：开始 / 暂停 / 重置，显示 ss.ms。
 
@@ -251,6 +259,8 @@ function Title() {
 
 #### 访问 DOM
 
+`useRef` 是生命周期内身份不变的盒子，挂 `ref={inputRef}` 后 React 提交 DOM 时自动填入节点。`focus()` 放 `useEffect` 里是因为 render 阶段 DOM 还没插进页面，`inputRef.current` 还是 null；effect 在挂载完成后跑才拿得到 DOM。核心心智：改 `ref.current` 不触发重渲染，故适合存 DOM、定时器 ID，不适合存界面显示数据。
+
 ```tsx
 const inputRef = useRef<HTMLInputElement>(null)
 useEffect(() => { inputRef.current?.focus() }, [])
@@ -268,7 +278,7 @@ useEffect(() => { renderCount.current += 1 })
 
 ⚠️ **不要在渲染期读 ref.current** 来决定 UI——它不会触发更新。
 
-**原理推演 · 请求序号和页面文字为什么要放在两处？**
+### 原理推演 · 请求序号和页面文字为什么要放在两处？
 
 组件内普通局部变量会随下一次执行重新初始化。ref 能跨渲染保存当前请求号，更新 current 却不会自动重画界面。把序号存在 ref 中供完成回调核对，把用户正在读的答案放在 state。让旧请求最后完成，确认它能看到最新序号，又不会把先前的文字写回来。
 
@@ -285,6 +295,8 @@ useEffect(() => {
 ```
 
 #### 依赖数组三种写法
+
+无依赖数组每次渲染后都跑（里面调 setState 易死循环）；`[]` 只首次挂载跑；`[a, b]` 每次渲染后用 `Object.is` 对比任一变化才重跑，重跑前先执行上次的清理函数，组件卸载也执行清理。注意开发模式 StrictMode 会把挂载 effect 跑“执行→清理→再执行”两遍帮你验证清理函数，生产只跑一次。
 
 ```tsx
 useEffect(() => { ... })          // 每次渲染都跑（几乎不用）
@@ -304,6 +316,8 @@ useEffect(() => {
 类比：`useEffect` 是「**布置任务**」，return 的函数是「**收拾善后**」。订阅了就要退订，setInterval 了就要 clear，监听了 window event 就要 remove。
 
 #### 闭包陷阱
+
+effect 回调闭包捕获它所在那次渲染的 `roomId`：依赖写 `[]` 则只第一次跑，切到 room-2 后界面名字变了、WebSocket 却还连在 room-1 上。改成 `[roomId]` 后，roomId 一变先执行上次返回的 `conn.disconnect()` 再建新连接。开 ESLint `react-hooks/exhaustive-deps` 自动抓漏依赖；别把每次新建的 `{}` 对象放进依赖导致每次渲染重连。
 
 ```tsx
 function Chat({ roomId }: { roomId: string }) {
@@ -389,6 +403,8 @@ ESLint 插件 `eslint-plugin-react-hooks` 会自动检查，**必装**。
 
 生成稳定唯一 id（SSR 不冲突）：
 
+`useId` 按组件在树中的位置生成稳定 id，保证 SSR 服务端 HTML 与客户端首次水合（hydration）的 id 完全一致（用 `Math.random()` 两边不同会报 hydration 错误），配合 `htmlFor`/`id` 让点 label 聚焦输入框。两个注意：它是 DOM 关联 id 不是列表 `key`（key 应用数据自身稳定 id）；多个组件实例会自动拿到不同 id 不撞车。
+
 ```tsx
 const id = useId()
 return <><label htmlFor={id}>姓名</label><input id={id} /></>
@@ -397,6 +413,8 @@ return <><label htmlFor={id}>姓名</label><input id={id} /></>
 #### useTransition
 
 把更新标记为"非紧急"，让浏览器先处理紧急的（比如打字）：
+
+`setQuery` 紧急更新让输入框立即回显；`startTransition` 包住 `setResults` 把列表重渲染降为可中断低优先级任务，输入不卡、`isPending` 可加半透明提示。坑：React 18 中 async transition 回调里 `await` 之后的 set 已跑出 transition 作用域，需拿到结果后再单独包一次 `startTransition`。
 
 ```tsx
 const [isPending, startTransition] = useTransition()
@@ -412,6 +430,8 @@ const handleChange = (e) => {
 
 延迟一个值，让昂贵渲染滞后：
 
+`useDeferredValue(query)` 返回可滞后一拍的副本：query 紧急更新输入框立即变，SlowList 先拿旧 `deferredQuery` 保持原样，后台闲时再拿新值渲染好替换。适合 `query` 来自父组件 prop 等没处包 startTransition 的场景。和防抖区别：防抖固定等满毫秒数，useDeferredValue 不掐时间而是资源允许就马上追平，机器快几乎无感；可用 `query !== deferredQuery` 加更新中样式。
+
 ```tsx
 const deferredQuery = useDeferredValue(query)
 return <SlowList q={deferredQuery} />
@@ -420,6 +440,8 @@ return <SlowList q={deferredQuery} />
 #### use（React 19 新）
 
 可以「**直接 await Promise**」，配合 Suspense：
+
+`use(promise)` 在 Promise 未完成时交给外层 `<Suspense>` 显示 fallback，完成后自动重渲染并同步返回结果，省掉 useEffect+useState 请求模板；它破例允许写进 `if` 分支。致命坑：别在客户端组件函数体里直接写 `use(fetchUser())`——每次渲染新建 Promise 又触发 Suspense，resolve 后重渲染再新建，陷入无限 loading！Promise 必须在父层稳定传下来或在外部缓存好。
 
 ```tsx
 function User({ promise }: { promise: Promise<User> }) {
@@ -526,7 +548,7 @@ export default function Search() {
 ```
 
 
-**🔧 动手 2：模态框**
+**动手 2：模态框**
 
 
 写一个 `<Modal open onClose>{children}</Modal>`，要求：
@@ -627,7 +649,7 @@ export function Modal({ open, onClose, children }: Props) {
 **周末检查**
 
 
-**✅ Checklist**
+**Checklist**
 
 - [ ] 会用 useState 函数式更新避坑
 - [ ] 知道 useEffect 依赖数组规则
@@ -640,7 +662,7 @@ export function Modal({ open, onClose, children }: Props) {
 - [ ] 装了 React Compiler 体验自动 memo
 
 
-**🐛 错误清单**
+**错误清单**
 
 - "useState 不更新" → 直接改了对象/数组的属性，没产生新引用
 - "Maximum update depth exceeded" → useEffect 里 setState 又触发 effect 又 set
@@ -648,7 +670,7 @@ export function Modal({ open, onClose, children }: Props) {
 - "Cannot read properties of null (reading 'focus')" → ref 在第一次渲染时还是 null
 
 
-**📚 资源**
+**资源**
 
 - React 文档"You Might Not Need an Effect"：<https://react.dev/learn/you-might-not-need-an-effect>
 - React 文档"Synchronizing with Effects"：<https://react.dev/learn/synchronizing-with-effects>

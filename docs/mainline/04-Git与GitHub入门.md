@@ -12,7 +12,7 @@
 
 请使用独立的练习目录。先确认 Git 能运行，给练习仓库配置提交者身份，再保存一份初始文件。
 
-### 什么是版本控制？📼
+### 什么是版本控制？
 
 想象三个场景：
 
@@ -30,7 +30,7 @@ Git 解决的就是这三件事：**存档、回滚、合并多人改动**。
 暂存就是选定下一次要提交的内容。先用 `git --version` 检查安装情况。下面用 `git init` 建仓库、`git add` 选文件、`git commit` 保存版本，最后用 `git switch -c` 创建练习分支。已经装好 Git 可以跳过安装说明和全局配置。
 
 <details>
-<summary>按需展开 · Git 安装与初始配置 ⚙️</summary>
+<summary>按需展开 · Git 安装与初始配置</summary>
 
 **安装**
 
@@ -91,11 +91,13 @@ git diff -- rules.txt
 ```
 先只看状态里的两个 M。左边记暂存区相对上次提交的变化，右边记工作区相对暂存区的变化。
 
-**案例推演（先自己预测结果，再看演示）**
+### 案例推演 · 先预测结果，再看演示
 
 把上次提交、暂存区和工作目录写成三列，新增行数依次是 0、1、2。`git diff` 比较后两列，只显示第二行。`git diff --cached` 比较前两列，只显示第一行。暂存保存的是执行 add 时的内容。
 
-### 四大区域模型（必须看懂）🗺️
+### 四大区域模型（必须看懂）
+
+看这张流向图记四个位置的分工：工作区是正在编辑的文件，`git add` 拍快照进暂存区，`git commit` 把暂存区固化进本地 `.git` 历史，`git push` 才传到 GitHub。回退箭头里最容易混的是：`git restore --staged` 只把文件移出暂存区，代码改动还在；不带 `--staged` 丢弃改动就恢复不了了，要慎用。
 
 ```
 ┌─────────────┐  git add   ┌──────────┐  git commit  ┌──────────┐  git push   ┌──────────┐
@@ -114,11 +116,21 @@ git diff -- rules.txt
 
 ## 第 3 步 · 只交付第一条规则，第二条去哪了
 
-在这个独立练习里运行 `git commit -m "记录引用要求"`。用 `git show HEAD:rules.txt` 读提交，再用 `Get-Content rules.txt` 读工作区。若两行都进了提交，回想一下你有没有再次执行 add。
+在这个独立练习里运行 `git commit -m "记录引用要求"`。`commit` 保存的不是你眼前编辑器的画面，而是“上一次暂存（`git add`）快照”的内容。用 `git show HEAD:rules.txt` 读刚提交进去的文件，再用 `Get-Content rules.txt` 读工作区磁盘上的文件。若两行都进了提交，回想一下你有没有第二次执行 `git add`；若第二行只留在工作区，运行 `git status --short` 看它前面的状态字母是 `M` 还是第二列的改动标记。
 
-### 核心 10 命令场景手册 📚
+### 原理推演 · 分支切回去，为什么改动也跟过去？
 
-#### `git init` —— 创建仓库
+在一个干净练习仓库，从同一提交创建两个分支。改一行但不提交，切到内容相同的分支时，那一行通常仍在。分支名指向提交，尚未提交的内容还在工作目录。若切换会覆盖本地修改，Git 通常会阻止操作。先看 `git status` 和差异，再决定把修改保存到哪个分支。
+
+## 第 4 步 · 让别人也能看懂这次提交
+
+现在单独提交第二条。想象审阅者只看到两次差异，他能分别给“有资料”和“没资料”写出验收问题吗？推送和拉取请求可以在本地验证通过后再做。下面的核心命令手册折叠收好，忘记参数时按场景查即可，不用死记顺序。
+
+<details>
+<summary>按需展开 · 核心 10 命令场景手册</summary>
+
+**1. `git init` —— 创建仓库**
+
 
 > 场景：你写了一个新项目，想用 Git 管理。
 
@@ -129,7 +141,9 @@ git init
 
 会生成隐藏的 `.git` 目录（这就是仓库本体，别删）。
 
-#### `git clone` —— 克隆别人的仓库
+
+**2. `git clone` —— 克隆别人的仓库**
+
 
 > 场景：你想要别人在 GitHub 上的项目代码。
 
@@ -137,7 +151,9 @@ git init
 git clone https://github.com/torvalds/linux.git
 ```
 
-#### `git add` —— 加入暂存区
+
+**3. `git add` —— 加入暂存区**
+
 
 > 场景：改完文件，告诉 Git "这次提交要带上它们"。
 
@@ -146,7 +162,9 @@ git add README.md           # 加单个文件
 git add .                   # 加全部改动
 ```
 
-#### `git commit` —— 存档
+
+**4. `git commit` —— 存档**
+
 
 > 场景：到了一个里程碑，存一下。
 
@@ -154,7 +172,9 @@ git add .                   # 加全部改动
 git commit -m "feat: 添加登录页面"
 ```
 
-#### `git push` —— 推到远程
+
+**5. `git push` —— 推到远程**
+
 
 > 场景：把本地存档传到 GitHub。
 
@@ -162,7 +182,9 @@ git commit -m "feat: 添加登录页面"
 git push origin main
 ```
 
-#### `git pull` —— 拉取远程更新
+
+**6. `git pull` —— 拉取远程更新**
+
 
 > 场景：同事更新了代码，你要同步下来。
 
@@ -170,7 +192,9 @@ git push origin main
 git pull origin main
 ```
 
-#### `git branch` —— 分支管理
+
+**7. `git branch` —— 分支管理**
+
 
 > 场景：你想在不影响主线的情况下试个新功能。
 
@@ -180,14 +204,18 @@ git branch feature/login    # 新建分支
 git branch -d old-branch    # 删除分支
 ```
 
-#### `git checkout` / `git switch` —— 切换分支
+
+**8. `git checkout` / `git switch` —— 切换分支**
+
 
 ```bash
 git switch feature/login        # 切到分支
 git switch -c feature/signup    # 新建并切换
 ```
 
-#### `git merge` —— 合并分支
+
+**9. `git merge` —— 合并分支**
+
 
 > 场景：feature 分支测好了，合到 main。
 
@@ -196,13 +224,17 @@ git switch main
 git merge feature/login
 ```
 
-#### `git log` —— 看历史
+
+**10. `git log` —— 看历史**
+
 
 ```bash
 git log --oneline --graph --all    # 漂亮的图形化历史
 ```
 
-#### 自我检查 ✅
+
+**自我检查**
+
 
 ```bash
 mkdir git-test && cd git-test
@@ -215,16 +247,10 @@ git log
 
 看到一条提交记录就成功了。
 
-**原理推演 · 分支切回去，为什么改动也跟过去？**
-
-在一个干净练习仓库，从同一提交创建两个分支。改一行但不提交，切到内容相同的分支时，那一行通常仍在。分支名指向提交，尚未提交的内容还在工作目录。若切换会覆盖本地修改，Git 通常会阻止操作。先看 `git status` 和差异，再决定把修改保存到哪个分支。
-
-## 第 4 步 · 让别人也能看懂这次提交
-
-现在单独提交第二条。想象审阅者只看到两次差异，他能分别给“有资料”和“没资料”写出验收问题吗？推送和拉取请求可以在本地验证通过后再做。
+</details>
 
 <details>
-<summary>按需展开 · GitHub 注册 + SSH key 配置 🔐</summary>
+<summary>按需展开 · GitHub 注册 + SSH key 配置</summary>
 
 **1. 注册 GitHub**
 
@@ -285,7 +311,7 @@ gh auth login
 </details>
 
 <details>
-<summary>速查 · 约定式提交规范 ✍️</summary>
+<summary>速查 · 约定式提交规范</summary>
 
 让你的提交信息一眼能看懂：
 
@@ -308,7 +334,7 @@ gh auth login
 </details>
 
 <details>
-<summary>速查 · 第一个 PR 实战 🎯</summary>
+<summary>速查 · 第一个 PR 实战</summary>
 
 PR = Pull Request = "请把我的改动合并到你的项目里"。开源协作的标准动作。
 
@@ -355,7 +381,7 @@ PR = Pull Request = "请把我的改动合并到你的项目里"。开源协作�
 主线之外的配套讲义、实验和速查工具集中放在这里。首轮按当前实验需要展开，不必逐字通读；上面的编号步骤和后面的闭卷复盘才是主线必做内容。
 
 <details>
-<summary>速查 · 常见报错解决方案 🚨（用到再查）</summary>
+<summary>速查 · 常见报错解决方案（用到再查）</summary>
 
 **merge conflict（合并冲突）**
 
@@ -415,7 +441,9 @@ git push origin main
 </details>
 
 <details>
-<summary>原课开篇导言（保留原文备查）</summary>
+<summary>原课开篇导言与补充阅读资源汇总（按需展开）</summary>
+
+**原课开篇导言**
 
 > 不会 Git 的程序员就像不会保存文件的作家——所有努力都可能瞬间归零。
 
@@ -461,7 +489,7 @@ git push origin main
 <details>
 <summary>原课自查清单汇总（逐项打勾，确认没有漏学）</summary>
 
-**我学完了吗？✅ checklist**
+**我学完了吗？ checklist**
 
 - [ ] 能讲清楚 工作区/暂存区/本地仓库/远程仓库 四个区域
 - [ ] 会用 init / add / commit / push / pull

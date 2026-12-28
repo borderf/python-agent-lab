@@ -1,6 +1,6 @@
 # 40 Tailwind与渲染原理
 
-> JavaScript 与浏览器　·　主课　·　本课焦点：判断布局开销来自哪里　·　含验收约 2.5 小时
+> JavaScript 与浏览器　·　主课　·　本课焦点：判断布局开销来自哪里　·　含验收约 3 小时
 
 ## 引子 · 收到一千个字，页面也得更新一千次吗？
 
@@ -18,13 +18,15 @@
 
 先做一张只有答案区域的页面，准备同一段一千字的文字。第一版循环追加字符，第二版一次写入。两版都记录写入次数，先猜布局次数会不会也差一千倍。
 
-**案例推演（先自己预测结果，再看演示）**
+### 案例推演 · 先预测结果，再看演示
 
 在同一个任务内连续写入，浏览器可能一起处理。若每次写完立刻读取布局尺寸，又可能迫使它提前计算。先固定数据到达节奏，分别记录写入次数和性能轨迹中的 Layout 事件。
 
 ### 浏览器渲染管线
 
 #### 全图
+
+HTML 建 DOM、CSS 建 CSSOM，合成渲染树时 `display: none` 和 `<head>` 被排除，随后 Layout 算几何、Paint 画像素、Composite 合图层。这正好解释性能梯队：改 `width/top` 从 Layout 重跑（重排）最贵；改颜色跳过布局只重绘；只改 `transform/opacity` 跳过前两步直接合成最便宜。
 
 ```
 HTML 文本
@@ -94,6 +96,8 @@ CSS 字节  → CSSOM 样式规则树 ─────┘
 #### 痛点
 
 写普通 CSS 的真实日常：
+
+Tailwind 用原子类直接写在 HTML class 里，解决起名难、样式不敢删和按钮不一致问题。头号坑是它的类由构建时静态扫描源码生成：写 JS 模板拼接类名（如 text-颜色-500 拆开拼）扫描器拼不出完整字符串就不会生成 CSS！要按条件映射写完整的类名（对象查表或 `clsx` 列完整类名）。
 
 ```html
 <button class="primary-btn">提交</button>
@@ -210,6 +214,9 @@ CSS 字节  → CSSOM 样式规则树 ─────┘
 > 动画用 `transform` 和 `opacity`，永远别用 `top/left`。
 
 ❌ 卡顿写法：
+
+左边改 `left` 每帧触发 Layout→Paint→Composite（重排重绘），右边 `transform: translateX` 直接走 GPU 图层合成跳过前两步，60fps 每帧预算只有约 16.7ms，少重排才不卡。示例细节坑：改 `left` 要求元素 position 非 `static`（静态定位改了根本不动），而 transform 不受定位方式限制。
+
 ```css
 @keyframes move {
   to { left: 200px; }   /* 每帧重排 */
@@ -225,6 +232,8 @@ CSS 字节  → CSSOM 样式规则树 ─────┘
 
 #### will-change 提示
 
+`will-change: transform` 提前把元素提升为独立 GPU 合成层，避免动画第一帧临时建层卡顿。但每个合成层都要吃显存（一个 1920×1080 RGBA 层约 8MB），几百个列表项常驻 will-change 会让显存暴涨反而更卡。只给真要动的元素用，最好动画前加、结束后移除。
+
 ```css
 .animated {
   will-change: transform;  /* 预告浏览器：我要动了，提前准备 GPU 层 */
@@ -233,13 +242,13 @@ CSS 字节  → CSSOM 样式规则树 ─────┘
 
 ⚠️ 只在**真要动的元素**用，滥用反而吃内存。
 
-**机制串讲 · 渲染管线把“工具类、字体、图片、Web Vitals”串成一条链**
+### 机制串讲 · 渲染管线把“工具类、字体、图片、Web Vitals”串成一条链
 
 把渲染过程沿时间排开。HTML 和 CSS 解析成 DOM 与 CSSOM → 算每个元素的最终样式 → 布局算出每个盒子的大小和坐标（重排）→ 绘制画出文字边框阴影像素（重绘）→ 合成把不同图层按顺序叠到屏幕。改颜色、透明度通常只需要重绘甚至只合成，改宽高、字体、布局位置一定会重排；JavaScript 里同步长任务一旦卡住主线程，上面这五步一步也走不了。
 
 把后面的指标和优化手段挂到这条链上就能推出来：LCP（最大内容绘制）关心首屏大图和关键文本什么时候画出来，所以图片压缩、`next/image`、字体子集化与 `font-display: swap`（先用系统字体显示文字，字体到了再换）都是在缩短它；CLS（布局偏移）关心画面稳不稳，给图片预留 width/height 空间就是为了避免图片加载完把下面的文字顶下去；INP（交互响应）关心点击后下一次画面更新快不快，主线程别被大 JS 任务和长脚本占着。Web Vitals 不是另一张需要背的指标表，而是用户视角给这条渲染管线出的三道体检题。
 
-**原理推演 · 测量尺寸为什么反过来拖慢页面？**
+### 原理推演 · 测量尺寸为什么反过来拖慢页面？
 
 循环里先修改一张卡片的宽度，再读它的 offsetHeight。浏览器为了返回最新高度，可能要提前完成布局。若每一轮都这样交替，就很难合并工作。需要新高度时，先批量写入全部宽度，再集中读取高度。把两段实现放在相同数据量下比较 Layout 次数，并检查换行后的高度仍然正确。
 
@@ -252,6 +261,8 @@ CSS 字节  → CSSOM 样式规则树 ─────┘
 ### 安装与配置
 
 #### Vite 项目
+
+Tailwind v4 用 `@tailwindcss/vite` 插件直接嵌进 Vite 管线，不再需要旧的 `tailwind.config.js` 和 PostCSS 配置。但两处必须配对：`src/index.css` 写 `@import "tailwindcss";`（不是 v3 的三行 `@tailwind` 指令），且 `src/main.js` 要 `import './index.css'`。改完 config 需重启 `npm run dev`。
 
 ```bash
 npm create vite@latest my-app
@@ -287,6 +298,8 @@ import './index.css';
 
 #### 验证
 
+`text-3xl`（约 30px）、`font-bold`、`text-blue-600` 让字大、粗、蓝。之所以不能直接拿裸 `<h1>` 测，是 Tailwind 的 Preflight 重置把 h1 默认字号字重清成了继承值。若加了类还是普通黑字，按顺序查三处：css 里 `@import "tailwindcss";`、main.js 是否 import css、Vite 插件是否配置并重启了 dev。
+
 ```html
 <h1 class="text-3xl font-bold text-blue-600">Hello Tailwind</h1>
 ```
@@ -295,7 +308,11 @@ import './index.css';
 
 ### 工具类思维
 
-#### 间距类（spacing）
+<details>
+<summary>速查手册：间距类（spacing） · 用到再查，不必背</summary>
+
+**3.1 间距类（spacing）**
+
 
 每个数字 = `0.25rem` = `4px`。
 
@@ -317,7 +334,13 @@ import './index.css';
 | 12 | 48 |
 | 16 | 64 |
 
-#### 颜色
+</details>
+
+<details>
+<summary>速查手册：颜色 · 用到再查，不必背</summary>
+
+**3.2 颜色**
+
 
 ```html
 <div class="bg-blue-500 text-white">
@@ -327,7 +350,13 @@ import './index.css';
 
 每种颜色有 50/100/200/.../900 共 11 档（数字越大越深）。
 
-#### 排版
+</details>
+
+<details>
+<summary>速查手册：排版 · 用到再查，不必背</summary>
+
+**3.3 排版**
+
 
 ```html
 <p class="text-sm">小字</p>
@@ -337,7 +366,13 @@ import './index.css';
 <p class="leading-relaxed tracking-wide">行高与字距</p>
 ```
 
-#### Flex / Grid 速写
+</details>
+
+<details>
+<summary>速查手册：Flex / Grid 速写 · 用到再查，不必背</summary>
+
+**3.4 Flex / Grid 速写**
+
 
 ```html
 <!-- flex 居中 -->
@@ -350,9 +385,13 @@ import './index.css';
 <div class="grid grid-cols-[repeat(auto-fit,minmax(240px,1fr))] gap-4">
 ```
 
+</details>
+
 ### 响应式
 
 加前缀切换断点：
+
+移动优先指无前缀类在手机到桌面都生效，`md:` 表示“宽度 ≥ 768px 时覆盖”，`lg:` 是 ≥1024px（min-width 媒体查询）。所以断点类要写在前缀类后面覆盖，别把基础 `text-sm` 写到 `md:text-base` 后面盖掉大屏样式（CSS 同特异性比书写顺序）。`gap-4` 是 16px 网格间距，断点值可用 `@theme` 自定义。
 
 ```html
 <div class="text-sm md:text-base lg:text-lg">
@@ -441,7 +480,7 @@ npx shadcn@latest add button card dialog input
 
 </details>
 
-**机制串讲 · Tailwind 的本质是“构建期生成普通 CSS”，复用靠组件而不是堆样式**
+### 机制串讲 · Tailwind 的本质是“构建期生成普通 CSS”，复用靠组件而不是堆样式
 
 Tailwind 经常被误解成一个像 Bootstrap 那样的运行时框架，其实它是纯构建期工具：构建时扫描你模板里出现的完整类名（例如 `flex items-center p-4`），去生成对应的普通 CSS 规则，没出现的类根本不会出现在产物里。这就解释了两个看似无关的现象：动态拼字符串类名（`bg-${color}-500`）为什么失效（源码里没写完整字符串，扫描器看不到）；不同工具类的优先级冲突怎么处理（靠合并类名或明确的样式顺序，而不是层层加 !important）。而响应式、状态前缀（`hover:`、`md:`）只是在类名前加断点或伪类条件，生成的仍是普通媒体查询和伪类 CSS。
 
@@ -452,6 +491,8 @@ Tailwind 经常被误解成一个像 Bootstrap 那样的运行时框架，其实
 ### 本课大实战
 
 #### 用 Tailwind 复刻 shadcn/ui 卡片
+
+卡片不圆角穿帮靠 `overflow-hidden` 把方形图裁进圆角框；图片 `object-cover` 保持宽高比填满裁边，不把人压变形。注意底部 `<script src="https://cdn.tailwindcss.com">` 是在浏览器现场生成 CSS 的脚本，只适合 Demo——正式项目用它会有无样式闪烁（FOUC）且体积大，要走 Vite 构建。
 
 ```html
 <!DOCTYPE html>
@@ -630,7 +671,11 @@ Chrome DevTools → Lighthouse → 跑分。
 </details>
 
 <details>
-<summary>原课补充阅读与外链资源汇总</summary>
+<summary>原课开篇导言与补充阅读资源汇总（按需展开）</summary>
+
+**原课开篇导言**
+
+> 学习目标：用 Tailwind 一天写完一周的页面 + 看懂浏览器是怎么把 HTML 变成像素的。
 
 **资源**
 
@@ -641,13 +686,6 @@ Chrome DevTools → Lighthouse → 跑分。
 - 渲染原理：https://developer.mozilla.org/zh-CN/docs/Web/Performance/How_browsers_work
 - 图片压缩：https://squoosh.app
 - 字体优化：https://fonts.google.com（带 `&display=swap` 参数）
-
-</details>
-
-<details>
-<summary>原课开篇导言（保留原文备查）</summary>
-
-> 学习目标：用 Tailwind 一天写完一周的页面 + 看懂浏览器是怎么把 HTML 变成像素的。
 
 </details>
 

@@ -1,6 +1,6 @@
 # 65 LangGraph 持久化与审批恢复
 
-> Agent、工具与可靠执行　·　主课　·　本课焦点：从崩溃窗口推导幂等需求　·　含验收约 3.5 小时
+> Agent、工具与可靠执行　·　主课　·　本课焦点：从崩溃窗口推导幂等需求　·　含验收约 4 小时
 
 ## 引子 · 员工已经收到工单号，流程却显示还没完成。
 
@@ -20,6 +20,8 @@ Checkpointer 在图执行过程中保存状态快照。内存版仅适合当前�
 
 #### InMemory（开发用）
 
+同 `thread_id` 再 `invoke` 会从上次检查点状态接着合并（前提 `messages` 配了 `add_messages`），换 `thread_id` 则完全独立。`MemorySaver` 存进程内存字典，两个硬边界：Python 进程重启全部清零；多实例（4 个 uvicorn worker）时下一轮落到别的实例读不到上一轮状态直接失忆，且无 TTL 内存会涨。只适合本地调试，生产跨实例用 Postgres。
+
 ```python
 from langgraph.checkpoint.memory import MemorySaver
 app = graph.compile(checkpointer=MemorySaver())
@@ -31,6 +33,8 @@ app.invoke({"messages": [...]}, config=config)
 
 #### SQLite（本地持久化）
 
+`agent.db` 落盘所以重启后同 `thread_id` 可恢复。`check_same_thread=False` 必带，否则线程池写库报 ProgrammingError。两边界：async 路由 `ainvoke` 要换 `AsyncSqliteSaver` 防阻塞；SQLite 文件写锁不支持多机并发写（易 locked），多副本换 Postgres。
+
 ```python
 from langgraph.checkpoint.sqlite import SqliteSaver
 import sqlite3
@@ -41,6 +45,8 @@ app = graph.compile(checkpointer=saver)
 
 #### Postgres（生产）
 
+`PostgresSaver` 存共享库供多实例读同一 `thread_id`，`setup()` 首次建表（幂等）。注意版本差异：`from_conn_string` 有的版本返回实例、新版是上下文管理器（或传 `ConnectionPool` 连接池防高并发抢单根连接）。密码走环境变量；checkpoints 表增长快需定期清理旧记录。
+
 ```python
 from langgraph.checkpoint.postgres import PostgresSaver
 saver = PostgresSaver.from_conn_string("postgresql://user:pwd@host/db")
@@ -49,6 +55,8 @@ app = graph.compile(checkpointer=saver)
 ```
 
 #### 时间旅行
+
+`get_state_history` 返回从新到旧的历史快照（`[0]` 最新），挑一条的 `config` 传给 `invoke(None, config=...)` 表示不带新输入、从该历史点分叉重跑后面节点（不物理删旧记录）。核心边界：只能回滚图内状态，外部世界不倒带——重跑第 7 步退款节点会**再退一次钱**，已提交 SQL 和已发邮件也收不回，模型重采样结果也可能不同。调试回放须在测试环境 mock 副作用工具响应，或业务接口做幂等。
 
 ```python
 # 列出所有 checkpoint
@@ -169,6 +177,8 @@ g.add_edge("merge", END)
 
 危险操作前暂停等人：
 
+`interrupt` 靠中断存状态并在恢复时**从头重跑该节点**（这次 interrupt 返回 resume 值）。所以 interrupt 之前的代码会跑两遍——发短信、插库等副作用必须放在 interrupt 成功返回之后，前面只放幂等或只读操作。恢复传 `Command(resume="approve")` 配同一 `thread_id` 和 Checkpointer。
+
 ```python
 from langgraph.types import interrupt, Command
 
@@ -263,7 +273,7 @@ def approve_node(state):
 - 同理，代码里的 `datetime.now()`、随机数 `uuid4()`/`random.random()` 若在决定分支逻辑的节点中，必须生成后存入状态/事件记录，重放时从状态读取固定值，不要重新取当前时间或随机数。
 - 恢复时用的代码版本最好与挂起时兼容（如步骤名称/顺序 schema 版本化），否则旧 checkpoint 用新代码重放也可能走错分支。这就是为什么 LangGraph checkpoint 记录 graph 版本信息，生产上升级图拓扑时要做迁移或新旧版本并行路由。
 
-**原理推演 · 暂停时批准的是哪一版申请？**
+### 原理推演 · 暂停时批准的是哪一版申请？
 
 等待审批时保存草稿号 D7、版本 2 和目标账号。等待期间用户把目标改了，草稿变成版本 3。即使恢复时收到严格的布尔真值，也只表示此前那次确认通过。执行前重新读取当前草稿，比较批准绑定的内容与权限。发现变化就重新请求批准。检查点用于恢复执行位置，不能代替这次业务核对。
 
@@ -300,7 +310,7 @@ langgraph dev   # 本地起 Studio
 
 ## 第 3 步 · 已经批准的动作，为什么仍要防重复
 
-**案例推演（先自己预测结果，再看演示）**
+### 案例推演 · 先预测结果，再看演示
 
 按时间重演。第一次提交用请求号 R7，业务库把 R7、批准范围、参数摘要和回执一起保存。恢复后再次到达写入节点，先核对同一身份和批准内容。R7 对应同一申请就取回原回执，参数变了则报冲突。并发重放还要靠数据库唯一约束和事务兜底。
 
@@ -327,6 +337,8 @@ with TemporaryDirectory() as folder:
 ## 第 4 步 · 用户看到了进度，业务一定完成了吗
 
 ### Streaming：4 种模式
+
+`values` 推完整状态、`updates` 推节点增量做进度、`messages` 推 token 打字机流。解包区别：单模式字符串拿到数据本身，列表模式拿到 `(kind, chunk)` 二元组按 kind 分流渲染。正文结论：流里出过某段文字只代表事件发出过，节点仍可能异常或暂停——“退款成功”以最终落库状态为准。
 
 ```python
 for chunk in app.stream(input, config=cfg, stream_mode="values"):
@@ -365,6 +377,8 @@ for kind, chunk in app.stream(input, config=cfg,
 
 #### 状态设计
 
+`add_messages` 聚合器把节点返回的新消息追加合并（同 id 更新）而非覆盖，漏写它每步返回都会冲掉历史失忆；`intent` 等普通字段默认 LastValue 直接覆盖。细节：`pending_refund` 未初始传值用 `.get()` 防 KeyError；鉴权 `user_id` 放 Context 防节点覆盖；State 须可序列化。
+
 ```python
 from typing import Annotated, TypedDict
 from langgraph.graph.message import add_messages
@@ -377,6 +391,8 @@ class State(TypedDict):
 ```
 
 #### 图结构
+
+按 intent 分流到 RAG、ReAct 子图或人工。`@tool` 用 docstring 和类型注解生成描述与 schema，省略的 docstring 要补上。`amount > 500` 用代码判断审批很好；但 `amount` 参数由模型理解传入，执行退款前必须用 `order_id` 查库核对可退余额与订单状态，不信模型算的数。
 
 ```
 START → classify → conditional:
@@ -409,12 +425,16 @@ def upgrade_vip(user_id: str) -> str:
 
 #### 编译
 
+有 Checkpointer 才能持久化 `interrupt` 供审批恢复；`cs.db` 存了用户聊天与退款隐私，必须把 `cs.db` 和 `*.db-journal` 加进 `.gitignore` 防误传 GitHub。Web 服务关闭时关掉 sqlite 连接，多进程写撞锁换 Postgres；`compile` 也会提前校验条件边目标节点名拼写。
+
 ```python
 saver = SqliteSaver(sqlite3.connect("cs.db", check_same_thread=False))
 app = graph.compile(checkpointer=saver)
 ```
 
 #### 调用
+
+两坑：interrupt 暂停时 `stream` 循环**正常结束不抛错**，查 `__interrupt__` 或 `get_state(config).next` 非空确认还在等审批；恢复必须传 `Command(resume="approve")` 加**同一 `thread_id`**——传新消息 dict 会从 START 重跑。输入消息写普通 role/content 字典即可。
 
 ```python
 config = {"configurable": {"thread_id": "user-42"}}
@@ -513,7 +533,9 @@ python -m examples.approval_lab
 </details>
 
 <details>
-<summary>原课开篇导言（保留原文备查）</summary>
+<summary>原课开篇导言与补充阅读资源汇总（按需展开）</summary>
+
+**原课开篇导言**
 
 > 入门会画图，进阶才能上线。本课覆盖**子图、并行、Send、Checkpointer、人工审批、Streaming、Studio**，并落地一个完整的客服 Agent。
 

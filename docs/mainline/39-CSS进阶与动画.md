@@ -1,6 +1,6 @@
 # 39 CSS进阶与动画
 
-> JavaScript 与浏览器　·　深入　·　本课焦点：让加载提示可停止　·　首轮约 1 小时，精读约 2 小时
+> JavaScript 与浏览器　·　深入　·　本课焦点：让加载提示可停止　·　首轮约 1 小时，精读约 3 小时
 
 ## 引子 · 用户点了取消，为什么还在显示“加载中”？
 
@@ -14,7 +14,7 @@
 
 让提问按钮进入加载状态，按取消时立即恢复按钮和文字。在浏览器的样式面板临时给加载图标加上 `animation: none; transition: none;`，再做一次。如果按钮一直灰着，说明业务逻辑在等待一个可能不会到来的视觉事件。
 
-**案例推演（先自己预测结果，再看演示）**
+### 案例推演 · 先预测结果，再看演示
 
 先让取消操作直接清除 loading 并终止请求，再让样式根据 loading 改变。把过渡时间调到十秒，观察文字和按钮是否仍能立刻恢复。这样就把业务完成时刻和视觉完成时刻分开了。
 
@@ -35,6 +35,8 @@
 
 #### 四个属性
 
+四个参数依次是属性、时长、曲线、延迟。缩写里两个时间顺序固定：`transition: background 0.3s ease 0.1s` 第一个时间是时长 0.3s、第二个是延迟 0.1s，写反变成“等 0.3 秒、0.1 秒瞬间变完”。另外 `display` 和过渡到 `height: auto` 传统不支持平滑插值（手风琴高度动画常栽在这），显式指定过渡属性别滥用 `all`。
+
 ```css
 transition-property: background;     /* 哪个属性 */
 transition-duration: 0.3s;            /* 多久 */
@@ -46,6 +48,8 @@ transition: background 0.3s ease 0.1s;
 ```
 
 #### 缓动函数
+
+缓动曲线纵轴是完成进度、横轴是时间比例，越陡越快。`ease` 慢快慢适合 hover；`ease-in` 加速冲出适合离场；`ease-out` 快起慢停适合弹窗进场。loading 旋转圈必须用 `linear`——用 `ease` 每圈转到 360° 接缝处会减速到 0 再加速，肉眼看着一顿一顿。带负控制点的 cubic-bezier 会让曲线冲过头再回弹。
 
 | 关键字 | 曲线 | 感觉 |
 |--------|------|------|
@@ -162,7 +166,7 @@ body {
 
 </details>
 
-**机制串讲 · CSS 变量不是变量，是沿 DOM 树继承的自定义属性**
+### 机制串讲 · CSS 变量不是变量，是沿 DOM 树继承的自定义属性
 
 CSS 自定义属性 `var(--color)` 之所以做主题切换这么顺，是因为它遵循普通 CSS 属性的所有规则：声明在 `:root`（html 元素）上的变量会沿 DOM 树向下继承给所有子元素，局部元素可以用同名变量覆盖局部作用域（比如某个卡片里换一套强调色），同样的优先级规则也适用。所以你给 `<html data-theme="dark">` 只改一个属性，匹配 `[data-theme="dark"]` 的那组变量重新声明后，整棵树里引用 `var(--color-bg)` 的节点全部一起换色——变化只有一个源头。
 
@@ -171,6 +175,8 @@ CSS 自定义属性 `var(--color)` 之所以做主题切换这么顺，是因为
 ### CSS 变量 var(--name)
 
 #### 基础语法
+
+CSS 变量以 `--` 开头、用 `var()` 读取，靠继承从 `:root`（即 `<html>`）传到全站。两个规则：引用必须写 `var(--primary)`，直接写 `--primary` 会被当无效声明丢弃；`var(--primary, #000)` 第二个参数是变量未定义时的兜底值，写组件默认值很好用。变量名区分大小写，`--Primary` 和 `--primary` 是两个变量。
 
 ```css
 :root {
@@ -190,6 +196,8 @@ CSS 自定义属性 `var(--color)` 之所以做主题切换这么顺，是因为
 
 #### 局部变量
 
+`.card` 上的变量对自身和所有后代生效。第二块 `.card.compact` 是复合选择器（两类同时满足、中间无空格；写成 `.card .compact` 就变成后代选择器了），优先级高于 `.card`，所以紧凑卡片内边距变 12px 而普通卡仍是 24px。本质：CSS 变量就是普通 CSS 属性，同样遵守层叠优先级和继承。
+
 ```css
 .card {
   --card-padding: 24px;
@@ -202,6 +210,8 @@ CSS 自定义属性 `var(--color)` 之所以做主题切换这么顺，是因为
 
 #### 与 JS 交互
 
+Sass 变量编译期就替换成死值改不了，CSS 变量活在运行时能被 JS 动态改。`document.documentElement` 就是 `<html>`（对应 `:root`），在上面 `setProperty('--primary', ...)` 是行内样式优先级高过 `:root` 规则，所以所有引用 `var(--primary)` 处立即换肤。调 `style.removeProperty('--primary')` 即可还原样式表默认值，比逐个元素改颜色高效。
+
 ```js
 document.documentElement.style.setProperty('--primary', '#ff0000');
 ```
@@ -213,6 +223,8 @@ document.documentElement.style.setProperty('--primary', '#ff0000');
 ### transform 变换
 
 #### 四大基础
+
+transform 只改视觉绘制、不改布局占位，所以元素移走了原空位还在、兄弟不被挤开，也不触发 Reflow。`translate(x, y)` 正 y 向下、`rotate` 正角度顺时针、`scale` 是无单位倍数。组合变换按从左到右顺序作用，旋转后再平移方向会跟着偏；`translate` 百分比参照自身宽高，居中常用 `translate(-50%, -50%)`。
 
 ```css
 transform: translate(100px, 50px);  /* 平移 */
@@ -233,6 +245,8 @@ transform: translate(50%, -50%) rotate(45deg) scale(1.2);
 
 #### 3D 变换
 
+两种 perspective 别混：`perspective: 1000px` 独立属性写父容器上，所有子元素共享同一视点（九宫格翻转更统一）；`transform: perspective(800px)` 函数只作用于当前元素。数值是虚拟眼睛距离，越小变形越夸张。只写 `rotateY` 不配透视时用正交投影没有“近大远小”，看起来只是把正方形压扁而非立体翻转。
+
 ```css
 .card {
   transform: perspective(800px) rotateY(20deg);
@@ -249,6 +263,8 @@ transform: translate(50%, -50%) rotate(45deg) scale(1.2);
 
 变换的"轴心"，默认是元素中心。
 
+默认 `transform-origin: 50% 50%` 绕元素中心旋转或缩放；改成 `top left`（即 `0 0`）后左上角被钉死不动，整个盒子绕左上角甩出去。取值可用关键字、两个百分比/像素（如 `100% 0` 右上角）或 3D 第三个 Z 值。做侧边抽屉展开时常写 `left center` 把轴心定在左侧。
+
 ```css
 .box {
   transform-origin: top left;   /* 从左上角旋转 */
@@ -256,7 +272,7 @@ transform: translate(50%, -50%) rotate(45deg) scale(1.2);
 }
 ```
 
-**原理推演 · 位移看起来一样，旁边的元素为什么不跟着动？**
+### 原理推演 · 位移看起来一样，旁边的元素为什么不跟着动？
 
 把来源卡片向右平移 20px，观察下一张卡片的位置。transform 改变视觉呈现，正常文档流仍按原来的占位安排邻居。改成增加左侧外边距就可能挤动周围内容。需要腾出阅读空间时应该调整布局，仅仅做提示动效时才考虑视觉位移。
 
@@ -363,6 +379,8 @@ button:not([disabled]):hover { background: blue; }
 
 #### 基础
 
+transition 只定义起点终点且靠交互触发，keyframes 能用多个百分比编排中间状态、配 animation 后元素一出现就自动播。百分比是单轮时间进度：`bounce 1s` 下 50% 在第 0.5 秒，向上跳 30px 后 100%（第 1 秒）回原位，`infinite` 无限循环。`animation-duration` 不写默认 `0s` 动画瞬间跑完，必须给。
+
 ```css
 @keyframes bounce {
   0%   { transform: translateY(0); }
@@ -376,6 +394,8 @@ button:not([disabled]):hover { background: blue; }
 ```
 
 #### 全部属性
+
+前 4 个同 transition（duration 必写否则默认 0s 秒完），后 4 个专属项决定循环效果：`iteration-count` 管次数（数字或 infinite）；`direction: alternate` 奇偶轮正反交替，往复摆动不瞬移；`fill-mode: forwards` 让有限动画停在最后一帧（fadeOut 后保持透明不闪回）；`play-state: paused` 配合 JS 做悬停暂停。缩写两个时间仍是先时长后延迟。
 
 ```css
 animation-name: bounce;
@@ -393,6 +413,8 @@ animation: bounce 1s ease 0s infinite alternate forwards;
 
 #### 案例：加载旋转图标
 
+静态圆环四步：宽高 32px、`border-radius: 50%` 切圆、4px 浅灰边框、`border-top-color` 只把上边染蓝。最后一步是关键——三灰一蓝才有不对称缺口，若四边同色转起来视觉上看不出在动。`to { rotate 360deg }` 省略的 from 默认 0deg；`linear` 匀速保证循环接缝不减速。可配 `prefers-reduced-motion` 给敏感用户减动效。
+
 ```css
 @keyframes spin {
   to { transform: rotate(360deg); }
@@ -407,7 +429,7 @@ animation: bounce 1s ease 0s infinite alternate forwards;
 }
 ```
 
-**机制串讲 · transform 改外观不改盒子，transition 和 keyframes 只是两种时间驱动器**
+### 机制串讲 · transform 改外观不改盒子，transition 和 keyframes 只是两种时间驱动器
 
 先把 transform 为什么和动画放在一起讲清楚：修改元素普通的 width、top、left，会改变它在文档流里占据的几何位置，浏览器必须重新算布局（重排），旁边的元素可能被挤动；`transform: translate(...)` 只改变元素画出来时的视觉变换，不动它在布局里的位置和其他元素的位置，计算主要交给合成层，所以动画首选 transform 和 opacity。这不是背口诀，而是渲染管线的直接推论——第 40 课会看到完整的管线图。
 
@@ -425,6 +447,8 @@ transition 和 keyframes 的差别则纯粹是“谁决定时间点”：transit
 #### 纯 CSS 模态框（无 JS）
 
 利用 `:target` 伪类：
+
+点 `<a href="#modal">` 改 URL hash，让 `id="modal"` 命中 `.modal:target` 显示弹窗；关闭链接 `href="#"` 清掉 hash 使弹窗隐藏。纯 CSS 方案省事但有两个短板：不支持 Esc 关闭；`href="#"` 会把页面滚动位置跳回顶部。想避免跳顶可指向不破坏布局的锚点，或直接上原生 `<dialog>`。
 
 ```html
 <a href="#modal">打开</a>
@@ -472,6 +496,8 @@ transition 和 keyframes 的差别则纯粹是“谁决定时间点”：transit
 
 #### Apple 风格按钮
 
+微渐变 `linear-gradient(180deg, ...)` 从上到下浅蓝到深蓝模拟光照立体感；`border-radius: 980px` 故意写得远超按钮半高，浏览器会钳到半高上限，于是四角成标准胶囊形。若加 hover 动效，按下 `:active` 可配 `scale(0.97)` 做回弹反馈；优先过渡 `transform`/`opacity`，少让大面积阴影每帧剧变。
+
 ```html
 <button class="apple-btn">购买 →</button>
 
@@ -500,6 +526,8 @@ transition 和 keyframes 的差别则纯粹是“谁决定时间点”：transit
 ```
 
 #### 滚动驱动动画（@scroll-timeline）
+
+`animation-timeline: view()` 把动画进度从时间改成元素在视口里的滚动位置；`animation-range: entry 0% cover 30%` 限定只在刚进入视口到覆盖 30% 这段区间播放。因为是进度驱动，往回滚动画会反向回退，不需要 JS 监听 scroll。工程上建议套 `@supports (animation-timeline: view())` 做老浏览器降级，并给 `prefers-reduced-motion` 关掉位移。
 
 ```css
 @keyframes fadeIn {
@@ -668,7 +696,11 @@ text-shadow:
 </details>
 
 <details>
-<summary>原课补充阅读与外链资源汇总</summary>
+<summary>原课开篇导言与补充阅读资源汇总（按需展开）</summary>
+
+**原课开篇导言**
+
+> 学习目标：让网页"会动"。掌握主题切换、过渡、关键帧动画、滚动驱动动画。
 
 **资源**
 
@@ -677,13 +709,6 @@ text-shadow:
 - clip-path 工具：https://bennettfeely.com/clippy
 - CSS-Tricks：https://css-tricks.com
 - 渐变生成：https://cssgradient.io
-
-</details>
-
-<details>
-<summary>原课开篇导言（保留原文备查）</summary>
-
-> 学习目标：让网页"会动"。掌握主题切换、过渡、关键帧动画、滚动驱动动画。
 
 </details>
 

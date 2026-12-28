@@ -1,6 +1,6 @@
 # 62 Agent全景与5模式
 
-> Agent、工具与可靠执行　·　主课　·　本课焦点：给问题选择最小执行方式　·　含验收约 3 小时
+> Agent、工具与可靠执行　·　主课　·　本课焦点：给问题选择最小执行方式　·　含验收约 3.5 小时
 
 ## 引子 · 一个能查制度的服务台，需要自己规划步骤吗？
 
@@ -65,7 +65,7 @@
 
 ## 第 2 步 · 当下一步取决于上一步的观察
 
-**案例推演（先自己预测结果，再看演示）**
+### 案例推演 · 先预测结果，再看演示
 
 从“等了三天”开始画分支。先查本人可见的工单，若已办结就返回回执，若仍在审批就查当前节点，若查不到就停止并请用户核对编号。分支少且稳定时直接编码就够了。只有后续调查路径难以预先列全，才考虑让模型在受限工具里选下一步。
 
@@ -78,6 +78,8 @@
 #### 基础原子：Augmented LLM
 
 LLM ＋ **检索 ＋ 工具 ＋ 记忆**。这是后面所有模式的"原子"。
+
+这段只调了一次 `messages.create` 传 `tools`——它只是声明“有这些工具可用”，模型若决定用会返回 `stop_reason="tool_use"`，后续执行搜索、回填结果仍是你的 Python 循环干的（即增强型 LLM 原子）。分界：工作流（链/路由/并行/评估循环）由你代码写死步骤与分支，自主 Agent 才把下一步路线交给模型。原则：一次增强调用能解决别上循环；检查 `stop_reason` 也留意 `max_tokens` 截断。
 
 ```python
 from anthropic import Anthropic
@@ -104,6 +106,8 @@ print(response)
 #### Prompt Chaining（顺序链）
 
 把任务拆成有先后的几个 LLM 调用。
+
+拆成“先大纲→再正文→再润色”三次串行调用，好处是每步任务短聚焦可单步调、中间能插 Python 门控（如大纲不足 3 节带批评重跑，省得拿烂大纲花 2048 token 写全篇）、出错好定位；代价是串行延迟叠加和上游错放大到下游。代码细节：`.content[0].text` 在开启 thinking 块时不一定是文本，改筛 `b.type == "text"` 拼接；步间传结构化大纲比传散文更稳。
 
 ```python
 def write_blog(topic: str) -> str:
@@ -135,6 +139,8 @@ def write_blog(topic: str) -> str:
 
 先分类，再路由到不同的专门 prompt 或模型。
 
+小模型 `max_tokens=20` 分类再 Python if 分流省成本，但 `if "退款" in cls` 子串匹配很脆：模型若回 `"退款/技术"` 会误判进退款。稳妥用强制枚举 tool_choice 或精确等值白名单（`cls.strip()` 匹配固定标签），并加第 4 类 `other` 兜底（如问公司地址硬塞三类必错配）。还要测多意图消息（“退款没到顺便问开发票”），单标签路由会漏掉一半意图——路由分错是下游天花板。
+
 ```python
 def route(user_msg: str):
     cls = client.messages.create(
@@ -161,6 +167,8 @@ def route(user_msg: str):
 两种玩法：
 - **Sectioning**：任务切片，并行处理（翻译大文档 → 切段 → 并行）
 - **Voting**：同一问题多次问，投票/取最优
+
+三路并发总耗时接近最慢一路；`dict(results)` 按角度名查结论。代码是切侧面的 Sectioning，Voting 同题问 N 次成本乘 N。防护：gather 默认一错全抛，容忍部分失败加 `return_exceptions=True`；并发大用 `Semaphore` 限流防 429；切片翻译带统一术语表防割裂。
 
 ```python
 import asyncio
@@ -212,6 +220,8 @@ def orchestrator(goal: str):
 
 生成 → 让另一个 LLM 评分 → 不达标就改 → 循环。
 
+生成-评审循环上限 3 轮，适合代码测试等可迭代改善任务，评委标准飘忽只会空转烧钱。三个成败细节：① 下一轮 prompt 必须带上评委的具体 `feedback`（只塞旧稿模型不知哪里不好只能瞎改）；② 别用 `"PASS" in review` 子串判过（“还不能算 PASS”会假过），用结构化布尔字段；③ 记录历史评分最高稿返回最佳版而非默认最后一版，并固定评委 rubric 与低温度（3 轮最多 6 次调用先算成本）。
+
 ```python
 def write_with_review(prompt: str, max_rounds=3):
     draft = ""
@@ -240,6 +250,8 @@ def write_with_review(prompt: str, max_rounds=3):
 #### 终极模式：真·Agent（自主循环）
 
 不固定流程，让 LLM 自己看 tool_use 决定下一步：
+
+自主 Agent 由模型决定下一步（调哪个工具或收工），代码只机械执行。三处安全栏必补：显式分支处理 `stop_reason`——若是 `max_tokens` 截断可能筛出空 `tool_results`，append 空 content 会报 400 或死循环；`while True` 改成有限 `max_steps` 步数上限防烧 token；`run_tool` 执行前校验参数并给写操作加审批/超时防注入滥用。长任务还需上下文摘要防历史膨胀。
 
 ```python
 def agent_loop(user_msg, tools):
@@ -271,13 +283,15 @@ def agent_loop(user_msg, tools):
 6. **人在环上**：危险操作（删数据、付钱、发邮件）必须问人。
 7. **可重放**：保存所有 messages，便于复现 bug。
 
-**原理推演 · 多一次模型判断，最少需要换回什么？**
+### 原理推演 · 多一次模型判断，最少需要换回什么？
 
 假设一百个任务里，固定流程能解决 85 个。加一个动态路由后，原来失败的 15 个里有 8 个被修好，原来成功的又有 5 个走错分支。新版本净增 3 个成功任务。如果路由在每个任务上都执行，就多花了 100 次模型调用。试着只把能识别出的疑难请求交给路由，再重测新增成功、误分和调用成本。
 
 把新解决、原本成功却改错、两版都失败的任务各挑一条复演。只有同时统计得到和失去的结果，才能判断是否值得多付一次调用开销。
 
 ### 本课实战：5 模式各做一个 Demo
+
+注意 Demo 4 Orchestrator-Workers 和固定切片的区别：子任务由编排 LLM 按当前输入现场拆（换家公司子题就变），写死 5 个固定子题就做成了普通并行。练法给每个 Demo 喂一条刁难输入（混合意图测路由、单 worker 抛错测 gather、苛刻 rubric 测原地打转），README 写三行：适用任务、故意失败现象、一轮真实调用次数与耗时 token。
 
 每个 demo < 100 行，全部跑通：
 
@@ -327,6 +341,8 @@ def agent_loop(user_msg, tools):
 
 ### 真实生产案例
 
+真实产品多是“工作流骨架 + 局部 Agent + 模型路由”组合：Cursor 补全用小快模型、复杂编辑用强模型路由分工；Claude Code 派子 Agent（Task）核心价值是**上下文隔离**——子 Agent 吞掉翻几十个文件的噪音只回几百字结论，主上下文不被塞爆；Copilot Workspace 用固定 Workflow 换可预测可审查。表是阶段快照别死背；自己上多 Agent 前先说清收益（并行/隔离/权限），说不清就用单 Agent。
+
 | 产品 | 用什么 |
 |---|---|
 | **Cursor** | 自研 Orchestrator-Workers + Tool Use，外加多模型路由 |
@@ -365,13 +381,6 @@ def agent_loop(user_msg, tools):
 - Anthropic Cookbook · Agents 章
 - LangChain, *Multi-Agent Systems* 文档
 - Claude Code 内部架构博客（Anthropic 2025）
-
-</details>
-
-<details>
-<summary>原课开篇导言（保留原文备查）</summary>
-
-> 这一周不写多少代码，但**这是整本路线最关键的一周**。看不懂 Agent 的本质，后面框架学得越多越乱。
 
 </details>
 

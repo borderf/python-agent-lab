@@ -1,6 +1,6 @@
 # 35 DOM与事件
 
-> JavaScript 与浏览器　·　主课　·　本课焦点：用事件更新页面　·　含验收约 2.5 小时
+> JavaScript 与浏览器　·　主课　·　本课焦点：用事件更新页面　·　含验收约 3 小时
 
 ## 引子 · 用户输入了一对尖括号，页面应该显示什么？
 
@@ -45,6 +45,8 @@ document
 
 #### BOM = 浏览器对象模型
 
+DOM 管网页文档树，BOM 管窗口、历史、地址栏，这些对象都挂在 `window` 下。改 `location.href` 即跳页，`history.back()` 后退，`history.pushState` 改 URL 不刷新（前端路由基础）。判断浏览器能力别信易伪造的 `navigator.userAgent`，写 `'localStorage' in window` 特性检测更准。
+
 | 对象 | 作用 | 例子 |
 |---|---|---|
 | `window` | 顶层对象（全局） | `window.alert()` |
@@ -56,6 +58,8 @@ document
 ### 增删改查
 
 #### 创建 + 插入
+
+`createElement` 只在内存造节点，直到 `appendChild` 挂进 body 才显示；若节点已在页面别处，`appendChild` 是把它移动到新位置而非复制。新老 API 区别在“谁当主语”：老写法由父容器调（`insertBefore`/`removeChild`）；现代 `append`/`prepend` 还能直接收字符串，`replaceWith`/`remove` 直接对自己调，不用先找父节点。
 
 ```javascript
 const div = document.createElement('div');
@@ -75,6 +79,8 @@ oldNode.remove();                // 删除自己
 ```
 
 #### 修改属性
+
+`classList.toggle('open')` 防类名重复；`dataset.userId` 对应 `data-user-id`，读出的是字符串需自转数字。重点坑是 `disabled` 布尔属性只看在不在、不看值：`setAttribute('disabled', 'false')` 照样禁用！解除要 `removeAttribute('disabled')` 或 `el.disabled = false`。
 
 ```javascript
 // classList（推荐）
@@ -106,6 +112,8 @@ el.removeAttribute('disabled');
 | `innerText` | 纯文本（受 CSS 影响，会触发重排） | ✅ 安全 |
 | `innerHTML` | **解析 HTML** | ⚠️ XSS 风险 |
 
+`textContent` 把内容当纯文本，赋 `<b>你好</b>` 会原样显示尖括号；`innerHTML` 会走 HTML 解析器变成真标签。若 `userInput` 来自用户评论，`innerHTML` 会把 `<img src=x onerror="...">` 当代码执行盗取 Cookie（XSS）。原则：用户输入一律用 `textContent`；非展示富文本不可时，先用 DOMPurify 消毒再赋值。
+
 ```javascript
 el.textContent = '<b>你好</b>';   // 显示字面量 <b>你好</b>
 el.innerHTML = '<b>你好</b>';     // 显示加粗的 你好
@@ -119,7 +127,7 @@ el.textContent = userInput; // ✅
 
 给表单下方再放一个空的 `<ul id="sources"></ul>` 保存来源。新问题提交时先清空旧来源，否则用户会把上一次的引用当成本次证据。
 
-**案例推演（先自己预测结果，再看演示）**
+### 案例推演 · 先预测结果，再看演示
 
 提交时用 `event.preventDefault()` 保持页面，再用 `sources.replaceChildren()` 清除旧引用，最后把问题赋给 `output.textContent`。从树上看，output 里面只增加一个文本节点，浏览器没有创建 b 元素。
 
@@ -146,6 +154,8 @@ el.textContent = userInput; // ✅
 ### 事件 = 用户与页面的对话
 
 #### 基本绑定
+
+三点记牢：绑定写 `handleClick` 不带括号，写 `handleClick()` 会立刻执行并把返回值 undefined 当监听器；`removeEventListener` 要传当初同一个函数引用，注册用匿名箭头后面换一个新箭头是删不掉的；第三参数 `once: true` 触发一次自动解绑，`passive: true` 常用于滚动事件承诺不阻止默认行为以提升流畅度。
 
 ```javascript
 const btn = document.querySelector('#btn');
@@ -210,6 +220,8 @@ inner.addEventListener('click', () => console.log('内层'));
 
 > 💡 **核心思想**：把监听器绑在父元素上，通过 `e.target` 判断真正被点的子元素。
 
+事件委托利用冒泡把监听器只绑在父 `ul` 上，后动态新增的 `<li>` 也自动生效。别直接用 `e.target.tagName === 'LI'`：若 `li` 里包了 `<span>`，点到文字时 `e.target` 是 span 会漏判！改用 `e.target.closest('li')` 从被点元素向上找最近的 `li`，必要时用 `ul.contains(...)` 确认在本列表内。
+
 ```javascript
 // ❌ 笨办法：每个 li 都绑监听器（100 个就 100 个）
 document.querySelectorAll('li').forEach(li => {
@@ -230,13 +242,13 @@ ul.addEventListener('click', (e) => {
 
 **优点**：性能好、动态元素自动响应、内存占用低。
 
-**机制串讲 · DOM 是活的节点树，事件沿着树的路径走**
+### 机制串讲 · DOM 是活的节点树，事件沿着树的路径走
 
 DOM 不是 HTML 文本本身，而是浏览器按 HTML 解析出来的一棵常驻内存的对象树：HTML 字符串就像建筑物的图纸，DOM 是已经盖好的房子。`createElement`、`appendChild`、`remove` 改的是这棵树的节点指针和父子关系，浏览器随后按需重新计算样式、布局和绘制；频繁在循环里插节点或反复读取布局信息（如 offsetWidth）会迫使浏览器反复重排，所以批量修改用 `DocumentFragment` 或先拼好再一次性插入会快得多。
 
 事件流就是沿着这棵树上某个节点的祖先链派发的：从 window 一路往下到目标节点叫捕获阶段，在目标上触发后，再沿原路往上冒泡叫冒泡阶段。事件委托只是利用“子节点的点击一定会冒泡到父节点”这条物理性质：把监听器挂在父元素上，在回调里通过 `event.target.closest('button')` 找出真正被点的按钮——好处不只是少绑几百个监听器，更在于后来动态新增的列表项自动拥有同样的交互。`preventDefault()` 拦的是浏览器默认动作（比如表单提交或链接跳转），`stopPropagation()` 拦的是传播，两者解决不同问题，混用常导致“事件明明触发了却不冒泡”的困惑。
 
-**原理推演 · 点击按钮里的图标，为什么找不到工单号？**
+### 原理推演 · 点击按钮里的图标，为什么找不到工单号？
 
 事件监听器挂在列表上，点击按钮中的图标时，target 可能是图标，currentTarget 是列表。先确认 target 是 Element，再用 `event.target.closest('button[data-id]')` 向上找按钮，最后核对按钮在当前列表范围内。阻止默认跳转用 preventDefault，阻止继续冒泡用 stopPropagation，二者解决的问题不同。
 
@@ -303,6 +315,8 @@ document.addEventListener('mouseup', () => dragging = false);
 #### 防抖（debounce）：只执行最后一次
 
 > 📖 **场景**：搜索框输入完毕再请求、窗口 resize 完成才计算。
+
+防抖包装函数每次触发先 `clearTimeout` 取消旧定时器再重约 500ms，手停下才发一次请求；`fn.apply(this, args)` 保住参数 `e.target.value`。两个实战坑：闭包里的 `timer` 按实例独立，两个搜索框共用一个防抖实例会互相取消，要各建各的；防抖只减少发送次数，已发出的旧请求若晚于新响应返回会覆盖新结果，可用 `AbortController` 取消旧请求。
 
 ```javascript
 function debounce(fn, delay = 300) {
@@ -378,7 +392,7 @@ new MutationObserver(records => { /* ... */ })
 
 </details>
 
-**机制串讲 · 防抖、节流、rAF、Observer 的共同目标：别拖慢主线程**
+### 机制串讲 · 防抖、节流、rAF、Observer 的共同目标：别拖慢主线程
 
 刷新率为 60 Hz 时，相邻两帧只隔约 16.7 毫秒。滚动或 resize 一秒能触发几十上百次，如果每次回调都做复杂计算，主线程就被占满，页面掉帧卡顿；防抖（等用户停下来再算）和节流（固定时间间隔最多算一次）都是把执行频率降到合理水平。`requestAnimationFrame` 更进一步：它和浏览器下一次绘制对齐，保证你改完样式后刚好赶上下一次帧刷新，不会在一帧里反复改样式触发多次布局。
 
@@ -459,20 +473,17 @@ document.getElementsByTagName('div');
 </details>
 
 <details>
-<summary>原课补充阅读与外链资源汇总</summary>
+<summary>原课开篇导言与补充阅读资源汇总（按需展开）</summary>
+
+**原课开篇导言**
+
+> 💡 **本课目标**：让 JavaScript 真正能"操控网页"——点按钮、改文字、加元素、监听用户行为。这是前端的"灵魂"。
 
 **资源**
 
 - MDN [DOM 文档](https://developer.mozilla.org/zh-CN/docs/Web/API/Document_Object_Model)
 - [JavaScript.info DOM 章节](https://zh.javascript.info/document)
 - 张鑫旭《现代 Web 布局》
-
-</details>
-
-<details>
-<summary>原课开篇导言（保留原文备查）</summary>
-
-> 💡 **本课目标**：让 JavaScript 真正能"操控网页"——点按钮、改文字、加元素、监听用户行为。这是前端的"灵魂"。
 
 </details>
 

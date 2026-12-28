@@ -1,6 +1,6 @@
 # 13 类型系统与Pydantic
 
-> Python 与工程化　·　主课　·　本课焦点：分清缺字段、零和字符串　·　含验收约 3 小时
+> Python 与工程化　·　主课　·　本课焦点：分清缺字段、零和字符串　·　含验收约 3.5 小时
 
 ## 引子 · 没填、填了零、填了文字，后端该怎么分？
 
@@ -22,7 +22,7 @@ for row in [{}, {"retries": 0}, {"retries": "0"}, {"retries": None}]:
 ```
 看第二行输出。两列分别是 `2` 和 `0`。前者用真假判断做选择，后者只在找不到键时采用默认值。改用 get 的默认参数能保住整数零，却也放过了字符串和显式的 None。现在需要一份约定来描述允许的数据。
 
-### 为什么需要类型注解？📜
+### 为什么需要类型注解？
 
 **类比**：写代码 = 签合同。
 - 没注解：合同上写"甲方给乙方东西"——给啥？什么时候？数量？全凭口头约定，扯皮起步。
@@ -42,7 +42,7 @@ def add(a: int, b: int) -> int:
 
 > 💡 **划重点**：Python 是**动态类型**语言，注解**不会在运行时检查**（除非你用 Pydantic / typeguard）。它是给**人和工具**看的。
 
-### 基础类型注解 🧱
+### 基础类型注解
 
 ```python
 name: str = "Alice"
@@ -65,7 +65,9 @@ def greet(name: str, times: int = 1) -> None:
 
 给函数标上 `retries: int`，然后传字符串。普通 Python 调用不会自动检查这条注解。开发时可以检查已写出的调用，但外部明天发来的 JSON 还没出现。
 
-### TypedDict：给字典加结构 📋
+### TypedDict：给字典加结构
+
+`TypedDict` 只是给普通字典贴了一张“键值结构说明书”，运行起来 `u` 的 `type` 依然是 `dict`。下面 `bad` 既把 `id` 传成了字符串 `"1"`，又漏了 `name` 和 `email`：mypy 会把这两处都标错，但你直接 `python` 运行它根本不会抛异常。另外默认 `total=True` 要求键全齐，可选字段用 `NotRequired[...]` 包起来（如 `age: NotRequired[int]`）。
 
 ```python
 from typing import TypedDict
@@ -81,7 +83,9 @@ bad: User = {"id": "1"}                                       # mypy 报错
 
 适合处理 JSON / API 响应。
 
-### 类型别名：给复杂类型起小名 🏷️
+### 类型别名：给复杂类型起小名
+
+`type UserId = int` 是 Python 3.12 才支持的类型别名语法（3.11 直接 SyntaxError），它只是给 `int` 起了个好听的名字，不是新类型——所以 `add_one` 传普通 int 即可，传错类型 Python 运行时不拦。最后一行 `type JSON` 用 `|` 联合和引号包着的递归引用 `"JSON"`，精确表达了“JSON 可以是嵌套字典、列表或基本值”的树状结构。
 
 ```python
 type UserId = int                       # Python 3.12+ 新语法
@@ -92,15 +96,17 @@ def add_one(uid: UserId) -> UserId:
     return uid + 1
 ```
 
-**机制串讲 · 前七种类型工具都在描述“数据形状”，但时间点不同**
+### 机制串讲 · 前七种类型工具都在描述“数据形状”，但时间点不同
 
 typing 模块里最该建立的心智是：注解只是写在函数和变量旁边的契约文本，Python 解释器运行时默认根本不检查它。那么泛型、Protocol、TypedDict 各自在补哪块拼图？普通注解 `def f(x: int)` 只能固定一个具体类型；当你写“传入列表装什么类型，返回元素就是什么类型”时，需要一个占位变量，这就是 TypeVar——它描述的是参数与返回值之间的类型关系，而不只是某个固定类型。Protocol 和 TypedDict 则对应两类没有继承关系的结构：前者检查“有没有实现这些方法”，后者检查“这个普通字典的键和值类型对不对”。
 
 为什么 Python 会同时有 Protocol 和继承自父类的类型检查？因为 Python 本来就是鸭子类型：一个函数调用 `items.append(x)` 时，它真正依赖的是“有 append 方法”这个行为，而不是 `items` 必须继承 `list` 这个血统。Protocol 把这份隐含的行为契约显式写出来让 mypy 检查，但又不需要像 Java 的 interface 那样强迫调用方在类定义里写 `implements`。
 
-### mypy：静态类型检查 🔍
+### mypy：静态类型检查
 
 安装：
+
+mypy 只读代码做静态分析、不执行程序。这段例子最有意思的对比是：`add("1", 2)` 在 Python 运行时会因 `"1" + 2` 报 TypeError，而 `add("1", "2")` 运行时会悄悄拼出字符串 `"12"` 不报错——后者正是 mypy 能提前救你的地方。装完在 `pyproject.toml` 里逐步开严格规则（比如强制函数写返回类型），老项目别一下全开。
 
 ```bash
 pip install mypy
@@ -132,7 +138,7 @@ strict = true                  # 全部最严格
 disallow_untyped_defs = true   # 函数必须写注解
 ```
 
-### typing 模块进阶 🛠️
+### typing 模块进阶
 
 | 注解 | 含义 | 例子 |
 |------|------|------|
@@ -157,7 +163,7 @@ def apply(fn: Callable[[int], int], x: int) -> int:
 print(apply(lambda n: n * 2, 5))      # 10
 ```
 
-#### 🎯 动手练习 8.1
+#### 动手练习 8.1
 写一个 `parse_age(value: str | int) -> int`，传字符串和整数都能解析，非数字字符串抛 `ValueError`。
 
 <details>
@@ -175,9 +181,11 @@ print(parse_age(18), parse_age("20"))     # 18 20
 ```
 </details>
 
-### 泛型 TypeVar：给容器一个"占位符" 📦
+### 泛型 TypeVar：给容器一个"占位符"
 
 如果你写了一个"装任何类型的栈"，你不希望写两次（一次给 int 一次给 str）：
+
+`T = TypeVar("T")` 是一个“类型占位变量”，配合 `Generic[T]` 声明这是一个泛型栈。当你写 `s: Stack[int]` 时，就等于告诉 mypy 这个实例里 `T` 固定是 `int`，于是 `s.push("oops")` 传字符串会被 mypy 直接报错，而 `pop` 返回值也被推断成 `int`。和 TypedDict 一样，这套约束只在 mypy/pyright 静态检查阶段有效，直接运行 Python 不会拦。
 
 ```python
 from typing import TypeVar, Generic
@@ -203,7 +211,7 @@ s.push("oops")     # mypy 报错：期望 int，得到 str
 
 **认准 Pydantic v2 写法**：仓库锁定 `pydantic==2.14.3`。本课与后面 FastAPI 代码统一用 v2 API：`model_validate()`、`model_dump()`、`field_validator`；网上常见的 `parse_obj`、`dict()`、`class Config` 属于 v1 写法，混用会得到弃用警告或直接报错。课内表格里的 `EmailStr` 需要额外安装 `pydantic[email]`（不在主仓库依赖里），本仓库练习用普通 `str` 校验即可。
 
-**案例推演（先自己预测结果，再看演示）**
+### 案例推演 · 先预测结果，再看演示
 
 用 `retries: int = Field(default=2, ge=0, strict=True)` 描述这条规则。缺字段才取默认值，数字 0 原样保留，字符串 `"0"` 和 null 都会失败。去掉 strict 再送一次字符串，就能看出类型转换发生在哪一步。
 
@@ -222,7 +230,7 @@ for row in [{}, {"retries": 0}, {"retries": "0"}, {"retries": None}]:
 ```
 依次得到 2、0、拒绝、拒绝。再加上 `{"retries": True}`，确认布尔值也被拒绝。
 
-### Pydantic v2：数据校验之王 🛡️
+### Pydantic v2：数据校验之王
 
 把年龄 `"18"` 交给一个只写了 `age: int` 的普通 dataclass，自动生成的构造函数会直接保存字符串。Pydantic 会按字段规则解析输入，默认的整数校验可以把它转成 18。若开启严格校验，字符串就会被拒绝。选哪种取决于协议是否允许客户端用文字表示数字。
 
@@ -278,6 +286,8 @@ email
 
 #### 序列化：model_dump / model_dump_json
 
+Pydantic 实例不能直接丢给标准库 `json.dumps`，要用这两个导出方法。`model_dump()` 返回 Python 字典（嵌套模型也递归转字典），但里面若含 `datetime` 等对象仍是原类型，直接 `json.dumps` 可能报错，要加 `mode="json"` 把值也转成 JSON 兼容格式。`model_dump_json(indent=2)` 一步到位直接返回 JSON **字符串**（不是写文件）。
+
 ```python
 print(u.model_dump())              # 转 dict
 print(u.model_dump_json(indent=2)) # 转 JSON
@@ -285,13 +295,15 @@ print(u.model_dump_json(indent=2)) # 转 JSON
 
 #### 反序列化
 
+`data` 是一个装 JSON 文本的字符串，`model_validate_json` 一口气做两件事：先把 JSON 解析成字典，再按 `User` 模型校验字段是否齐全、类型对不对，通过后返回真正的 `User` 实例 `u2`。这和 `json.loads` 的差别就在第二步——后者只给普通字典不管内容对不对。一旦缺字段或类型不对会抛 `ValidationError` 并列出具体字段原因；若你手里已经是字典，改用 `model_validate(dict)`。
+
 ```python
 data = '{"id": 2, "name": "Bob", "age": 30, "email": "b@x.com"}'
 u2 = User.model_validate_json(data)
 print(u2)
 ```
 
-**机制串讲 · 为什么有了 mypy 还要 Pydantic：信任边界不一样**
+### 机制串讲 · 为什么有了 mypy 还要 Pydantic：信任边界不一样
 
 这一课最容易被看成“先学 typing 再学 Pydantic 两套库”，其实两者处理的时间点完全不同。mypy 在你还没运行程序时扫描代码，看的是函数之间传递的类型是否匹配；程序一旦上线运行，外部世界（HTTP 请求体、配置文件、大模型输出）送来的就是一个普通 dict 或 JSON 字符串，mypy 在运行时完全不在场。Pydantic 的工作就是在“数据进门的瞬间”按 BaseModel 定义的字段类型做运行时校验和转换，不合格立刻抛出结构化错误，合格的转成 Python 对象供业务代码放心使用。
 
@@ -299,7 +311,7 @@ print(u2)
 
 试着把默认值删掉，缺字段也会失败。重试次数可缺省，剩余额度必须上报。字段类型一样，缺失时的处理不同，这就是课末验收要改的条件。
 
-### 实战：用 Pydantic 重构 W3 的 cli-todo 🎯
+### 实战：用 Pydantic 重构 W3 的 cli-todo
 
 W3 的 todo 是一个 list of dict，没校验，乱传值会出各种问题。我们用 Pydantic 重写：
 
@@ -363,7 +375,7 @@ if __name__ == "__main__":
 }
 ```
 
-#### 🎯 动手练习 8.2
+#### 动手练习 8.2
 给 `Task` 增加字段 `priority: Literal["low", "mid", "high"] = "mid"` 和 `due: datetime | None = None`，并加一个校验器：截止时间不能早于创建时间。
 
 <details>
@@ -391,7 +403,7 @@ class Task(BaseModel):
 
 只需要遍历记录的函数若声明接收可写列表，它还可以追加元素。调用方能否接受这种变化？用读取和修改两个操作理解接口能承诺什么。
 
-### Protocol：结构化类型 = 鸭子类型 + 检查 🦆
+### Protocol：结构化类型 = 鸭子类型 + 检查
 
 **类比**：你不在乎它**叫什么名字**（class），只在乎它**会不会嘎嘎叫**（方法）。
 
@@ -418,7 +430,7 @@ render([Circle(), Square()])     # ✅ 它们都没继承 Drawable，但都"长�
 
 > 💡 Protocol 是 Python 类型系统里最优雅的设计之一，比 Java 的 interface 灵活。
 
-**原理推演 · 为什么能读取的类型，未必能作为可写列表传入？**
+### 原理推演 · 为什么能读取的类型，未必能作为可写列表传入？
 
 假设一个函数接收 `list[object]`，在里面追加字符串。若允许把 `list[int]` 直接传给它，调用方拿回的整数列表里就混入了文字。这解释了可写 list 的类型参数为何不能任意放宽。若函数只遍历和展示元素，把参数声明为 `Sequence[object]`，就不再承诺 append 能力。外部 JSON 仍要先做运行时校验。
 
@@ -466,7 +478,11 @@ select = ["E", "F", "I", "UP", "B", "SIM"]  # 错误/未用/import 排序/升级
 </details>
 
 <details>
-<summary>原课补充阅读与外链资源汇总</summary>
+<summary>原课开篇导言与补充阅读资源汇总（按需展开）</summary>
+
+**原课开篇导言**
+
+> 本课目标：让你的代码"自带说明书"。读 100 行别人的代码，从看 5 分钟变看 30 秒；从"运行时炸了"变"写代码时 IDE 就标红"；学会用 **Pydantic** 优雅地校验输入数据。
 
 **延伸阅读**
 
@@ -476,13 +492,6 @@ select = ["E", "F", "I", "UP", "B", "SIM"]  # 错误/未用/import 排序/升级
 - ruff 文档：https://docs.astral.sh/ruff/
 - PEP 484（类型注解）：https://peps.python.org/pep-0484/
 - PEP 544（Protocol）：https://peps.python.org/pep-0544/
-
-</details>
-
-<details>
-<summary>原课开篇导言（保留原文备查）</summary>
-
-> 本课目标：让你的代码"自带说明书"。读 100 行别人的代码，从看 5 分钟变看 30 秒；从"运行时炸了"变"写代码时 IDE 就标红"；学会用 **Pydantic** 优雅地校验输入数据。
 
 </details>
 

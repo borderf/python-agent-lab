@@ -194,7 +194,7 @@ for i in range(len(tokens)):
 print("错误地把未来分数设为 0 后，第 0 行分给 B、C 的权重：", [round(w, 3) for w in wrong[0][1:]], "（不为 0，未来泄漏了！）")
 ```
 
-**主线案例推演（先预测结果）**
+### 案例推演 · 先自己预测结果，再看演示
 
 把行当作正在预测的位置，列当作能读取的位置。三行允许看到的列依次为 A、AB、ABC。对禁止的格子，在 softmax 前把分数设为负无穷，取指数后它们才变成零。若只把分数改成 0，指数仍是 1，未来信息就会漏进来。
 
@@ -353,7 +353,7 @@ logits 矩阵 [n, vocab_size] —— 每个位置对所有候选下一个 token 
 
 如果把 `target_ids` 也写成 `[A, B, C]`（忘了错一位），那么位置 0 的理想答案就变成了 `A`——**模型只需学会把当前看到的词原样复述一遍，损失就会降到极低，而且因果掩码完全正常你也挑不出错！**（PyTorch 封装的因果语言模型如 `LlamaForCausalLM` 内部会自动帮你做 `logits[:, :-1]` 和 `labels[:, 1:]` 的移位；但如果你像本课标题那样从零手写训练循环，这个移位必须自己写对。）
 
-**原理推演 · 遮住未来位置后，为什么训练损失仍可能低得可疑？**
+### 原理推演 · 遮住未来位置后，为什么训练损失仍可能低得可疑？
 
 把 A、B、C、D 切成输入 A、B、C，监督目标依次是 B、C、D。第一行可以读取 A，应该预测 B。若误把 A、B、C 同时当作逐位置目标，模型只需学会复述当前位置，即使遮罩完全正确也会得到很低的损失。手写损失时检查错位一次，使用封装好的因果语言模型时再确认内部是否已经移位，避免多移一格。
 
@@ -658,54 +658,16 @@ python -m unittest tests.test_ai_core_lab -v
 5. 总参数包含所有专家所以显存要全装；每个 token 只路由 top-k 专家所以 FLOPs 低。路由不均会导致某些专家过载、其他专家闲置（负载塌缩），需要 aux loss、capacity factor、随机路由或专家并行。
 6. `x → RMSNorm → Attention（Q/K/V 投影、RoPE、因果 mask、softmax、输出投影）→ +x → RMSNorm → SwiGLU FFN → +x`；堆叠 L 层后 final RMSNorm → lm_head。
 
+### 补充讲义与独立加练（每张卡只补一个正文没展开的点）
+
+主线步骤已经用新的例子把核心概念讲过一遍，这里不再整课重复。下面每张卡上方都写了“这张卡比正文多讲了什么”，需要哪个主题再展开哪张，不必按顺序通读。
+
+**补充讲义 · PyTorch 最小集**
+
+PyTorch 最小入门四件套示例：创建 `tensor`、自动求导 `autograd`（附 `x.grad` 输出）、`nn.Module` 自定义网络类和优化器更新，跑模型前可以先确认这些基础语法。
+
 <details>
-<summary>原课分节讲义与原课练习存档（本课已按问题链重讲，查原表述时展开）</summary>
-
-> 这一周是**整章的终极挑战**：你将不再把 LLM 当黑盒，而是亲手把 Transformer 的每一个齿轮拼起来。完成它，你看 Claude / GPT 的眼神都不一样了。
-
-**原课小节 · 为什么必须从零写一遍**
-
-读 100 篇 RAG 综述不如自己训出一个 GPT 的那个下午。原因：
-
-1. **建立心智模型**：调 prompt、做 RAG、写 Agent，本质都基于"模型怎么看 token"的直觉
-2. **去神秘化**：Transformer 加起来 200 行代码，没那么玄
-3. **求职资本**：项目+博客比 leetcode 抢眼
-
-不是要你训 GPT-5，而是把"小莎士比亚 GPT"训出来——它会写"To be or not to be"风的废话，但**每一行代码你都懂**。
-
-**原课小节 · 神经网络 10 分钟速览**
-
-> 已学过可跳。
-
-
-**1.1 神经元**
-
-
-输入 x，权重 w，偏置 b，激活 σ：
-
-```
-y = σ(w·x + b)
-```
-
-
-**1.2 层**
-
-
-把 N 个神经元堆一起 = 一层；堆 L 层 = 深度网络。
-
-
-**1.3 训练 = 找 w**
-
-
-定义 **损失** L（预测与真值差距），对 w 求梯度（链式法则 = 反向传播），用 **优化器**（SGD / Adam）沿负梯度更新 w。
-
-```
-w ← w - lr × ∂L/∂w
-```
-
-数据反复喂进来 → loss 一步步降 → 模型学会任务。
-
-**原课小节 · PyTorch 最小集**
+<summary>展开原课对照小节 · PyTorch 最小集</summary>
 
 ```python
 import torch, torch.nn as nn
@@ -738,7 +700,14 @@ for _ in range(100):
 
 知道这五样（tensor / autograd / nn.Module / optimizer / loss）就够入门。
 
-**原课小节 · 数据：tinyshakespeare**
+</details>
+
+**补充讲义 · 数据：tinyshakespeare**
+
+训练数据 tinyshakespeare 的下载命令与字符集统计代码（约 1MB 的莎士比亚剧本，原始文件只用来离线复现）。
+
+<details>
+<summary>展开原课对照小节 · 数据：tinyshakespeare</summary>
 
 ```bash
 curl -O https://raw.githubusercontent.com/karpathy/char-rnn/master/data/tinyshakespeare/input.txt
@@ -751,10 +720,16 @@ text = open("input.txt").read()
 print(text[:200])
 ```
 
-**原课小节 · Tokenizer：先字符级，再 BPE**
+</details>
 
+**补充讲义 · Tokenizer：先字符级，再 BPE**
 
-**4.1 字符级（最简单）**
+正文侧重字符级 Tokenizer 原理，这张卡补充了 BPE 字节对合并的示意过程（高频字符对逐步合并成子词）和用 OpenAI `tiktoken` 查看真实 GPT 分词编号的代码。
+
+<details>
+<summary>展开原课对照小节 · Tokenizer：先字符级，再 BPE</summary>
+
+**字符级（最简单）**
 
 
 ```python
@@ -769,7 +744,7 @@ decode = lambda l: "".join(ivocab[i] for i in l)
 vocab 大约 65 个字符。
 
 
-**4.2 BPE（GPT 用的）**
+**BPE（GPT 用的）**
 
 
 字符级太长（"hello" = 5 token），效率低。BPE 把高频字符对**合并**：
@@ -791,7 +766,14 @@ print(enc.encode("hello world"))  # [15339, 1917]
 
 第六周教程**先用字符级**通关，最后选做章节再写 BPE。
 
-**原课小节 · Embedding 层**
+</details>
+
+**补充讲义 · Embedding 层**
+
+`nn.Embedding` 的最小代码与输出形状说明：`(3, n_embd)` 表示 3 个 token 编号各自被查成了一行 `n_embd` 维向量。
+
+<details>
+<summary>展开原课对照小节 · Embedding 层</summary>
 
 把整数 token id 映射成 d 维稠密向量：
 
@@ -803,18 +785,25 @@ print(emb(ids).shape)   # (3, n_embd)
 
 理解：每个 token 学到一个"语义向量"。
 
-**原课小节 · Self-Attention 核心**
+</details>
+
+**补充讲义 · Self-Attention 核心**
+
+单头 `SelfAttention` 的完整 PyTorch 类实现（含 `tril` 下三角掩码的 causal mask 写法），配合正文公式对照矩阵维度变化时可以展开。
+
+<details>
+<summary>展开原课对照小节 · Self-Attention 核心</summary>
 
 > 读下面的实现时，跟踪一个位置怎样给其他位置分配权重，再检查未来位置的权重是否始终为零。
 
 
-**6.1 直觉**
+**直觉**
 
 
 读到 "The bank raised rates"，你想搞清 bank 是哪个 bank，会**回头看上下文**。Attention 让每个 token **看其他 token，并加权融合信息**。
 
 
-**6.2 公式**
+**公式**
 
 
 对每个 token 学 3 个投影：
@@ -830,7 +819,7 @@ Attention(Q,K,V) = softmax(Q K^T / √d_k) V
 `Q K^T` 衡量每对 token 相似度；除 √d_k 防数值过大；softmax 转概率；乘 V 加权聚合。
 
 
-**6.3 PyTorch 实现（单头）**
+**PyTorch 实现（单头）**
 
 
 ```python
@@ -855,7 +844,14 @@ class SelfAttention(nn.Module):
 
 注意 `tril` 下三角 mask = **causal mask**：第 t 个 token 只能看 0..t，不能偷看未来。
 
-**原课小节 · Multi-Head Attention**
+</details>
+
+**补充讲义 · Multi-Head Attention**
+
+多头注意力 `MHA` 类的精简 PyTorch 实现：怎样把 `d` 维拆成多个头并行算注意力再拼回来。
+
+<details>
+<summary>展开原课对照小节 · Multi-Head Attention</summary>
 
 把 d 维拆成 h 个 head 各看一部分，再拼起来：
 
@@ -874,12 +870,19 @@ class MHA(nn.Module):
 
 每个 head 学不同关系（句法 / 共指 / 语义……），效果远好于单头。
 
-**原课小节 · Position Embedding**
+</details>
+
+**补充讲义 · Position Embedding**
+
+位置编码两种方案对照：GPT-2 的绝对位置 `nn.Embedding` 写法，以及现代模型常用的相对位置 RoPE（旋转位置编码）简化函数实现。
+
+<details>
+<summary>展开原课对照小节 · Position Embedding</summary>
 
 Attention 本身**对顺序无感**（"猫咬狗" = "狗咬猫"），必须加位置信息。
 
 
-**8.1 绝对位置 (GPT-2)**
+**绝对位置 (GPT-2)**
 
 
 ```python
@@ -888,7 +891,7 @@ x = tok_emb + pos_emb(torch.arange(T))
 ```
 
 
-**8.2 相对 / RoPE (LLaMA / Claude)**
+**相对 / RoPE (LLaMA / Claude)**
 
 
 把 Q、K 旋转一个与位置相关的角度，自然带相对位置信息，且能外推到更长序列。简化版：
@@ -905,7 +908,14 @@ def rope(x, pos):
 
 入门先用绝对位置，跑通后再换 RoPE。
 
-**原课小节 · Feed Forward + LayerNorm + 残差**
+</details>
+
+**补充讲义 · Feed Forward + LayerNorm + 残差**
+
+前馈网络 `FFN` 和 `Block`（注意力 + 前馈 + 残差连接 + LayerNorm）的类实现，并指出 Pre-LN（先归一化再进子层）为什么训练更稳定。
+
+<details>
+<summary>展开原课对照小节 · Feed Forward + LayerNorm + 残差</summary>
 
 ```python
 class FFN(nn.Module):
@@ -937,7 +947,14 @@ class Block(nn.Module):
 
 **Pre-LN** 写法（先 norm 再 sublayer），训练稳定性好。
 
-**原课小节 · 完整 GPT 模型**
+</details>
+
+**补充讲义 · 完整 GPT 模型**
+
+把前面所有积木拼起来的完整 `GPT(nn.Module)` 类：包含 `forward`（计算 logits 与交叉熵损失）和带 `temperature`、`top_k` 参数的 `generate` 生成函数。
+
+<details>
+<summary>展开原课对照小节 · 完整 GPT 模型</summary>
 
 ```python
 class GPT(nn.Module):
@@ -977,7 +994,14 @@ class GPT(nn.Module):
         return idx
 ```
 
-**原课小节 · 训练循环**
+</details>
+
+**补充讲义 · 训练循环**
+
+完整训练循环代码：随机采样批次 `get_batch`、前向算损失、反向传播与优化器更新，以及 Mac MPS 上的参考训练时长与生成样例。
+
+<details>
+<summary>展开原课对照小节 · 训练循环</summary>
 
 ```python
 import torch
@@ -1021,7 +1045,14 @@ That stay'd to break the field and the fortune
 Of Lancaster the doom which my brother...
 ```
 
-**原课小节 · 生成策略**
+</details>
+
+**补充讲义 · 生成策略**
+
+四种文本生成解码策略（贪心、温度 temperature、top-k、top-p 核采样）的一句话对照表和常用参数组合，调模型输出随机性时直接查这张表。
+
+<details>
+<summary>展开原课对照小节 · 生成策略</summary>
 
 | 方法 | 说明 |
 |---|---|
@@ -1032,33 +1063,34 @@ Of Lancaster the doom which my brother...
 
 实战：`temperature=0.8, top_k=200` 是常用组合。
 
-**原课小节 · 跟着两本"圣经"**
+</details>
 
+**补充讲义 · 跟着两本"圣经"**
 
-**13.1 nanoGPT (Karpathy)**
+两本适合继续深入的开源教材推荐：`karpathy/nanoGPT`（约 300 行复现 GPT-2）和 Sebastian Raschka 的 `LLMs-from-scratch`（含 BPE、SFT、LoRA 章节）。
+
+<details>
+<summary>展开原课对照小节 · 跟着两本"圣经"</summary>
+
+**nanoGPT (Karpathy)**
 
 
 仓库：`karpathy/nanoGPT`。一个 ~300 行 Python 实现 GPT-2 复现。**所有概念**都看得见摸得着。建议把 `model.py` 抄一遍。
 
 
-**13.2 LLMs-from-scratch (Sebastian Raschka)**
+**LLMs-from-scratch (Sebastian Raschka)**
 
 
 仓库：`rasbt/LLMs-from-scratch`。**章节式教学**（含 BPE、SFT、LoRA、DPO），中文社区翻译多。和当前课的 GPT 实现对照着学最佳。
 
-**原课小节 · 推理优化简介（了解即可）**
+</details>
 
-| 技术 | 一句话 |
-|---|---|
-| **KV Cache** | 推理时缓存历史 K/V，避免重复计算 |
-| **Flash Attention** | IO 感知的 attention 实现，2-4× 提速 |
-| **量化 (GGUF / AWQ / GPTQ)** | 把 fp16 压成 int4，内存降 4× |
-| **PagedAttention (vLLM)** | 像 OS 分页一样管理 KV，吞吐 ↑↑ |
-| **Speculative Decoding** | 小模型先猜，大模型批量校验 |
+**补充加练 · 实战交付**
 
-llama.cpp + GGUF 让 70B 模型在你笔记本上跑成为可能。
+本课实战交付检查清单：跑通字符级小 GPT、画 loss 曲线、加 dropout 看变化、换 RoPE、写一篇完整复盘博客的结构提纲。
 
-**原课小节 · 实战交付**
+<details>
+<summary>展开原课对照小节 · 实战交付</summary>
 
 完成清单：
 
@@ -1071,7 +1103,14 @@ llama.cpp + GGUF 让 70B 模型在你笔记本上跑成为可能。
    - 结构：动机 → Transformer 拆解 → 关键代码截图 → loss 曲线 → 生成样例 → 踩过的坑 → 我学到了什么
    - 发布到 GitHub Pages / 掘金 / 知乎
 
-**原课小节 · 练习**
+</details>
+
+**补充加练 · 练习**
+
+五个进阶练习方向：换《红楼梦》中文语料、手工构造 100 对指令数据做 SFT、加 LoRA 低秩微调、给 `generate` 加 KV Cache 加速、跑 124M 参数的 GPT-2 复现。
+
+<details>
+<summary>展开原课对照小节 · 练习</summary>
 
 1. **数据替换**：用《红楼梦》训中文小 GPT
 2. **加 SFT**：手工编 100 对"指令-回答"，让模型听话
@@ -1079,21 +1118,60 @@ llama.cpp + GGUF 让 70B 模型在你笔记本上跑成为可能。
 4. **加 KV Cache**：让 generate 速度翻倍
 5. **跑 Karpathy 的 GPT-2 复现**：扩到 124M 参数
 
-**原课小节 · Checklist**
+</details>
 
-- [ ] PyTorch 五件套熟练
-- [ ] 能口述 Q/K/V/softmax/causal mask
-- [ ] 多头、残差、LayerNorm、FFN 全写过
-- [ ] 绝对位置 + RoPE 都试过
-- [ ] tinyshakespeare loss < 1.5
-- [ ] 生成莎翁腔输出
-- [ ] 至少 4 种解码策略实验过
-- [ ] nanoGPT 阅读 + 注释
-- [ ] LLMs-from-scratch 至少跑完前 5 章
-- [ ] 推理优化 5 个名词能解释
-- [ ] 5000 字博客发布
+<details>
+<summary>速查 · 神经网络 10 分钟速览（用到再查）</summary>
 
-**原课小节 · 第 07 章总结**
+> 已学过可跳。
+
+
+**1.1 神经元**
+
+
+输入 x，权重 w，偏置 b，激活 σ：
+
+```
+y = σ(w·x + b)
+```
+
+
+**1.2 层**
+
+
+把 N 个神经元堆一起 = 一层；堆 L 层 = 深度网络。
+
+
+**1.3 训练 = 找 w**
+
+
+定义 **损失** L（预测与真值差距），对 w 求梯度（链式法则 = 反向传播），用 **优化器**（SGD / Adam）沿负梯度更新 w。
+
+```
+w ← w - lr × ∂L/∂w
+```
+
+数据反复喂进来 → loss 一步步降 → 模型学会任务。
+
+</details>
+
+<details>
+<summary>速查 · 推理优化简介（了解即可）（用到再查）</summary>
+
+| 技术 | 一句话 |
+|---|---|
+| **KV Cache** | 推理时缓存历史 K/V，避免重复计算 |
+| **Flash Attention** | IO 感知的 attention 实现，2-4× 提速 |
+| **量化 (GGUF / AWQ / GPTQ)** | 把 fp16 压成 int4，内存降 4× |
+| **PagedAttention (vLLM)** | 像 OS 分页一样管理 KV，吞吐 ↑↑ |
+| **Speculative Decoding** | 小模型先猜，大模型批量校验 |
+
+llama.cpp + GGUF 让 70B 模型在你笔记本上跑成为可能。
+
+</details>
+
+<details>
+<summary>速查 · 第 07 章总结（用到再查）</summary>
 
 到这里，你已经：
 
@@ -1103,6 +1181,15 @@ llama.cpp + GGUF 让 70B 模型在你笔记本上跑成为可能。
 - **第 55 课** 给模型外接知识库（RAG）
 - **第 57 课** 能科学地评测 LLM 应用
 - **第 59 课** 从零实现了 Transformer，建立了终极心智模型
+
+</details>
+
+<details>
+<summary>原课开篇导言与补充阅读资源汇总（按需展开）</summary>
+
+**原课开篇导言**
+
+> 这一周是**整章的终极挑战**：你将不再把 LLM 当黑盒，而是亲手把 Transformer 的每一个齿轮拼起来。完成它，你看 Claude / GPT 的眼神都不一样了。
 
 </details>
 
@@ -1160,6 +1247,25 @@ llama.cpp + GGUF 让 70B 模型在你笔记本上跑成为可能。
 - 最小 GPT 组件：Token Embedding + 位置编码 → N 层 Transformer Block（多头因果自注意力 + FFN + 残差 + LayerNorm）→ 输出投影到词表 → Softmax/交叉熵；训练时用 teacher forcing 并行算整段 loss，推理时逐 token 自回归采样。
 - 注意力公式 `Attention(Q,K,V)=softmax(QKᵀ/√d_k + causal_mask)V`：缩放防止点积方差过大导致 softmax 饱和，因果掩码保证位置 t 只能看 ≤t 的 token；多头让不同子空间关注不同关系。
 - 小模型实验能验证机制（形状、掩码、采样温度），但不代表大模型能力；不要把玩具模型的输出质量当工程结论，重点是用它理解张量形状与训练/推理差异。
+
+</details>
+
+<details>
+<summary>原课自查清单汇总（逐项打勾，确认没有漏学）</summary>
+
+**Checklist**
+
+- [ ] PyTorch 五件套熟练
+- [ ] 能口述 Q/K/V/softmax/causal mask
+- [ ] 多头、残差、LayerNorm、FFN 全写过
+- [ ] 绝对位置 + RoPE 都试过
+- [ ] tinyshakespeare loss < 1.5
+- [ ] 生成莎翁腔输出
+- [ ] 至少 4 种解码策略实验过
+- [ ] nanoGPT 阅读 + 注释
+- [ ] LLMs-from-scratch 至少跑完前 5 章
+- [ ] 推理优化 5 个名词能解释
+- [ ] 5000 字博客发布
 
 </details>
 

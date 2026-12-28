@@ -1,6 +1,6 @@
 # 34 CSS基础与Flex-Grid
 
-> JavaScript 与浏览器　·　主课　·　本课焦点：让长引用在窄屏可读　·　含验收约 2.5 小时
+> JavaScript 与浏览器　·　主课　·　本课焦点：让长引用在窄屏可读　·　含验收约 3 小时
 
 ## 引子 · 两栏宽度加起来刚好，长工单号为什么还能撑出滚动条？
 
@@ -54,7 +54,7 @@
 
 `border-box` 让 `width` 包含 padding 和 border，所见即所得。
 
-**机制串讲 · CSS 的两步：先决定哪条规则赢，再决定盒子怎么摆**
+### 机制串讲 · CSS 的两步：先决定哪条规则赢，再决定盒子怎么摆
 
 觉得 CSS 玄学的人，往往只记样式表里的属性名，没看到浏览器在后台做的两步计算。第一步是样式计算（cascade）：一个 `<a>` 标签可能同时被 5 条选择器命中，浏览器按来源与重要性、选择器优先级、书写顺序排个序，再从父元素继承可继承属性（如 color、font-family），算出这个元素每个 CSS 属性的唯一最终值。所以优先级不是“越写越复杂”，而是仲裁冲突的规则——能用类选择器就用类选择器，尽量不用 id 和 `!important` 把优先级推死，否则后面覆盖只能不断加码。
 
@@ -62,7 +62,11 @@
 
 ### 颜色与单位
 
-#### 颜色表示法
+<details>
+<summary>速查手册：颜色表示法 · 用到再查，不必背</summary>
+
+**3.1 颜色表示法**
+
 
 ```css
 color: red;                  /* 关键字 */
@@ -81,6 +85,8 @@ color: oklch(0.7 0.2 30);    /* 现代颜色（感知均匀） */
 | `hsl` | 调"同色不同亮"很方便 |
 | `oklch` | 2025+ 推荐，颜色过渡更自然 |
 
+</details>
+
 #### 单位
 
 | 单位 | 含义 | 何时用 |
@@ -92,6 +98,8 @@ color: oklch(0.7 0.2 30);    /* 现代颜色（感知均匀） */
 | `vw` / `vh` | 视口宽/高 1% | 全屏布局 |
 | `dvh` | 动态视口高（解决手机地址栏） | 全屏 hero |
 | `ch` | 一个 "0" 字符宽 | 文章宽度（约 65ch 最佳阅读） |
+
+四个单位参照物不同：`rem` 只看根元素 html 字号（根 16px 时 `2rem` 恒为 32px，不像 `em` 多层嵌套层层放大）；`ch` 以数字 `0` 宽度为单位，`65ch` 限制每行约 65 字符的舒适行长；`100dvh` 是动态视口高度，手机地址栏收起弹出时实时变化，不像 `100vh` 容易把底部内容藏到地址栏底下。用户浏览器调大默认字号时 rem 能整体跟随。
 
 ```css
 html { font-size: 16px; }
@@ -110,12 +118,14 @@ html { font-size: 16px; }
 | `none` | 完全消失（不占空间） | 隐藏 |
 | `flex` / `grid` | 现代布局 | 见下文 |
 
+`<span>` 默认 `inline`：设 `width`/`height` 会被直接忽略，上下 margin 也不撑开行距；改 `display: block` 后独占一行、宽高生效。`img { display: block }` 专治图片底部莫名多出的几像素空隙：img 默认按文本基线对齐，基线下方要留给 g、y 这类字母的下降空间；改成块级脱离基线对齐，那点空隙自然消失。
+
 ```css
 span { display: block; }   /* 让 span 像 div 一样独占行 */
 img  { display: block; }   /* 去除图片底部莫名空隙 */
 ```
 
-**原理推演 · 给输入框设置百分之百宽度，为何还多出三十四像素？**
+### 原理推演 · 给输入框设置百分之百宽度，为何还多出三十四像素？
 
 父元素内容区宽 320px，输入框显式使用 content-box，宽度 100%，左右内边距各 16px，边框各 1px。外框实际宽 `320 + 32 + 2 = 354px`。换成 border-box 后外框才是 320px，内容剩 286px。若仍发生横向滚动，再检查外边距和长文本的最小宽度。
 
@@ -168,6 +178,8 @@ HTML 给你"毛坯房"，CSS 是装修队。
 
 #### 容器属性
 
+6 个属性全写父容器。先盯主轴：默认 `row` 主轴水平，`justify-content` 管水平、`align-items` 管竖直；一旦改成 `column` 主轴变竖直，两者方向立刻互换，这是新手最易混的点。`flex-wrap` 默认 `nowrap` 再窄也硬挤一行（溢出元凶），改 `wrap` 才换行。子项间距用 `gap: 16px` 比逐个写 margin 干净，不会在首尾多出外边距。
+
 ```css
 .container {
   display: flex;
@@ -181,6 +193,8 @@ HTML 给你"毛坯房"，CSS 是装修队。
 
 #### justify-content（主轴）视图
 
+前提：主轴有富余空间（`·` 是空位），项目本身大小不变。前三个管“整组靠哪”：`flex-start` 空白全留右、`center` 两边平分、`flex-end` 空白留左。后三个管“空隙怎么分”：对比图里 `·` 数量最直观——`space-between` 首尾贴边中间等距；`space-around` 每个项目左右各分半份，所以最外侧空隙只有中间间隔的一半；`space-evenly` 则首尾和中间完全相等。
+
 ```
 flex-start  : [A][B][C]·····
 center      : ····[A][B][C]····
@@ -192,6 +206,8 @@ space-evenly : ··[A]··[B]··[C]··
 
 #### align-items（交叉轴）
 
+这组图对齐的是**交叉轴**（默认主轴水平时即竖直方向），和 `justify-content` 垂直。`stretch` 是默认：前提是子项自己没显式设高度，会被拉到行内最高项一样高。`flex-start`/`center`/`flex-end` 保留子项原高度，只做顶端、中线或底端对齐。想单独让某一个项目特殊对齐，在它自己身上写 `align-self` 覆盖容器设置。
+
 ```
 stretch (默认):       flex-start:        center:         flex-end:
 ┌──┐┌──┐┌──┐         ┌──┐┌──┐┌──┐       ····           ····
@@ -201,6 +217,8 @@ stretch (默认):       flex-start:        center:         flex-end:
 ```
 
 #### 项目属性
+
+`flex` 三个值依次是 grow（分剩余空间比例）、shrink（收缩比例）、basis（初始尺寸）。`flex: 1` 即 `1 1 0%`：起点先当 0 再平分剩余空间，所以各 `flex:1` 项严格等宽、不受文字长短影响；`flex: auto`（`1 1 auto`）以内容宽度为起点再加分，内容多的最终更宽。`order` 只改视觉顺序不改 DOM 顺序（读屏和 Tab 顺序仍按 HTML 原顺序）。
 
 ```css
 .item {
@@ -214,6 +232,8 @@ stretch (默认):       flex-start:        center:         flex-end:
 ```
 
 #### 万能居中（一行解决）
+
+万能居中三件套逻辑：`display: flex` 后默认主轴水平，`justify-content: center` 水平居中，`align-items: center` 沿交叉轴竖直居中，两轴同时居中即到位，且不需要像绝对定位负 margin 那样预先知道子元素宽高。注意若容器里有多个子项，它们会横向挨在一起作为一个整体居中；`height: 100vh` 给足高度才能看到竖直居中的效果。
 
 ```css
 .center {
@@ -261,6 +281,8 @@ stretch (默认):       flex-start:        center:         flex-end:
 
 #### 基础
 
+`fr` 分的是**剩余空间**不是总宽度：`200px 1fr 100px` 先从总宽扣掉 200+100 固定列，再扣两条 `gap: 16px`（共 32px），剩下的才按 fr 分——中间独占 `1fr` 拿全部剩余；若写 `1fr 1fr` 两列是平分剩余，而不是各占容器 50%。行模板里中间行写 `auto` 表示该行高度由内容自动撑开。Grid 管二维布局，与管单行的 Flex 互补。
+
 ```css
 .grid {
   display: grid;
@@ -284,6 +306,8 @@ stretch (默认):       flex-start:        center:         flex-end:
 
 #### 区域命名（最直观）
 
+`grid-template-areas` 用字符串直接画布局图，两个硬约束不满足就整条失效：一是列数要和 `grid-template-columns` 一致——2 列则每行引号内必须恰好 2 个名字；二是同名格子合并出的区域**必须是矩形**，写 L 形拐角直接报错式忽略。子元素用 `grid-area: header` 按名入格；想留空白的格子位置写英文句点 `.`。
+
 ```css
 .layout {
   display: grid;
@@ -304,6 +328,8 @@ stretch (默认):       flex-start:        center:         flex-end:
 
 #### 自适应卡片网格（神技）
 
+从里往外读：`minmax(240px, 1fr)` 定每列最小 240px、最大分剩余空间；`auto-fit` 让浏览器按容器宽度自动算一行能塞几个 240px 以上的列，不写媒体查询就自适应。和 `auto-fill` 的差别在卡片少时最明显：只有 1 张卡却能放 3 列时，`auto-fit` 收起空轨道让这张卡拉满整行，`auto-fill` 保留空轨道让卡只占 1/3。容器比 240px 还窄时最小值可能顶出横向滚动。
+
 ```css
 .cards {
   display: grid;
@@ -323,6 +349,8 @@ stretch (默认):       flex-start:        center:         flex-end:
 
 #### 项目跨多格
 
+`grid-column: 1 / 3` 两边是**网格线编号**不是格号：3 列的线号从左到右是 1、2、3、4，线 1 到线 3 之间夹着第 1、2 列**共 2 列宽**——原注释“占 1-3 列”极易误导！真跨 3 列写 `1 / 4` 或更直观的 `grid-column: span 3`（正如下面 `grid-row: span 2` 用 span 不用数线号）。跨格后周边格子默认会被挤到后面。
+
 ```css
 .featured {
   grid-column: 1 / 3;       /* 占 1-3 列 */
@@ -332,6 +360,8 @@ stretch (默认):       flex-start:        center:         flex-end:
 
 #### place-items 速写
 
+`place-items` 同时设 `align-items`（竖直）和 `justify-items`（水平），`place-items: center` 让每个子项在**自己那个网格单元格内部**居中——比 Flex 居中少写一个属性。别和 `place-content` 混：前者管“每格里的内容物怎么站”，后者管“整个网格轨道群在容器里怎么摆”。容器要有 `height: 100vh` 这类高度才看得出竖直居中。
+
 ```css
 .center {
   display: grid;
@@ -340,13 +370,13 @@ stretch (默认):       flex-start:        center:         flex-end:
 }
 ```
 
-**机制串讲 · Flex 是一维分空间，Grid 是二维画轨道**
+### 机制串讲 · Flex 是一维分空间，Grid 是二维画轨道
 
 Flex 和 Grid 的属性表很多，分清一维和二维马上就能选对工具。Flex 容器只关心一条主轴：一行或一列元素在主轴方向怎么分配剩余空间（grow/shrink）和怎么对齐，交叉轴方向再做对齐；所以导航栏、按钮行、卡片内部“左图标右文字”用 Flex 最自然。`flex: 1` 这类简写背后就是 grow、shrink、basis 三个参数——理解“先按 basis 放基础尺寸，剩余空间按比例分或不够按 shrink 缩”，`flex-shrink: 0` 为什么能防止图标被挤扁就清楚了。
 
 Grid 反过来先画轨道线：容器先定义几行几列、每条轨道多宽（`1fr` 表示扣除固定尺寸后的剩余空间占比），项目再往轨道里放，需要跨格就用 grid-column/grid-area 指定跨度。所以整体页面骨架（侧栏加主区加顶栏）用 Grid 一目了然，卡片内部元素对齐用 Flex 很顺手——两者经常嵌套使用，而不是二选一。响应式只是给不同屏幕宽度下的同一套盒子规则换参数（媒体查询在窄屏改 flex-direction 或 grid-template-columns），先把移动小屏的默认样式写好，再往大屏加规则，代码量最少。
 
-**案例推演（先自己预测结果，再看演示）**
+### 案例推演 · 先预测结果，再看演示
 
 在网格里试 `grid-template-columns: minmax(0, 1fr) 16rem`，让正文轨道可以收缩。接着给内容加 `overflow-wrap: anywhere`，允许长编号换行。只做前一步，格子小了，字仍可能溢出。
 
@@ -380,7 +410,11 @@ Grid 反过来先画轨道线：容器先定义几行几列、每条轨道多宽
 }
 ```
 
-#### 常用断点
+<details>
+<summary>速查手册：常用断点 · 用到再查，不必背</summary>
+
+**9.2 常用断点**
+
 
 | 断点 | 设备 |
 |------|------|
@@ -388,6 +422,8 @@ Grid 反过来先画轨道线：容器先定义几行几列、每条轨道多宽
 | 768px | md 平板 |
 | 1024px | lg 笔记本 |
 | 1280px | xl 桌面 |
+
+</details>
 
 ### 定位 position
 
@@ -673,7 +709,11 @@ button.btn { color: blue; } /* 0,0,1,1 ← 赢 */
 </details>
 
 <details>
-<summary>原课补充阅读与外链资源汇总</summary>
+<summary>原课开篇导言与补充阅读资源汇总（按需展开）</summary>
+
+**原课开篇导言**
+
+> 学习目标：能不查文档写出居中、两栏、三栏、卡片网格等任意布局。
 
 **资源**
 
@@ -683,13 +723,6 @@ button.btn { color: blue; } /* 0,0,1,1 ← 赢 */
 - 小抄：https://css-tricks.com/snippets/css/a-guide-to-flexbox/
 - 配色：https://coolors.co
 - Frontend Mentor：https://www.frontendmentor.io
-
-</details>
-
-<details>
-<summary>原课开篇导言（保留原文备查）</summary>
-
-> 学习目标：能不查文档写出居中、两栏、三栏、卡片网格等任意布局。
 
 </details>
 

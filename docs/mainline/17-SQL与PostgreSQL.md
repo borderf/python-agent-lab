@@ -1,6 +1,6 @@
 # 17 SQL与PostgreSQL
 
-> 后端、数据库与部署　·　主课　·　本课焦点：用 SQL 保存工单　·　含验收约 2.5 小时
+> 后端、数据库与部署　·　主课　·　本课焦点：用 SQL 保存工单　·　含验收约 3 小时
 
 ## 引子 · 为什么报表说建了三张单，列表里却只有两张？
 
@@ -76,6 +76,8 @@ docker exec -it pg psql -U dev -d playground
 </details>
 
 ### DDL：建表改表
+
+`DEFAULT` 只在插入时省略该列才生效，显式传 `NULL` 给 `NOT NULL` 列照样报错；`'{}'::jsonb` 里的 `::` 是 PG 类型转换。`ON DELETE CASCADE` 删一个 user 会连带删光他的 posts，省代码但误删代价大；末尾 `DROP TABLE ... CASCADE` 还会连带删掉引用它的视图等对象，生产环境执行前先确认依赖。
 
 ```sql
 -- 建表
@@ -188,11 +190,13 @@ print(db.execute(sql).fetchall())
 db.close()
 ```
 
-**案例推演（先自己预测结果，再看演示）**
+### 案例推演 · 先预测结果，再看演示
 
 从工单出发做左连接，纸上会出现 `(T1,记录甲)`、`(T1,记录乙)` 和 `(T2,NULL)`。`COUNT(*)` 得到 3，按工单主键去重得到 2。若要统计各单的处理次数，按工单分组后数非空的记录主键，才会得到 2 和 0。
 
 ### DQL：查询
+
+SQL 实际执行顺序是 `FROM → WHERE → SELECT → ORDER BY → LIMIT`，不是从上到下：`WHERE` 先逐行筛（`ILIKE 'a%'` 是 PG 不区分大小写前缀匹配），`LIMIT 20 OFFSET 40` 跳过 40 条再取 20 条即第 3 页。注意 OFFSET 很大时数据库仍要扫过并丢掉前 40 万行，深翻页改成按上一页最后一条 ID 继续查（keyset 分页）。
 
 ```sql
 SELECT id, username, created_at
@@ -254,6 +258,8 @@ T1 得到 2 和 2，T2 得到 1 和 0。左连接保留了 T2 那一行，但没
 
 ### 聚合与分组
 
+`date_trunc('day', created_at)` 把时间戳截断到天，按它 `GROUP BY` 把同一天帖子压成一行，所以 `SELECT` 里非分组列必须包进聚合函数（`count(DISTINCT author_id)` 是去重后的发帖人数）。下面那句对比是核心考点：`WHERE` 在分组前筛原始行（所以先用它砍掉 30 天外的数据），`HAVING` 在分组算完后筛组——`count(*) > 10` 写进 `WHERE` 会直接报语法错误。
+
 ```sql
 SELECT
   date_trunc('day', created_at) AS day,
@@ -269,7 +275,7 @@ ORDER BY day;
 
 **WHERE vs HAVING**：WHERE 在分组前过滤行，HAVING 在分组后过滤组。
 
-**原理推演 · 没人处理和处理耗时为零，平均值里有什么差别？**
+### 原理推演 · 没人处理和处理耗时为零，平均值里有什么差别？
 
 三张单的处理分钟数是 0、10、NULL。`COUNT(*)` 是 3，`COUNT(minutes)` 是 2，`AVG(minutes)` 是 5。先用 COALESCE 把空值补成 0 再求平均就变成约 3.33。若 NULL 表示尚未办结，补零会让等待越久的积压单看起来处理越快。把已完成单的平均耗时和待处理数量分开报告。
 
@@ -280,6 +286,8 @@ ORDER BY day;
 ### 子查询、CTE、窗口函数
 
 **子查询 + EXISTS**：
+
+`EXISTS` 找到第一条满足条件的记录就短路返回，比 `COUNT` 快且不会让 username 重复。`WITH`（CTE）把复杂查询拆成命名小块再 JOIN，比多层嵌套子查询好读。重点看 `LEFT JOIN` 配计数：没发帖的用户也要算 0，必须写 `count(p.id)`；写 `count(*)` 会把 LEFT JOIN 补出的空行当一行数成 1。窗口函数算完排名保留每一行，不像 `GROUP BY` 合并成一行。
 
 ```sql
 SELECT username FROM users u
@@ -341,6 +349,8 @@ FROM exam;
 
 ### jsonb 与数组
 
+三组符号别混：`@>` 判 jsonb 是否包含子集（可走 GIN 索引）；`->` 取出仍是 jsonb，`->>` 取出是纯文本，所以链式取字符串写 `metadata->'addr'->>'city'`（数字要比大小还得 `::int`）。数组里 `'admin' = ANY(tags)` 判单元素是否存在，`&&` 判两个数组是否有交集（不是逻辑与），想走索引可查对应 GIN 支持。
+
 ```sql
 -- 包含
 SELECT * FROM users WHERE metadata @> '{"vip": true}';
@@ -357,6 +367,8 @@ SELECT * FROM users WHERE tags && ARRAY['admin','vip'];   -- 交集非空
 ```
 
 ### 视图与物化视图
+
+普通 `VIEW` 只存查询定义，每次查都现场算，永远最新但不加速；`MATERIALIZED VIEW` 把结果存盘所以读得快，但源表更新后不会自动刷新，要手动 `REFRESH`。加 `CONCURRENTLY` 可在刷新时允许别人照常读旧数据，硬前提是视图上已建好 `UNIQUE` 索引，否则直接报错。`GROUP BY 1` 的 `1` 指 SELECT 第 1 列。
 
 ```sql
 -- 视图：每次查实时计算

@@ -16,6 +16,12 @@ from course_plan import (
     REF_SECTION_NAME, STAGES, STAGE_REVIEW, SUPPLEMENTS, TITLES,
 )
 from learning_overlays import DOCS, OVERLAY_START, strip_overlay
+from narrative_supplements import (
+    NARRATIVE_CARD_BRIDGES, NARRATIVE_DROP_SECTIONS, NARRATIVE_EXTRA_CARDS,
+    NARRATIVE_EXTRA_STEPS, NARRATIVE_MECH_FIRST_PARA_ONLY, NARRATIVE_MECH_PLACEMENT,
+    NARRATIVE_PROMOTE_SUMMARY,
+)
+from lesson_coaching import apply_coaching, verify_coaching_hits
 
 OUT = DOCS / "mainline"
 ORIGINAL = DOCS / "karovia-roadmap"
@@ -235,6 +241,10 @@ def in_context(line):
         ("（第 4 层还会", "（第 4 步还会"), ("第四层用来接回", "第 4 步用来接回"),
         ("前两层用查询计划回答", "前两步用查询计划回答"), ("从第三层起", "从第 3 步起"),
         ("（第 4 层细讲）", "（第 4 步细讲）"),
+        ("第 1–5 节是把同一个协议说了四遍。", "前面几步其实是在用不同写法实现同一个迭代器协议。"),
+        ("大文件按行处理一节", "后面的 10GB 日志流式处理"),
+        ("前半段 1–5 节都在回答", "前面几步都在回答"),
+        ("把前六节收成一套决策", "把上面几种容器收成一套决策"),
     ):
         line = line.replace(old, new)
     return line
@@ -309,15 +319,27 @@ def split(key):
 
 
 ATX_HEADING = re.compile(r"^(#{1,6})[ \t]+(.*?)[ \t]*#*[ \t]*$")
+EMOJI_CHARS = re.compile(
+    "[\U0001F000-\U0001FAFF\u2600-\u27BF\u2B00-\u2BFF\uFE0F\u00A9\u00AE\u203C\u2049\u3030\u303D\u3297\u3299]"
+)
+
+
+def clean_heading_name(name: str) -> str:
+    """清理标题里的 emoji、装饰性“必背/核心”标记与多余空格，避免右侧大纲和离线书目录花乱。"""
+    name = EMOJI_CHARS.sub("", name)
+    name = re.sub(r"[（(](?:必背|核心！?|重点！?)[）)]", "", name)
+    name = re.sub(r"\s+([：，。）！？])", r"\1", name)
+    name = re.sub(r"[ \t]{2,}", " ", name).strip()
+    return re.sub(r"\s*[·|]\s*$", "", name).strip()
 
 
 def shift_headings(text: str, delta: int) -> str:
-    """围栏感知地整体平移标题层级；超过 6 级的深层小标题转为加粗引导行，不产生 H7 或跳入大纲。"""
+    """围栏感知地整体平移标题层级并清理标题 emoji；超过 6 级的深层小标题转为加粗引导行。"""
     out = []
     for line, code in lines(text):
         m = ATX_HEADING.match(line) if not code else None
         if m:
-            level, name = len(m.group(1)) + delta, m.group(2).strip()
+            level, name = len(m.group(1)) + delta, clean_heading_name(m.group(2).strip())
             if level > 6:
                 out.extend(["", f"**{name}**", ""])
             else:
@@ -348,9 +370,16 @@ def clean_text(text: str, chapter: str | None = None) -> str:
 
 
 def topic_body(text):
-    """重排原课后，内层标题里的 4.1、1. 等旧序号不再对应当前讲解顺序（代码与不带点的标题保持原样）。"""
-    return "\n".join(line if code else re.sub(r"^(#{2,6}\s+)\d+(?:\.\d+)*[.、]?\s+", r"\1", line)
-                     for line, code in lines(text))
+    """重排原课后，清掉内层标题里的旧序号和 emoji（代码块内容保持原样）。"""
+    out = []
+    for line, code in lines(text):
+        m = ATX_HEADING.match(line) if not code else None
+        if m and len(m.group(1)) >= 2:
+            name = clean_heading_name(m.group(2))
+            name = re.sub(r"^\d+(?:\.\d+)*[.、]?\s+", "", name)
+            line = m.group(1) + " " + name
+        out.append(line)
+    return "\n".join(out)
 
 
 def nested(text):
@@ -360,7 +389,8 @@ def nested(text):
 def clean_h2_name(h: str) -> str:
     """去掉原课 H2 的 emoji、旧序号和“第 N 步”前缀（避免嵌套在主线“第 M 步”下撞号），保留知识点名称。"""
     name = re.sub(r"^[^\w`]*\s*(?:[一二三四五六七八九十\d]+[.、]\s*)?", "", display_h2(h)).strip()
-    return re.sub(r"^第\s*\d+\s*步\s*[：:]\s*", "", name).strip()
+    name = re.sub(r"^第\s*\d+\s*步\s*[：:]\s*", "", name).strip()
+    return clean_heading_name(name)
 
 
 def readable_size(text: str) -> int:
@@ -395,7 +425,7 @@ def fold_reference(label: str, body: str) -> str:
             continue
         line = clean_wiki(line)
         if line.lstrip().startswith("#"):
-            title = re.sub(r"^#+\s*", "", line.strip())
+            title = clean_heading_name(re.sub(r"^#+\s*", "", line.strip()))
             out.extend(["", "**" + title + "**", ""])
         else:
             out.append(line.rstrip())
@@ -425,7 +455,7 @@ def fold_reference_subsections(body: str, patterns: list[str]) -> str:
         first = chunk.splitlines()[0] if chunk else ""
         title = first[4:].strip() if first.startswith("### ") else ""
         matched = next((p for p in active if p in title), None)
-        clean_title = title[3:] if re.match(r"^0\.\s", title) else title
+        clean_title = re.sub(r"^\d+(?:\.\d+)*[.、]?\s*", "", clean_heading_name(title)) or clean_heading_name(title)
         block = fold_reference(f"速查手册：{clean_title} · 用到再查，不必背", chunk) if matched else None
         if block is not None:
             used.add(matched)
@@ -458,33 +488,27 @@ def flatten_details_html(text):
     return re.sub(r"\n{3,}", "\n\n", text)
 
 
-def narrative_archive(key, sections, skip=()):
-    """长讲课把未在主链条中展开的原分节讲义收进一个折叠存档：不进大纲、无嵌套 details。"""
-    skip = set(skip)
-    raw_parts = []
-    if key in GUIDES:
-        raw_parts.append("**原课分节练习指引**\n\n" + clean_text(GUIDES[key], chapter_of(key)))
-    if sections[0][1] and key not in REPLACED_INTROS:
-        raw_parts.append(sections[0][1])
-    for i, (h, body) in enumerate(sections[1:], 1):
-        if i not in skip:
-            raw_parts.append(f"**原课小节 · {heading(display_h2(h))}**\n\n{body}")
-    merged = flatten_details_html("\n\n".join(raw_parts))
-    out = []
-    for line, code in lines(merged):
-        if code:
-            out.append(line)
-            continue
-        line = clean_wiki(line)
-        line = LOCAL_LINK.sub(r"\1", line)
-        if line.lstrip().startswith("#"):
-            out.extend(["", "**" + re.sub(r"^#+\s*", "", line.strip()) + "**", ""])
-        else:
-            out.append(line.rstrip())
-    inner = "\n".join(out).strip()
-    assert "<details" not in inner and "</details" not in inner
-    return ("<details>\n<summary>原课分节讲义与原课练习存档（本课已按问题链重讲，查原表述时展开）</summary>\n\n"
-            + inner + "\n\n</details>")
+def format_mech_block(block: str, chapter: str | None, title_override: str | None = None,
+                      only_first_para: bool = False) -> str:
+    """把机制串讲首行加粗标题提升为 H3（进右侧大纲、不再黏在前一小节末尾），内部标题压到 H4 以下。"""
+    cleaned = clean_text(block, chapter)
+    raw = cleaned.splitlines()
+    first_idx = next((i for i, l in enumerate(raw) if l.strip()), None)
+    raw_title = None
+    if first_idx is not None:
+        m = re.match(r"^\*\*(.+)\*\*$", raw[first_idx].strip())
+        if m:
+            raw_title = m.group(1).strip()
+            del raw[first_idx]
+    title = clean_heading_name(title_override or raw_title or "机制串讲")
+    if not title.startswith("机制串讲"):
+        title = "机制串讲 · " + title
+    body = "\n".join(raw).strip()
+    if only_first_para:
+        paras = re.split(r"\n\s*\n", body)
+        body = next((p.strip() for p in paras if p.strip()), body)
+    body_md = at_least_level(topic_body(body), 4)
+    return f"### {title}\n\n{body_md}" if body_md else f"### {title}"
 
 
 
@@ -632,7 +656,7 @@ def organize_unanchored(items):
     i = 0
     while i < len(items):
         it = items[i]
-        h_clean = heading(it["h"])
+        h_clean = clean_heading_name(heading(it["h"]))
         sq = split_quiz_body(it["body"])
         if sq is not None:
             pre, quiz, ans = sq
@@ -698,7 +722,7 @@ def companion_parts(spec):
         html = f"### 方法与工具 · {doc_label}\n\n" + fold_reference("展开阅读这份选读材料（内文已平铺）", materials)
         out.append({"kind": "topic", "category": "方法与工具", "html": html})
         return out
-    doc_title = heading(read(key).splitlines()[0][2:])
+    doc_title = clean_heading_name(heading(read(key).splitlines()[0][2:]))
     chunks = []
     if secs[0][1]:
         chunks.append(at_least_level(topic_body(secs[0][1]), 4))
@@ -797,13 +821,13 @@ def layered_parts(key, sections, attach, mech_attach, ref_h2, notes, unanchored)
             continue
         assert cur_step is not None, f"{key} 指令出现在步骤标题之前: {line}"
         if line == "@case":
-            cur_step["chunks"].append("**案例推演（先自己预测结果，再看演示）**\n\n" + case.walkthrough)
+            cur_step["chunks"].append("### 案例推演 · 先预测结果，再看演示\n\n" + case.walkthrough)
             cur_step["has_before_depth"] = True
         elif line == "@depth":
             if not (cur_step["has_before_depth"] or sum(len(c) for c in cur_step["chunks"]) >= 150
                     or any("```" in c for c in cur_step["chunks"])):
                 raise ValueError(f"{key} 第 {len(steps) + 1} 步缺少原理推演之前的用法或示例")
-            cur_step["chunks"].append(f"**原理推演 · {depth.question}**\n\n{depth.explanation}")
+            cur_step["chunks"].append(f"### 原理推演 · {depth.question}\n\n{depth.explanation}")
         elif line == "@guide":
             g = clean_text(GUIDES[key], chapter_of(key))
             cur_step["chunks"].append(shift_headings(g, 1))
@@ -817,8 +841,9 @@ def layered_parts(key, sections, attach, mech_attach, ref_h2, notes, unanchored)
                 used.add(i)
                 h, body = sections[i]
                 name = clean_h2_name(h)
-                body_sub = fold_reference_subsections(topic_body(body), REFERENCE_H3.get(key, []))
-                extras = [*attach.get(h, []), *mech_attach.get(h, [])]
+                body_sub = topic_body(fold_reference_subsections(body, REFERENCE_H3.get(key, [])))
+                extras = [*attach.get(h, []),
+                          *(format_mech_block(b, chapter_of(key)) for b in mech_attach.get(h, []))]
                 if optional:
                     used_more.add(i)
                     cur_step["chunks"].append(fold_reference("按需展开 · " + name, body))
@@ -868,11 +893,11 @@ def layered_parts(key, sections, attach, mech_attach, ref_h2, notes, unanchored)
             ref_folds.append(fold_reference("速查 · " + clean_h2_name(h) + "（用到再查）", body))
         else:
             raise ValueError(f"{key} 有未安排归宿的原课小节: {h}")
+    if sections[0][1] and key not in REPLACED_INTROS:
+        resources.insert(0, f"**原课开篇导言**\n\n{sections[0][1]}")
     topic_extra.extend(ref_folds)
     if resources:
-        topic_extra.append(fold_reference("原课补充阅读与外链资源汇总", "\n\n".join(resources)))
-    if sections[0][1]:
-        topic_extra.append(fold_reference("原课开篇导言（保留原文备查）", sections[0][1]))
+        topic_extra.append(fold_reference("原课开篇导言与补充阅读资源汇总（按需展开）", "\n\n".join(resources)))
 
     points = intro_note(key, "核心原理（先懂再写）") if OVERLAY_START in read(key) else ""
     points_fold = fold_reference("核心原理要点清单（自测后展开核对）", points) if points.strip() else ""
@@ -915,8 +940,8 @@ def narrative_parts(key, sections, attach, mech_attach, ref_h2, notes, inline_pr
         if body.count(marker) != 1:
             raise ValueError(f"{key} 需要在对应知识点之后插入一次 {marker}")
         body = body.replace(marker, block)
-    body = (body.replace("@@CASE@@", "**主线案例推演（先预测结果）**\n\n" + case.walkthrough)
-                .replace("@@DEPTH@@", f"**原理推演 · {depth.question}**\n\n{depth.explanation}"))
+    body = (body.replace("@@CASE@@", "### 案例推演 · 先自己预测结果，再看演示\n\n" + case.walkthrough)
+                .replace("@@DEPTH@@", f"### 原理推演 · {depth.question}\n\n{depth.explanation}"))
     if "@@" in body:
         raise ValueError(f"{key} 长讲存在未替换占位符")
     body = clean_text(body, chapter_of(key))
@@ -961,23 +986,129 @@ def narrative_parts(key, sections, attach, mech_attach, ref_h2, notes, inline_pr
                 topic_items.append(item)
 
     lab_items, principle_quizzes = organize_unanchored(unanchored)
-    topic_extra = []
-    quiz_idx = []
-    source_quizzes = []
+    chapter = chapter_of(key)
+
+    # 1. 机制串讲归位：放到正在讲对应机制的步骤末尾，或“选容器决策”放到主线小结（只取决策段）
+    flat_mech = [(mh, b) for mh, blocks in mech_attach.items() for b in blocks]
+    placed_mech: dict[int, list[str]] = {}
+    summary_mech: list[str] = []
+    used_mech_idx = set()
+    for (pk, anchor), (kind, step_no, title_override) in NARRATIVE_MECH_PLACEMENT.items():
+        if pk != key:
+            continue
+        matches = [(idx, b) for idx, (mh, b) in enumerate(flat_mech)
+                   if mh and anchor.lower() in mh.lower() and idx not in used_mech_idx]
+        if len(matches) != 1:
+            raise ValueError(f"{key} 机制归位锚点 {anchor} 匹配到 {len(matches)} 块")
+        idx, raw_block = matches[0]
+        used_mech_idx.add(idx)
+        rendered = format_mech_block(
+            raw_block, chapter, title_override=title_override,
+            only_first_para=(pk, anchor) in NARRATIVE_MECH_FIRST_PARA_ONLY,
+        )
+        if kind == "step":
+            if not 1 <= step_no <= len(steps):
+                raise ValueError(f"{key} 机制归位步骤越界: {step_no}（共 {len(steps)} 步）")
+            placed_mech.setdefault(step_no, []).append(rendered)
+        elif kind == "summary":
+            summary_mech.append(rendered)
+        else:
+            raise ValueError(f"{key} 未知机制归位类型 {kind}")
+    if len(used_mech_idx) != len(flat_mech):
+        raise ValueError(f"{key} 还有未安排归宿的机制串讲: {set(range(len(flat_mech))) - used_mech_idx}")
+
+    # 2. 独有知识点补充块追加到对应步骤末尾
+    extra_by_step: dict[int, list[str]] = {}
+    for step_no, md in NARRATIVE_EXTRA_STEPS.get(key, []):
+        if not 1 <= step_no <= len(steps):
+            raise ValueError(f"{key} 补充块步骤越界: {step_no}")
+        extra_by_step.setdefault(step_no, []).append(md)
+    for n in range(1, len(steps) + 1):
+        tail = [*placed_mech.get(n, []), *extra_by_step.get(n, [])]
+        if tail:
+            steps[n - 1] += "\n\n" + "\n\n".join(tail)
+
+    # 3. 提升到主线小结可见区的高价值速查表（如容器对比表）
+    promote_idxs = set(NARRATIVE_PROMOTE_SUMMARY.get(key, []))
+    drop_idxs = set(NARRATIVE_DROP_SECTIONS.get(key, []))
+    for i in sorted(promote_idxs):
+        h, b = sections[i]
+        block = f"### {clean_h2_name(h)}\n\n{at_least_level(topic_body(b), 4)}"
+        if not summaries:
+            summaries.append("## 主线小结 · 补充速查")
+        summaries[-1] += "\n\n" + block
+    if summary_mech:
+        if not summaries:
+            summaries.append("## 主线小结 · 选型速查")
+        # 把“选容器三个问题”放在对照表之前更符合“先怎么想、再查表”的顺序
+        s_title, _, s_rest = summaries[-1].partition("\n\n")
+        summaries[-1] = s_title + "\n\n" + "\n\n".join(summary_mech) + ("\n\n" + s_rest if s_rest else "")
+
+    # 4. 原课其余小节各归各位：自测进闭卷复盘、速查单独折叠、外链合并、对照讲义拆成带导读的独立卡
+    bridges = NARRATIVE_CARD_BRIDGES.get(key, {})
+    used_bridges = set()
+    card_blocks, ref_folds, resources = [], [], []
+    source_quizzes, checklists = [], []
+    seen_route = set()
     for i, (h, b) in enumerate(sections[1:], 1):
+        if i in promote_idxs:
+            seen_route.add(i)
+            continue
+        if i in drop_idxs:
+            if i in bridges:
+                raise ValueError(f"{key} 第 {i} 节既被去重省略又配置了导读")
+            seen_route.add(i)
+            continue
+        seen_route.add(i)
         if QUIZ_SECTION_NAME.search(h):
-            quiz_idx.append(i)
             source_quizzes.append(source_quiz_html(h, b))
-    mech_blocks = [b for items in mech_attach.values() for b in items]
-    if mech_blocks:
-        topic_extra.append("### 配套机制串讲（对应原课分节，与主线推演对照阅读）\n\n"
-                           + "\n\n".join(at_least_level(clean_text(b), 4) for b in mech_blocks))
-    topic_extra.append(narrative_archive(key, sections, skip=quiz_idx))
+        elif fold_kind(h) == "原课自测清单":
+            checklists.append((clean_h2_name(h), b))
+        elif fold_kind(h):
+            resources.append(f"**{clean_h2_name(h)}**\n\n{flatten_details_html(b)}")
+        elif i in bridges:
+            used_bridges.add(i)
+            name = clean_h2_name(h)
+            kind_label = "补充加练" if any(w in name for w in ("实战", "练习", "实例", "任务")) else "补充讲义"
+            fold = fold_reference(f"展开原课对照小节 · {name}", topic_body(b))
+            card_blocks.append(f"**{kind_label} · {name}**\n\n{bridges[i]}\n\n{fold}")
+        elif h in ref_h2 or REF_SECTION_NAME.search(h):
+            ref_folds.append(fold_reference("速查 · " + clean_h2_name(h) + "（用到再查）", b))
+        else:
+            raise ValueError(f"{key} 长讲原课小节未安排归宿: {i} {h}")
+    unused_bridges = set(bridges) - used_bridges
+    if unused_bridges:
+        raise ValueError(f"{key} 有导读配置没有落到对照卡上: {sorted(unused_bridges)}")
+    expected_route = set(range(1, len(sections)))
+    if seen_route != expected_route:
+        raise ValueError(f"{key} 原课小节路由不完整: 缺 {expected_route - seen_route}")
+
+    for label, intro_md, body_md in NARRATIVE_EXTRA_CARDS.get(key, []):
+        fold = fold_reference(f"展开{label}", body_md)
+        card_blocks.append(f"**{label}**\n\n{intro_md}\n\n{fold}")
+
+    if key in GUIDES:
+        ref_folds.append(fold_reference(
+            "原课分节练习指引（配合补充卡按需使用）", clean_text(GUIDES[key], chapter)))
+    if sections[0][1] and key not in REPLACED_INTROS:
+        resources.insert(0, f"**原课开篇导言**\n\n{sections[0][1]}")
+
+    topic_extra = []
+    if card_blocks:
+        topic_extra.append(
+            "### 补充讲义与独立加练（每张卡只补一个正文没展开的点）\n\n"
+            "主线步骤已经用新的例子把核心概念讲过一遍，这里不再整课重复。下面每张卡上方都写了"
+            "“这张卡比正文多讲了什么”，需要哪个主题再展开哪张，不必按顺序通读。\n\n"
+            + "\n\n".join(card_blocks)
+        )
+    topic_extra.extend(ref_folds)
+    if resources:
+        topic_extra.append(fold_reference("原课开篇导言与补充阅读资源汇总（按需展开）", "\n\n".join(resources)))
 
     points = intro_note(key, "核心原理（先懂再写）") if OVERLAY_START in read(key) else ""
     points_fold = fold_reference("核心原理要点清单（自测后展开核对）", points) if points.strip() else ""
     concept_qs, concept_ans_fold = base_review_parts(key)
-    review = assemble_review(concept_qs, concept_ans_fold, principle_quizzes, source_quizzes, points_fold, [])
+    review = assemble_review(concept_qs, concept_ans_fold, principle_quizzes, source_quizzes, points_fold, checklists)
 
     return {
         "intro": "\n\n".join(c for c in intro_body if c and c.strip()),
@@ -1034,7 +1165,7 @@ def render(key):
         topic_label = heading(read(f"foundations/{topic:02}").splitlines()[0][2:])
         for i in numbers:
             h, body = split(f"foundations/{topic:02}")[i]
-            h_clean = heading(h)
+            h_clean = clean_heading_name(heading(h))
             if target:
                 block = f"### 原理精讲 · {h_clean}\n\n{at_least_level(topic_body(body), 4)}"
                 attach.setdefault(target, []).append(block)
@@ -1049,7 +1180,7 @@ def render(key):
         if anchor and len(matches) != 1:
             raise ValueError(f"{key} 机制串讲锚点 {anchor} 匹配 {matches}")
         target = matches[0] if matches else None
-        mech_attach.setdefault(target, []).append(at_least_level(clean_text(block, chapter), 4))
+        mech_attach.setdefault(target, []).append(block)
 
     ref_h2 = set()
     for pat in [*REFERENCE_H2.get(key, []), *REFERENCE_EXTRAS.get(key, [])]:
@@ -1074,6 +1205,7 @@ def render(key):
         parts = narrative_parts(key, sections, attach, mech_attach, ref_h2, notes, inline_principles, unanchored)
     else:
         parts = layered_parts(key, sections, attach, mech_attach, ref_h2, notes, unanchored)
+    parts["steps"] = [apply_coaching(s, key, clean_heading_name) for s in parts["steps"]]
 
     chunks = [f"# {number(key)} {title(key)}", subtitle, parts["intro"], *parts["steps"], *parts["summaries"]]
     deep = render_deep_section(parts["topic_items"], parts["lab_items"], parts["topic_extra"])
@@ -1225,6 +1357,7 @@ def main():
     args = parser.parse_args()
     validate()
     files = {"index.md": contents(), **{filename(k): render(k) for k in KEYS}}
+    verify_coaching_hits()
     stale = {p.name for p in OUT.glob("*.md")} - set(files)
     if stale:
         raise ValueError(f"目录存在计划外文件，请先检查：{sorted(stale)}")

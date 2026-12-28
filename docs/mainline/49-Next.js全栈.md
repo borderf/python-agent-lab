@@ -19,6 +19,8 @@
 
 ### 创建项目（5 分钟）
 
+create 时若选 `src/` 目录路由就在 `src/app`（与示例根目录 `app/` 保持一致只选一种约定）。App Router 靠文件系统：`app/page.tsx` 是 `/`，`app/[slug]` 这类方括号目录是动态段。`app/layout.tsx` 是必需根布局且必须自己写 `<html>` 和 `<body>`。静态文件放 `public/` 后引用写 `/logo.png`，不要加 `/public` 前缀（会 404）。
+
 ```bash
 pnpm create next-app@latest my-blog
 # 全部按推荐：TypeScript ✅ ESLint ✅ Tailwind ✅ App Router ✅ src/ ❌ alias @/* ✅
@@ -39,7 +41,7 @@ my-blog/
 └─ package.json
 ```
 
-### Server Components vs Client Components（重点）
+### Server Components vs Client Components
 
 **默认所有组件都是 Server Component**（在服务端渲染，不发 JS 到浏览器）。
 要用 `useState` / `useEffect` / 浏览器 API，必须在文件**第一行**写：
@@ -82,7 +84,7 @@ export default function Counter() {
 }
 ```
 
-**案例推演（先自己预测结果，再看演示）**
+### 案例推演 · 先预测结果，再看演示
 
 把两段数据分别取回。公开正文按制度版本复用，个人工单在服务端验证会话后按授权范围读取，避免放入共享响应。服务端组件交给客户端组件的属性也会传到浏览器，只传显示所需字段。
 
@@ -206,7 +208,7 @@ export default async function Page({ params }: Props) {
 
 </details>
 
-**原理推演 · 服务器渲染为什么也可能产生请求瀑布？**
+### 原理推演 · 服务器渲染为什么也可能产生请求瀑布？
 
 假设读取公开制度需要 80ms，读取已授权的个人列表需要 120ms。若第二个请求在第一个 await 之后才创建，总时长接近 200ms。两者确实独立时可以先发起两个请求，再一起等待。若第二个请求依赖第一个结果中的权限范围，就必须保留依赖顺序，不能为了并发跳过授权。
 
@@ -225,6 +227,8 @@ export default async function Page({ params }: Props) {
 ### 流式渲染 + Suspense
 
 慢的部分**先返回骨架，数据好了再"流"过来**：
+
+普通 SSR 等全部查询完才发 HTML，慢查询让用户盯白屏；Suspense 让 Next 先流式推 `<Header/>` 和骨架屏立即渲染，慢组件查完再分块流来替换。注意 Header 放 Suspense 外先交付；多个互不依赖慢块各包 Suspense 可并行先到先显，内部串行 await 用 `Promise.all` 防瀑布。安全提醒：涉及个人数据在服务端就要按 cookie 验明身份，不能信客户端传回的 userId。
 
 ```tsx
 // app/page.tsx
@@ -275,6 +279,8 @@ export default function CommentForm({ slug }: { slug: string }) {
 ### 中间件鉴权 `middleware.ts`
 
 放在项目根目录，每个请求先过它一遍：
+
+`matcher: ['/admin/:path*']` 限定只在 admin 路径执行，避免静态资源白跑。最大安全坑：cookie 里有 `token` 不等于有效，用户手动塞 `token=abc` 即可绕过 `!token`——这里只粗筛体验，真正鉴权必须在服务端 API 验签查 exp。middleware 默认跑 Edge Runtime，依赖 Node crypto 的库用不了，验签选 `jose`；别把 `/login` 也圈进 matcher 造成死循环跳转。
 
 ```ts
 import { NextResponse } from 'next/server'
@@ -362,7 +368,12 @@ export async function renderMd(md: string) {
 </details>
 
 <details>
-<summary>原课补充阅读与外链资源汇总</summary>
+<summary>原课开篇导言与补充阅读资源汇总（按需展开）</summary>
+
+**原课开篇导言**
+
+> 前面几课你已经学过用 Vite + React + Router + Zustand 搭 SPA。
+> 这一课升级：**一个 Next.js 项目同时干掉 前端 + 后端 + 部署**。
 
 **资源**
 
@@ -370,14 +381,6 @@ export async function renderMd(md: string) {
 - App Router 文档：https://nextjs.org/docs/app
 - RSC 解释：https://github.com/reactwg/server-components/discussions/4
 - Vercel 部署：https://vercel.com/docs
-
-</details>
-
-<details>
-<summary>原课开篇导言（保留原文备查）</summary>
-
-> 前面几课你已经学过用 Vite + React + Router + Zustand 搭 SPA。
-> 这一课升级：**一个 Next.js 项目同时干掉 前端 + 后端 + 部署**。
 
 </details>
 

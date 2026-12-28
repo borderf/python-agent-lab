@@ -1,6 +1,6 @@
 # 18 索引、事务、锁与 MVCC
 
-> 后端、数据库与部署　·　主课　·　本课焦点：看懂索引和并发冲突　·　含验收约 4.5 小时
+> 后端、数据库与部署　·　主课　·　本课焦点：看懂索引和并发冲突　·　含验收约 5 小时
 
 ## 引子 · 加了索引，查询从 8 秒变成 5 毫秒，系统为什么还是出乱子了？
 
@@ -222,7 +222,7 @@ WHERE id = 7 AND owner IS NULL;      -- 或者用版本号：WHERE id = 7 AND ve
 
 注意为什么“先 `SELECT` 看 `owner` 是不是空，再发 `UPDATE`”不行，而把 `owner IS NULL` 写进 `UPDATE` 的 `WHERE` 就行：因为数据库执行**单条** `UPDATE` 时，定位到行、加行锁、检查 `WHERE` 条件、修改是一体的原子动作。如果 A 和 B 同时发出这条语句，PostgreSQL 会让后到者等锁，等 A 提交后 B 会重新评估最新行版本是否还满足 `owner IS NULL`——不再满足，影响行数就是 0。
 
-**主线案例推演（先预测结果）**
+### 案例推演 · 先自己预测结果，再看演示
 
 把条件放回写语句 `UPDATE tickets SET owner = 'A' WHERE id = 7 AND owner IS NULL`。在 PostgreSQL 默认读已提交隔离下，B 修改同一行会等待。A 提交后，B 再核对条件，更新零行。换成 A 回滚，B 就有机会成功。
 
@@ -333,7 +333,7 @@ MVCC（多版本并发控制）核心：同一逻辑行的每次修改生成一�
 - **应用层接住冲突，而不是报错就完事**：捕获唯一冲突后，回查已有记录，核对它的**参数摘要/内容**是否和本次请求一致——一致就返回“复用已有工单 id”（这就是幂等成功），不一致才报“同一请求号参数不匹配”的业务冲突。
 - **不要把分布式锁当唯一防线**：用 Redis 锁包一下“先查再插”确实能降低冲突概率，但锁会过期、时钟会漂移、主从切换可能丢锁，只有数据库自身的唯一约束是最后绝对可靠的墙。
 
-**原理推演 · 两个事务都查到零行，为什么仍会重复建单？**
+### 原理推演 · 两个事务都查到零行，为什么仍会重复建单？
 
 A 和 B 在各自查询时都没找到 R7。对已有行加锁无法锁住一条尚不存在的普通记录。若两者各插一行且没有唯一约束，最终就可能有两张单。让数据库约束同一组织内请求号唯一，第二个写入者要处理冲突，再校验已提交记录的参数摘要。从“先查一次”走到“并发下也成立”，关键在数据库最终允许什么状态。
 
@@ -364,18 +364,16 @@ A 和 B 在各自查询时都没找到 R7。对已有行加锁无法锁住一条
 
 主线之外的配套讲义、实验和速查工具集中放在这里。首轮按当前实验需要展开，不必逐字通读；上面的编号步骤和后面的闭卷复盘才是主线必做内容。
 
+### 补充讲义与独立加练（每张卡只补一个正文没展开的点）
+
+主线步骤已经用新的例子把核心概念讲过一遍，这里不再整课重复。下面每张卡上方都写了“这张卡比正文多讲了什么”，需要哪个主题再展开哪张，不必按顺序通读。
+
+**补充讲义 · 索引到底是什么**
+
+索引选型速查：B-tree 之外还有 Hash、GIN、GiST、SP-GiST、BRIN 各自适合什么数据，以及复合索引最左匹配、覆盖索引 `INCLUDE` 和不建议建索引的四种情况。
+
 <details>
-<summary>原课分节讲义与原课练习存档（本课已按问题链重讲，查原表述时展开）</summary>
-
-**原课分节练习指引**
-
-**验证方法**　准备两个连接 A、B。A 修改一张工单后暂不提交，B 先试更新另一行，再试同一行。比较等待情况，最后回滚测试改动。查询计划说明怎么找行，两个连接的行为说明谁在等锁。只使用独立测试库。
-
-**原课小节 · 一、为什么这一主题决定你的"数据库段位"**
-
-会写 SQL 是入门，**写得快、并发不出乱、不死锁**才是工程师。这部分内容是面试常考、线上事故常源，吃透了你就比 80% 的同行强。
-
-**原课小节 · 二、索引到底是什么**
+<summary>展开原课对照小节 · 索引到底是什么</summary>
 
 **类比**：一本 1000 页的书，你想找"PostgreSQL"出现在第几页。
 - 没目录 → 翻 1000 页（**Seq Scan / 全表扫描**）
@@ -465,7 +463,14 @@ CREATE INDEX idx_cover ON posts(author_id) INCLUDE (title, created_at);
 - 小表（<1 万行）
 - 索引超过 5 个的表（写性能严重下降）
 
-**原课小节 · 三、EXPLAIN ANALYZE：透视引擎的眼睛**
+</details>
+
+**补充讲义 · EXPLAIN ANALYZE：透视引擎的眼睛**
+
+正文带你看了一次 EXPLAIN，这张卡把执行计划里常见的扫描方式（Seq/Index/Index Only/Bitmap Scan）、三种 Join、cost 与 actual 偏差、`Buffers` 命中率做成一张完整对照表。
+
+<details>
+<summary>展开原课对照小节 · EXPLAIN ANALYZE：透视引擎的眼睛</summary>
 
 ```sql
 EXPLAIN (ANALYZE, BUFFERS, FORMAT TEXT)
@@ -491,7 +496,14 @@ SELECT * FROM posts WHERE author_id = 'xxx' ORDER BY created_at DESC LIMIT 10;
 
 **读法**：先看最里层的 Scan、再看 Join、最后看 Sort/Limit。注意 estimate 和 actual 偏差大说明统计信息过时，跑 `ANALYZE 表名`。
 
-**原课小节 · 四、慢查询抓凶手**
+</details>
+
+**补充讲义 · 慢查询抓凶手**
+
+除了 `EXPLAIN`，线上排查慢查询还要靠 `pg_stat_statements` 找高频慢 SQL；这里给出开启与查询它的 SQL，以及一个“相关子查询改 CTE 先 LIMIT 再聚合，从 5s 降到 50ms”的完整调优案例。
+
+<details>
+<summary>展开原课对照小节 · 慢查询抓凶手</summary>
 
 ```sql
 CREATE EXTENSION IF NOT EXISTS pg_stat_statements;
@@ -545,7 +557,14 @@ LEFT JOIN (
 
 → **50ms**。
 
-**原课小节 · 五、事务 ACID**
+</details>
+
+**补充讲义 · 事务 ACID**
+
+ACID 四个字母的含义与转账示例、四种隔离级别与三类读异常的完整对照表。隔离级别切换 SQL 和“PostgreSQL 的 Repeatable Read 实际是快照隔离”的说明都在这里。
+
+<details>
+<summary>展开原课对照小节 · 事务 ACID</summary>
 
 | 字母 | 含义 | 例子 |
 |---|---|---|
@@ -579,8 +598,14 @@ COMMIT;        -- 全部生效
 
 切换：`SET TRANSACTION ISOLATION LEVEL REPEATABLE READ;`
 
-**原课小节 · 六、锁**
+</details>
 
+**补充讲义 · 锁**
+
+补充行锁的两种高级用法 `FOR UPDATE SKIP LOCKED`（队列抢任务）和 `NOWAIT`、手动表锁写法，以及 PostgreSQL 自动检测死锁与“按固定 id 顺序加锁”的预防原则。
+
+<details>
+<summary>展开原课对照小节 · 锁</summary>
 
 **行锁**
 
@@ -615,7 +640,14 @@ PostgreSQL **自动检测死锁**（默认 1 秒），杀掉其中一个事务�
 
 **避免**：所有事务按**统一顺序**加锁（如按 id 升序）。
 
-**原课小节 · 七、MVCC：PG 不阻塞读的秘密**
+</details>
+
+**补充讲义 · MVCC：PG 不阻塞读的秘密**
+
+用 `xmin`/`xmax` 字段解释 MVCC 为什么能让读不阻塞写，以及代价 `dead tuples` 表膨胀和 `VACUUM` 回收机制，附一条观察表膨胀的 SQL。
+
+<details>
+<summary>展开原课对照小节 · MVCC：PG 不阻塞读的秘密</summary>
 
 每行有 `xmin`（创建它的事务 id）和 `xmax`（删除它的事务 id）。
 
@@ -633,8 +665,14 @@ ORDER BY n_dead_tup DESC;
 VACUUM ANALYZE posts;   -- 回收 + 更新统计
 ```
 
-**原课小节 · 八、本课实战**
+</details>
 
+**补充加练 · 本课实战**
+
+两道数据库综合实战任务：写一份慢 SQL 调优报告，以及用“原子 UPDATE”和“行锁”两种写法对比防超卖、并用 `asyncio.gather` 并发压测验证。
+
+<details>
+<summary>展开原课对照小节 · 本课实战</summary>
 
 **实战 1：慢 SQL 调优报告**
 
@@ -677,15 +715,12 @@ async def buy_lock(item_id):
 
 用 `asyncio.gather` 起 1000 个并发请求验证库存不会出错。
 
-**原课小节 · 九、Checklist**
+</details>
 
-- [ ] 能讲清 B-tree 为什么只支持前缀模糊
-- [ ] 知道复合索引最左匹配规则
-- [ ] EXPLAIN 输出至少能识别 6 种节点
-- [ ] 4 种隔离级别和 3 类异常对应得上
-- [ ] 写得出"防超卖"两种方案并能比较
-- [ ] 知道 MVCC 是什么、VACUUM 干嘛
-- [ ] pg_stat_statements 装过、用过
+<details>
+<summary>原课分节练习指引（配合补充卡按需使用）</summary>
+
+**验证方法**　准备两个连接 A、B。A 修改一张工单后暂不提交，B 先试更新另一行，再试同一行。比较等待情况，最后回滚测试改动。查询计划说明怎么找行，两个连接的行为说明谁在等锁。只使用独立测试库。
 
 </details>
 
@@ -725,6 +760,21 @@ async def buy_lock(item_id):
 - 事务隔离：READ COMMITTED 每条语句看到最新已提交快照（可能不可重复读/幻读）；REPEATABLE READ 事务内快照固定（PG 默认 RR 能避免大部分幻读但仍有**写偏斜**：两个事务各自读集合再写，单独看都合法但合起来破坏约束，如医生值班约束），需要 `SERIALIZABLE` 或显式锁/唯一约束/断言式约束。
 - MVCC：UPDATE/DELETE 生成新版本并标记旧版本（`xmin/xmax`），读不阻塞写、写不阻塞读；旧版本由 VACUUM 清理，长事务会阻止清理导致表膨胀。
 - `EXPLAIN (ANALYZE, BUFFERS)` 看真实执行：关注 Seq Scan vs Index Scan、估算行数 vs 实际行数（偏差大常是统计信息过期）、Buffers shared hit/read、Nested Loop 在大数据量下的放大；不要只凭 `EXPLAIN` 猜。
+
+</details>
+
+<details>
+<summary>原课自查清单汇总（逐项打勾，确认没有漏学）</summary>
+
+**Checklist**
+
+- [ ] 能讲清 B-tree 为什么只支持前缀模糊
+- [ ] 知道复合索引最左匹配规则
+- [ ] EXPLAIN 输出至少能识别 6 种节点
+- [ ] 4 种隔离级别和 3 类异常对应得上
+- [ ] 写得出"防超卖"两种方案并能比较
+- [ ] 知道 MVCC 是什么、VACUUM 干嘛
+- [ ] pg_stat_statements 装过、用过
 
 </details>
 

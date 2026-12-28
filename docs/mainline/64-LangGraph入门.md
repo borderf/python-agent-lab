@@ -1,6 +1,6 @@
 # 64 LangGraph入门
 
-> Agent、工具与可靠执行　·　主课　·　本课焦点：把审批任务拆成有依赖的步骤　·　含验收约 6.5 小时
+> Agent、工具与可靠执行　·　主课　·　本课焦点：把审批任务拆成有依赖的步骤　·　含验收约 7 小时
 
 ## 引子 · 手写循环跑通后，业务方一口气提了四个新需求
 
@@ -171,7 +171,7 @@ print("结论：自定义幂等 + 交换律的 reducer 能保证并行合并不�
 
 最后那两行断言点出了设计自定义 reducer 的黄金标准：**尽量让 `merge(left, right)` 满足结合律、交换律和幂等性（`merge(a, a) = a`）**——满足这三条，并行分支不管怎么交错、甚至节点重试多提交了一次，合并结果都不会乱。如果 reducer 用的是简单 `operator.add` 拼接（字符串或列表相加不满足幂等性），就要小心节点重试时重复追加，所以列表去重场景优先用上面这种自定义集合合并函数。
 
-**原理推演 · 两个节点都写 evidence，最后该留下什么？**
+### 原理推演 · 两个节点都写 evidence，最后该留下什么？
 
 分支 A 找到 F2，分支 B 找到 F3 和同一份 F2。若把 evidence 当成普通单值状态，同时写入可能产生更新冲突。直接拼接又会得到重复引用。先按文档、版本和片段号定义同一性，合并时保留两路来源，再按明确的排序规则输出。调换两支完成顺序，得到的证据集合和展示顺序应符合相同约定。
 
@@ -232,7 +232,7 @@ print("最终合并的 policy_ev 与 ticket_ev：", out["policy_ev"], out["ticke
 
 跑完结果：总耗时约 0.12 秒、`merge` 只执行了 1 次，而且合并后的 state 里 `policy_ev` 和 `ticket_ev` 两路数据都在——这靠的就是“超步屏障 + 字段 reducer 合并”两件事配合。最后提醒一个构图约束：普通 DAG 的汇合依赖不能自相矛盾——比如节点 A 依赖汇合点 M 的输出（`M → A`），同时你又规定 A 跑完才能到 M（`A → M`）——**同一条必经路径上互相等待就构成了死锁环**；如果确实要让 M 回到 A，必须走带条件出口的回边（循环模式）而不是把它当普通扇出汇合。此外扇出并行分支不能都写没有 reducer 的覆盖型字段，否则并行写同字段在 LangGraph 里会直接报 `InvalidUpdateError` 或出现覆盖。
 
-**主线案例推演（先预测结果）**
+### 案例推演 · 先自己预测结果，再看演示
 
 把两条箭头都指向合并节点。它起初有两个未完成的前置任务，第一个结束减到 1，第二个结束才变成 0。理想情况下等待约 120 毫秒。若规定查制度又必须等合并完成，就没有办法按这个顺序排完。这里验证的是无环任务计划，带退出条件的 Agent 循环另作处理。
 
@@ -512,18 +512,29 @@ python -m unittest tests.test_agent_runtime_lab -v
 4. 瞬时 QPS/token 放大、共享状态竞态、结果顺序不确定、单节点异常影响同层。用并发上限、限流、不可变结果与确定性排序、异常隔离与超时控制。
 5. 用 Schema/规则/引用证据/数据库最终状态验证，而不是相信模型自述；关键写操作要查业务表是否真的写对、是否重复写、是否越权。
 
+### 补充讲义与独立加练（每张卡只补一个正文没展开的点）
+
+主线步骤已经用新的例子把核心概念讲过一遍，这里不再整课重复。下面每张卡上方都写了“这张卡比正文多讲了什么”，需要哪个主题再展开哪张，不必按顺序通读。
+
+**补充讲义 · LangChain 与 LangGraph 分别解决什么问题**
+
+从“换模型时少改接入代码”和“换流程时看清步骤走向”两个维度区分 LangChain 与 LangGraph 的职责，避免初学者因为包名相似把它们混为一谈。
+
 <details>
-<summary>原课分节讲义与原课练习存档（本课已按问题链重讲，查原表述时展开）</summary>
-
-> 上一周你手写了 mini-agent，知道**循环**长什么样。这一周用 LangGraph 把"循环"变成"图"。
-
-**原课小节 · 一、LangChain 与 LangGraph 分别解决什么问题**
+<summary>展开原课对照小节 · LangChain 与 LangGraph 分别解决什么问题</summary>
 
 沿用第 63 课的工具循环。第一步把消息交给模型，第二步读取它提出的动作，第三步把经过校验的结果送回。这里有两件可以分开演进的事。换模型时，希望尽量少改消息和工具的接入代码。换流程时，希望一眼看出接下来执行哪个步骤、需要保存哪些数据。
 
 LangChain 提供模型、工具等接入抽象，也提供更高层的 Agent 接口。LangGraph 让你显式描述状态、节点和边，适合需要自行控制分支、暂停和恢复的流程。两者可以配合使用。若只是一次查询接一次摘要，先把两个函数串起来，等出现具体的调度需求再增加抽象。
 
-**原课小节 · 二、把循环画成一张可以暂停的图**
+</details>
+
+**补充讲义 · 把循环画成一张可以暂停的图**
+
+在纸上画“读取申请 → 核对证据 → 等待批准 → 提交工单”四节点图的小练习，并解释内存检查点为什么能跨进程恢复、为什么数据库仍要防重复建单。
+
+<details>
+<summary>展开原课对照小节 · 把循环画成一张可以暂停的图</summary>
 
 在纸上画四个节点，分别是读取申请、核对证据、等待批准、提交工单。证据不足就退回补充信息，收到拒绝就结束。把节点之间要带走的申请编号、证据版本和批准状态写在箭头旁，这些就是需要明确保存的状态。
 
@@ -531,14 +542,28 @@ LangChain 提供模型、工具等接入抽象，也提供更高层的 Agent 接
 
 图能帮助你描述恢复位置，业务数据库仍要防止重复建单。第 65 课会让同一份申请重放两次，验证这两层各自承担了什么责任。
 
-**原课小节 · 三、安装**
+</details>
+
+**补充讲义 · 安装**
+
+LangGraph 本课所需的 pip 依赖安装命令。
+
+<details>
+<summary>展开原课对照小节 · 安装</summary>
 
 ```bash
 pip install langgraph langchain-anthropic langchain-core
 export ANTHROPIC_API_KEY=...
 ```
 
-**原课小节 · 四、Hello Graph（最小例子）**
+</details>
+
+**补充讲义 · Hello Graph（最小例子）**
+
+最小可运行的 `StateGraph` 完整脚本（定义 `TypedDict` 状态、写节点函数、加边、编译、`invoke`），复制到本地即可跑出 `{'text': 'HELLO'}`。
+
+<details>
+<summary>展开原课对照小节 · Hello Graph（最小例子）</summary>
 
 ```python
 from typing import TypedDict
@@ -561,10 +586,16 @@ print(app.invoke({"text": "hello"}))   # {'text': 'HELLO'}
 
 恭喜，**你写了第一个 LangGraph**。
 
-**原课小节 · 五、核心三概念**
+</details>
 
+**补充讲义 · 核心三概念**
 
-**1. State（状态）**
+把 `State`（共享字典）、`Node`（只返回部分更新的普通函数）、`Edge`（固定边、条件边、`START`/`END`）拆开各给了一段短代码，适合查这三个概念的精确定义。
+
+<details>
+<summary>展开原课对照小节 · 核心三概念</summary>
+
+**State（状态）**
 
 
 **整张图共享的字典**，每个节点读它、写它。
@@ -577,7 +608,7 @@ class State(TypedDict):
 ```
 
 
-**2. Node（节点）**
+**Node（节点）**
 
 
 **普通 Python 函数**：吃 state，吐 state 的 *部分更新*。
@@ -590,14 +621,21 @@ def my_node(state: State) -> dict:
 返回的字典会**合并**进 state。
 
 
-**3. Edge（边）**
+**Edge（边）**
 
 
 - `add_edge(A, B)`：A 完成后必走 B
 - `add_conditional_edges(A, fn)`：fn 看 state 决定下一步
 - `START` / `END`：内置起止节点
 
-**原课小节 · 六、6 步构建 StateGraph**
+</details>
+
+**补充讲义 · 6 步构建 StateGraph**
+
+把“定义 State → 建 graph → add_node → add_edge → compile → invoke/stream”浓缩成一段 6 步注释模板，写新图时照着填空即可。
+
+<details>
+<summary>展开原课对照小节 · 6 步构建 StateGraph</summary>
 
 ```python
 # 1. 定义 State
@@ -626,7 +664,14 @@ for chunk in app.stream({...}):
     print(chunk)
 ```
 
-**原课小节 · 七、实例 1：多节点顺序**
+</details>
+
+**补充加练 · 实例 1：多节点顺序**
+
+实例 1：顺序执行的多节点图（生成文章大纲 → 写正文 → 润色），演示一个节点的输出字段怎样成为下一个节点的输入。
+
+<details>
+<summary>展开原课对照小节 · 实例 1：多节点顺序</summary>
 
 ```python
 from typing import TypedDict
@@ -654,7 +699,14 @@ app = g.compile()
 print(app.invoke({"topic": "LangGraph 入门"}))
 ```
 
-**原课小节 · 八、实例 2：条件分支**
+</details>
+
+**补充加练 · 实例 2：条件分支**
+
+实例 2：带客服分类的条件分支图（`classify` 判断退款/技术/FAQ，`route` 返回字符串决定走哪条边），练条件边路由的最小完整例子。
+
+<details>
+<summary>展开原课对照小节 · 实例 2：条件分支</summary>
 
 ```python
 class State(TypedDict):
@@ -685,7 +737,14 @@ app = g.compile()
 print(app.invoke({"msg": "我要退款", "label": ""}))
 ```
 
-**原课小节 · 九、实例 3：循环（条件边回到自己）**
+</details>
+
+**补充加练 · 实例 3：循环（条件边回到自己）**
+
+实例 3：条件边回到自身形成循环的计数器小图（跑满 5 次后走到 `END`），帮助理解图循环与终止条件设计。
+
+<details>
+<summary>展开原课对照小节 · 实例 3：循环（条件边回到自己）</summary>
 
 ```python
 class State(TypedDict):
@@ -707,7 +766,14 @@ print(app.invoke({"n": 0, "log": []}))
 # {'n': 5, 'log': [0,1,2,3,4]}
 ```
 
-**原课小节 · 十、Reducer：状态合并策略**
+</details>
+
+**补充讲义 · Reducer：状态合并策略**
+
+`Reducer` 合并策略的最小示例：默认字段直接覆盖，用 `Annotated[list, add_messages]` 让消息列表追加并按 id 去重、用 `Annotated[int, add]` 做累加。
+
+<details>
+<summary>展开原课对照小节 · Reducer：状态合并策略</summary>
 
 默认 state 字段是**覆盖**。但有些字段（如 `messages`）你希望 **追加**。
 
@@ -726,37 +792,14 @@ class State(TypedDict):
 
 `add_messages` 还会**自动按 id 去重**，是消息列表标配。
 
-**原课小节 · 十一、ReAct Agent 模板**
+</details>
 
-LangGraph 提供开箱即用的 ReAct Agent：
+**补充讲义 · ToolNode：把工具列表变节点**
 
-```python
-from langgraph.prebuilt import create_react_agent
-from langchain_anthropic import ChatAnthropic
-from langchain_core.tools import tool
+不用预制模板、手动把 `ToolNode` 和 `call_llm` 节点连成 ReAct 循环图的完整代码，并带你追踪“工具持续失败时流程从哪里退出”。
 
-@tool
-def get_weather(city: str) -> str:
-    """查天气"""
-    return f"{city} 24度晴"
-
-@tool
-def calc(expr: str) -> str:
-    """计算"""
-    return str(eval(expr))
-
-llm = ChatAnthropic(model="claude-sonnet-4-5")
-agent = create_react_agent(llm, tools=[get_weather, calc])
-
-result = agent.invoke({"messages": [{"role": "user",
-                                       "content": "北京天气如何？1+2 等于几？"}]})
-for m in result["messages"]:
-    print(m.type, ":", m.content)
-```
-
-**3 行配工具，Agent 就有了**。这是日常最常用的捷径。
-
-**原课小节 · 十二、ToolNode：把工具列表变节点**
+<details>
+<summary>展开原课对照小节 · ToolNode：把工具列表变节点</summary>
 
 如果你想**自己画图**而不是用 prebuilt：
 
@@ -787,7 +830,14 @@ agent = g.compile()
 
 沿着图走两次。第一轮模型要求查资料，条件边把状态交给工具节点，结果再回到模型。第二轮模型没有提出新调用，流程进入结束节点。现在把工具改成持续失败，检查哪条边负责退出。
 
-**原课小节 · 十三、本课实战：用 LangGraph 重写 第 62 课 的 5 模式**
+</details>
+
+**补充加练 · 本课实战：用 LangGraph 重写 第 62 课 的 5 模式**
+
+把上一课（Agent 5 模式）用 LangGraph 重写的图结构对照表：Prompt Chaining、Routing、Parallelization、Orchestrator-Workers（`Send` API）与 Evaluator-Optimizer 各自对应什么边结构。
+
+<details>
+<summary>展开原课对照小节 · 本课实战：用 LangGraph 重写 第 62 课 的 5 模式</summary>
 
 写 5 个 .py 文件，每个一张图：
 
@@ -801,22 +851,57 @@ agent = g.compile()
 
 跑通后对比 第 62 课 纯 SDK 版本的代码量和清晰度。
 
-**原课小节 · 十四、checklist**
+</details>
 
-- [ ] Hello Graph 能跑
-- [ ] 能讲清 State / Node / Edge
-- [ ] 条件边、循环都写过
-- [ ] 知道 reducer 怎么用，`add_messages` 用过
-- [ ] `create_react_agent` 跑通
-- [ ] 自己画的 ToolNode + LLM 图跑通
-- [ ] 5 模式 LangGraph 版全部跑通
+<details>
+<summary>速查 · ReAct Agent 模板（用到再查）</summary>
 
-**原课小节 · 十五、参考**
+LangGraph 提供开箱即用的 ReAct Agent：
+
+```python
+from langgraph.prebuilt import create_react_agent
+from langchain_anthropic import ChatAnthropic
+from langchain_core.tools import tool
+
+@tool
+def get_weather(city: str) -> str:
+    """查天气"""
+    return f"{city} 24度晴"
+
+@tool
+def calc(expr: str) -> str:
+    """计算"""
+    return str(eval(expr))
+
+llm = ChatAnthropic(model="claude-sonnet-4-5")
+agent = create_react_agent(llm, tools=[get_weather, calc])
+
+result = agent.invoke({"messages": [{"role": "user",
+                                       "content": "北京天气如何？1+2 等于几？"}]})
+for m in result["messages"]:
+    print(m.type, ":", m.content)
+```
+
+**3 行配工具，Agent 就有了**。这是日常最常用的捷径。
+
+</details>
+
+<details>
+<summary>速查 · 参考（用到再查）</summary>
 
 - LangGraph 官方文档 (langchain-ai.github.io/langgraph)
 - LangGraph 教程 · *Build a chatbot*
 - LangGraph 源码 · `prebuilt/chat_agent_executor.py`
 - 本路线 第 62 课 / 第 63 课
+
+</details>
+
+<details>
+<summary>原课开篇导言与补充阅读资源汇总（按需展开）</summary>
+
+**原课开篇导言**
+
+> 上一周你手写了 mini-agent，知道**循环**长什么样。这一周用 LangGraph 把"循环"变成"图"。
 
 </details>
 
@@ -864,6 +949,21 @@ agent = g.compile()
 - LangGraph 用**图**建模 Agent：State（共享状态，通常含 messages 与自定义字段）、Node（读写状态的函数）、Edge（固定边与条件边 `add_conditional_edges`）、Checkpointer（每步持久化状态用于恢复/人工审批）。
 - 节点函数接收 state 返回状态更新（部分字段），不要原地修改共享可变状态；循环通过条件边回到某节点实现，必须有终止条件防止无限循环。
 - 图的价值在于显式状态与可恢复执行：把“在哪一步、等什么、已完成什么”变成可检查的状态，而不是藏在一个 while 循环的局部变量里。
+
+</details>
+
+<details>
+<summary>原课自查清单汇总（逐项打勾，确认没有漏学）</summary>
+
+**checklist**
+
+- [ ] Hello Graph 能跑
+- [ ] 能讲清 State / Node / Edge
+- [ ] 条件边、循环都写过
+- [ ] 知道 reducer 怎么用，`add_messages` 用过
+- [ ] `create_react_agent` 跑通
+- [ ] 自己画的 ToolNode + LLM 图跑通
+- [ ] 5 模式 LangGraph 版全部跑通
 
 </details>
 

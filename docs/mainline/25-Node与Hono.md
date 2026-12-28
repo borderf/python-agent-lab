@@ -10,7 +10,7 @@
 
 ## 第 1 步 · 换语言前，先冻结浏览器能看到的结果
 
-**案例推演（先自己预测结果，再看演示）**
+### 案例推演 · 先预测结果，再看演示
 
 先从旧实现保存一份 HTTP 样本。按方法、路径、请求体送给另一端，再逐项比较状态码和用户界面读到的字段。框架能替你解析 JSON，哪些值允许通过仍要由两端共同约定。
 
@@ -109,6 +109,8 @@ for (const body of [{question:"VPN"}, {question:" "}, {question:"VPN", tenant:"A
 先看第二行输出。空格能通过字符串检查，却过不了去掉首尾空白后的长度检查。第三行多了一个字段，所以在数键时就被拒绝。下面的文章接口用来认路由和校验器的写法。换回问答接口时要把这三条规则和 422 响应一起带过去。
 
 ### Hono 入门
+
+Hono 基于 Web 标准 Request/Response，`@hono/node-server` 是 Node 适配器。`app.use(logger(), cors())` 必须写在路由**前面**——挪到路由后面时请求已被路由直接返回，日志和跨域头都加不上。回调里 `c.req.param("id")` 取到的永远是字符串（要数字得自己转并校验），`c.json(...)` 自动带 JSON 响应头。
 
 ```bash
 pnpm add hono @hono/node-server
@@ -249,6 +251,8 @@ const inserted = await db.insert(articles).values({ title, body, authorId }).ret
 
 ### JWT / 中间件 / 错误处理
 
+两个真坑：一是 `Date.now()` 是毫秒，JWT 的 `exp` 要 Unix 秒，`Math.floor(Date.now()/1000) + 1800` 才对，漏除 1000 有效期变几万年；二是底部 `app.onError` 硬编码返回 500，会把 jwt 中间件抛出的 401 吞成服务器错误，应判断 `HTTPException` 保留 `err.status`。`JWT_SECRET!` 的非空断言不防空值，启动时主动检查环境变量。
+
 ```ts
 import { jwt, sign } from "hono/jwt";
 
@@ -276,7 +280,7 @@ app.onError((err, c) => {
 });
 ```
 
-**原理推演 · 为什么请求日志记了开始，却漏了耗时？**
+### 原理推演 · 为什么请求日志记了开始，却漏了耗时？
 
 假设日志中间件包住身份检查，身份检查再包住业务路由。授权成功时顺序是“日志开始 → 鉴权 → 路由 → 日志结束”。若鉴权直接返回 403，路由不会执行，外层仍应记录结束。把耗时统计放在包围 `await next()` 的 finally 中，才能同时覆盖拒绝与抛错。若漏写 await，耗时可能只测到启动调用的时间。
 
@@ -285,6 +289,8 @@ app.onError((err, c) => {
 ### WebSocket / SSE in Hono
 
 Node adapter 下 WebSocket：
+
+WebSocket 双向互发，SSE 只服务器单向推、浏览器原生 `EventSource` 自动重连且底层就是普通 HTTP。WS 示例最容易漏最后一行 `injectWebSocket(server)`：普通 `serve()` 起的 HTTP 服务不处理 `Upgrade` 握手，不注入 ws 适配器握手必失败。SSE 里 `stream.sleep(1000)` 是异步等待，不卡死事件循环。
 
 ```ts
 import { createNodeWebSocket } from "@hono/node-ws";
@@ -371,7 +377,9 @@ bun --watch src/index.ts
 </details>
 
 <details>
-<summary>原课开篇导言（保留原文备查）</summary>
+<summary>原课开篇导言与补充阅读资源汇总（按需展开）</summary>
+
+**原课开篇导言**
 
 > 类比：FastAPI 是"普通话"，Node/TS 是"广东话"——都讲后端这件事，词不同，文法相通。会两种就能听懂大半个行业。
 

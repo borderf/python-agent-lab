@@ -1,6 +1,6 @@
 # 66 MCP 协议、实现与迁移
 
-> Agent、工具与可靠执行　·　主课　·　本课焦点：验证工具发现、调用和失败语义　·　含验收约 4 小时
+> Agent、工具与可靠执行　·　主课　·　本课焦点：验证工具发现、调用和失败语义　·　含验收约 4.5 小时
 
 ## 引子 · 客户端从没见过 find_notice，怎么知道该传什么？
 
@@ -22,6 +22,8 @@
 
 ### 为什么必须有 MCP？解决 N×M 集成爆炸
 
+N 个客户端 × M 个工具若无协议要写 N×M 套适配，统一 MCP 后各写一端降到 N+M。职责边界：MCP 只标准化“能力怎么暴露”（Tools 函数、Resources URI 数据、Prompts 模板，用 JSON-RPC 发现调用），**不负责决定调哪个**——选工具传参数仍是客户端里的 LLM/Agent 循环。安全提醒：装本地 stdio MCP Server 等于运行第三方代码继承你的权限，只装可信来源。
+
 ```
 没有 MCP：N 个客户端 × M 个工具 = N×M 个适配
 有 MCP：  N + M 个适配（每边只对接 MCP）
@@ -40,7 +42,7 @@
 
 为什么 MCP 有价值？没有标准协议时，M 个 AI 应用对接 N 个 SaaS/数据库工具要写 **M × N** 套定制连接器；有了标准接口，工具方写 1 个 MCP Server，M 个客户端直接复用，集成复杂度降为 **M + N**。但注意：**标准化了接口，并没有自动标准化语义和安全**——两家 Server 的 `search` 工具参数含义照样不同，接口开放也不等于该给用户自动全权限开启。
 
-**原理推演 · 把制度做成资源还是工具？**
+### 原理推演 · 把制度做成资源还是工具？
 
 给定一份已知制度的 URI，客户端需要读取特定版本原文，可以暴露为资源。用户只知道“VPN 怎么办”，需要按问题和权限检索，则可以提供 find_notice 工具。将“对照两版制度”组织成可复用的交互模板，可以设计为提示。三种入口都要在实际读取时检查访问权限。能在列表里看到名称，只能证明发现步骤有了结果。
 
@@ -68,7 +70,7 @@ awesome-mcp-servers 列表里已经有数百个，常用：
 
 下面按仓库固定的 SDK 实验顺序跟踪。先在根目录执行 `python -m examples.mcp_lab`，记下版本号、工具列表、成功返回的资料编号和错误标记。
 
-**案例推演（先自己预测结果，再看演示）**
+### 案例推演 · 先预测结果，再看演示
 
 沿着一次会话看消息。初始化时协商版本与能力，完成初始化后，客户端用 `tools/list` 拿到名称和输入约束，再用 `tools/call` 提交参数。对照正常查询和空输入，分别查看协议请求是否成功、工具结果是否标记 isError。消息送达只完成了第一层。
 
@@ -130,6 +132,8 @@ MCP 消息编码是 JSON-RPC 2.0 对象（JSON 文本），和传输层（stdio 
    - 工具业务执行失败（如查不到工单、参数格式虽合法但业务规则拒绝）：规范允许用正常 `result` 返回 `isError: true` 加可读文本内容给模型看——**模型需要看到这个错误内容才能自我修正**（对应 `helpdesk` 把工具错误回写给模型而不是让客户端崩掉的道理）。
 
 ### 调试：MCP Inspector
+
+`mcp dev` 或官方 Inspector 可查看工具列表、手动试调、看 JSON-RPC 报文；启动命令的 `python` 用 venv 解释器绝对路径防缺依赖。头号坑：stdio 用 stdout 传协议，代码里一句 `print()` 就污染报文流——日志全打 stderr（`file=sys.stderr`）或写文件，报“非法 JSON”先查这个。
 
 ```bash
 mcp dev my_mcp.py
@@ -242,6 +246,8 @@ await server.connect(transport);
 ### Python SDK：写 MCP Server
 
 安装：
+
+`@mcp.tool()` 从函数名、docstring、类型注解生成 schema。Resource 是 `note://{name}` 按 URI 读数据（多由用户附加），Tool 是模型主动调的动作，想模型自主查笔记再包一个 tool。`mcp.run()` 走 stdio 阻塞等 stdin，终端光标不动属正常；客户端配置的 command 要指向装了 mcp 的 venv Python。
 
 ```bash
 pip install "mcp[cli]<2"  # 本页示例使用 v1 FastMCP；v2 与 2026-07-28 迁移见顶部导学
@@ -409,6 +415,8 @@ if __name__ == "__main__":
 
 ### 三种通信方式
 
+三种传输：stdio 本地子进程管道最简单无端口；HTTP+SSE 是旧远程方案；Streamable HTTP 是远程标准单端点（POST 收请求、可升级 SSE 流支持断线续传）。从本地 stdio 迁远程 HTTP 必重验四点：① 网络任何人可达 URL，必须加 TLS 和鉴权防裸奔；② 多用户共用一个常驻进程，全局变量存草稿会串用户，状态按 session 隔离；③ 网络超时会重试，写操作工具做幂等键；④ 读的是服务器文件而非用户本地文件，改对象存储并隔离租户目录。
+
 | 方式 | 场景 | 特点 |
 |---|---|---|
 | **stdio** | 本机进程（Claude Desktop ↔ 本地 server） | 最简单，最常用 |
@@ -534,7 +542,9 @@ python -m examples.mcp_lab
 </details>
 
 <details>
-<summary>原课开篇导言（保留原文备查）</summary>
+<summary>原课开篇导言与补充阅读资源汇总（按需展开）</summary>
+
+**原课开篇导言**
 
 > MCP（Model Context Protocol）是 Anthropic 2024.11 开源、2025 年成为跨厂商标准的"AI 工具/数据连接协议"。学会它，你写的 server 能被 Claude Desktop、Cursor、Windsurf、自家 Agent 等任意客户端复用。
 

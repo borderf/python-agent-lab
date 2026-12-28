@@ -289,7 +289,7 @@ print("场景 B：", run_bounded_agent("不断搜索", model_b, max_steps=3))
 
 跑这段代码时你会注意到场景 A 的一个设计细节：第 1 次调 `search("VPN")` 正常执行，第 2 次（`c2`）参数完全一样时**被重复指纹拦截了下游调用**，但仍然给 `c2` 回了一条带 `tool_call_id="c2"` 的工具结果——因为**“拦截调用”和“保持消息配对”必须同时做到**：你既不让它白烧钱访问下游，又不能不给 `c2` 留回复导致下一轮 API 报配对错误。
 
-**主线案例推演（先预测结果）**
+### 案例推演 · 先自己预测结果，再看演示
 
 记两份信息。用调用 ID 对上每一条工具回复，再用工具名、规范化参数和当前任务状态识别重复。第二轮没有新信息就给 c2 返回已停止的结果，不再访问下游。若状态确实变化，可以允许重新读取，同时保留总步数上限。
 
@@ -301,7 +301,7 @@ print("场景 B：", run_bounded_agent("不断搜索", model_b, max_steps=3))
 
 正确做法是**在真正执行任何工具之前，由单线程循环串行地“预扣额度”**：遍历本轮请求列表，第 1 个 `c1` 先检查剩余额度并把 `used` 加 1（额度扣掉了，`c1` 才获准执行）；轮到 `c2` 时额度已归零，直接给 `c2` 写入一条结构化的“预算不足未执行”工具结果——`c1` 有真实结果、`c2` 有明确未执行原因，两条 `tool_call_id` 都配对齐全，模型下一轮拿到这两个结果后自己决定是收尾还是汇报部分完成。如果业务要求“`c1` 和 `c2` 必须两个都成功才有意义（原子任务组）”，那就改成**整组检查**：额度不够 2 个时整组不执行，给两条调用都回“预算不足，整组取消”的结果。具体选哪种取决于业务语义，但**绝不能并发地去查同一个共享计数器再各自执行**。
 
-**原理推演 · 只剩一次调用预算，模型却同时提出两次查询**
+### 原理推演 · 只剩一次调用预算，模型却同时提出两次查询
 
 先核对本轮收到的调用号 c1 和 c2。若任务允许部分完成，在启动 c1 之前先扣减可用额度，给 c2 写入明确的预算不足结果。若必须两条一起成功才有意义，可以整组拒绝，并为两条分别写明原因。不能让两个并发任务各自读到“还剩一次”后一起启动。最后检查实际调用数、每个编号的返回结果和流程终止原因。
 
@@ -615,23 +615,16 @@ print(run([("open_ticket", "vpn")]))
 
 `examples/principles_lab.py` 中的 `run_bounded_loop` 实现了一个真正的模型决策循环骨架（通过注入 `model_step(state)` 函数返回动作 dict，用本地 fake policy 测试，不接外部 API），具备：最大步数、总耗时预算、规范化动作哈希重复检测、工具错误回写协议闭合与 handoff 补齐 tool 响应。测试 `tests/test_principles_lab.py` 覆盖了正常完成、死循环被重复检测拦截、预算耗尽和提前 handoff 不留孤儿 tool_call 的场景。
 
+### 补充讲义与独立加练（每张卡只补一个正文没展开的点）
+
+主线步骤已经用新的例子把核心概念讲过一遍，这里不再整课重复。下面每张卡上方都写了“这张卡比正文多讲了什么”，需要哪个主题再展开哪张，不必按顺序通读。
+
+**补充讲义 · Agent 核心循环如何传递结果**
+
+把工具循环剥到最简的伪代码骨架（`while True` + 判断退出信号 + 追加工具结果），并用纯本地固定返回函数替代模型，适合不带 API 环境时先看懂循环骨架。
+
 <details>
-<summary>原课分节讲义与原课练习存档（本课已按问题链重讲，查原表述时展开）</summary>
-
-> 这一周你将**完全不用 LangGraph、不用任何 Agent 框架**，从 0 写一个约 300 行的 mini-agent，跑通 Claude Code 同款的"思考-工具-循环"内核。
-
-**为什么要这么做？**
-- 先手写一轮，标出消息追加、参数校验、工具执行和停止判断。换用框架后，再查这些职责分别由哪一层承担。
-- 你看不懂 LangGraph 的源码，往往是因为不知道它在包装什么。
-- 手写一遍后，你会惊讶："框架不过如此"。
-
-读完这一课，你能回答：
-1. Agent 主循环到底循环什么？
-2. tool_use 在 message 里长什么样？
-3. 流式 + tool_use 怎么处理？
-4. 历史压缩、错误重试、成本控制、人工审批 hook 在哪里加？
-
-**原课小节 · 一、Agent 核心循环如何传递结果**
+<summary>展开原课对照小节 · Agent 核心循环如何传递结果</summary>
 
 下面是函数内部的协议伪代码。先把工具替换成只返回固定字符串的本地函数。第一轮模型请求查询，历史里先追加请求，再追加带相同 ID 的结果。第二轮模型才能看到上次查到了什么。若一次返回两个调用，就需要给两者分别写回结果。
 
@@ -660,7 +653,14 @@ while True:
 
 **就这 10 行**。下面我们一版一版加功能。
 
-**原课小节 · 二、第 1 版：单工具 Calculator Agent**
+</details>
+
+**补充讲义 · 第 1 版：单工具 Calculator Agent**
+
+第一个带真实模型接口的完整版本 `v1_calculator.py`：重点看用 `ast`（抽象语法树）代替危险的 `eval` 写安全计算器 `safe_calc`，以及如何从响应里提取文本块与 `tool_use` 块。
+
+<details>
+<summary>展开原课对照小节 · 第 1 版：单工具 Calculator Agent</summary>
 
 ```python
 # v1_calculator.py
@@ -750,7 +750,14 @@ if __name__ == "__main__":
 
 跑一下，你会看到 Claude 主动调了 `calculator`，再回答你。
 
-**原课小节 · 三、第 2 版：多工具 + 并行调用**
+</details>
+
+**补充讲义 · 第 2 版：多工具 + 并行调用**
+
+第 2 版代码：定义两个工具后，模型在同一回合返回多个 `tool_use` 块时怎样遍历执行并分别写回 `tool_result`。
+
+<details>
+<summary>展开原课对照小节 · 第 2 版：多工具 + 并行调用</summary>
 
 Claude 一次可以返回多个 `tool_use` 块（并行调用）。
 
@@ -773,7 +780,14 @@ def run_tool(name, args):
 
 主循环不变——一次返回多个 `tool_use`，遍历执行即可。提问 "北京和上海各 24 度还是 25 度？哪个更凉？" 时，Claude 会**同一回合**返回两个 `get_weather` 调用。
 
-**原课小节 · 四、第 3 版：加 system prompt**
+</details>
+
+**补充讲义 · 第 3 版：加 system prompt**
+
+第 3 版代码：一段简洁的 `SYSTEM` 系统提示词示例，展示怎样约束模型的计算行为和回答风格。
+
+<details>
+<summary>展开原课对照小节 · 第 3 版：加 system prompt</summary>
 
 ```python
 SYSTEM = """你是一个严谨的助理。规则：
@@ -790,7 +804,14 @@ r = client.messages.create(
 
 System prompt 是**控制 Agent 性格和边界**的最直接手段。
 
-**原课小节 · 五、第 4 版：错误重试**
+</details>
+
+**补充讲义 · 第 4 版：错误重试**
+
+第 4 版代码：带 `retries` 的 `safe_run` 包装器——重点不是无限重试，而是把 `ERROR: ...` 字符串作为工具结果塞回给模型，让它自己换思路。
+
+<details>
+<summary>展开原课对照小节 · 第 4 版：错误重试</summary>
 
 ```python
 import time
@@ -807,7 +828,14 @@ def safe_run(name, args, retries=2):
 
 **关键**：错误也是给 LLM 看的"工具结果"。LLM 看到 ERROR 会自己换思路。
 
-**原课小节 · 六、第 5 版：流式（streaming）+ tool_use 块**
+</details>
+
+**补充讲义 · 第 5 版：流式（streaming）+ tool_use 块**
+
+第 5 版流式调用代码：演示流式响应里 `text` 增量与 `tool_use` 块交错到达时怎么拼接，解释为什么工具参数必须收齐才能执行。
+
+<details>
+<summary>展开原课对照小节 · 第 5 版：流式（streaming）+ tool_use 块</summary>
 
 ```python
 def agent_stream(user_msg):
@@ -840,7 +868,14 @@ def agent_stream(user_msg):
 
 流式返回能让用户在完整答案生成前读到首段。分别记录从请求发出到首段可见、到最终完成的时间，两者可能变化不同。工具参数必须等到完整接收并通过校验后再执行。
 
-**原课小节 · 七、第 6 版：历史压缩**
+</details>
+
+**补充讲义 · 第 6 版：历史压缩**
+
+第 6 版历史压缩函数 `compress_if_long`：用 `count_tokens` 估算长度，超过阈值后把早期 80% 消息摘要化、保留最近 20% 原文。
+
+<details>
+<summary>展开原课对照小节 · 第 6 版：历史压缩</summary>
 
 当 `messages` 很长（> 100k token），模型会变慢、变贵。压缩思路：
 
@@ -869,7 +904,14 @@ def compress_if_long(messages, threshold=80_000):
 
 > Claude Code 用的是更复杂的"分段摘要 + 关键信息保留"。
 
-**原课小节 · 八、第 7 版：人工审批 hook**
+</details>
+
+**补充讲义 · 第 7 版：人工审批 hook**
+
+第 7 版人工审批钩子 `maybe_ask_human`：用 `DANGEROUS` 集合列出危险工具名，在执行前询问用户是否放行。
+
+<details>
+<summary>展开原课对照小节 · 第 7 版：人工审批 hook</summary>
 
 危险操作（删文件、付款、发邮件）必须问人：
 
@@ -891,7 +933,14 @@ def safe_run(name, args, retries=2):
     # ... 后续重试逻辑
 ```
 
-**原课小节 · 九、第 8 版：可观测性（trace）**
+</details>
+
+**补充讲义 · 第 8 版：可观测性（trace）**
+
+第 8 版 `Trace` 日志类：把 Agent 每一步的输入、工具调用与输出以 JSONL 格式逐行追加到 `trace.jsonl`，方便事后回放排障。
+
+<details>
+<summary>展开原课对照小节 · 第 8 版：可观测性（trace）</summary>
 
 ```python
 import json, time, pathlib
@@ -916,7 +965,14 @@ trace.log("tool_call", {"name": b.name, "input": b.input,
 
 事后就能复现 Agent 的每一步。
 
-**原课小节 · 十、第 9 版：成本控制**
+</details>
+
+**补充讲义 · 第 9 版：成本控制**
+
+第 9 版 `Budget` 成本类：同时限制最大步数和美元预算上限，根据 API 返回的 `usage` 累计输入输出 token 费用并在超限时停止。
+
+<details>
+<summary>展开原课对照小节 · 第 9 版：成本控制</summary>
 
 ```python
 class Budget:
@@ -936,7 +992,14 @@ class Budget:
 
 每次 LLM 返回后 `budget.add(r.usage)`。
 
-**原课小节 · 十一、第 10 版：多步规划**
+</details>
+
+**补充讲义 · 第 10 版：多步规划**
+
+第 10 版多步规划提示词：让模型先输出分步计划再执行，或者提供一个 `make_plan` 工具让模型产出结构化 JSON 计划。
+
+<details>
+<summary>展开原课对照小节 · 第 10 版：多步规划</summary>
 
 让 Agent 先列计划再执行：
 
@@ -954,7 +1017,14 @@ SYSTEM = SYSTEM + "\n" + PLAN_PROMPT
 
 或更结构化：先调一个 `make_plan` 工具产出 JSON 计划，再逐步执行。
 
-**原课小节 · 十二、整合：把 10 版拼成 mini-agent.py（约 300 行）**
+</details>
+
+**补充讲义 · 整合：把 10 版拼成 mini-agent.py（约 300 行）**
+
+把前面 10 个增量版本组装成一个模块化项目 `mini_agent/` 的目录结构与 `MiniAgent` 主类骨架，展示怎样把审批、预算、压缩、追踪拆成独立文件组合起来。
+
+<details>
+<summary>展开原课对照小节 · 整合：把 10 版拼成 mini-agent.py（约 300 行）</summary>
 
 文件结构：
 
@@ -1024,7 +1094,14 @@ class MiniAgent:
             self.messages.append({"role": "user", "content": tool_results})
 ```
 
-**原课小节 · 十三、用 mini-agent 完成 5 个真实任务**
+</details>
+
+**补充加练 · 用 mini-agent 完成 5 个真实任务**
+
+五个验收小任务清单（写诗存盘、跑 shell 命令总结、接搜索 API、复杂计算、总结 README），用来检验你的 mini-agent 是否能在真实工具上跑通并留下 trace。
+
+<details>
+<summary>展开原课对照小节 · 用 mini-agent 完成 5 个真实任务</summary>
 
 写一份 `examples/run_tasks.py`：
 
@@ -1036,7 +1113,14 @@ class MiniAgent:
 
 每个任务后看 `trace.jsonl`，能完整复现每一步。
 
-**原课小节 · 十四、开源到 GitHub**
+</details>
+
+**补充讲义 · 开源到 GitHub**
+
+把 mini-agent 整理成作品集项目的 README 撰写要点清单，以及面试时可能被追问的 `stop_reason` 考点提示。
+
+<details>
+<summary>展开原课对照小节 · 开源到 GitHub</summary>
 
 把 `mini_agent/` 推到 GitHub，README 写：
 - 它是什么
@@ -1046,20 +1130,10 @@ class MiniAgent:
 
 > 这会成为你简历里**很硬的一个项目**——会有面试官问你"主循环里 stop_reason 有几种"。
 
-**原课小节 · 十五、checklist**
+</details>
 
-- [ ] 第 1 版能跑（calculator）
-- [ ] 第 2 版多工具 + 并行调用
-- [ ] system prompt 改写后行为变化能感受到
-- [ ] 流式输出顺畅
-- [ ] 历史压缩在长对话里触发过一次
-- [ ] 危险操作弹出审批
-- [ ] trace.jsonl 能完整复盘一次跑
-- [ ] budget 超了能正常熔断
-- [ ] 5 个真实任务全部跑通
-- [ ] 仓库 push 到 GitHub
-
-**原课小节 · 十六、参考**
+<details>
+<summary>速查 · 参考（用到再查）</summary>
 
 - Anthropic 官方 Cookbook · `tool_use` 章
 - Claude Code 开源版（Anthropic SDK 内核相同）
@@ -1067,6 +1141,26 @@ class MiniAgent:
 - Anthropic API 文档 · streaming + tool_use
 
 **手写完了再看 LangGraph，你会发现"哦，原来它就是把这些抽象成了图"。** 这正是下一周的内容。
+
+</details>
+
+<details>
+<summary>原课开篇导言与补充阅读资源汇总（按需展开）</summary>
+
+**原课开篇导言**
+
+> 这一周你将**完全不用 LangGraph、不用任何 Agent 框架**，从 0 写一个约 300 行的 mini-agent，跑通 Claude Code 同款的"思考-工具-循环"内核。
+
+**为什么要这么做？**
+- 先手写一轮，标出消息追加、参数校验、工具执行和停止判断。换用框架后，再查这些职责分别由哪一层承担。
+- 你看不懂 LangGraph 的源码，往往是因为不知道它在包装什么。
+- 手写一遍后，你会惊讶："框架不过如此"。
+
+读完这一课，你能回答：
+1. Agent 主循环到底循环什么？
+2. tool_use 在 message 里长什么样？
+3. 流式 + tool_use 怎么处理？
+4. 历史压缩、错误重试、成本控制、人工审批 hook 在哪里加？
 
 </details>
 
@@ -1124,6 +1218,24 @@ class MiniAgent:
 - 手写循环的核心状态机：`messages` 历史 + 预算计数（步数/token/费用/时间）+ 重复动作检测 + 错误计数；每轮：调模型 → 若给最终回答结束 → 若给 `tool_calls` 则逐个执行并回填 `tool` 消息（每个 id 必须配对）→ 检查预算/停滞 → 继续。
 - 工具执行结果无论成功失败都要回写为 `tool` 消息；未知工具、参数错误、执行异常都是可回写的错误结果，而不是抛断整个循环。
 - 提前终止（预算耗尽/重复停滞/连续错误）时，必须为当前 assistant 消息中所有 `tool_calls` 补上 `skipped` 类型的 tool 响应，保证历史合法可被人工接管或下一轮调用。
+
+</details>
+
+<details>
+<summary>原课自查清单汇总（逐项打勾，确认没有漏学）</summary>
+
+**checklist**
+
+- [ ] 第 1 版能跑（calculator）
+- [ ] 第 2 版多工具 + 并行调用
+- [ ] system prompt 改写后行为变化能感受到
+- [ ] 流式输出顺畅
+- [ ] 历史压缩在长对话里触发过一次
+- [ ] 危险操作弹出审批
+- [ ] trace.jsonl 能完整复盘一次跑
+- [ ] budget 超了能正常熔断
+- [ ] 5 个真实任务全部跑通
+- [ ] 仓库 push 到 GitHub
 
 </details>
 

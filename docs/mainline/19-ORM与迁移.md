@@ -1,6 +1,6 @@
 # 19 ORM与迁移
 
-> 后端、数据库与部署　·　主课　·　本课焦点：识别隐藏的查询成本　·　含验收约 2.5 小时
+> 后端、数据库与部署　·　主课　·　本课焦点：识别隐藏的查询成本　·　含验收约 3 小时
 
 ## 引子 · 工单页只打开一次，数据库为什么忙了十一回？
 
@@ -43,11 +43,15 @@ UPDATE users SET name = 'alice' WHERE id = 1;
 
 #### 安装
 
+安装行里三个包分工明确：`"sqlalchemy[asyncio]>=2.0"` 的方括号是额外依赖组，顺带装上异步必需的 greenlet 库；`asyncpg` 是异步 PostgreSQL 驱动（对应连接串 `postgresql+asyncpg://` 里 `+` 后的名字）；`alembic` 管表结构版本迁移。注意最外层的英文双引号千万别删：里面有 `>` 和 `[`，裸敲会被 shell 当成“输出重定向到 =2.0 文件”和通配符处理。
+
 ```bash
 pip install "sqlalchemy[asyncio]>=2.0" asyncpg alembic
 ```
 
 #### Engine + Session
+
+`engine` 是连接池而非单条连接：常备 20 条、最多再溢出 10 条（多 worker 进程要乘以进程数算总连接数）。`pool_pre_ping=True` 借连接前先探活，防拿到被数据库超时断开的死连接；异步 Session 建议加 `expire_on_commit=False`，否则 commit 后读属性触发隐式重查，在 async 里常报懒加载错误。应用退出时记得 `await engine.dispose()`。
 
 ```python
 # db.py
@@ -72,6 +76,8 @@ async def get_session():
 ```
 
 #### 模型定义
+
+`Mapped[int | None]` 左侧 Python 类型让 SQLAlchemy 推断可空性，右侧 `mapped_column` 配数据库约束；`default=uuid.uuid4` 传函数本身不加括号，每次插新行才调一次。两套级联别混：`cascade="all, delete-orphan"` 管 ORM 删对象，`ondelete="CASCADE"` 管数据库层删除，两边要对齐；联合主键 `(post_id, tag_id)` 天然防重复打同一标签。
 
 ```python
 # models.py
@@ -198,13 +204,15 @@ const list = await db.select().from(users).where(eq(users.email, "a@x.com")).lim
 
 ## 第 2 步 · 给延迟加载算一笔账
 
-**案例推演（先自己预测结果，再看演示）**
+### 案例推演 · 先预测结果，再看演示
 
 在循环外画一条列表查询，循环里每次访问懒加载关系再画一条。把十个申请人 ID 收集起来，一次用 IN 查询，第二排十条就合成了一条。
 
 ### N+1 问题诊断与解决
 
 **问题代码**：
+
+N+1 是查 20 个用户 1 次、循环里取 `u.posts` 各查 1 次共 21 条 SQL。`selectinload` 改用一条 `WHERE user_id IN (...)` 批量拉取，总共只发 2 条 SQL，最稳。`joinedload` 一条 JOIN 搞定但一对多会重复用户行，用集合时必须写 `session.scalars(stmt).unique()` 去重。排查时开 `echo=True` 直接数打印出的 SQL 条数最直观。
 
 ```python
 users = (await session.execute(select(User).limit(20))).scalars().all()
@@ -297,6 +305,8 @@ alembic history
 
 #### 数据迁移
 
+给已有数据的表加“必填列”不能一步 `nullable=False`——因为老行的这一列全是 NULL，直接加非空约束立刻报 `NotNullViolation`。所以拆成标准三步：先加可空列（PG 只改元数据不动全表，极快）；再 `UPDATE` 用旧字段 `username` 回填；最后 `alter_column` 收紧为非空。提醒：几百万行大表的整表 UPDATE 会长时间锁行撑大事务日志，大表要分批回填（比如每批 1 万行）。
+
 ```python
 def upgrade():
     op.add_column("users", sa.Column("display_name", sa.String(50)))
@@ -305,7 +315,7 @@ def upgrade():
     op.alter_column("users", "display_name", nullable=False)
 ```
 
-**原理推演 · 为什么一次增加必填列会影响旧实例？**
+### 原理推演 · 为什么一次增加必填列会影响旧实例？
 
 旧代码插入工单时不会写新列。若直接加一个没有默认值的非空列，旧数据或旧写入就可能失败。先允许列为空，让新版本开始写入，分批补齐旧行，再等旧写入者退出并验证没有空值，最后收紧约束。回滚应用前也要检查旧代码是否还写得进去。
 

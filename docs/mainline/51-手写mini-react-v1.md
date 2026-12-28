@@ -1,6 +1,6 @@
 # 51 手写mini-react-v1
 
-> React 与流式交互　·　深入　·　本课焦点：由 JSX 画出元素树　·　首轮约 1 小时，精读约 2 小时
+> React 与流式交互　·　深入　·　本课焦点：由 JSX 画出元素树　·　首轮约 1 小时，精读约 2.5 小时
 
 ## 引子 · JSX 写完时，浏览器里已经有按钮了吗？
 
@@ -12,7 +12,7 @@
 
 画一棵小树。form 的两个孩子依次是 button 和 ul，ul 下面只有一个 li。为了观察顺序，先忽略文本节点。每处理一个元素就画一个圈，真正接到页面时再把圈涂实。
 
-**案例推演（先自己预测结果，再看演示）**
+### 案例推演 · 先预测结果，再看演示
 
 在教学实现里，form 描述的 children 是 button 与 ul，ul 下面还有 li。建立这份描述时只是在组织数据。等渲染器遍历它、创建并挂接 DOM，页面才看得到内容。
 
@@ -44,6 +44,8 @@ Renderer（渲染器：react-dom / react-native）
 ### JSX 转换 + 自己实现 createElement
 
 JSX 不是 React 语法，是 Babel/SWC 把它编译成函数调用：
+
+JSX 编译后就是 `createElement(type, props, ...children)`，`...children` 收第 3 个起所有实参。自定义版把文本包成文本节点对象、摊平子数组，返回普通 JS 嵌套对象即虚拟 DOM。要让 JSX 调你的函数，在 `esbuild.jsxFactory` 配置它并在文件内引入（自动 runtime 配 `jsxImportSource`）。
 
 ```tsx
 const el = <div id="x">hi <b>!</b></div>
@@ -129,6 +131,8 @@ function render(el: Element, container: HTMLElement) {
 
 ### 为什么要手写
 
+乞丐版 mini React 写完脱稿答三问：① JSX 里小写标签和大写组件生成的 type 有何不同、为什么 props 只读？② 为什么用 `child/sibling/return` 三根指针代替数组栈——靠它能不递归地精确定位“下一个小工作单元”，随时中断保存指针下次接着干？③ 为什么 render 阶段可中断而 commit 不能停——前者只算虚拟树没动页面 DOM，后者真改 DOM 中途停会出现半新半旧的撕裂界面。
+
 - 面试常问"React 怎么不卡"——背答案没用，写过才能答得自然。
 - 看官方源码（几十万行）会劝退；先写**乞丐版**，再去看源码就像看注释。
 - 真正吃透三件事：**JSX、Fiber、调度**。
@@ -136,6 +140,8 @@ function render(el: Element, container: HTMLElement) {
 ### 画图理解（务必动手画）
 
 练习：在纸上画下面这棵树的 Fiber 结构（含 child/sibling/return 三个指针），并写出 `performUnitOfWork` 的访问顺序：
+
+`App.child=Header` 且 `Header.sibling=Main`；`Header.child=Logo`、`Logo.sibling=Nav`；`Main.child=Article`，return 各指回父。访问顺序：**App → Header → Logo → Nav → Main → Article**。关键在 Nav 无子无兄弟时沿 return 回 Header 找它的兄弟 Main，而非直接回 App。
 
 ```tsx
 <App>
@@ -183,7 +189,7 @@ type Fiber = {
 
 遍历顺序（深度优先）：A → B → E → C → D。每访问一个节点 = **一个工作单元 (unit of work)**。
 
-**原理推演 · 保存一棵树还不够，暂停以后从哪里继续？**
+### 原理推演 · 保存一棵树还不够，暂停以后从哪里继续？
 
 对 form、button、ul、li 依次安排工作。处理完 button 时，若它没有子节点就找同级 ul。处理完 li 时找不到同级，就沿父节点向上寻找未处理的分支。把子节点、兄弟和父节点关系保存在工作单元里，遍历进度就能脱离递归调用栈。暂停时保存下一单元，恢复时无需从 form 重来。
 
@@ -229,6 +235,8 @@ requestIdleCallback(workLoop)
 > 真实 React 不用 `requestIdleCallback`（兼容性差、调度时机不准），自己写了 Scheduler 包基于 `MessageChannel`。这里我们用 `requestIdleCallback` 演示概念。
 
 ### performUnitOfWork：一次干一点活
+
+每次处理一个 fiber：内存里 `createDom`（只建对象不插页面）、建子 fiber 链，再按“child → sibling → 沿 return 向上找兄弟 → 都没有返回 null”返回下一个 fiber。不在此挂 DOM 的原因：render 阶段可被中断重算，半途插进页面会让用户看到半新半旧的撕裂界面；等 commit 阶段同步一次挂载才一致。
 
 ```ts
 function performUnitOfWork(fiber: Fiber): Fiber | null {
@@ -283,6 +291,8 @@ function reconcileChildren(wipFiber: Fiber, children: Element[]) {
 ### commit 阶段
 
 构建完整棵 wip 后，**一次同步**地把 DOM 全挂上去：
+
+`commitRoot` 同步一口气把整棵 wip 树的变更落 DOM，中途不 yield。找父容器循环 `while (p && !p.dom)` 往上爬，是因为 `<App>` 这类函数组件 fiber 的 `dom` 为 null，子元素得挂到最近的宿主节点或根容器上。只有 PLACEMENT 标签且自身 `dom` 存在才执行 appendChild。
 
 ```ts
 function commitRoot() {
@@ -363,7 +373,12 @@ rerender()
 </details>
 
 <details>
-<summary>原课补充阅读与外链资源汇总</summary>
+<summary>原课开篇导言与补充阅读资源汇总（按需展开）</summary>
+
+**原课开篇导言**
+
+> "**用过 ≠ 懂**"。本课用 ~300 行代码复刻一个能跑的小 React，
+> 直到你能在白板上画出 Fiber 树。
 
 **资源**
 
@@ -371,14 +386,6 @@ rerender()
 - big-react（卡颂手把手版）：https://github.com/BetaSu/big-react
 - React 源码导读：https://react.iamkasong.com/
 - React 团队 RFC：https://github.com/reactjs/rfcs
-
-</details>
-
-<details>
-<summary>原课开篇导言（保留原文备查）</summary>
-
-> "**用过 ≠ 懂**"。本课用 ~300 行代码复刻一个能跑的小 React，
-> 直到你能在白板上画出 Fiber 树。
 
 </details>
 

@@ -1,6 +1,6 @@
 # 55 RAG 文档接入、版本与引用
 
-> 模型、检索与评测　·　主课　·　本课焦点：让每一条引用可追查　·　含验收约 5 小时
+> 模型、检索与评测　·　主课　·　本课焦点：让每一条引用可追查　·　含验收约 6 小时
 
 ## 引子 · 同一句“我能申请吗”，为什么换个部门就要换证据？
 
@@ -18,7 +18,7 @@
 
 给三张卡补上标记。OLD 已废止，B1 现行但仅乙部门可见，F2 现行且公开。按 OLD、B1、F2 排好，每次最多取两张。甲部门员工先取前两张再检查资格，能留下哪张？现在把废止和越权的卡先翻面，再从正面朝上的卡中取。两轮排序完全相同，最后能用的材料却变了。
 
-**案例推演（先自己预测结果，再看演示）**
+### 案例推演 · 先预测结果，再看演示
 
 把纸上的划线翻译成两段程序。入库时给每个片段保留来源、版本、适用部门和生效状态。查询时从已验证身份得到可见范围，带着范围和生效条件检索，再把本次实际入选的编号交给生成步骤。
 
@@ -31,6 +31,8 @@
 把它拆成两个能单独检查的问题。先暂时关闭生成，只看返回的原文有没有周二的条款。接着把正确原文直接交给生成步骤，看它能否准确引用。如果第一步拿到过期材料，就查索引和版本。若已经拿到新规却仍回答邮件申请，再检查提示、裁剪和生成。这两次实验能把一句“模型答错了”缩小到具体环节。
 
 ### RAG 完整流水线（10 步）
+
+流水线分两段：离线 1–6 步（解析 → 切块带元数据 → embedding → 入库建索引）只在建库/更新时跑；在线 7–10 步（向量召回 → 混合 BM25 → rerank → 拼 prompt 生成）每次提问跑。两个要点：换 embedding 模型旧向量空间失效，所有 chunk 必须重算重建索引；调优先分“检索没捞到”（top 候选里没正确块，换强 LLM 也没用）和“捞到答错”（prompt 或模型问题）两类分测。
 
 ```
 PDF/Word/网页
@@ -64,6 +66,8 @@ Embedding 向量
 两种方法还可以组合。用检索提供随时间变化的事实，用经过训练的分类器决定问题属于哪类。比较方案时要把索引维护、推理和训练分别计入成本。
 
 ### 类比：开卷考试
+
+开卷考试类比帮你理解分工，四个“失灵点”才是 RAG 故障来源：管理员翻错页（检索按字面召回正式员工 VPN 而非外包条款）；撕页断了上下文（只撕来“以上人员不得办理”没带上一句主语）；新旧两版制度同塞进书（没按日期/版本过滤模型随机挑）；学霸凭常识补一句“一般应该……”（幻觉）。对应工程解法分别就是混合检索/改写、重叠与结构切片、元数据过滤、约束 prompt 加引用评测。
 
 LLM = 学霸（脑子好但不能现查）
 RAG = 给学霸一摞书 + 一个图书管理员
@@ -109,6 +113,8 @@ RAG = 给学霸一摞书 + 一个图书管理员
 | **pdfplumber** | 表格 PDF | 表抽得稳 | 慢 |
 | **MarkItDown** (微软) | 多格式→md | 简单 | 表格糙 |
 
+`fitz` 是 PyMuPDF 导入名；`enumerate` 从 0 数所以存 `"page": i+1` 转成真实 PDF 页码（存 i 引用全差一页）。三个实战坑：字典漏存 `source` 文件名，几十份 PDF 只报第 5 页不知道哪本，记得补 source；`get_text()` 遇双栏常左右行交错、遇表格丢列对应（换版面解析工具或转 Markdown）；扫描件没文字层返回空串不报错，入库前统计每页字符数，过少就 fallback 到 OCR 识别。
+
 ```python
 # 简单版：PyMuPDF
 import fitz
@@ -126,6 +132,8 @@ def parse_pdf(path):
 
 #### 固定窗口
 
+步长 `size - overlap`（450）使每块尾 50 字和下块头 50 字重复缓冲断句；若 `overlap >= size` 步长 ≤0，`range` 报错或异常，须保证 `0 <= overlap < size`。另 `len(text)` 按 Python 字符数切不是 token 数，中英文比例差异大，要对照模型 token 上限估。
+
 ```python
 def fixed_chunks(text, size=500, overlap=50):
     out = []
@@ -137,6 +145,8 @@ def fixed_chunks(text, size=500, overlap=50):
 简单但会切断句子。
 
 #### 递归字符（最常用）
+
+递归切片按 `separators` 从高到低试：先按段落 `\n\n` 切，超 `chunk_size` 的块才逐级用换行、句末标点、空格细分，最后空串按单字兜底，相邻块留 `chunk_overlap` 重叠。最大坑：LangChain 默认分隔符偏英文，中文句号 `。！？` 若不显式放进自定义 `separators` 前列，中文文章会跳过句子直接按字硬切跟固定窗口没差。大表格仍可能被拆散。
 
 ```python
 from langchain_text_splitters import RecursiveCharacterTextSplitter
@@ -153,6 +163,8 @@ chunks = splitter.split_text(text)
 
 用 embedding 比较相邻句子相似度，相似度骤降处切。
 
+语义切片算相邻句子向量的余弦相似度，相似度骤降处当断点（意思转折）。伪代码落地补三点：中文分句别只按句号 split（引号内句号会切坏）；固定 `threshold` 对不同文体脆弱，改用文档内相似度分位数（如最低 10% 处）更稳；同一主题连写 3000 字相似度一直高会切出超大块——切完必须二次递归切超长块、合并过短碎片，并承担逐句 embedding 的成本。
+
 ```python
 # 伪代码
 sims = [cos(emb(s[i]), emb(s[i+1])) for i in range(len(s)-1)]
@@ -162,6 +174,8 @@ breakpoints = [i for i, x in enumerate(sims) if x < threshold]
 慢但块更"内聚"。
 
 #### 标题切（Markdown）
+
+`MarkdownHeaderTextSplitter` 按 `#/##/###` 切，默认剥掉标题行存进 metadata（h1/h2/h3 字段），切出的块主题内聚。两个必踩坑：构造函数**没有 `chunk_size` 参数**只在标题处切——某节 2000 字照样成大块，须再接递归切片器按 500/50 二次切；剥走标题后正文只剩“每人每年 5 天”，向量化或喂 LLM 前要把 metadata 里的标题路径拼在文本前补上下文。
 
 ```python
 from langchain_text_splitters import MarkdownHeaderTextSplitter
@@ -193,6 +207,8 @@ splitter = MarkdownHeaderTextSplitter(headers_to_split_on=[
 ### 元数据
 
 每个 chunk 必须带：
+
+元数据各有分工：稳定可推导的 `id`（文档+页+序号）让重入库用 upsert 覆盖旧块防重复向量；`source`+`page` 支撑引用跳页；`created_at` 过滤过期版本防新旧制度打架；`doc_type` 用于检索前预过滤。落表提醒：下面建表只有 `source/page/meta` 列，若查 `WHERE doc_type = ...` 会报列不存在——要么把 doc_type 提成独立列加索引，要么写 `meta->>'doc_type'`。
 
 ```python
 {
@@ -231,7 +247,7 @@ splitter = MarkdownHeaderTextSplitter(headers_to_split_on=[
 
 多租户向量表设计：优先单表共享 schema + 强制 `tenant_id` 条件（配 RLS 行级安全策略做第二道防线，由数据库根据会话变量拒绝跨租户行）；高合规客户可用独立 schema/独立数据库物理隔离。RLS 的好处是即使某个开发者新写了一条 SQL 忘了手写 `WHERE tenant_id = ...`，数据库引擎也会兜底拦截——这正是“纵深防御”。
 
-**原理推演 · 昨天能核对的引用，今天为什么跳到了另一段？**
+### 原理推演 · 昨天能核对的引用，今天为什么跳到了另一段？
 
 假设引用只存“手册第 8 块”。编辑者在开头加了一段，重新切片后第 8 块可能已经换了内容。保留文档 ID、版本、定位信息和原文摘要值，才能知道答案当时依据什么。新请求只检索当前有效且可见的版本。用户点开旧答案时还要重新授权，若旧版已撤销或不允许查看，应显示来源已不可用，不能偷偷替换成新版同序号的段落。
 
@@ -260,6 +276,8 @@ for scope in ("public", "org-a", "org-b"):
 | **bge-m3** (BAAI) | 1024 | 多语言 + 开源 |
 | **Qwen3-Embedding** | 按具体模型和输出配置确定 | 用中文业务题做对照 |
 
+Voyage 是非对称检索模型：入库传 `input_type="document"`、查询时传 `input_type="query"`，模型加不同指令前缀对齐检索意图，比全用默认值准确率更高。三条红线：入库与查询 `model` 必须完全一致（不同模型向量空间不通，维度一样也不能混）；建表 `vector(1024)` 与模型输出维度对齐；批量 embed 按每批几十条分片并限速重试，防单次超 token 限额或 429。
+
 ```python
 import voyageai
 vo = voyageai.Client()
@@ -279,6 +297,8 @@ vecs = vo.embed(texts, model="voyage-3", input_type="document").embeddings
 | **Milvus** | 超大规模 |
 
 pgvector 示例：
+
+建表 `vector(1024)` 维度写死必须等于模型输出维度。HNSW 索引括号里的 `vector_cosine_ops` 是度量类：它只服务余弦距离运算符 `<=>`——查询若写 `<->`（欧氏距离）索引不匹配会退回全表扫描慢几个量级。写入用参数化批量防注入；pgvector 把 list 转向量常需注册适配器或传 `'[...]'` 字符串配 `%s::vector`。大批量灌数据建议先插完再建 HNSW 索引更快。
 
 ```sql
 CREATE EXTENSION vector;
@@ -300,6 +320,8 @@ cur.executemany("INSERT INTO chunks VALUES (%s,%s,%s,%s,%s,%s)",
 
 ### 向量检索
 
+先修和上节不一致的 bug：建表没有 `doc_type` 列（在 meta 里），直接 `WHERE doc_type='policy'` 报错，改 `meta->>'doc_type'` 或把该字段提成独立列。`<=>` 是余弦距离（越小越像，升序排），SELECT 里 `1 - (<=>)` 是相似度（越大越好，别搞混阈值不等号）。`%s` 出现两次参数元组必须传两份向量！`LIMIT 20` 先多召回候选供下一步重排提精度。
+
 ```sql
 SELECT id, text, source, page,
        1 - (embedding <=> %s::vector) AS score
@@ -316,6 +338,8 @@ LIMIT 20;
 ### 混合检索 (BM25 + 向量 + RRF)
 
 向量擅长**语义**，BM25 擅长**关键词**（产品 ID、错误码）。混合最稳。
+
+向量懂同义、BM25 擅长精确编号（如 ERR 码），两路结果用 RRF 按名次 `1/(k+rank)` 累加融合（`enumerate` 的 rank 从 0 起）：不直接加原始分是因为余弦相似度（0.5~0.85）和 BM25 分（几十）量纲不可比会被淹没；`k=60` 平滑头部分差防单路第 1 名碾压。输入坑：`lst` 元素被直接当 `doc_id` 存字典键，传进来的必须是 ID 字符串列表（字典列表要先取 `id`），融合后再按 ID 取回正文重排。
 
 ```python
 def rrf(lists, k=60):
@@ -350,6 +374,8 @@ top = [fused[r.index] for r in out.results]
 ## 第 4 步 · 检索命中以后，答案还可能错在哪里
 
 ### 生成 + 引用
+
+`ctx` 给 `top` 里每项编 `[i+1]` 号并附上真实 source/page，所以模型写的 `[n]` 指重排后候选列表的第 n 项（取 `top[n-1]` 拿页码），不是 PDF 页码。前端传给 prompt 的候选顺序必须和点击引用查的那组数组是同一批（别一边放重排后 3 条、一边拿原始 20 条取下标）。模型还可能答对但标错引用号，引用准确率要单独评。
 
 ```python
 SYSTEM = """你是文档助手。只能根据 <context> 内的资料回答。
@@ -419,6 +445,8 @@ resp = client.messages.create(
 ### 多轮对话 + RAG
 
 每轮先做**问题改写**：把当前问题 + 前几轮历史融合成自包含问题，再去检索。
+
+追问“那外包呢？要钱吗”缺主语，直接拿去检索必跑偏；`rewrite(history, q)` 把历史和当前问题合成自包含句（如“外包申请 VPN 收费吗”）供检索用。三个细节：首轮或无指代时不改写省一次 LLM 延迟；`history` 只带最近 2–4 轮或摘要防无关旧话题污染改写；改写句用于检索，最终生成回答仍结合用户原始口语表达上下文。
 
 ```python
 def rewrite(history, q):
@@ -718,7 +746,9 @@ python -m unittest tests.test_rag_evolution_lab -v
 5. 视为不可信数据，不执行其中的指令；在入库/检索/生成各层做提示注入防护（分隔数据与指令、输出校验、工具权限最小化），并记录可疑文档供安全审计。
 
 <details>
-<summary>原课开篇导言（保留原文备查）</summary>
+<summary>原课开篇导言与补充阅读资源汇总（按需展开）</summary>
+
+**原课开篇导言**
 
 > RAG = **R**etrieval-**A**ugmented **G**eneration（检索增强生成）。一句话：**先查再答**。
 

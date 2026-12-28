@@ -91,7 +91,7 @@ def create_article(payload: ArticleIn):             # 请求体（自动 422）
 
 ## 第 2 步 · 为什么长度大于零也要拒绝
 
-**案例推演（先自己预测结果，再看演示）**
+### 案例推演 · 先预测结果，再看演示
 
 只设最短长度为 1，三个空格也够长。先去除首尾空白，再检查长度，合法输入才交给查询函数。给查询函数装一个计数器，连续送入空白和 `" VPN "`，期望只调用一次，收到的内容是 VPN。
 
@@ -122,6 +122,8 @@ assert seen == ["VPN"]
 
 ### Pydantic v2 关键技巧
 
+校验顺序是先跑 `EmailStr`、`min_length=8` 再进 `@field_validator`；validator 里抛 `ValueError` 会被 Pydantic 包成校验错误（FastAPI 返回 422），且末尾必须 `return v`——漏写会返回 None 把合法输入变成 None！`UserCreate` 收密码、`UserOut` 只含公开字段，拆成两个模型从结构上杜绝把密码哈希序列化返回前端。
+
 ```python
 from pydantic import BaseModel, EmailStr, field_validator, ConfigDict
 from datetime import datetime
@@ -149,7 +151,7 @@ class UserOut(BaseModel):
 
 ## 第 3 步 · 把列表换成数据库，出错时谁归还连接
 
-### 依赖注入（核心！）
+### 依赖注入
 
 **Depends 是 FastAPI 的灵魂**。它做四件事：
 
@@ -186,11 +188,13 @@ def delete_article(id: int, _: None = Depends(require_admin)):
 
 观察：`require_admin` 嵌套依赖了 `get_current_user`，后者又嵌套了 `get_db`。FastAPI 会按拓扑顺序执行，并把同一请求的 `get_db` 共享。
 
-**原理推演 · 同一个查询服务能共用，数据库会话也能共用吗？**
+### 原理推演 · 同一个查询服务能共用，数据库会话也能共用吗？
 
 把依赖分成两类。进程启动时可以建立可并发复用的连接池，每个请求再从池中取得独立的工作会话。甲的事务回滚不应让乙失去未提交的修改。用含 yield 和 finally 的依赖表达借出与归还，测试时让业务函数主动抛错，核对连接是否仍归还。事务是否提交是另一项明确的业务决定。
 
 ### lifespan：启动 / 关闭
+
+`lifespan` 里 `yield` 前的代码在接请求前跑一次，适合把 Redis 连接池挂到 `app.state` 上（路由里用 `request.app.state.redis` 取）；`yield` 后的清理等服务处理完在途请求才执行。建议写成 `try: yield finally: ...` 保证关机异常时也释放连接。若 yield 前抛错，应用直接启动失败退出，不会带病接流量。
 
 ```python
 from contextlib import asynccontextmanager
@@ -279,6 +283,8 @@ async def biz_error_handler(req: Request, exc: BizError):
 刚才的小程序只返回 `received`，不能拿它做课末的引用检查。现在切换到仓库服务的 `/ask`。依次发送空白、VPN 申请入口、VPN 报销标准。后两次都能成功处理，一个有引用，一个缺证据。要区分它们，除了 HTTP 状态码还要查看响应体中的 status。
 
 ### 中间件
+
+中间件像洋葱：后 `add_middleware` 加的在最外层先执行。CORS 最大坑是同时开 `allow_credentials=True` 和 `allow_origins=["*"]`——浏览器规范直接拒绝这个组合，必须像代码里列明确域名。自定义中间件在 `call_next` 前后包住路由：把 `X-Request-ID` 写回响应头、用 `X-Process-Time` 记录耗时，查线上日志时按这个 ID 一串就能定位整条请求链。
 
 ```python
 from fastapi.middleware.cors import CORSMiddleware
@@ -459,7 +465,9 @@ python -m unittest discover -s tests -v
 配套代码没有接入公司身份系统、真实工单平台或生产向量库。`/ask` 不会创建工单。当前先验证查询，毕业演示时再补齐身份校验、审批与重复提交的记录。
 
 <details>
-<summary>原课开篇导言（保留原文备查）</summary>
+<summary>原课开篇导言与补充阅读资源汇总（按需展开）</summary>
+
+**原课开篇导言**
 
 > 类比：FastAPI 像"会自动给文件夹生成索引"的图书管理员。你只要把书（路由）放上架并贴上标签（Pydantic 类型），它就替你写好"目录"（OpenAPI 文档）、"借阅卡"（请求校验）、"归还单"（响应序列化）。
 

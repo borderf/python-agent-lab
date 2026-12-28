@@ -12,7 +12,7 @@
 
 只看 T1。组件进入时启动请求，离开时停止接收。现在让组件留在页面，把参数换成 T2。旧请求还能返回，却已经没有写入新页面的资格。
 
-**案例推演（先自己预测结果，再看演示）**
+### 案例推演 · 先预测结果，再看演示
 
 让每次 effect 创建自己的 AbortController 和局部有效标记。清理时先把这一次标为失效，再发出取消。即使某个异步步骤不理会取消，写入前也能看见标记。
 
@@ -81,6 +81,8 @@ const { data, loading, error, refetch } = useFetch(url)  // 字段多
 
 ### useDebounce
 
+`useDebounce` 内部用 state 存防抖值，effect 在 `value`/`delay` 变化时开定时器、返回 `clearTimeout` 清理——连续输入时上次的清理先跑取消旧表，停手满 delay 才更新 `dq`，外层请求 effect 依赖 `[dq]` 故只发一次。回答正文实验：两个组件各调一次 `useDebounce` 互不影响，因为 Hook 复用的是逻辑，每次调用都各自建一份独立 state 和定时器。
+
 ```tsx
 // src/hooks/useDebounce.ts
 import { useState, useEffect } from 'react'
@@ -103,13 +105,15 @@ useEffect(() => { /* 用 dq 发请求 */ }, [dq])
 
 把请求的建立、取消与状态更新收进一个 Hook。调用两次，给其中一个换参数，观察另一个是否也发起请求。共用函数和共用一份状态是两个决定。
 
-**原理推演 · 两个组件调用同一个 Hook，会共用输入框内容吗？**
+### 原理推演 · 两个组件调用同一个 Hook，会共用输入框内容吗？
 
 如果 useDraft 内部创建 useState，两个组件各调一次就有两份状态。把函数抽到同一文件不会合并它们。若编辑器和预览必须同步，在共同父组件只调用一次，再把返回值往下传。层次很深时用 Context 传递同一份值，状态仍需有明确的所有者。
 
 ### useLocalStorage
 
 把 `useState` 持久化到 localStorage。
+
+惰性 `useState` 首次读 localStorage，`try/catch` 包 `JSON.parse` 防脏数据首屏白屏回退默认值；effect 负责写回。`as const` 把返回锁成元组保证 setter 类型精确。三边界：SSR 无 `localStorage` 会报 ReferenceError（判 `typeof window`）；跨标签同步需监听 `storage` 事件；别存敏感 token。
 
 ```tsx
 // src/hooks/useLocalStorage.ts
@@ -194,7 +198,7 @@ const isMobile = useMediaQuery('(max-width: 768px)')
 ```
 
 
-**🔧 动手 1：写 `useToggle`**
+**动手 1：写 `useToggle`**
 
 
 要求：返回 `[value, toggle, setTrue, setFalse]`。
@@ -217,6 +221,8 @@ export function useToggle(initial = false) {
 ## 第 3 步 · 当两个页面确实需要看同一份信息
 
 ### Context = 跨层传值（再讲一次）
+
+Context 默认 null 代表没包 Provider，`useCtx` 里检查抛错既提示清晰又帮 TS 把返回类型从 `Value | null` 收窄成 `Value`，调用方免判空。细节：若合法值可能是 `0`、`''` 或 `false`，`if (!v)` 会误杀——改用 `undefined` 做默认值并判 `v === undefined`。
 
 ```tsx
 const Ctx = createContext<Value | null>(null)
@@ -251,6 +257,8 @@ return <ThemeCtx.Provider value={value}>...</ThemeCtx.Provider>
 #### 拆分 Context
 
 读得多的"值"和读得少的"setter"分开：
+
+Context 的 Provider value 引用一变，所有订阅该 Context 的组件都重渲，哪怕某组件只用了里面的 setter。拆成 ValueCtx 和 SetterCtx 后，只订阅 SetterCtx 的按钮在切主题时不重渲——因为 useState 的 setter 引用跨渲染天然稳定。Provider 给 SetterCtx 直接传稳定的 `setTheme` 即可。
 
 ```tsx
 const ThemeValueCtx = createContext<'light'|'dark'>('light')
@@ -477,7 +485,7 @@ export default function App() {
 🎉 一个能切换主题、切换语言、登录登出的 mini App 就完工了——刷新页面状态都还在。
 
 
-**🔧 动手 2**
+**动手 2**
 
 
 加一个 `<RequireAuth>{children}</RequireAuth>` 组件：未登录时显示 "请先登录"。
@@ -539,7 +547,7 @@ Context 里放 `{user, setUser}` 对象、每次渲染都新建，会发生什�
 **周末检查**
 
 
-**✅ Checklist**
+**Checklist**
 
 - [ ] 写过 ≥3 个自定义 Hook
 - [ ] 知道 Context value 必须用 useMemo
@@ -548,7 +556,7 @@ Context 里放 `{user, setUser}` 对象、每次渲染都新建，会发生什�
 - [ ] 理解"什么逻辑该抽 Hook，什么不该"
 
 
-**🐛 错误清单**
+**错误清单**
 
 - "Cannot find Context" → 忘记用 Provider 包，或者 Provider 在子树外
 - 切主题时整个页面闪烁重渲 → value 没 useMemo
@@ -556,7 +564,7 @@ Context 里放 `{user, setUser}` 对象、每次渲染都新建，会发生什�
 - 自定义 Hook 死循环 → 依赖数组里放了"每次新引用"的对象
 
 
-**📚 资源**
+**资源**
 
 - usehooks-ts：<https://usehooks-ts.com/> 现成 hook 仓库（学过原理后可以直接用）
 - react-i18next：<https://react.i18next.com/>

@@ -29,7 +29,7 @@ print(observe(False))
 dis.dis(observe)
 ```
 
-**案例推演（先自己预测结果，再看演示）**
+### 案例推演 · 先预测结果，再看演示
 
 第一轮 y 也变成了 `[1, 2]`。第二轮加法生成新列表，赋值只把 x 指过去，y 仍指向旧列表。现在带着“有没有把结果重新存回局部名字 x”去找指令，就不用从第一条操作码开始背。
 
@@ -39,7 +39,7 @@ dis.dis(observe)
 
 先看源代码如何变成指令，再对照上面的分支。只找针对 x 的存储，跳过创建列表时两条路径共有的第一次赋值。
 
-### CPython 是什么？🐍
+### CPython 是什么？
 
 你天天用的 `python`，其实是 **CPython** —— 用 C 语言写的 Python 解释器，由 Guido 等核心开发者维护。还有 PyPy（用 Python 写的、带 JIT）、Jython（跑在 JVM 上）、MicroPython 等等。本章只讲 CPython，因为它是事实标准。
 
@@ -49,7 +49,9 @@ dis.dis(observe)
 > # CPython
 > ```
 
-### 整体架构：从 .py 到机器执行 🛤️
+### 整体架构：从 .py 到机器执行
+
+这条流水线解释了 CPython 怎么跑你的代码：`.py` 先切词法单元再组成抽象语法树 AST（缩进或括号错在这一步就报 SyntaxError，后面一行都不会跑）；然后编译成字节码并缓存成 `__pycache__` 里的 `.pyc` 省得下次重编译；最后由 CPython 虚拟机循环逐条执行字节码，去操作 C 语言实现的 `PyListObject` 等对象。它执行的是字节码而非直接编译成 CPU 机器码，这正是底层能看到指针和引用计数的原因。
 
 ```
 你的 .py 源码
@@ -75,7 +77,7 @@ dis.dis(observe)
 
 **类比**：CPython 就是一台**专门为 Python 设计的虚拟机**。Java 有 JVM，Python 有 CPython VM。
 
-### 用 `dis` 看字节码：理解从这里开始 🔍
+### 用 `dis` 看字节码：理解从这里开始
 
 ```python
 import dis
@@ -107,7 +109,7 @@ dis.dis(add)
 
 > 💡 **划重点**：CPython 是**栈式虚拟机**——所有运算都在一个"操作数栈"上做：压栈、弹栈、运算、压栈。这是为什么 `LOAD_FAST` 比 `LOAD_GLOBAL` 快——前者直接数组下标，后者要查 dict。
 
-#### 🎯 动手练习 10.1
+#### 动手练习 10.1
 看下面三段代码的字节码，比较谁更快：
 
 ```python
@@ -133,13 +135,13 @@ dis.dis(f2)
 留意推导式中的 `LIST_APPEND` 和显式循环中调用 `append` 的路径。字节码会随 Python 版本变化。先断言两个函数的结果相等，再用 `timeit.repeat` 比较相同输入下的耗时。单凭指令条数无法推导固定的提速比例。
 </details>
 
-**机制串讲 · 读 CPython 源码的正确姿势：用工具验证现象，不通读源码**
+### 机制串讲 · 读 CPython 源码的正确姿势：用工具验证现象，不通读源码
 
 CPython 执行 Python 文件分两步：编译器先把源码编译成字节码（存进 `__pycache__` 的 `.pyc`），虚拟机里的求值循环（ceval.c）再一条条取出字节码指令执行。用 `dis.dis()` 反汇编一个函数，你会看到 `count += 1` 对应加载变量、加载常量、做加法、写回变量好几条指令——上一课说的“线程在 `+=` 中途切换导致丢更新”，以及“GIL 锁的是字节码执行循环”，在字节码层面看得一清二楚。这就是为什么读源码不必从五十万行 C 代码里硬啃，用 dis 和小实验反推结构往往更快。
 
 把视角放到内存上：CPython 里每个对象（哪怕是 int、list）外面都包一层统一的 C 结构头，里面存类型指针和引用计数，所以 Python 的整数比 C 的整数大得多、也慢得多——这叫装箱开销，也是 NumPy 这类库快的原因（数据在 C 层连续存放、循环在 C 层跑，不进 Python 求值循环）。后面 list 的底层数组、dict 的哈希表、引用计数与 GIL，全都是围绕这层“带引用计数的对象头”展开的。
 
-### ceval.c：字节码执行循环 🔄
+### ceval.c：字节码执行循环
 
 `Python/ceval.c` 有 5000+ 行，核心是一个巨型 switch：
 
@@ -169,7 +171,7 @@ for (;;) {
 
 3.11 引入 **specializing adaptive interpreter**——遇到稳定的类型（比如总是 int + int），自动把 `BINARY_OP` 替换成更快的专用版本。这是 3.11 比 3.10 快 25% 的核心原因。
 
-### GIL：在源码里长这样 🔐
+### GIL：在源码里长这样
 
 `Python/ceval_gil.c`：
 
@@ -196,7 +198,7 @@ take_gil(PyThreadState *tstate)
 
 对象身份保持稳定，内部存放引用的数组仍可能搬家。用 `id(x)` 和 `x.__sizeof__()` 分别追踪它们，记录后者跳变的位置。大小变化本身无法证明数据一定搬到了另一个地址。
 
-### PyListObject：list 在 C 里长啥样 📚
+### PyListObject：list 在 C 里长啥样
 
 `Include/cpython/listobject.h`：
 
@@ -225,7 +227,7 @@ PyListObject
 - 为什么 list 越大越占内存？因为每个元素都要单独分配一个 PyObject。
 - 为什么 NumPy 数组比 list 快？因为它是**连续的原始 double**，没指针、没 PyObject 头。
 
-### list 扩容策略：为什么是 1.125 倍 📈
+### list 扩容策略：为什么是 1.125 倍
 
 `Objects/listobject.c` 的 `list_resize`：
 
@@ -255,6 +257,8 @@ new_allocated = (newsize + newsize // 8 + 6) & ~3      # ~3 = 对齐到 4 的倍
 
 #### 实际测试
 
+`sys.getsizeof(lst)` 量的是列表容器本身占的字节（头部 + 指针槽位数组），**不包含**里面整数对象的大小。CPython 会预先多申请一些槽位（`allocated`），只有容量不够时才重新扩容，所以代码用 `if cur != prev` 只在跳变时打印：你会看到 `len` 在 1、5、9、17、25……附近突变，每次字节增量正好是新增指针槽数 × 8 字节。这正说明“多申请一点、偶尔搬一次家”的策略把 `append` 摊成了平均 O(1)。
+
 ```python
 import sys
 lst = []
@@ -267,11 +271,13 @@ for i in range(40):
         prev = cur
 ```
 
-### PyDictObject：哈希表 + 保序 🔑
+### PyDictObject：哈希表 + 保序
 
 `Objects/dictobject.c` 是 CPython 最复杂、最优雅的代码之一。
 
 #### 哈希表基础回顾
+
+哈希冲突就是两个不同的键散列到了同一个槽位。表里两种策略思路不同：链地址法给每个桶挂一条链表串冲突元素（Java HashMap 用），开放寻址只在同一张数组里继续找下一个空槽（CPython 用）。下面的 `perturb` 伪随机探测是一个跳跃步长公式：比简单的 `+1` 顺序往后挪更不容易挤成一团（避免聚簇），又能保证把整张表的槽位探一遍。
 
 | 冲突解决方式 | 例子 | CPython 用 |
 |------------|------|-----------|
@@ -308,7 +314,7 @@ print(hash((1, 2, 3)))             # tuple 可哈希
 
 > 💡 **划重点**：字典键需要可哈希，且相等的键必须有相同的哈希值。`list` 不可哈希，`tuple` 的每一项都可哈希时才可作键。试比较 `hash((1, 2))` 和 `hash(([1], 2))`。
 
-#### 🎯 动手练习 10.2
+#### 动手练习 10.2
 解释为什么这段代码会出 bug：
 
 ```python
@@ -324,7 +330,7 @@ print(d.get(tuple(key)))   # None
 两次调用 `tuple(key)` 得到的元组分别是 `(1, 2, 3)` 和 `(1, 2, 3, 4)`。原字典仍以第一个元组为键。两个元组不相等，即使哈希碰巧相同也不会匹配。再试 `d[(1, 2, 3)]` 验证原值还在。
 </details>
 
-**原理推演 · 偶尔搬一次数据，怎么还能说追加平均很快？**
+### 原理推演 · 偶尔搬一次数据，怎么还能说追加平均很快？
 
 用一个教学模型，假设容量每次翻倍。从容量 1 追加到 8 个元素，扩容时需要搬 1、2、4 个引用，合计 7 次。加上每个元素本身的写入，总工作量仍与元素个数同阶。某一次触发扩容可能很慢，均摊 O(1) 描述的是整段操作。CPython 具体增长规则随实现而异，翻倍只用于解释这个结论。
 
@@ -332,11 +338,13 @@ print(d.get(tuple(key)))   # None
 
 第二条路径已经改写 x，为什么旧列表还在？沿着 y 这条引用追下去，再考虑 y 也离开作用域时会发生什么。
 
-### 内存管理：引用计数 + 分代 GC 🧹
+### 内存管理：引用计数 + 分代 GC
 
 #### 引用计数（主力）
 
 每个 PyObject 都有 `ob_refcnt` 字段：
+
+左边 C 结构体是 Python 对象的公共头部：`ob_refcnt` 记有几个地方指着它，`ob_type` 指它的类型。`sys.getrefcount(a)` 返回值比你直觉多 1，因为传参时临时多引用了一次，所以初始打印 2。`b = a` 没有复制列表，只是多贴了一个名字标签（计数变 3），`del b` 删掉标签减回 2；一旦计数降到 0，CPython 立刻释放内存，不用等后台回收器。
 
 ```c
 typedef struct _object {
@@ -359,6 +367,8 @@ print(sys.getrefcount(a))    # 2
 
 #### 分代 GC（处理循环引用）
 
+这段代码正好演示纯引用计数的死穴：`a` 装着 `b`、`b` 又装着 `a`，执行 `del a, b` 删掉外部名字后，两个列表因为还互相指着，引用计数都停在 1 永远归不了零——变成内存泄漏。分代 GC 专门追可达性找出这类“外部没人用、内部抱团互指”的垃圾回收。三代划分靠“多数对象死得早”的经验：新对象进 gen0 高频扫，活下来的升 gen1、gen2。`gc.get_count()` 打印的是 GC 内部计数器，不是当前存活对象总数。
+
 ```python
 a = []; b = []
 a.append(b); b.append(a)     # a 和 b 互相引用，refcnt 永远 ≥ 1
@@ -373,7 +383,7 @@ print(gc.get_count())        # (gen0_count, gen1, gen2)
 gc.collect()                  # 手动触发
 ```
 
-**机制串讲 · 扩容、哈希、引用计数、GIL 串成一条因果链**
+### 机制串讲 · 扩容、哈希、引用计数、GIL 串成一条因果链
 
 容器扩容时，预留空间可以减少搬动元素的次数。list 底层是连续指针数组，预留一些空位（扩容系数约 1.125 倍）才能让 append 摊还下来接近 O(1)——如果每加一个元素就重新申请刚好大小的内存，n 次 append 就是 O(n²) 的拷贝。dict 用开放寻址的哈希表换平均 O(1) 查找，并用额外索引数组保住插入顺序；这些结构都不可避免地消耗比理论数据更多的内存。
 
@@ -381,7 +391,7 @@ gc.collect()                  # 手动触发
 
 把结论写成三句，分别记录 Python 层能观察到的行为、这个解释器的实现、换版本需要复测的部分。
 
-### 实战：写一篇博客《Python list 的扩容策略与时间复杂度》📝
+### 实战：写一篇博客《Python list 的扩容策略与时间复杂度》
 
 **任务**：2000 字 + 内存布局图。
 
@@ -394,6 +404,8 @@ gc.collect()                  # 手动触发
 6. **实测代码**（200 字）：用 `sys.getsizeof` 实测画图。
 
 #### 内存布局图（ASCII 即可）
+
+看这张内存布局图抓住最核心一点：`ob_item` 数组里放的不是 42、`"x"`、`3.14` 本身，而是指向它们各自内存地址的指针（`allocated=4` 的第 4 个槽位还空着）。所以 `ob_size = 3`（逻辑元素个数，`len()` 直接读它故 O(1)）和 `allocated = 4`（物理容量）可以不相等；也因为槽里存指针，列表才能混装 `PyLong`、`PyUnicode`、`PyFloat` 三种不同类型的对象，扩容搬指针时原对象纹丝不动。
 
 ```
 ┌─────────────────────────────────────┐
@@ -411,7 +423,7 @@ gc.collect()                  # 手动触发
                  (PyLong/PyUnicode/PyFloat)
 ```
 
-#### 🎯 验收清单
+#### 验收清单
 - [ ] 字数 ≥ 2000
 - [ ] 至少 1 张内存布局图
 - [ ] 至少 1 段 `sys.getsizeof` 实测代码 + 输出
@@ -650,7 +662,7 @@ https://github.com/<owner>/<repo>/issues?q=is:issue+sort:reactions-+1
 **推荐 5 个适合"第一次读"的项目（按难度递增）**
 
 
-**1. karpathy/micrograd（150 行，⭐⭐）**
+**1. karpathy/micrograd（150 行，）**
 
 
 > Andrej Karpathy 用 150 行 Python 实现了一个能跑反向传播的微型框架。
@@ -658,7 +670,7 @@ https://github.com/<owner>/<repo>/issues?q=is:issue+sort:reactions-+1
 读完你会理解 PyTorch 的 autograd 在干什么。配套有作者亲讲的视频。**没有比它更适合作为第一个源码项目的了。**
 
 
-**2. pmndrs/zustand（约 1k 行，⭐⭐⭐）**
+**2. pmndrs/zustand（约 1k 行，）**
 
 
 > 极简的 React 状态管理库，比 Redux 简单一个数量级。
@@ -666,7 +678,7 @@ https://github.com/<owner>/<repo>/issues?q=is:issue+sort:reactions-+1
 适合学 React 的人，能看到"hooks + 订阅模式"的优雅实现。
 
 
-**3. honojs/hono（中型，⭐⭐⭐）**
+**3. honojs/hono（中型，）**
 
 
 > 跑在 Edge / Bun / Deno / Node 的超快 Web 框架。
@@ -674,7 +686,7 @@ https://github.com/<owner>/<repo>/issues?q=is:issue+sort:reactions-+1
 适合学过 Express 的人，看现代 Web 框架怎么写——TypeScript 类型体操、Trie 路由、中间件流式组合。
 
 
-**4. encode/starlette（中型，⭐⭐⭐⭐）**
+**4. encode/starlette（中型，）**
 
 
 > FastAPI 的底层 ASGI 框架，作者也是 Django REST Framework 的 Tom Christie。
@@ -682,7 +694,7 @@ https://github.com/<owner>/<repo>/issues?q=is:issue+sort:reactions-+1
 读完会理解 FastAPI 的 "魔法" 是怎么变出来的，对 Python async / 协议层有质的飞跃。
 
 
-**5. simonw/datasette（中型偏大，⭐⭐⭐⭐）**
+**5. simonw/datasette（中型偏大，）**
 
 
 > Simon Willison（Django 联合创建者）的个人项目：把任何 SQLite 一键变成可探索的 Web 应用。
@@ -754,7 +766,7 @@ star 数:
 </details>
 
 <details>
-<summary>速查 · 下载源码 + 目录速览 🗺️（用到再查）</summary>
+<summary>速查 · 下载源码 + 目录速览（用到再查）</summary>
 
 ```bash
 git clone --depth 1 https://github.com/python/cpython.git
@@ -805,7 +817,7 @@ W01 语法 → W02 数据结构 → W03 函数 → W04 OOP → W05 装饰器
 </details>
 
 <details>
-<summary>原课补充阅读与外链资源汇总</summary>
+<summary>原课开篇导言与补充阅读资源汇总（按需展开）</summary>
 
 **延伸阅读**
 
@@ -815,13 +827,6 @@ W01 语法 → W02 数据结构 → W03 函数 → W04 OOP → W05 装饰器
 - Brandt Bucher - "Specializing the Python Interpreter"：https://www.youtube.com/watch?v=shQtrn1v7sQ
 - PEP 659（自适应解释器）：https://peps.python.org/pep-0659/
 - PEP 703（无 GIL）：https://peps.python.org/pep-0703/
-
-</details>
-
-<details>
-<summary>原课开篇导言（保留原文备查）</summary>
-
-> 本课目标：打开 CPython 的"引擎盖"。理解 list 为什么扩容是 1.125 倍、dict 怎么保持插入顺序、GIL 的代码长什么样、引用计数 + 分代 GC 怎么协作。最终写一篇 2000 字博客，解释 list 扩容策略。
 
 </details>
 

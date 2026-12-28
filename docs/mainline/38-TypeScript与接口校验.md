@@ -1,6 +1,6 @@
 # 38 TypeScript 与接口校验
 
-> JavaScript 与浏览器　·　主课　·　本课焦点：拒绝伪造的引用结果　·　含验收约 3.5 小时
+> JavaScript 与浏览器　·　主课　·　本课焦点：拒绝伪造的引用结果　·　含验收约 4 小时
 
 ## 引子 · 编辑器保证有来源，用户却点开一个空链接。
 
@@ -33,6 +33,8 @@ pnpm tsc --init   # 生成 tsconfig.json
 ```
 
 #### 关键字段
+
+`noUncheckedIndexedAccess` 让 `arr[0]` 类型变 `T | undefined` 逼你防越界。最大坑是 `paths` 里的 `@/*` 只让 TS 类型检查认识，运行打包靠 Vite——必须在 `vite.config.ts` 的 `resolve.alias` 同步配 `@`，否则编译全绿、运行找不到模块。`moduleResolution: "Bundler"` 允许省略扩展名。
 
 ```json
 {
@@ -82,6 +84,8 @@ let obj: { name: string; age?: number } = { name: '小明' };
 
 #### any vs unknown
 
+`any` 和 `unknown` 都能接收任何值，但 `any` 放弃检查：`1.foo.bar()` 编译放行运行崩；`unknown` 则要求先收窄，没做 `typeof u === 'string'` 判断前访问属性直接编译报错，判断通过后块内自动缩成 string 才能调 `.toUpperCase()`。接外部 API 的 JSON、第三方输入或 catch 异常优先用 `unknown`，别随手写 any 关掉安全网。
+
 ```typescript
 let a: any = 1;
 a.foo.bar();      // ✅ 能编译，运行可能炸
@@ -96,6 +100,8 @@ if (typeof u === 'string') u.toUpperCase();  // ✅ 收窄后可用
 ### 为什么需要 TypeScript？
 
 > 📖 **类比**：JS 像没有质检的小作坊——东西做出来才知道哪里不对。TS 是给生产线加传感器，每一道工序都帮你检查。
+
+左边 JS 传 null 到运行 `user.name` 才炸；右边类型标了 `| null`，TS 当场标红。右边 `user?.name.toUpperCase()` 不会在 undefined 上调方法，是因为可选链 `?.` 一旦短路会跳过后续整条链直接返回 undefined；只有当 `name` 本身也可能为空时，才需要在 name 后再加一个 `?.`。
 
 ```javascript
 // JS：运行时才崩
@@ -123,6 +129,8 @@ function getName(user: { name: string } | null) {
 | 继承 | extends | & |
 | 性能（编译） | 略快 | 略慢 |
 
+核心区别在第一二行：`interface` 同名重复声明会合并（declaration merging）字段，`type` 同名直接报错。合并方便给第三方库做模块扩充，但你两个文件手滑起同名接口也会悄悄合并出诡异类型。`type` 不可替代的是联合类型（`'a'|'b'`）、原始别名和复杂工具类型；Props 和可扩展对象契约用 interface，联合用 type。
+
 ```typescript
 interface User { name: string }
 interface User { age: number }   // 自动合并
@@ -137,6 +145,8 @@ type Status = 'a' | 'b';         // type 才能写联合
 - **内部工具类型 / 联合 / 工具组合** → type
 
 ### 枚举 enum
+
+数字枚举默认从 0 开始且有反向映射（`Role[0]` 得 `'Admin'`），两个坑：`Role.Admin` 值是 0 属假值，`if (role)` 会把它漏掉（判断写显式 `===`）；字符串枚举没有反向映射。`const enum` 编译时内联成数字省运行时，但与 Vite/esbuild 常用的 `isolatedModules` 冲突。现代项目用 `type Status = 'pending' | 'done'` 字面量联合最轻量，零运行时代码。
 
 ```typescript
 enum Role { Admin, User, Guest }   // 0, 1, 2
@@ -157,6 +167,8 @@ const c = Color.Red;   // 编译为 const c = 0;
 
 ### 联合 | 与交叉 &
 
+`|` 是“或”（满足任一），`&` 是“交叉”（同时满足全部字段）。联合类型收窄规则：`id` 是 `string | number` 时只能调两边共有的方法（直接 `id.trim()` 报错，number 没有）；进 `if (typeof id === 'string')` 后 TS 自动缩成 string，出了 if 剩余分支里排除掉 string 自动推成 number，所以最后的 `id.toFixed(2)` 合法。这就是控制流 narrowing。
+
 ```typescript
 type ID = string | number;        // 联合：是其中之一
 type Admin = User & { role: 'admin' };  // 交叉：两个都满足
@@ -167,7 +179,7 @@ function format(id: ID) {
 }
 ```
 
-### 泛型 Generics（核心！）
+### 泛型 Generics
 
 ```typescript
 function identity<T>(x: T): T { return x; }
@@ -187,6 +199,8 @@ type ApiResp<T = unknown> = { code: number; data: T };
 ```
 
 #### 实战：类型安全 EventEmitter
+
+映射类型 `[K in keyof E]` 用 `E[K]` 取每个事件的载荷类型，泛型 K 同时约束 `name` 和回调参数——传 `'login'` 时 K 推成 `'login'`，`data` 自动获得 `{ user: string }` 类型。因此末尾 `user: 1`（应 string）和不存在的事件名 `'xxx'` 都在编译期报错。
 
 ```typescript
 type Events = {
@@ -212,13 +226,13 @@ e.emit('login', { user: 1 });              // ❌ 类型错
 e.emit('xxx', null);                       // ❌ 不存在的事件
 ```
 
-**机制串讲 · 联合、收窄、泛型是“描述可能性”到“保留精确性”的过程**
+### 机制串讲 · 联合、收窄、泛型是“描述可能性”到“保留精确性”的过程
 
 TS 基础类型那一节（string、number、enum、interface/type）都在做一件事：描述一个位置可能装什么形状的数据。联合类型 `A | B` 用“或”描述可能性；交叉类型 `A & B` 用“且”把结构叠在一起；类型守卫则利用控制流分析——编译器追踪你在 if 分支里做过哪些判断，从而缩小该变量在这个分支里的类型，这和你写普通 JS 逻辑完全一致，只是编译器在替你做证明。这就是为什么 `any` 危险：它等于告诉编译器放弃跟踪，`unknown` 才安全，因为它强制你先收窄再使用。
 
 泛型解决的是另一个常见问题：一个函数的返回值类型取决于传入参数的类型。`function first<T>(arr: T[]): T` 里的 `<T>` 像函数的“类型参数”，调用 `first([1, 2])` 时 T 被推断为 number，返回就是 number；如果只写 `unknown[]` 返回类型就退化成 unknown，丢失了信息。interface 和 type 大多数时候可以互换（interface 适合可扩展的对象/类契约、支持声明合并，type 能写联合和映射类型），记住它们都是编译期的结构约束，不是运行时的类。
 
-**原理推演 · 为什么给每个字段都加问号反而更难用？**
+### 原理推演 · 为什么给每个字段都加问号反而更难用？
 
 若 status、source 都是可选字段，类型就允许“有引用状态却没有来源”。用联合类型分别描述三种状态，让 quote 分支必须有 source，另两种状态不展示链接。对已校验的 reply 用 switch 分支处理，默认分支写 `const missing: never = reply`。以后新增状态却忘记渲染时，编译器会指出哪一种还没处理。
 
@@ -240,11 +254,13 @@ fn(42);     // number
 
 ## 第 3 步 · 收到字节以后，谁兑现这份约定
 
-**案例推演（先自己预测结果，再看演示）**
+### 案例推演 · 先预测结果，再看演示
 
 让入口先接收 unknown，确认它是非空对象，再读 status。进入 quote 分支后还要检查 source 的真实结构。假设契约要求非空字符串，就要验证它是字符串且去空格后有内容，才能交给显示组件。
 
 ### 类型守卫（缩窄）
+
+四种收窄各管场景：`typeof` 判原始类型（小心 `typeof null` 也是 object）、`instanceof` 判类实例、`'age' in user` 区分对象键。第四种 `a is Cat` 类型谓词让函数返回 true 时 TS 把 `a` 当 Cat（else 里缩成 Dog），最大风险是 TS 完全相信你的声明、不核实函数体写得对不对——若靠 `(a as Cat)` 硬断言或检查写错，编译放行运行照样炸，守卫里要写真实运行时检查。
 
 ```typescript
 // 1. typeof
@@ -387,7 +403,7 @@ type UserMap = Record<string, User>;
 
 </details>
 
-**机制串讲 · 条件类型、infer、Mapped Types 是类型世界的函数式编程**
+### 机制串讲 · 条件类型、infer、Mapped Types 是类型世界的函数式编程
 
 看到条件类型 `T extends U ? X : Y` 和 infer，很多人以为要学一套全新的魔法符号，其实它们和 JS 代码里的三元表达式、解构赋值一一对应：`extends ? :` 就是 if 判断，用来检查类型形状是否符合条件；`infer R` 就是解构赋值里“把匹配到的这个部分起个名字存成变量”——比如从函数类型里把返回值部分提取出来命名 R。Mapped Types 里的 `[K in keyof T]` 则是对对象类型的每个键做遍历映射，`Partial<T>`、`Pick<T, K>`、`Readonly<T>` 全是用这几块积木拼出来的普通小函数。
 
@@ -418,6 +434,8 @@ pick(u, ['xxx']);          // ❌
 4. 用模板字面量实现一个 SQL 类型解析器（极简）
 
 #### 参考：DeepReadonly
+
+内置 `Readonly` 只管第一层，递归条件类型 `T[K] extends object` 让子对象继续调用 `DeepReadonly`，直到基本类型停下，故 `obj.a.b = 1` 也报错。注意两点：它只管编译期，运行时对象仍可改（要真锁死用 `Object.freeze`）；`extends object` 对数组和函数也为真，精细处理需加分支。
 
 ```typescript
 type DeepReadonly<T> = {
@@ -517,7 +535,11 @@ class Api {
 </details>
 
 <details>
-<summary>原课补充阅读与外链资源汇总</summary>
+<summary>原课开篇导言与补充阅读资源汇总（按需展开）</summary>
+
+**原课开篇导言**
+
+> 💡 **本课目标**：从"会写 JS"升级到"写有类型的 JS"。让 IDE 当你的副驾驶，编译期发现 90% 的 bug。
 
 **资源**
 
@@ -525,13 +547,6 @@ class Api {
 - [Total TypeScript](https://www.totaltypescript.com/)（Matt Pocock）
 - [type-challenges](https://github.com/type-challenges/type-challenges)
 - 《Effective TypeScript》62 条建议
-
-</details>
-
-<details>
-<summary>原课开篇导言（保留原文备查）</summary>
-
-> 💡 **本课目标**：从"会写 JS"升级到"写有类型的 JS"。让 IDE 当你的副驾驶，编译期发现 90% 的 bug。
 
 </details>
 
