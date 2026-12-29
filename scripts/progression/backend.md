@@ -29,7 +29,7 @@
 ## 先决定一行代表一件什么事
 如果 T1 的两次处理都写回工单的同一列，第二次会覆盖第一次。拆成两张表，工单号在工单表只出现一次，在处理表可以多次出现。
 @2
-练习可使用独立的 PostgreSQL 测试库。若暂时没有数据库，先用纸笔推演。第二层和第三层的查询还可以用 Python 自带的 SQLite 验证，在 `sqlite3.connect(":memory:")` 返回的连接上用 `execute(sql).fetchall()` 运行完整查询。后面的 PostgreSQL 专有语法仍需对应环境。
+练习可使用独立的 PostgreSQL 测试库。若暂时没有数据库，先用纸笔推演。第 2 步和第 3 步的查询还可以用 Python 自带的 SQLite 验证，在 `sqlite3.connect(":memory:")` 返回的连接上用 `execute(sql).fetchall()` 运行完整查询。后面的 PostgreSQL 专有语法仍需对应环境。
 @more 3
 @5 6
 @more 1
@@ -45,7 +45,7 @@ SELECT t.id, e.action FROM tickets t
 LEFT JOIN events e ON e.ticket = t.id
 ORDER BY t.id, e.action;
 ```
-用 Python 验证时，可以把上面的整段 SQL 放到下面的三引号之间，替换示例查询。第三层沿用相同的方式，记得保留 WITH 开头的两行。
+用 Python 验证时，可以把上面的整段 SQL 放到下面的三引号之间，替换示例查询。第 3 步沿用相同的方式，记得保留 WITH 开头的两行。
 ```python
 import sqlite3
 
@@ -283,7 +283,7 @@ for (const body of [{question:"VPN"}, {question:" "}, {question:"VPN", tenant:"A
 ```
 先看第二行输出。空格能通过字符串检查，却过不了去掉首尾空白后的长度检查。第三行多了一个字段，所以在数键时就被拒绝。下面的文章接口用来认路由和校验器的写法。换回问答接口时要把这三条规则和 422 响应一起带过去。
 @5 6
-依次试 `{}`、`{"question":0}` 和 `{"question":" "}`。它们都能被 JSON 解析器接受。先检查类型，再去掉空白，最后检查长度。额外字段是否允许也要单独约定。
+换回问答接口 `/ask` 后，依次试 `{}`、`{"question":0}` 和 `{"question":" "}`。它们都能被 JSON 解析器接受，但应分别因缺字段、类型不是字符串、去空白后长度为零而被校验拒绝（返回 422）。先检查类型，再去掉空白，最后检查长度；额外字段（如 tenant）是否允许也要单独约定。
 @more 8
 
 ## 请求被提前拒绝时，还有谁能看到它

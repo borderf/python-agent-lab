@@ -171,7 +171,7 @@ async with async_playwright() as p:
 <details>
 <summary>按需展开 · Anthropic Computer Use</summary>
 
-**3.1 工具声明**
+**工具声明**
 
 
 ```python
@@ -197,7 +197,7 @@ resp = client.beta.messages.create(
 模型会返回 tool_use，比如 `{"action": "screenshot"}`、`{"action": "left_click", "coordinate": [612, 320]}`。你的代码负责执行并把结果（图像）返回。
 
 
-**3.2 Docker 沙箱（强烈建议）**
+**Docker 沙箱（强烈建议）**
 
 
 Anthropic 提供 quickstart 仓库 `anthropic-quickstarts/computer-use-demo`，里面是 Docker 镜像（Ubuntu + Firefox + VNC）。
@@ -215,7 +215,7 @@ docker run -e ANTHROPIC_API_KEY=$ANTHROPIC_API_KEY \
 打开 `http://localhost:8080` 就能看到 Streamlit + 实时桌面（noVNC）。
 
 
-**3.3 执行循环（伪代码）**
+**执行循环（伪代码）**
 
 
 ```python
@@ -239,7 +239,7 @@ def computer_use_loop(prompt):
 <details>
 <summary>按需展开 · browser-use 入门</summary>
 
-**4.1 安装**
+**安装**
 
 
 ```bash
@@ -248,7 +248,7 @@ playwright install chromium
 ```
 
 
-**4.2 第一个示例**
+**第一个示例**
 
 
 ```python
@@ -276,7 +276,7 @@ asyncio.run(main())
 5. 执行，再循环
 
 
-**4.3 处理登录 / 验证码**
+**处理登录 / 验证码**
 
 
 ```python
@@ -299,7 +299,7 @@ agent = Agent(
 - **建议**：合规第一，能不绕就不绕
 
 
-**4.4 处理弹窗 / iframe**
+**处理弹窗 / iframe**
 
 
 - 弹窗：browser-use 默认尝试关闭，复杂的可在 task 中明确指示"如果出现 cookie 弹窗，点击同意"

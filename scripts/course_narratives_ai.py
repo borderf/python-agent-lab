@@ -89,9 +89,9 @@ for step in range(4):
 
 ## 第三层：一句话里“它”指谁？—— Self-Attention 与 Q/K/V
 
-有了 Embedding，句子 `"小明把书放进书包，因为它太重了"` 就变成了 10 个向量排成一行。但这些向量此刻还是**各管各的**——每个向量只包含“这个词本身”的意思，并不知道上下文。
+有了 Embedding，句子 `"小明把书放进书包，因为它太重了"` 按字粒度就变成了 15 个向量排成一行。但这些向量此刻还是**各管各的**——每个向量只包含“这个词本身”的意思，并不知道上下文。
 
-问题来了：“**它**”指的是“书”还是“书包”？要回答这个问题，第 10 个位置（`它`）必须**去读取前面其他位置的信息**，把相关的上下文融合进自己的向量里。Self-Attention（自注意力）干的就是这件事：**让每个位置都能按相关程度，从句子里的其他位置“取信息”。**
+问题来了：“**它**”指的是“书”还是“书包”？要回答这个问题，第 12 个位置（`它`）必须**去读取前面其他位置的信息**，把相关的上下文融合进自己的向量里。Self-Attention（自注意力）干的就是这件事：**让每个位置都能按相关程度，从句子里的其他位置“取信息”。**
 
 为了让“取信息”变得可训练，Transformer 给每个输入向量 `x` 配了三副不同的线性投影矩阵（`W_Q`、`W_K`、`W_V`），把同一个 `x` 投影成三个不同角色的向量：
 
@@ -109,7 +109,7 @@ for step in range(4):
 
 **为什么一定要除以 `√d_k`？** 这是个非常容易被略过但极其关键的细节。假设 Q 和 K 的每个分量都是均值 0、方差 1 的独立随机数，那么它们的点积是 `d_k` 个乘积相加——**点积的方差会随维度线性增大到 `d_k`，标准差变成 `√d_k`**！比如 `d_k=64` 时点积标准差约 8，`d_k=1024` 时标准差约 32。而 softmax 的指数函数 `exp(x)` 对大的正数特别敏感：如果输入分数在 `-40 到 +40` 之间，最大那一项的 `exp(40)` 会把其他项的权重压得几乎为 0（接近 one-hot 分布），softmax 输出对输入的导数趋近于 0——**梯度消失**，权重矩阵训不动了！除以 `√d_k` 恰好把点积的方差重新拉回 1 附近，让 softmax 落在梯度比较灵敏的温和区间。
 
-下面这段纯 Python 代码用 3 个 token、4 维向量亲手把这三步算出来（你可以逐行对照手算）：
+下面这段纯 Python 代码用 3 个 token、2 维向量亲手把这三步算出来（你可以逐行对照手算）：
 
 ```python
 import math
@@ -343,9 +343,9 @@ random.seed(42)
 # 可训练参数：4×4 权重矩阵 W（大模型里这是多层层矩阵与 Embedding 的复合，梯度规律一样）
 W = [[random.gauss(0, 0.01) for _ in range(4)] for _ in range(4)]
 
-# 训练样本来自序列 A B C D A B C D ...：输入 A B C，监督目标错位一位为 B C D
-input_chars = ["A", "B", "C"]
-target_chars = ["B", "C", "D"]
+# 训练样本来自序列 A B C D A B C D ...：输入 A B C D，监督目标错位一位为 B C D A
+input_chars = ["A", "B", "C", "D"]
+target_chars = ["B", "C", "D", "A"]
 samples = [(stoi[x], stoi[y]) for x, y in zip(input_chars, target_chars)]
 
 def softmax(logits):
@@ -386,7 +386,7 @@ for _ in range(9):
 print("训练后模型自回归生成：", " → ".join(generated))
 ```
 
-跑完你会看到 Loss 从 `1.39`（4 个词随机猜，初始概率接近 1/4，`ln(4) ≈ 1.386`）一路掉到 `0.0x` 级别，并且输入 `A` 能循环生成 `A → B → C → D → A ...`！**你刚刚在纯 Python 里亲手实现了一次真正的神经网络训练。** 把这里的 `W[x]`（单层查表打分）换成 `Embedding + N×(注意力 + FFN)` 算出的 logits，再把参数更新交给 PyTorch 的 `loss.backward()` 和 `AdamW`，其余训练骨架**一字不差就是这个结构**：
+跑完你会看到 Loss 从 `1.39`（4 个词随机猜，初始概率接近 1/4，`ln(4) ≈ 1.386`）一路掉到 `0.13` 左右（再训更多轮还会更低），并且输入 `A` 能循环生成 `A → B → C → D → A ...`！**你刚刚在纯 Python 里亲手实现了一次真正的神经网络训练。** 把这里的 `W[x]`（单层查表打分）换成 `Embedding + N×(注意力 + FFN)` 算出的 logits，再把参数更新交给 PyTorch 的 `loss.backward()` 和 `AdamW`，其余训练骨架**一字不差就是这个结构**：
 
 真实的训练循环在 PyTorch 里长这样（理解每一步对应上面哪一步即可，配好 GPU/CPU torch 环境即可运行）：
 
@@ -405,7 +405,7 @@ else:
     batch_y = torch.tensor([[1, 2, 3]])         # 目标 [B, C, D]（错位一位）
     for step in range(3):
         logits = head(model(batch_x))           # [batch, seq_len, vocab]
-        loss = nn.functional.cross_entropy(logits.view(-1, 4), batch_y.view(-1))  # 内部自动摊平并移位核对
+        loss = nn.functional.cross_entropy(logits.view(-1, 4), batch_y.view(-1))  # 摊平后逐位算交叉熵；错位一位已在构造 batch_x/batch_y 时手动完成
         opt.zero_grad()                         # 清空上一轮累积在 .grad 里的梯度
         loss.backward()                         # 反向传播：自动算出所有参数 .grad
         opt.step()                              # 优化器按梯度更新参数
@@ -420,7 +420,7 @@ else:
 
 训练完成后，模型每个位置输出的是一个 **logits 向量**（未归一化分数，比如 `[2.5, 1.2, 0.1, -0.4]`），要变成实际选哪个 token，有几种策略：
 
-- **Greedy（贪心解码）**：每步直接选概率最大的那个 token（`argmax`）。好处是完全确定、可复现；坏处是容易陷入重复死循环（“我觉得我觉得我觉得……”），或者永远只走最保险的大路货表达。注意：用 argmax 时不用先算 softmax——因为 softmax 是单调递增变换，logits 最大的那个算完 exp 概率还是最大，直接比 logits 更省一步计算。
+- **Greedy（贪心解码）**：每步直接选概率最大的那个 token（`argmax`）。给定完全相同的 logits 时确定、可复现（但硬件、批大小、浮点归约顺序会让 logits 有微小差异，极接近的候选可能翻转）；坏处是容易陷入重复死循环（“我觉得我觉得我觉得……”），或者永远只走最保险的大路货表达。注意：用 argmax 时不用先算 softmax——因为 softmax 是单调递增变换，logits 最大的那个算完 exp 概率还是最大，直接比 logits 更省一步计算。
 - **Temperature（温度缩放）**：在算 softmax 之前先把 logits 除以温度 `T`：`softmax(logits / T)`。**注意是除，不是把概率乘 T！**
   - `T < 1`（如 0.3）：拉大高分与低分的差距，分布更尖锐，模型更保守、更确定（写代码、事实问答常用低温度）。
   - `T = 1`：原始分布不变。
@@ -612,9 +612,17 @@ TOOLS = {
     "get_expense":  {"fn": get_expense,  "desc": "查询某员工已报销金额",   "args": ["emp_id"]},
 }
 
-# 给模型看的工具 schema 描述（真实发给模型 API 的 tools 字段）
+# 给模型看的工具 schema：真实 API 的 tools.parameters 必须是 JSON Schema 对象，不是参数名列表
 TOOL_SPECS_FOR_LLM = [
-    {"name": name, "description": spec["desc"], "parameters": spec["args"]}
+    {
+        "name": name,
+        "description": spec["desc"],
+        "parameters": {
+            "type": "object",
+            "properties": {a: {"type": "string"} for a in spec["args"]},
+            "required": spec["args"],
+        },
+    }
     for name, spec in TOOLS.items()
 ]
 
@@ -659,7 +667,7 @@ System Prompt 放在消息列表最开头（`role="system"`），作用是写清
 
 - **瞬时性故障（网络超时、HTTP 429 限流、503 服务暂不可用）**：值得**指数退避重试**（第 1 次等 0.5s、第 2 次等 1s、第 3 次等 2s，再加一点随机抖动防一群请求同时重试形成“重试风暴”）。重试时记得给每次调用设 `timeout` 超时，没有超时的请求一旦下游卡死就会永久挂住你的 Agent。
 - **确定性错误（参数校验失败 `ValidationError`、资源不存在 404、权限不足 403）**：**不要原地盲重试**！原参数重试 100 次也是同样的错。把错误原因结构化地作为 tool result 返回给模型，让它自己修正参数重试（模型重试上限计入步数预算）；如果是权限/策略拒绝，直接终止该分支并告知用户。
-- **写操作超时后的特殊危险**：调用“创建工单”接口超时了——你到底建没建成？客户端只是没收到响应，服务端可能已经建好了！所以**写操作重试必须带幂等键（Idempotency-Key）**（第 21、23 课详讲），服务端凭幂等键识别出“这单我刚才建过了”并返回原单号，而不是再建一张。
+- **写操作超时后的特殊危险**：调用“创建工单”接口超时了——你到底建没建成？客户端只是没收到响应，服务端可能已经建好了！所以**写操作重试必须带幂等键（Idempotency-Key）**（第 61、65 课有专门实验），服务端凭幂等键识别出“这单我刚才建过了”并返回原单号，而不是再建一张。
 
 ## 第 4 步：Agent 最容易失控的地方——给它装上五类“刹车”（有界循环核心）
 
@@ -667,14 +675,19 @@ System Prompt 放在消息列表最开头（`role="system"`），作用是写清
 
 ```python
 def mini_react_loop(ask_model, run_tool, user_msg, max_steps=8):
-    '''最小循环结构示意：只有「模型决定」与「工具结果回写」两件事。'''
+    '''最小循环结构示意：模型决定 → 回写 assistant 调用 → 回写带同一 call_id 的 tool 结果。'''
     messages = [{"role": "user", "content": user_msg}]
-    for _ in range(max_steps):
+    for step in range(max_steps):
         resp = ask_model(messages)            # resp = {"text": ..., "tool_call": (name, args) 或 None}
         if resp["tool_call"] is None:
             return resp["text"]               # 模型自己认为做完了
-        tool_result = run_tool(*resp["tool_call"])
-        messages.append({"role": "tool", "content": str(tool_result)})
+        name, args = resp["tool_call"]
+        call_id = f"call_{step}"
+        # 真实 API 要求先回写 assistant 的 tool_calls，再回写带同一 tool_call_id 的 tool 结果
+        messages.append({"role": "assistant", "content": resp.get("text", ""),
+                         "tool_calls": [{"id": call_id, "name": name, "arguments": args}]})
+        tool_result = run_tool(name, args)
+        messages.append({"role": "tool", "tool_call_id": call_id, "content": str(tool_result)})
     return "达到步数上限，停止。"
 
 print("示意循环自检：", mini_react_loop(lambda m: {"text": "完成", "tool_call": None}, lambda n, a: 1, "测试"))
@@ -769,13 +782,13 @@ def run_bounded_agent(user_msg, model, max_steps=6, max_repeat=2, token_budget=1
         for tr in batch_results:
             messages.append({"role": "tool", **tr})
 
-# 场景 A：模型原地打转反复搜同一个词 —— 第 3 轮重复调用被拦截
+# 场景 A：模型原地打转反复搜同一个词 —— 第 2 轮相同调用被拦截（max_repeat=1）
 model_a = ScriptedModel([
     {"type": "tool", "calls": [{"id": "c1", "name": "search", "args": {"q": "VPN"}}]},
     {"type": "tool", "calls": [{"id": "c2", "name": "search", "args": {"q": "VPN"}}]},  # 与 c1 参数相同
     {"type": "final", "text": "根据已查到的 F2，VPN 政策如下……"},
 ])
-print("场景 A：", run_bounded_agent("VPN 政策是什么", model_a))
+print("场景 A：", run_bounded_agent("VPN 政策是什么", model_a, max_repeat=1))
 
 # 场景 B：模型一直提新工具调用不停下来 —— 被 max_steps 硬刹车
 model_b = ScriptedModel([

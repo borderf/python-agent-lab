@@ -36,7 +36,7 @@ T1 有两条处理记录，T2 还没人接手。要显示每张单的进展，�
 
 **结论**：90% 的项目首选 PostgreSQL，必要时再加 Redis 缓存、Elasticsearch 搜索、MongoDB 存 schemaless 数据。
 
-练习可使用独立的 PostgreSQL 测试库。若暂时没有数据库，先用纸笔推演。第二层和第三层的查询还可以用 Python 自带的 SQLite 验证，在 `sqlite3.connect(":memory:")` 返回的连接上用 `execute(sql).fetchall()` 运行完整查询。后面的 PostgreSQL 专有语法仍需对应环境。
+练习可使用独立的 PostgreSQL 测试库。若暂时没有数据库，先用纸笔推演。第 2 步和第 3 步的查询还可以用 Python 自带的 SQLite 验证，在 `sqlite3.connect(":memory:")` 返回的连接上用 `execute(sql).fetchall()` 运行完整查询。后面的 PostgreSQL 专有语法仍需对应环境。
 
 <details>
 <summary>按需展开 · 安装 PostgreSQL（Docker 方式）</summary>
@@ -180,7 +180,7 @@ SELECT t.id, e.action FROM tickets t
 LEFT JOIN events e ON e.ticket = t.id
 ORDER BY t.id, e.action;
 ```
-用 Python 验证时，可以把上面的整段 SQL 放到下面的三引号之间，替换示例查询。第三层沿用相同的方式，记得保留 WITH 开头的两行。
+用 Python 验证时，可以把上面的整段 SQL 放到下面的三引号之间，替换示例查询。第 3 步沿用相同的方式，记得保留 WITH 开头的两行。
 ```python
 import sqlite3
 
@@ -196,7 +196,7 @@ db.close()
 
 ### DQL：查询
 
-SQL 实际执行顺序是 `FROM → WHERE → SELECT → ORDER BY → LIMIT`，不是从上到下：`WHERE` 先逐行筛（`ILIKE 'a%'` 是 PG 不区分大小写前缀匹配），`LIMIT 20 OFFSET 40` 跳过 40 条再取 20 条即第 3 页。注意 OFFSET 很大时数据库仍要扫过并丢掉前 40 万行，深翻页改成按上一页最后一条 ID 继续查（keyset 分页）。
+SQL 实际执行顺序是 `FROM → WHERE → SELECT → ORDER BY → LIMIT`，不是从上到下：`WHERE` 先逐行筛（`ILIKE 'a%'` 是 PG 不区分大小写前缀匹配），`LIMIT 20 OFFSET 40` 跳过 40 条再取 20 条即第 3 页。注意 OFFSET 很大时（比如翻到第 2 万页、OFFSET 40 万）数据库仍要扫过并丢掉前面所有行，深翻页改成按上一页最后一条 ID 继续查（keyset 分页）。
 
 ```sql
 SELECT id, username, created_at
@@ -380,6 +380,9 @@ WHERE u.is_active GROUP BY u.id;
 -- 物化视图：结果存盘，要手动 REFRESH，适合慢报表
 CREATE MATERIALIZED VIEW mv_daily_stats AS
 SELECT date_trunc('day', created_at) AS d, count(*) FROM posts GROUP BY 1;
+
+-- CONCURRENTLY 的前提：视图已填充数据，且有一个覆盖所有行、不带 WHERE 的唯一索引，否则 PG 直接报错
+CREATE UNIQUE INDEX mv_daily_stats_d_idx ON mv_daily_stats (d);
 
 REFRESH MATERIALIZED VIEW CONCURRENTLY mv_daily_stats;
 ```

@@ -60,7 +60,9 @@ pnpm tsc --init   # 生成 tsconfig.json
 
 ### 关键字段
 
-```json
+`tsconfig.json` 允许写注释（JSONC 格式），下面用 `jsonc` 标注：
+
+```jsonc
 {
   "compilerOptions": {
     "target": "ES2022",          // 编译到哪个 ES 版本
@@ -299,10 +301,10 @@ const g: Greet = 'Hello, World!';
 // 大小写转换
 type Upper = Uppercase<'abc'>;       // 'ABC'
 
-// 路由参数提取
-type ExtractParam<T> = T extends `/:${infer P}/${infer R}`
+// 路由参数提取（前缀用 ${string}: 匹配任意路径段，如 /post/:postId）
+type ExtractParam<T> = T extends `${string}:${infer P}/${infer R}`
   ? P | ExtractParam<`/${R}`>
-  : T extends `/:${infer P}` ? P : never;
+  : T extends `${string}:${infer P}` ? P : never;
 
 type Params = ExtractParam<'/:userId/post/:postId'>;
 // 'userId' | 'postId'
@@ -369,7 +371,7 @@ class Api {
 ## 🏋️ 十四、综合实战
 
 1. 完成 [type-challenges](https://github.com/type-challenges/type-challenges) easy 全部（13 题）+ medium 5 题
-2. 把 W8 的 mini-lodash 全量类型化（10 个函数都要类型安全）
+2. 把第 37 课（模块系统与工程化）打包的 mini-lodash 全量类型化（10 个函数都要类型安全）
 3. 写一个类型安全的 `pick(obj, ['a','b'])` —— 只能传 obj 里存在的 key
 
 ```typescript

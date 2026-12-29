@@ -248,8 +248,27 @@ function createDom(fiber: Fiber) {
   const dom: any = fiber.type === 'TEXT_ELEMENT'
     ? document.createTextNode('')
     : document.createElement(fiber.type as string)
-  updateDom(dom, { children: [] }, fiber.props)
+  updateDom(dom, { children: [] }, fiber.props)   // 新建时 prev 为空 props
   return dom
+}
+
+// 把 props 写到 DOM 上：先清旧事件/旧属性，再写新事件/新属性
+// v2 的 UPDATE 分支复用同一个函数，只是 prev 换成上一版 props
+function updateDom(dom: any, prev: Props, next: Props) {
+  Object.keys(prev).filter(k => k !== 'children').forEach(name => {
+    if (name.startsWith('on')) {
+      dom.removeEventListener(name.toLowerCase().slice(2), prev[name])
+    } else if (!(name in next)) {
+      dom[name] = ''
+    }
+  })
+  Object.keys(next).filter(k => k !== 'children').forEach(name => {
+    if (name.startsWith('on')) {
+      dom.addEventListener(name.toLowerCase().slice(2), next[name])
+    } else {
+      dom[name] = next[name]
+    }
+  })
 }
 
 function reconcileChildren(wipFiber: Fiber, children: Element[]) {
@@ -340,7 +359,7 @@ function rerender() {
 rerender()
 ```
 
-打开浏览器，点按钮——成了。**你写出了一个能跑的 React。**
+打开浏览器，点按钮——计数会加，但**容器里多出一棵新树**：这一版 `reconcileChildren` 一律标 `PLACEMENT`，`commitWork` 只做 `appendChild`，连点两次就叠出三棵树。到这里你写出的是**可中断、可提交的渲染骨架**，还不会复用旧 DOM：UPDATE / DELETION 与按 key 匹配留到 v2 的 Diff 补上。
 
 ---
 
@@ -371,7 +390,7 @@ rerender()
 - [ ] 能写出 `performUnitOfWork` 的"child / sibling / parent" 三档返回
 - [ ] 能解释双缓冲（current vs wip）
 - [ ] commit 阶段一次性挂载 DOM 跑通
-- [ ] 计数器 demo 能跑
+- [ ] 计数器 demo 能提交新树，并能说清为什么旧树没被复用（UPDATE / DELETION 在 v2 补）
 
 ## 常见错误
 

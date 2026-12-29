@@ -258,7 +258,7 @@ console.log(collect("data: 申\n\n"), collect("data: 申\n"))
 # 04.07
 
 ## 把偶发错误改成可以指定的顺序
-先在 Node 中把网络拿掉，只有手动调用 resolve 才交付结果。
+先在 Node 中把网络拿掉，只有手动调用 resolve 才交付结果。`Promise.withResolvers()` 需要 Node 22+（或现代浏览器）；Node 较旧时用 `let resolve; const p = new Promise(r => resolve = r)` 等价替代。
 ```js
 const a = Promise.withResolvers()
 const b = Promise.withResolvers()

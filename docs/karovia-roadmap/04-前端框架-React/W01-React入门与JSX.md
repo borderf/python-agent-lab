@@ -129,7 +129,14 @@ createRoot(document.getElementById('root')!).render(
 const el = <h1 className="title">Hello, {name}</h1>
 ```
 
-这就是 JSX——它**不是 HTML**，是 JS 语法糖。Vite 会编译成：
+这就是 JSX——它**不是 HTML**，是 JS 语法糖。Vite 的 `@vitejs/plugin-react` 默认用 **automatic runtime**，编译成对 `react/jsx-runtime` 的调用（文件里不必 import React）：
+
+```js
+import { jsx as _jsx } from 'react/jsx-runtime'
+const el = _jsx('h1', { className: 'title', children: ['Hello, ', name] })
+```
+
+只有配成 **classic runtime**（tsconfig 里 `"jsx": "react"`，或文件顶部写 `/** @jsx React.createElement */`）才编译成 `React.createElement`：
 
 ```js
 const el = React.createElement('h1', { className: 'title' }, 'Hello, ', name)

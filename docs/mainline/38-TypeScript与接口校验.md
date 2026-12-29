@@ -34,9 +34,11 @@ pnpm tsc --init   # 生成 tsconfig.json
 
 #### 关键字段
 
+`tsconfig.json` 允许写注释（JSONC 格式），下面用 `jsonc` 标注：
+
 `noUncheckedIndexedAccess` 让 `arr[0]` 类型变 `T | undefined` 逼你防越界。最大坑是 `paths` 里的 `@/*` 只让 TS 类型检查认识，运行打包靠 Vite——必须在 `vite.config.ts` 的 `resolve.alias` 同步配 `@`，否则编译全绿、运行找不到模块。`moduleResolution: "Bundler"` 允许省略扩展名。
 
-```json
+```jsonc
 {
   "compilerOptions": {
     "target": "ES2022",          // 编译到哪个 ES 版本
@@ -84,7 +86,7 @@ let obj: { name: string; age?: number } = { name: '小明' };
 
 #### any vs unknown
 
-`any` 和 `unknown` 都能接收任何值，但 `any` 放弃检查：`1.foo.bar()` 编译放行运行崩；`unknown` 则要求先收窄，没做 `typeof u === 'string'` 判断前访问属性直接编译报错，判断通过后块内自动缩成 string 才能调 `.toUpperCase()`。接外部 API 的 JSON、第三方输入或 catch 异常优先用 `unknown`，别随手写 any 关掉安全网。
+`any` 和 `unknown` 都能接收任何值，但 `any` 放弃检查：`const n: any = 1; n.foo.bar()` 编译放行、运行才崩；`unknown` 则要求先收窄，没做 `typeof u === 'string'` 判断前访问属性直接编译报错，判断通过后块内自动缩成 string 才能调 `.toUpperCase()`。接外部 API 的 JSON、第三方输入或 catch 异常优先用 `unknown`，别随手写 any 关掉安全网。
 
 ```typescript
 let a: any = 1;
@@ -291,10 +293,11 @@ function isCat(a: Cat | Dog): a is Cat {
 ```typescript
 interface Reply { status: "quote" | "unknown"; source: string }
 const raw: unknown = JSON.parse('{"status":"ok"}')
-// const reply = raw as Reply  // 错误示范：as 只是对编译器撒谎
+const reply = raw as Reply  // 错误示范：as 只是对编译器撒谎
+console.log(reply.source.toUpperCase())  // 运行时 TypeError：JSON 里没有 source
 ```
 
-`as` 是**类型断言**，意思是“我命令编译器别检查，把 `unknown` 当成 `Reply`”。它不会生成任何字段检查代码。正确做法是用 `unknown` 接收网络返回值，再通过**类型守卫（Type Guard）**检查运行时结构：
+最后一行抛 `TypeError: Cannot read properties of undefined (reading 'toUpperCase')`：`raw` 里根本没有 `source` 字段，断言却让它通过了编译。`as` 是**类型断言**，意思是“我命令编译器别检查，把 `unknown` 当成 `Reply`”。它不会生成任何字段检查代码。正确做法是用 `unknown` 接收网络返回值，再通过**类型守卫（Type Guard）**检查运行时结构：
 
 ```typescript
 type Status = "quote" | "unknown" | "unavailable";
@@ -329,7 +332,7 @@ TS 主要采用**结构化类型（鸭子类型）**：对象只要具备目标�
 #### 协变/逆变与 TS 7 配置变化
 
 - 数组/返回类型通常是“协变”直觉：`Cat` 能用在期待 `Animal` 的位置；而函数参数位置相反（逆变）：一个能处理 `Animal` 的函数才能安全替代期待 `Cat` 参数的回调（TS 对方法参数有双变兼容的宽松历史包袱，严格模式下注意 `strictFunctionTypes`）。
-- **TS 7 版本提示**（截至 2026-12，TS 7.0 于 2026-07 发布）：Go 原生编译器落地后，`target: es5`、`moduleResolution: node/node10/classic`、`baseUrl` 等旧配置已移除，`types` 默认变为 `[]`、`rootDir` 默认 `./`。现代 Vite 项目保持 `ES2022`/`ESNext` + `moduleResolution: "Bundler"` 的方向，新建项目用 `tsc --init` 生成基线后按官方升级指南核对，不要把十年前老项目的 `tsconfig` 原样拷过来。
+- **TS 7 版本提示**：TypeScript 7 转向 Go 原生编译器，`target: es5`、`moduleResolution: node/node10/classic`、`baseUrl` 等旧配置不再支持，`types` 默认变为 `[]`、`rootDir` 默认 `./`；具体从哪个版本起生效、如何迁移，以官方说明为准（[TypeScript 原生编译器公告](https://devblogs.microsoft.com/typescript/typescript-native-port/)、[tsconfig 参考](https://www.typescriptlang.org/tsconfig)）。现代 Vite 项目保持 `ES2022`/`ESNext` + `moduleResolution: "Bundler"` 的方向，新建项目用 `tsc --init` 生成基线后按官方升级指南核对，不要把十年前老项目的 `tsconfig` 原样拷过来。
 
 先补齐正文，使用 `{status:"quote", source:null, text:"申请入口"}`。保持 text 不变，只把 `source` 从 null 依次换成空串、空格和 F2。若漏掉 text，四次都失败，就判断不出是哪一项出了问题。若纯空格也应拒绝，字符串类型检查之后还要检查 trim 后的长度。用同一组输入核对下面的解析器。
 
@@ -407,12 +410,12 @@ type UserMap = Record<string, User>;
 
 看到条件类型 `T extends U ? X : Y` 和 infer，很多人以为要学一套全新的魔法符号，其实它们和 JS 代码里的三元表达式、解构赋值一一对应：`extends ? :` 就是 if 判断，用来检查类型形状是否符合条件；`infer R` 就是解构赋值里“把匹配到的这个部分起个名字存成变量”——比如从函数类型里把返回值部分提取出来命名 R。Mapped Types 里的 `[K in keyof T]` 则是对对象类型的每个键做遍历映射，`Partial<T>`、`Pick<T, K>`、`Readonly<T>` 全是用这几块积木拼出来的普通小函数。
 
-把它们当成编程而不是背模板，`内置必背` 那几行就不需要死记：知道 Partial 的意思是“把每个属性值都包成 `原类型 | undefined`（对属性而言就是可选）”，ReturnType 的意思是“infer 出函数类型的返回值部分”，工具类型一推就写出来。最后仍要守住那条底线：这些类型在编译后被完全擦掉，运行时接口返回什么、表单提交什么，都要靠 Zod 之类的运行时 schema 校验兜底——TS 类型保证代码自洽，schema 保证外部数据可信，两者缺一不可。
+把它们当成编程而不是背模板，“用内置工具类型表达字段变化”那几行就不需要死记：知道 Partial 的意思是“给每个属性加上 `?`，让它变成可选（键可以整个不出现）”，ReturnType 的意思是“infer 出函数类型的返回值部分”，工具类型一推就写出来。最后仍要守住那条底线：这些类型在编译后被完全擦掉，运行时接口返回什么、表单提交什么，都要靠 Zod 之类的运行时 schema 校验兜底——TS 类型保证代码自洽，schema 保证外部数据可信，两者缺一不可。
 
 ### 综合实战
 
 1. 完成 [type-challenges](https://github.com/type-challenges/type-challenges) easy 全部（13 题）+ medium 5 题
-2. 把 W8 的 mini-lodash 全量类型化（10 个函数都要类型安全）
+2. 把第 37 课（模块系统与工程化）打包的 mini-lodash 全量类型化（10 个函数都要类型安全）
 3. 写一个类型安全的 `pick(obj, ['a','b'])` —— 只能传 obj 里存在的 key
 
 ```typescript
@@ -454,7 +457,7 @@ node examples/principles_web.mjs
 node --test tests/test_web_principles.mjs
 ```
 
-打开 `examples/principles_web.mjs`，找到状态批处理模拟：同一个批次里连续三次 `setCount(1)` 和三次 `setCount(c => c + 1)` 结果为什么不同？用“每次渲染都看到一份状态快照”解释。
+打开 `examples/principles_web.mjs`，找到状态批处理模拟 `simulateStateQueue(initial, updates)`：同一批次里传入三个常量（`simulateStateQueue(0, [1, 1, 1])`，对应三次 `setCount(count + 1)`）和三个函数（`simulateStateQueue(0, [c => c + 1, c => c + 1, c => c + 1])`），结果分别是 1 和 3，为什么不同？用“每次渲染都看到一份状态快照”解释。
 
 ### 专项练习 · 把协议错误和业务结果分开
 
@@ -488,10 +491,10 @@ const g: Greet = 'Hello, World!';
 // 大小写转换
 type Upper = Uppercase<'abc'>;       // 'ABC'
 
-// 路由参数提取
-type ExtractParam<T> = T extends `/:${infer P}/${infer R}`
+// 路由参数提取（前缀用 ${string}: 匹配任意路径段，如 /post/:postId）
+type ExtractParam<T> = T extends `${string}:${infer P}/${infer R}`
   ? P | ExtractParam<`/${R}`>
-  : T extends `/:${infer P}` ? P : never;
+  : T extends `${string}:${infer P}` ? P : never;
 
 type Params = ExtractParam<'/:userId/post/:postId'>;
 // 'userId' | 'postId'

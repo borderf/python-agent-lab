@@ -77,7 +77,7 @@ bus.on("login", user => console.log("welcome", user));
 bus.emit("login", { id: 1 });
 ```
 
-Stream 三种：Readable / Writable / Duplex（双工，如 Socket）/ Transform（边读边变）。
+Stream 四种：Readable / Writable / Duplex（双工，如 Socket）/ Transform（边读边变）。
 
 <details>
 <summary>按需展开 · Edge runtime（Cloudflare Workers）</summary>
@@ -190,7 +190,7 @@ const res = await client.articles.$post({ json: { title: "Hi", body: "..." } });
 
 完全类型化的 RPC，无需 OpenAPI 生成。FastAPI 对应能力要靠 `openapi-typescript-codegen` 后处理，Hono 直接共享 TS 类型，更轻。
 
-依次试 `{}`、`{"question":0}` 和 `{"question":" "}`。它们都能被 JSON 解析器接受。先检查类型，再去掉空白，最后检查长度。额外字段是否允许也要单独约定。
+换回问答接口 `/ask` 后，依次试 `{}`、`{"question":0}` 和 `{"question":" "}`。它们都能被 JSON 解析器接受，但应分别因缺字段、类型不是字符串、去空白后长度为零而被校验拒绝（返回 422）。先检查类型，再去掉空白，最后检查长度；额外字段（如 tenant）是否允许也要单独约定。
 
 <details>
 <summary>按需展开 · Drizzle ORM</summary>
@@ -228,6 +228,7 @@ export const articles = pgTable("articles", {
 ```ts
 import { drizzle } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
+import * as schema from "./schema";
 
 const sql = postgres(process.env.DATABASE_URL!);
 export const db = drizzle(sql, { schema });
@@ -255,6 +256,7 @@ const inserted = await db.insert(articles).values({ title, body, authorId }).ret
 
 ```ts
 import { jwt, sign } from "hono/jwt";
+import { HTTPException } from "hono/http-exception";
 
 const SECRET = process.env.JWT_SECRET!;
 
@@ -276,6 +278,10 @@ app.get("/me", c => {
 
 app.onError((err, c) => {
   console.error(err);
+  // jwt 等中间件抛出的 HTTPException 自带状态码（如 401），不能一律吞成 500
+  if (err instanceof HTTPException) {
+    return c.json({ error: { message: err.message } }, err.status);
+  }
   return c.json({ error: { message: err.message } }, 500);
 });
 ```

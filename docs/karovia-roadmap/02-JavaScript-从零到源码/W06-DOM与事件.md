@@ -223,12 +223,14 @@ document.querySelectorAll('li').forEach(li => {
 
 // ✅ 委托：父元素一个监听器搞定，新增 li 自动生效
 ul.addEventListener('click', (e) => {
-  if (e.target.tagName === 'LI') {
-    console.log('点了', e.target.textContent);
+  const li = e.target.closest('li');   // 向上找 li：点在 li 内部的 span/button 上也能命中
+  if (li && ul.contains(li)) {
+    console.log('点了', li.textContent);
   }
-  // 更精准：matches
-  if (e.target.matches('li.deletable')) {
-    e.target.remove();
+  // 更精准：closest 匹配带 deletable 类的 li
+  const deletable = e.target.closest('li.deletable');
+  if (deletable && ul.contains(deletable)) {
+    deletable.remove();
   }
 });
 ```
@@ -357,7 +359,12 @@ const input = document.querySelector('#input');
 document.querySelector('#add').addEventListener('click', () => {
   if (!input.value.trim()) return;
   const li = document.createElement('li');
-  li.innerHTML = `<span>${input.value}</span> <button class="del">删除</button>`;
+  const span = document.createElement('span');
+  span.textContent = input.value;   // 用户输入按纯文本插入，避免 innerHTML 拼接带来的 XSS
+  const del = document.createElement('button');
+  del.className = 'del';
+  del.textContent = '删除';
+  li.append(span, ' ', del);
   list.append(li);
   input.value = '';
 });

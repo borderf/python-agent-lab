@@ -136,7 +136,7 @@ def test_basic_tool(monkeypatch):
 下面给出每个模块，逐段讲解。
 
 
-**3.1 tool.py（约 60 行）**
+**tool.py（约 60 行）**
 
 
 ```python
@@ -193,7 +193,7 @@ class ToolRegistry:
 - ToolRegistry 把工具集中管理，便于多 Agent 共享
 
 
-**3.2 llm.py（约 30 行）**
+**llm.py（约 30 行）**
 
 
 ```python
@@ -217,7 +217,7 @@ def chat(client, model, messages, tools=None, stream=False):
 讲解：故意做薄，所有"模型差异"都靠 `OPENAI_BASE_URL` 切（兼容 DeepSeek / Moonshot / 自部署 vLLM）。
 
 
-**3.3 trace.py（约 60 行）**
+**trace.py（约 60 行）**
 
 
 ```python
@@ -264,7 +264,7 @@ def current_trace():
 讲解：复刻 第 71 课 的迷你 OTEL，足以喂给 Langfuse / 自家面板。
 
 
-**3.4 checkpoint.py（约 60 行）**
+**checkpoint.py（约 60 行）**
 
 
 ```python
@@ -299,7 +299,7 @@ class SqliteCheckpoint:
 讲解：极简版 LangGraph checkpointer。一条记录 = 一次 superstep 后的全量状态。生产环境建议增量写入。
 
 
-**3.5 approval.py（约 30 行）**
+**approval.py（约 30 行）**
 
 
 ```python
@@ -319,7 +319,7 @@ class ApprovalHook:
 讲解：默认走命令行 yN，可注入自定义函数（飞书机器人 / 钉钉 webhook）。
 
 
-**3.6 handoff.py（约 30 行）**
+**handoff.py（约 30 行）**
 
 
 ```python
@@ -338,7 +338,7 @@ def make_handoff_tool(target_agent_name: str):
 讲解：handoff 不是真正"调函数"，而是返回一个特殊 dict，执行循环识别后切换 active agent。
 
 
-**3.7 agent.py（约 180 行，核心）**
+**agent.py（约 180 行，核心）**
 
 
 ```python
@@ -432,7 +432,7 @@ class Runtime:
 - max_steps 兜底，防死循环
 
 
-**3.8 \_\_init\_\_.py（约 10 行）**
+**\_\_init\_\_.py（约 10 行）**
 
 
 ```python
@@ -445,7 +445,7 @@ from .trace import Trace, dump_traces, current_trace
 ```
 
 
-**3.9 examples/customer_service.py（约 50 行）**
+**examples/customer_service.py（约 50 行）**
 
 
 ```python
@@ -646,9 +646,9 @@ python -m unittest tests.test_agent_runtime_lab -v
 </details>
 
 <details>
-<summary>速查 · 第 08 章总结（用到再查）</summary>
+<summary>速查 · 本课小结（用到再查）</summary>
 
-**6.1 你现在掌握了什么**
+**你现在掌握了什么**
 
 
 - 写过单 Agent + 多 Agent + 浏览器 Agent
@@ -657,7 +657,7 @@ python -m unittest tests.test_agent_runtime_lab -v
 - 自己造了一个 SDK 并开源
 
 
-**6.2 你和市场上 90% Agent 工程师的差距在哪**
+**你和市场上 90% Agent 工程师的差距在哪**
 
 
 会跑 demo 的人不少，但你会发现工作里真正卡人的从来不是技术，而是：
@@ -670,7 +670,7 @@ python -m unittest tests.test_agent_runtime_lab -v
 补这块的方法：去做真实业务（哪怕是公司内部小工具），跑通"上线 → 收反馈 → 迭代"完整循环。技术之外的东西，只能在战场上学。
 
 
-**6.3 怎么继续提升**
+**怎么继续提升**
 
 
 - 持续读论文：每周 1 篇 Agent 顶会（NeurIPS / ICML / ICLR / ACL workshop）

@@ -35,7 +35,7 @@
 
 ## 2. 安装与第一个 API
 
-用 W04 章学过的 `uv`：
+用主线第 02、14 课学过的 `uv`：
 
 ```bash
 uv init blog-api && cd blog-api
@@ -98,7 +98,7 @@ def create_article(payload: ArticleIn):             # 请求体（自动 422）
 ## 4. Pydantic v2 关键技巧
 
 ```python
-from pydantic import BaseModel, EmailStr, field_validator, ConfigDict
+from pydantic import BaseModel, EmailStr, Field, field_validator, ConfigDict
 from datetime import datetime
 
 class UserCreate(BaseModel):
@@ -371,7 +371,7 @@ def delete(id: int, db: Session = Depends(get_session), me=Depends(get_current_u
 
 文章 + 评论 + 用户三表自己照着扩。
 
-打开 /docs，点 Authorize 输入 token，逐个端点点 Try it out 跑通。
+打开 /docs，逐个端点点 Try it out 跑通。本文的认证依赖用 `Header` 声明 Authorization，Swagger UI 会在对应端点的参数区给出该请求头输入框，填入 token 即可；由于没有注册 OAuth2 安全方案，页面上不会出现全局 Authorize 按钮。
 
 ## ✅ 本周 Checklist
 

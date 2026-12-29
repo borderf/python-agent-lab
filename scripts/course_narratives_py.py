@@ -471,7 +471,7 @@ print("返回值：", unstable(), "| 实际尝试次数：", attempts["n"])
 注意两个工程细节：
 
 1. 为什么这里只写 `except TimeoutError`？因为**只有瞬态超时值得原地重试**；参数格式错误（`ValueError`）直接往外抛，绝不会被这里吞掉重试三次。更不要写裸 `except:`——裸 `except` 连 `KeyboardInterrupt`（Ctrl+C）和 `SystemExit` 都会一起抓住，让你连程序都停不了。
-2. 判断“能不能重试”要看错误性质：网络超时、临时连接断开、HTTP 429/503 值得退避重试；参数校验失败、权限不足、余额不够，重试 100 次也是同样的结果。而且**带副作用的写操作（建单、扣款）重试前必须保证幂等**（同一个请求重复执行不会重复建单），这一点到第 21、23 课会反复讲。
+2. 判断“能不能重试”要看错误性质：网络超时、临时连接断开、HTTP 429/503 值得退避重试；参数校验失败、权限不足、余额不够，重试 100 次也是同样的结果。而且**带副作用的写操作（建单、扣款）重试前必须保证幂等**（同一个请求重复执行不会重复建单），这一点到第 61、65 课会反复讲。
 
 还有两种形态知道存在即可，不用硬背模板：
 
@@ -874,11 +874,13 @@ print("用 send 发数据进去：", g.send("VPN 报销"))
 import itertools
 
 def my_islice(iterable, n):
-    '''最多取前 n 个元素，多一个都不碰原迭代器。'''
-    for i, x in enumerate(iterable):
-        if i >= n:
-            break
-        yield x
+    '''最多取前 n 个元素，取够就停，不多消费原迭代器。'''
+    it = iter(iterable)
+    for _ in range(n):
+        try:
+            yield next(it)
+        except StopIteration:
+            return
 
 def my_batched(iterable, size):
     '''每凑满 size 个就交出一批（用 list 做缓冲），流末尾不足一批也交出。'''
@@ -900,13 +902,13 @@ print("未排序直接 groupby：", [(k, list(g)) for k, g in itertools.groupby(
 print("排序后 groupby：", [(k, list(g)) for k, g in itertools.groupby(sorted(data), key=lambda t: t[0])])
 ```
 
-现在回到引子的 10GB 文件按行去重，写出真正的生产级骨架：
+现在回到引子的 10GB 文件处理，先写出流式清洗的骨架，去重放到消费端去做：
 
 ```python
 from pathlib import Path
 
-def unique_lines(path: Path):
-    '''流式读文件并去重；注意 with 的位置。'''
+def clean_lines(path: Path):
+    '''流式读文件、去首尾空白并跳过空行；去重交给消费端。注意 with 的位置。'''
     with open(path, encoding="utf-8") as f:
         for line in f:
             line = line.strip()
@@ -1316,21 +1318,6 @@ async def slow_fail():
     await asyncio.sleep(0.01)
     raise ValueError("参数校验失败")
 
-async def orphan_demo():
-    # 看 gather 的问题：异常抛出后，后台任务并未被取消
-    bg = []
-    try:
-        async def slow_bg():
-            try:
-                await asyncio.sleep(0.2)
-                bg.append("后台孤儿仍然执行了！")
-            except asyncio.CancelledError:
-                raise
-        # return_exceptions=True 只是让 gather 不抛异常而是把异常当结果收进列表；默认 False 会抛但不取消兄弟任务
-        await asyncio.gather(fast_ok(), slow_bg(), return_exceptions=True)
-    except Exception:
-        pass
-
 async def structured_demo():
     try:
         async with asyncio.TaskGroup() as tg:
@@ -1370,9 +1357,8 @@ async def bad():
     pass
 
 async def good():
-    # 正确姿势 1：用异步版的函数（如 asyncio.sleep 替代 time.sleep，httpx.AsyncClient / aiohttp 替代 requests）
-    await asyncio.sleep(0.3)
-    # 正确姿势 2：如果只有同步库可用（比如老数据库驱动、requests），扔给线程池去跑，事件循环不卡！
+    # 正确姿势：只有同步库可用时（老数据库驱动、requests），扔给线程池跑，事件循环不卡。
+    # 若本身有异步版（asyncio.sleep、httpx.AsyncClient），直接 await 它即可，不必再开线程。
     result = await asyncio.to_thread(sync_io)
     return result
 
@@ -1542,13 +1528,13 @@ async def fetch_all(urls):
     # 复用同一个 Client（内部有连接池和 Keep-Alive），不要每次循环 new 一个 Client！
     limits = httpx.Limits(max_connections=50, max_keepalive_connections=20)
     async with httpx.AsyncClient(timeout=httpx.Timeout(10.0), limits=limits) as client:
-        # 想要失败时整组一起取消用 TaskGroup；这里用 gather 并明确 return_exceptions 由自己处理
+        # 用 TaskGroup 做结构化并发：任一请求失败会自动取消同组其余请求，整组一起抛 ExceptionGroup
         async with asyncio.TaskGroup() as tg:
             tasks = [tg.create_task(fetch_body(client, sem, u)) for u in urls]
         return [t.result() for t in tasks]
 ```
 
-如果你看别的教程用 `aiohttp`，记住正确姿势是 `async with session.get(url) as resp:` 再 `await resp.text()`——**不能直接写 `await asyncio.gather(*(session.get(u) for u in urls))`**，因为 `aiohttp` 的 `session.get()` 返回的是请求上下文管理器对象，不包进协程函数里直接丢给 `gather` 既不会按预期执行，还可能漏读响应体导致连接不释放。
+如果你看别的教程用 `aiohttp`，推荐姿势是 `async with session.get(url) as resp:` 再 `await resp.text()`——响应读完会自动把连接归还连接池。`session.get()` 返回的对象本身可等待，直接 `await` 或丢给 `gather` 也能发出请求，但那样必须自己 `resp.release()`（或读完 body）归还连接，忘了就会泄漏连接。
 
 ## 第九层：一张决策树把所有工具收拢
 

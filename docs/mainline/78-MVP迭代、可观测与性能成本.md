@@ -261,7 +261,7 @@ feature/xxx       ●─●─┘
 
 #### Mock 工具
 
-MSW 嵌在前端项目拦截请求：可写有状态 handler（POST 后 GET 查得到），用 `delay` 和状态码模拟慢加载/422，还能与 Vitest 复用。**红线：启动逻辑必须用 `import.meta.env.DEV` 守卫**防线上看到假数据，`onUnhandledRequest: 'bypass'` 放行未声明请求。json-server 靠 `db.json` 快速起 CRUD 适合原型，但模拟 SSE 要自写中间件不如 MSW 灵活。
+MSW 嵌在前端项目拦截请求：可写有状态 handler（POST 后 GET 查得到），用 `delay` 和状态码模拟慢加载/422，还能与 Vitest 复用。**红线：启动逻辑必须用开发环境守卫**（Vite 用 `import.meta.env.DEV`，Next.js 用 `process.env.NODE_ENV === 'development'`）防线上看到假数据，`onUnhandledRequest: 'bypass'` 放行未声明请求。json-server 靠 `db.json` 快速起 CRUD 适合原型，但模拟 SSE 要自写中间件不如 MSW 灵活。
 
 - MSW（前端拦截 fetch）
 - json-server（5 分钟起一个 REST mock）

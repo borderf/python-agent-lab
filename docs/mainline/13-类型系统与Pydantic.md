@@ -8,7 +8,7 @@
 
 **学到什么程度**　能区分接口约束、静态检查和运行时校验。高级泛型先学到能读懂错误信息。
 
-**本课主线**　这一课分两截：前面六节是“给代码写契约让 mypy 看”，后面 mypy、Ruff、Pydantic 是三种不同时间点的检查者。理解静态检查（运行前）与运行时校验（进数据那一刻）的分工，typing 里的 TypeVar、Protocol、TypedDict 就不会像一堆孤立符号。
+**本课主线**　这一课分两截：前半段是“给代码写契约让 mypy 看”，后半段的 mypy、Ruff、Pydantic 是三种不同时间点的检查者。理解静态检查（运行前）与运行时校验（进数据那一刻）的分工，typing 里的 TypeVar、Protocol、TypedDict 就不会像一堆孤立符号。
 
 **阅读提示（版本与勘误）**
 
@@ -59,7 +59,7 @@ def greet(name: str, times: int = 1) -> None:
         print(f"hi {name}")
 ```
 
-> ⚠️ Python 3.8 及之前要 `from typing import List, Dict, Tuple`，写 `List[int]`。3.9+ 推荐用小写内置 `list[int]`。**本教程默认 3.10+**。
+> ⚠️ Python 3.8 及之前要 `from typing import List, Dict, Tuple`，写 `List[int]`。3.9+ 推荐用小写内置 `list[int]`。**本教程默认 3.12**。
 
 ## 第 2 步 · 写出约定后，谁来发现错误
 
@@ -96,7 +96,7 @@ def add_one(uid: UserId) -> UserId:
     return uid + 1
 ```
 
-### 机制串讲 · 前七种类型工具都在描述“数据形状”，但时间点不同
+### 机制串讲 · 这些类型工具都在描述“数据形状”，但检查的时间点不同
 
 typing 模块里最该建立的心智是：注解只是写在函数和变量旁边的契约文本，Python 解释器运行时默认根本不检查它。那么泛型、Protocol、TypedDict 各自在补哪块拼图？普通注解 `def f(x: int)` 只能固定一个具体类型；当你写“传入列表装什么类型，返回元素就是什么类型”时，需要一个占位变量，这就是 TypeVar——它描述的是参数与返回值之间的类型关系，而不只是某个固定类型。Protocol 和 TypedDict 则对应两类没有继承关系的结构：前者检查“有没有实现这些方法”，后者检查“这个普通字典的键和值类型对不对”。
 
@@ -311,9 +311,9 @@ print(u2)
 
 试着把默认值删掉，缺字段也会失败。重试次数可缺省，剩余额度必须上报。字段类型一样，缺失时的处理不同，这就是课末验收要改的条件。
 
-### 实战：用 Pydantic 重构 W3 的 cli-todo
+### 实战：用 Pydantic 重构一个 todo 小程序
 
-W3 的 todo 是一个 list of dict，没校验，乱传值会出各种问题。我们用 Pydantic 重写：
+下面的 todo 示例用 list of dict 记录任务，没校验，乱传值会出各种问题。我们用 Pydantic 重写（选做练习，不依赖前面课程的项目）：
 
 ```python
 # todo.py
@@ -469,7 +469,7 @@ select = ["E", "F", "I", "UP", "B", "SIM"]  # 错误/未用/import 排序/升级
 
 | 错误 | 原因 | 解决 |
 |------|------|------|
-| `name 'list' is not subscriptable` | Python < 3.9 | 用 `from __future__ import annotations` 或 `from typing import List` |
+| `'type' object is not subscriptable` | Python < 3.9 | 用 `from __future__ import annotations` 或 `from typing import List` |
 | `Optional[int]` 还能传 None | 注解只是给工具看 | 用 mypy 检查 / Pydantic 运行时校验 |
 | Pydantic v1 用法在 v2 报错 | API 大改 | 看官方迁移指南：v1 `dict()` → v2 `model_dump()` |
 | `EmailStr` ImportError | 没装 | `pip install "pydantic[email]"` |
@@ -545,7 +545,7 @@ select = ["E", "F", "I", "UP", "B", "SIM"]  # 错误/未用/import 排序/升级
 - [ ] 写过一个 `Protocol` 接口
 - [ ] 在项目里跑过 mypy 和 ruff
 - [ ] 用 Pydantic 写过一个 `BaseModel` 并触发过校验错误
-- [ ] 把 第 8 课 的 cli-todo 用 Pydantic 重构了
+- [ ] 选做：把本课实战的 todo 示例用 Pydantic 重构一遍
 
 </details>
 

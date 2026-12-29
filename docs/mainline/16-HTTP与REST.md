@@ -29,7 +29,7 @@ POST /api/articles HTTP/1.1
 Host: api.example.com
 Content-Type: application/json
 Authorization: Bearer eyJhbGciOi...
-Content-Length: 58
+Content-Length: 40
 
 {"title": "Hello", "body": "First post"}
 ```

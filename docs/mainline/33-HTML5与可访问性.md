@@ -28,7 +28,7 @@
 <details>
 <summary>按需展开 · HTML 是什么？</summary>
 
-**1.1 一个比喻**
+**一个比喻**
 
 
 打开一份 Word 简历，里面有：标题、姓名、工作经历、联系方式。这些"内容块"如果脱掉样式（字体、颜色），剩下的就是"结构"。
@@ -54,7 +54,7 @@
 | JS | 行为 / 交互 | 点击按钮发邮件 |
 
 
-**1.2 第一个 HTML 文件**
+**第一个 HTML 文件**
 
 
 打开 VS Code，新建 `hello.html`，输入下面内容（敲 `!` 然后按 Tab，VS Code 会自动生成骨架）：
@@ -82,19 +82,21 @@
 <details>
 <summary>按需展开 · 文档结构详解</summary>
 
-**2.1 五大必备元素**
+**五大必备元素**
 
 
 ```html
 <!DOCTYPE html>           <- 告诉浏览器：我是 HTML5
 <html lang="zh-CN">       <- 根标签，lang 用于翻译/朗读
-  <head>...</head>        <- 头部：元信息（不显示）
+  <head>                  <- 头部：元信息（不显示）
+    <meta charset="UTF-8"> <- 编码声明：中文不乱码
+  </head>
   <body>...</body>        <- 身体：可见内容
 </html>
 ```
 
 
-**2.2 head 里必装的"五件套"**
+**head 里必装的"五件套"**
 
 
 ```html
@@ -148,7 +150,7 @@
 <details>
 <summary>按需展开 · 多媒体</summary>
 
-**6.1 图片优化**
+**图片优化**
 
 
 ```html
@@ -172,12 +174,12 @@
 | 属性 | 作用 |
 |------|------|
 | `alt` | 图加载失败时显示的文字 + 屏幕阅读器朗读 |
-| `loading="lazy"` | 滚到附近才加载，**首屏快 50%** |
+| `loading="lazy"` | 滚到附近才加载，减少首屏不必要的图片请求 |
 | `srcset` | 自动选合适尺寸 |
 | `width/height` | 防止"加载时跳动"（CLS） |
 
 
-**6.2 视频和音频**
+**视频和音频**
 
 
 ```html
@@ -216,7 +218,7 @@
 <details>
 <summary>速查手册：input 的 10 种 type · 用到再查，不必背</summary>
 
-**4.2 input 的 10 种 type**
+**input 的 10 种 type**
 
 
 | type | 用途 | 移动端键盘 |
@@ -443,7 +445,7 @@ ARIA 属性在这条链里的位置要摆正：它是“当原生 HTML 标签表
 <details>
 <summary>速查 · 语义化标签全集（用到再查）</summary>
 
-**3.1 什么叫"语义化"？**
+**什么叫"语义化"？**
 
 
 非语义化（旧写法 ❌）：
@@ -465,7 +467,7 @@ ARIA 属性在这条链里的位置要摆正：它是“当原生 HTML 标签表
 **好处**：搜索引擎能识别区块、屏幕阅读器能正确朗读、代码自己说话。
 
 
-**3.2 页面骨架图**
+**页面骨架图**
 
 
 ```
@@ -484,7 +486,7 @@ ARIA 属性在这条链里的位置要摆正：它是“当原生 HTML 标签表
 ```
 
 
-**3.3 完整对照表**
+**完整对照表**
 
 
 | 标签 | 用途 | 例子 |
@@ -502,7 +504,7 @@ ARIA 属性在这条链里的位置要摆正：它是“当原生 HTML 标签表
 | `<mark>` | 高亮 | 像荧光笔涂的黄色 |
 
 
-**3.4 通用标签速查**
+**通用标签速查**
 
 
 ```html
@@ -535,7 +537,7 @@ ARIA 属性在这条链里的位置要摆正：它是“当原生 HTML 标签表
 <details>
 <summary>速查 · SEO 基础（用到再查）</summary>
 
-**8.1 robots.txt**
+**robots.txt**
 
 
 放在网站根目录 `/robots.txt`：
@@ -548,7 +550,7 @@ Sitemap: https://example.com/sitemap.xml
 ```
 
 
-**8.2 sitemap.xml**
+**sitemap.xml**
 
 
 告诉搜索引擎你有哪些页面：
@@ -562,7 +564,7 @@ Sitemap: https://example.com/sitemap.xml
 ```
 
 
-**8.3 Open Graph（分享卡片）**
+**Open Graph（分享卡片）**
 
 
 ```html
@@ -573,7 +575,7 @@ Sitemap: https://example.com/sitemap.xml
 ```
 
 
-**8.4 JSON-LD（结构化数据）**
+**JSON-LD（结构化数据）**
 
 
 ```html

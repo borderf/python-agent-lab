@@ -32,9 +32,11 @@
 2. 返回值要么是数组（位置无歧义时，模仿 useState），要么是对象（多个值时，避免顺序错）
 
 ```tsx
-// 推荐
-const [data, loading] = useFetch(url)        // 简单
-const { data, loading, error, refetch } = useFetch(url)  // 字段多
+// 返回数组：字段少、位置无歧义（本课 useLocalStorage 就是这种）
+const [theme, setTheme] = useLocalStorage('theme', 'light')
+
+// 返回对象：字段多，按名字取（本课 useFetch 返回 { data, loading, error }）
+const { data, loading, error } = useFetch(url)
 ```
 
 ---

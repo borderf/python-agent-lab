@@ -110,8 +110,10 @@ export default function Counter() {
 - **CSR**（Client Side Rendering）：浏览器 JS 渲染。Vite 默认。
 - **SSR**（Server Side Rendering）：每次请求服务端渲染 HTML。新闻、个性化页面。
 - **SSG**（Static Site Generation）：构建时生成 HTML。博客、文档、营销页。
-- **ISR**（Incremental Static Regeneration）：SSG + 定时再生成。
-- **RSC**（React Server Components）：组件本身就在服务端跑，不打包到 bundle。Next 14+ 默认。
+
+另外两个常被并列提起的名字，其实是叠加在渲染模式之上的机制：
+- **ISR**（Incremental Static Regeneration）：SSG 的增量再生成，构建后按 `revalidate` 周期在后台更新静态页。
+- **RSC**（React Server Components）：组件本身在服务端执行、不打包进客户端 bundle，描述的是组件在哪里跑；Next 14+ 默认，可与 SSR / SSG 组合使用。
 
 <details>
 <summary>按需展开 · Metadata API（SEO 一行搞定）</summary>

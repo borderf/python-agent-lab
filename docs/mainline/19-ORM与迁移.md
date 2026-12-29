@@ -337,7 +337,7 @@ W3 的 Conduit（你已经用裸 SQL 或 Tortoise 写过）改造成 SQLAlchemy 
 
 ### 原理配套实验 · 动手实验
 
-`examples/principles_lab.py` 提供了不依赖数据库的 `IdempotentStore`（原子“按键查重 + 冲突检测 + 原子写结果”）和 `OptimisticRecord`（版本号 CAS），并有 20 个线程并发提交的测试 `tests/test_principles_lab.py`。学完它们后，把同样思路改写成 PostgreSQL SQL：
+`examples/principles_lab.py` 提供了不依赖数据库的 `IdempotentStore`（原子“按键查重 + 冲突检测 + 原子写结果”）和 `OptimisticRecord`（版本号 CAS），并有 50 个线程用 `threading.Barrier(50)` 对齐后并发提交同一 key 的测试 `tests/test_principles_lab.py`（`test_idempotent_store_50_threads_once`）。学完它们后，把同样思路改写成 PostgreSQL SQL：
 
 ```sql
 -- 幂等落库模式：先插入唯一键，冲突时查回原结果并核对参数哈希

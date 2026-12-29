@@ -338,7 +338,7 @@ while True:
 ```python
 import hashlib, base64
 
-def shorten(url):
+async def shorten(url):
     h = hashlib.md5(url.encode()).digest()[:6]
     code = base64.urlsafe_b64encode(h).decode().rstrip("=")
     await r.set(f"short:{code}", url)

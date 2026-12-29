@@ -237,9 +237,9 @@ for i in range(40):
 
 CPython 用**伪随机探测**（`perturb` 变量），让冲突分布更均匀。
 
-### PEP 468：dict 保持插入顺序
+### dict 保持插入顺序（3.7 起的语言保证）
 
-Python 3.7+ dict 默认有序。秘密在于**两层结构**：
+自 Python 3.7 起，dict 保持插入顺序是语言保证（3.6 中只是 CPython 的实现细节）。秘密在于**两层结构**：
 
 ```c
 struct _dictkeysobject {
@@ -334,9 +334,9 @@ take_gil(PyThreadState *tstate)
 }
 ```
 
-每跑约 100 条字节码或遇到 IO，会调 `drop_gil` 让出。
+自 Python 3.2 起按时间切换：持有 GIL 的线程默认约每 5 毫秒（`sys.getswitchinterval()` 的默认值，可调）响应 eval breaker 的切换请求，调 `drop_gil` 让出；遇到阻塞 IO 时也会主动释放 GIL。
 
-> 🚀 **重大新闻**：PEP 703（3.13+ 实验性 `--without-gil` 编译选项）正在推进**移除 GIL**。未来几年 Python 多线程会真正能跑满多核。
+> 🚀 **重大新闻**：PEP 703（3.13+ 实验性 `--disable-gil` 编译选项）正在推进**移除 GIL**。未来几年 Python 多线程会真正能跑满多核。
 
 ---
 

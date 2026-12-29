@@ -82,7 +82,9 @@
 ```html
 <!DOCTYPE html>           <- 告诉浏览器：我是 HTML5
 <html lang="zh-CN">       <- 根标签，lang 用于翻译/朗读
-  <head>...</head>        <- 头部：元信息（不显示）
+  <head>                  <- 头部：元信息（不显示）
+    <meta charset="UTF-8"> <- 编码声明：中文不乱码
+  </head>
   <body>...</body>        <- 身体：可见内容
 </html>
 ```
@@ -332,7 +334,7 @@
 | 属性 | 作用 |
 |------|------|
 | `alt` | 图加载失败时显示的文字 + 屏幕阅读器朗读 |
-| `loading="lazy"` | 滚到附近才加载，**首屏快 50%** |
+| `loading="lazy"` | 滚到附近才加载，减少首屏不必要的图片请求 |
 | `srcset` | 自动选合适尺寸 |
 | `width/height` | 防止"加载时跳动"（CLS） |
 

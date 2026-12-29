@@ -1,6 +1,6 @@
 # 52 手写mini-react-v2
 
-> React 与流式交互　·　深入　·　本课焦点：解释组件状态为什么会串行　·　首轮约 1 小时，精读约 3 小时
+> React 与流式交互　·　深入　·　本课焦点：解释组件状态为什么会串行　·　首轮约 1.5 小时，精读约 3.5 小时
 
 ## 引子 · 同一个错位问题，这次从渲染器内部看。
 
@@ -211,7 +211,7 @@ function reconcileChildren(wipFiber: Fiber, elements: Element[]) {
 
 #### 多节点 + key
 
-上面是按下标 diff，**列表顺序变就翻车**：把第 3 项移到第 1 项 → 全部 unmount + 重建。
+上面是按下标 diff，**列表顺序变就错配**：把第 3 项移到第 1 项，如果各项类型相同（例如都是 `li`），diff 会把它们全部标成 UPDATE、DOM 原地复用，但内容和每行的局部状态仍跟着下标走——文字整体挪一格，某行输入框里已填的备注留在原来的位置。只有类型不同才会删旧建新。
 真实 React 用 **key**：先按 key 建 map，再按新顺序找——能复用就移动 (`Placement`)，不能复用才删。
 
 教学版思路（伪代码）：
@@ -361,8 +361,23 @@ HostRoot 的 `dom` 指向挂载容器本身；HostComponent（div 等）的 `dom
 /** @jsx MiniReact.createElement */
 import MiniReact, { useState, useEffect } from './mini-react'
 
+interface Item { id: number; text: string }
+let nextId = 1
+
+// 备注是每行自己的局部状态：它属于哪一行，由 key 决定
+function TodoItem({ item, onRemove }: { item: Item; onRemove: () => void }) {
+  const [note, setNote] = useState('')
+  return (
+    <li>
+      <span onClick={onRemove}>{item.text}</span>
+      <input value={note} placeholder="备注"
+             onInput={(e: any) => setNote(e.target.value)} />
+    </li>
+  )
+}
+
 function TodoApp() {
-  const [list, setList] = useState<string[]>([])
+  const [list, setList] = useState<Item[]>([])
   const [text, setText] = useState('')
 
   useEffect(() => {
@@ -370,18 +385,23 @@ function TodoApp() {
     return () => console.log('cleanup')
   }, [list])
 
+  const add = (atHead: boolean) => {
+    if (!text) return
+    const item = { id: nextId++, text }
+    setList(atHead ? [item, ...list] : [...list, item])
+    setText('')
+  }
+
   return (
     <div>
       <input value={text} onInput={(e: any) => setText(e.target.value)} />
-      <button onClick={() => { setList([...list, text]); setText('') }}>
-        添加
-      </button>
+      <button onClick={() => add(false)}>添加</button>
+      <button onClick={() => add(true)}>插到开头</button>
       {list.length === 0 ? <p>空空如也</p> :
         <ul>
-          {list.map((t, i) => (
-            <li key={i} onClick={() => setList(list.filter((_, j) => j !== i))}>
-              {t}
-            </li>
+          {list.map((item, i) => (
+            <TodoItem key={i} item={item}
+                      onRemove={() => setList(list.filter(x => x.id !== item.id))} />
           ))}
         </ul>
       }
@@ -397,6 +417,9 @@ MiniReact.render(<TodoApp />, document.getElementById('app')!)
 - 添加 / 删除项后 DOM 正确（diff + UPDATE/DELETION 工作）。
 - 切换"空 / 列表"分支不报错（条件渲染）。
 - console 看到 effect 的 log（useEffect 工作）。
+- 给 A、B 两行各填一句备注，用"插到开头"加入 X，再删掉 X：B 的备注仍留在 B 行。
+
+最后一条要求先按上面"多节点 + key"的思路实现按 key 匹配，并把 `key={i}` 换成 `key={item.id}`。仍用下标当 key 时，备注会跟着位置走——这正是对照组要暴露的问题。
 
 重复开头的插入，再删掉 X。用 B 的备注有没有保存来验收，不能只比较最终三段文字是不是都在。
 
@@ -514,7 +537,7 @@ MiniReact.render(<TodoApp />, document.getElementById('app')!)
 
 ## 本课验收
 
-比较索引 key 与消息 ID。列表首部插入一项后，画出旧实例与新消息的对应关系，解释如何防止备注错位。
+比较索引 key 与消息 ID。列表首部插入一项后，画出旧实例与新消息的对应关系，解释如何防止列表项的局部状态（如输入框草稿）错位。
 
 <details>
 <summary>先自己做，再展开核对过程与结果</summary>

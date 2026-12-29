@@ -54,7 +54,7 @@
 <details>
 <summary>按需展开 · Anthropic API 完整教程</summary>
 
-**5.1 申请 API key**
+**申请 API key**
 
 
 1. 打开 console.anthropic.com → 注册
@@ -67,7 +67,7 @@ export ANTHROPIC_API_KEY="sk-ant-xxx"
 ```
 
 
-**5.2 安装 SDK**
+**安装 SDK**
 
 
 ```bash
@@ -75,7 +75,7 @@ pip install anthropic
 ```
 
 
-**5.3 第一个请求**
+**第一个请求**
 
 
 ```python
@@ -94,7 +94,7 @@ print(resp.content[0].text)
 ```
 
 
-**5.4 messages 接口三种角色**
+**messages 接口三种角色**
 
 
 ```python
@@ -115,7 +115,7 @@ resp = client.messages.create(
 注意：**system 不放在 messages 里**，是顶级参数。
 
 
-**5.5 关键参数**
+**关键参数**
 
 
 | 参数 | 作用 | 建议 |
@@ -126,7 +126,7 @@ resp = client.messages.create(
 | `stop_sequences` | 遇到就停 | 自定义边界 |
 
 
-**5.6 流式输出（SSE）**
+**流式输出（SSE）**
 
 
 ```python
@@ -142,7 +142,7 @@ with client.messages.stream(
 底层是 Server-Sent Events，每个 `event: content_block_delta` 携带一片 token。
 
 
-**5.7 Extended Thinking（推理模式）**
+**Extended Thinking（推理模式）**
 
 
 Sonnet 4.5 支持显式"先想再答"：
@@ -164,7 +164,7 @@ for block in resp.content:
 `budget_tokens` 是模型可以"在脑子里写草稿"的预算。
 
 
-**5.8 错误处理**
+**错误处理**
 
 
 | 状态码 | 含义 | 处理 |
@@ -338,7 +338,7 @@ Softmax 把 logits 变成概率：
 温度 `T` 对形状的影响（以上面 `[2, 1, 0]` 为例）：
 - `T = 1`：softmax 结果约为 `[0.6652, 0.2447, 0.0900]`。
 - `T → 0`：分布趋向 argmax（最高 logits 概率趋近 1）。“温度 0”即贪婪解码（greedy），比高温随机性小得多，但**不等于绝对可复现**：不同硬件算子浮点累加顺序、batch 内其他请求引起的 GEMM 形状差异，都可能让两个极接近的 logits 翻转先后，所以线上不能把“temp=0”当成幂等缓存或审计一致性的唯一保证。
-- `T > 1`（如 1.5）：拉大 logits 差距的平方感减弱，低概率词也分到更多概率，更有“创造性”也更容易跑题出错。
+- `T > 1`（如 1.5）：logits 先除以 T，差距被压缩（`[2, 1, 0]` 变成 `[1.33, 0.67, 0]`），分布更平坦（约 `[0.5627, 0.2889, 0.1483]`），低概率词也分到更多概率，更有“创造性”也更容易跑题出错。
 
 采样过滤顺序：`logits/T → softmax → Top-k 截断 → Top-p（核采样）截断 → 归一化剩余概率 → 抽样`：
 - **Top-k**：只保留概率最高的 k 个候选，其余置 0。缺点：固定 k 在分布很尖锐（答案确定）和很平坦（开放式创作）时不自适应。
@@ -365,7 +365,7 @@ Softmax 把 logits 变成概率：
 <details>
 <summary>按需展开 · 多模态：图片与 PDF</summary>
 
-**6.1 图片输入**
+**图片输入**
 
 
 ```python
@@ -386,7 +386,7 @@ resp = client.messages.create(
 ```
 
 
-**6.2 PDF 输入**
+**PDF 输入**
 
 
 ```python
@@ -515,13 +515,13 @@ python -m examples.retrieval_lab
 python -m unittest discover -s tests -p test_helpdesk.py -v
 ```
 
-如果终端禁止激活，直接用 `.\.venv\Scripts\python.exe` 替换命令中的 `python`。以上实验只用本地虚构数据。09、10 另装 `python -m pip install -r requirements-agent.txt`。
+如果终端禁止激活，直接用 `.\.venv\Scripts\python.exe` 替换命令中的 `python`。以上实验只用本地虚构数据。学到主线第 65 课（LangGraph 持久化与审批恢复）与第 66 课（MCP 协议、实现与迁移）时，另装 `python -m pip install -r requirements-agent.txt`。
 
 #### 三道摸底题
 
-1. **Python。** 把 `{"remaining": 0}`、`{}` 和 `{"remaining": "0"}` 分开处理。若用 `if not row.get("remaining")`，前两种都会进入空分支，第三种反而当真。用 类型和 Pydantic 做严格校验。把下面存为 `check_row.py` 运行。
-2. **并发。** 同一张工单被两人同时接单。两人先读再改，最后一次写入会覆盖先前的领取人。用 事务与锁 解释 `UPDATE ticket SET owner = ? WHERE id = ? AND owner IS NULL` 为什么要检查影响行数。模型调用放在事务外，写入时重验资格。异步请求里直接调同步模型客户端会阻塞事件循环，回看 并发与异步。
-3. **浏览器。** 连发 A、B 两次搜索，让 A 最后返回。用递增请求号丢弃过期响应。取消请求只减少浪费，界面仍需检查序号。用 TypeScript 将结果定义成 `quote | unknown | unavailable` 三种分支，再做 前端联调。TS 类型在运行时消失，实际响应仍要校验。
+1. **Python。** 把 `{"remaining": 0}`、`{}` 和 `{"remaining": "0"}` 分开处理。若用 `if not row.get("remaining")`，前两种都会进入空分支，第三种反而当真。用主线第 13 课（类型系统与 Pydantic）的严格校验来做这件事。把下面存为 `check_row.py` 运行。
+2. **并发。** 同一张工单被两人同时接单。两人先读再改，最后一次写入会覆盖先前的领取人。用主线第 18 课（索引、事务、锁与 MVCC）的道理解释 `UPDATE ticket SET owner = ? WHERE id = ? AND owner IS NULL` 为什么要检查影响行数。模型调用放在事务外，写入时重验资格。异步请求里直接调同步模型客户端会阻塞事件循环，回看主线第 12 课（线程、异步与事件循环）。
+3. **浏览器。** 连发 A、B 两次搜索，让 A 最后返回。用递增请求号丢弃过期响应。取消请求只减少浪费，界面仍需检查序号。按主线第 38 课（TypeScript 与接口校验）将结果定义成 `quote | unknown | unavailable` 三种分支，再到第 43 课的慢响应实验完成前端联调。TS 类型在运行时消失，实际响应仍要校验。
 
 ```python
 from pydantic import BaseModel, Field, ValidationError
@@ -540,7 +540,7 @@ for row in [{"remaining": 0}, {}, {"remaining": "0"}]:
 
 #### Java 服务保留哪些职责
 
-已有 Spring 服务时，让它继续持有登录态、工单事务和幂等记录。Python 服务只接收必要的上下文，返回候选来源或待确认动作。浏览器通过后端访问模型。画一张时序图，在每条箭头标明超时、凭证、重试条件。单机练习可先全用 Python，按 FastAPI 请求体验证 观察错误返回。
+已有 Spring 服务时，让它继续持有登录态、工单事务和幂等记录。Python 服务只接收必要的上下文，返回候选来源或待确认动作。浏览器通过后端访问模型。画一张时序图，在每条箭头标明超时、凭证、重试条件。单机练习可先全用 Python，按主线第 20 课（FastAPI 入门）的请求体验证观察错误返回。
 
 **过关**　关掉模型仍能查公告，字符串形式的剩余配额会被拒绝，回答文本不能改变工单记录。
 
@@ -588,7 +588,7 @@ python -m examples.helpdesk
 > 下面是原课 2026 年 6 月的型号样例。型号、可用区域、价格与上下文限制会变，表格仅说明怎样比较。实际接入前按账户可用列表核对，并保存测试日期和模型 ID。
 
 
-**3.1 Claude（Anthropic）— 代码与 Agent 之王**
+**Claude（Anthropic）— 代码与 Agent 之王**
 
 
 | 模型 | 定位 | 上下文 | 特点 |
@@ -600,7 +600,7 @@ python -m examples.helpdesk
 测试时分别记录上下文上限、工具调用成功率、前缀缓存命中率与端到端延迟。
 
 
-**3.2 OpenAI**
+**OpenAI**
 
 
 | 模型 | 定位 | 备注 |
@@ -610,14 +610,14 @@ python -m examples.helpdesk
 | **o3 / o4** | 推理系列 | 数学/代码题霸 |
 
 
-**3.3 Google Gemini 2.5**
+**Google Gemini 2.5**
 
 
 - **Pro**：可用视频理解任务测试多模态能力
 - **Flash**：超长上下文 + 极便宜
 
 
-**3.4 开源阵营**
+**开源阵营**
 
 
 | 模型 | 厂家 | 特点 |
@@ -627,7 +627,7 @@ python -m examples.helpdesk
 | **Qwen 3** | 阿里 | 可用中文任务评测 |
 
 
-**3.5 选型矩阵**
+**选型矩阵**
 
 
 | 场景 | 推荐 |

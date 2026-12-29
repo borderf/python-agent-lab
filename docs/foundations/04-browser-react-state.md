@@ -106,7 +106,7 @@ fetch('/ask', { method: 'POST', headers, body: JSON.stringify(question), signal:
 最容易写错的三个地方（都已在 `examples/principles_web.mjs` 写好并有测试）：
 1. **UTF-8 多字节跨块截断**：一个中文字符 3 个字节，网络包第 1 个 chunk 末尾可能只到前 2 个字节。必须 `decoder.decode(chunk, { stream: true })`，不能每块单独 `new TextDecoder().decode(chunk)`（否则出现乱码 `�`）。
 2. **网络 chunk ≠ SSE 事件边界**：一个 chunk 里可能有半条事件，也可能有 5 条完整事件。必须保留未遇到空行的尾部字符串拼接到下一轮，只有空行 `\n\n`（兼容 `\r\n\r\n`）才触发分发。
-3. **取消要前后端配合**：前端 `controller.abort()` 中止读取后，HTTP 连接关闭或收到取消信号，后端应尽快停止消费模型流并释放上游连接；后端写 SSE 循环里捕获断连/取消（`asyncio.CancelledError`）做好资源清理。对已经执行过的非幂等动作，取消网络读取≠回滚数据库事务（呼应第 11、13 篇）。
+3. **取消要前后端配合**：前端 `controller.abort()` 中止读取后，HTTP 连接关闭或收到取消信号，后端应尽快停止消费模型流并释放上游连接；后端写 SSE 循环里捕获断连/取消（`asyncio.CancelledError`）做好资源清理。对已经执行过的非幂等动作，取消网络读取≠回滚数据库事务（这正是工具调用幂等键与审批恢复机制要解决的问题）。
 
 ## 7. 闭卷自测
 

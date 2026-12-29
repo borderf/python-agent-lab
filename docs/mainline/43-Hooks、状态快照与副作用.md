@@ -445,21 +445,30 @@ return <SlowList q={deferredQuery} />
 
 ```tsx
 function User({ promise }: { promise: Promise<User> }) {
-  const user = use(promise)   // 自动 throw promise → Suspense 接住
+  const user = use(promise)   // 未 resolved 时 throw promise → Suspense 接住
   return <div>{user.name}</div>
 }
 
-<Suspense fallback="loading…">
-  <User promise={fetchUser()} />
-</Suspense>
+// promise 在渲染之外创建一次，引用保持稳定
+const userPromise = fetchUser()
+
+function App() {
+  return (
+    <Suspense fallback="loading…">
+      <User promise={userPromise} />
+    </Suspense>
+  )
+}
 ```
+
+⚠️ **不要写成 `<User promise={fetchUser()} />`**：每次渲染都新建 promise，`use` 会再次挂起，形成"渲染 → 挂起 → 再渲染"的无限循环。要按参数请求时，用 Map 按 id 缓存 promise（或交给 第 45 课 的 TanStack Query），保证同一参数拿到同一个 promise。
 
 `use` 还可以读 Context，且**能写在 if 里**（破例！）。
 
 ### 原理精讲 · React 19 与 React Compiler / 并发模型的正确位置
 
 - **React Compiler 1.0**（2025 年 10 月正式发布）会在编译期自动推断哪些值和 JSX 子树需要记忆化（memoization）。它减轻手写 `useMemo/useCallback` 的负担，但**修不了错误的 effect 依赖、竞态请求和纯函数违规**。
-- **并发渲染（Concurrent Rendering）**：React 在更新紧急状态（如用户输入框打字）和非紧急状态（如背后渲染长对话列表）时，可以让高优先级更新打断尚未提交的渲染工作。**渲染阶段因此必须可重入、无副作用**；副作用统一放到已提交后的 effect 或事件中。这也解释了为什么 `requestIdleCallback` 版的玩具 mini-react 和真实 React Scheduler 差距很大（原课早期评测–W10 自己也注明部分为教学简化）。
+- **并发渲染（Concurrent Rendering）**：React 在更新紧急状态（如用户输入框打字）和非紧急状态（如背后渲染长对话列表）时，可以让高优先级更新打断尚未提交的渲染工作。**渲染阶段因此必须可重入、无副作用**；副作用统一放到已提交后的 effect 或事件中。这也解释了为什么 `requestIdleCallback` 版的玩具 mini-react 和真实 React Scheduler 差距很大（原课 W09–W10 自己也注明部分为教学简化）。
 
 <details>
 <summary>按需展开 · useMemo / useCallback</summary>
@@ -473,7 +482,7 @@ const handle = useCallback(() => doThing(id), [id])
 ```
 
 
-**5.1 什么时候用？**
+**什么时候用？**
 
 
 **不要默认全包**！包裹本身有成本（要存依赖、对比依赖）。规则：
@@ -486,10 +495,10 @@ const handle = useCallback(() => doThing(id), [id])
 | 当 useEffect 依赖项 | ✅ useCallback |
 
 
-**5.2 React Compiler（2026 趋势）**
+**React Compiler（2026 趋势）**
 
 
-React 19 配套的 **React Compiler**（实验稳定中）会**自动**给所有组件加 memo。装上后，你**几乎不用再写 useMemo/useCallback**。
+React 19 配套的 **React Compiler** 已于 2025 年 10 月发布 1.0（不再是实验特性），会在编译期**自动**为符合 Rules of React 的组件与值加 memo。装上后，多数场景**不用再手写 useMemo/useCallback**；但它修不了错误的 effect 依赖、竞态请求和不纯的渲染。
 
 ```bash
 pnpm add babel-plugin-react-compiler
@@ -707,7 +716,7 @@ function simulateEvent(initial) {
 const res = simulateEvent(0)
 assert.deepEqual(res, { direct: 1, functional: 3 })
 
-// 再验证：下一次事件拿到的新快照已是 3，叠加 3 次直接值更新只会到 4
+// 再验证：下一次事件拿到的新快照已是 3，叠加 2 次直接值更新（都入队常量 4）只会到 4
 const nextEvent = replayBatch(res.functional, [res.functional + 1, res.functional + 1])
 assert.equal(nextEvent, 4)
 console.log("同一事件三次直接值更新 ->", res.direct, "；三次函数式更新 ->", res.functional)

@@ -155,7 +155,7 @@ async def chat(ws: WebSocket, room: str, token: str = Query(...)):
 
 ## 6. 心跳保活
 
-中间网关（Nginx / Cloudflare）默认 60s 没流量就断。两端都做 ping/pong：
+中间网关默认空闲超时会断连：Nginx 的 `proxy_read_timeout` 默认 60s，Cloudflare 的 WebSocket 空闲超时约 100s。两端都做 ping/pong：
 
 ```python
 # 服务端：定期发 ping
@@ -206,7 +206,9 @@ SSE 通过 HTTP 响应连续发送事件，一个事件可以包含多行 `data:
 ```python
 from fastapi import APIRouter
 from fastapi.responses import StreamingResponse
-import asyncio, json
+import asyncio, json, time
+
+router = APIRouter()
 
 @router.get("/sse/clock")
 async def clock():
@@ -306,7 +308,7 @@ app.mount("/static", StaticFiles(directory="static"), name="static")
 2. `POST /chat/stream` — SSE 流式 AI 回复
 
 bonus：
-- WS 收到的消息持久化到 PostgreSQL（W02 已学）
+- WS 收到的消息持久化到 PostgreSQL（主线第 17 课已学）
 - 上线时拉最近 50 条历史
 - "正在输入..." 提示（broadcast typing 事件）
 

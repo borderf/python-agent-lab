@@ -97,6 +97,10 @@ body {
 <html lang="zh-CN" data-theme="light">
 <head>
 <meta charset="UTF-8">
+<script>
+  // 首屏渲染前就恢复主题，避免"闪一下白屏"；放在 body 末尾会先按默认主题画一帧
+  document.documentElement.dataset.theme = localStorage.getItem('theme') || 'light';
+</script>
 <style>
   :root {
     --bg: #ffffff;
@@ -140,8 +144,6 @@ body {
       html.dataset.theme = next;
       localStorage.setItem('theme', next);
     }
-    // 启动时读取
-    document.documentElement.dataset.theme = localStorage.getItem('theme') || 'light';
   </script>
 </body>
 </html>
@@ -573,7 +575,7 @@ text-shadow:
   font-weight: 500;
   cursor: pointer;
   box-shadow: 0 4px 16px rgba(0, 122, 255, 0.4);
-  transition: all .25s;
+  transition: transform .25s, box-shadow .25s;  /* 显式列出变化的属性，不用 all */
 }
 .apple-btn:hover {
   transform: translateY(-2px);

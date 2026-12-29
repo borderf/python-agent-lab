@@ -1027,7 +1027,7 @@ assert events.index("merge_start") > max(events.index("policy_done"), events.ind
 print("执行事件顺序:", events)
 ```
 
-要点：拓扑排序的判环先于 `asyncio.gather` 发生——如果执行到一半才发现环，前面的节点可能已经产生了副作用。LangGraph 的 `compile()` 阶段就承担这类结构检查。
+要点：对无环任务图，拓扑排序的判环先于 `asyncio.gather` 发生——如果执行到一半才发现环，前面的节点可能已经产生了副作用。LangGraph 的 `compile()` 会校验节点与边的结构是否合法，但它允许图中存在环（Agent 循环正是靠环），并不替你做拓扑判环。
 
 </details>
 

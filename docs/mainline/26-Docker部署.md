@@ -25,7 +25,7 @@
 ### Dockerfile 全语法
 
 ```dockerfile
-FROM python:3.13-slim AS base
+FROM python:3.12-slim AS base
 
 # 元数据
 LABEL maintainer="you@example.com"
@@ -75,7 +75,7 @@ CMD ["uv", "run", "uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "800
 
 ```dockerfile
 # ----- Stage 1: 构建 -----
-FROM python:3.13-slim AS builder
+FROM python:3.12-slim AS builder
 
 ENV UV_LINK_MODE=copy
 WORKDIR /app
@@ -87,7 +87,7 @@ COPY pyproject.toml uv.lock ./
 RUN uv sync --frozen --no-dev
 
 # ----- Stage 2: 运行 -----
-FROM python:3.13-slim AS runtime
+FROM python:3.12-slim AS runtime
 
 ENV PATH="/app/.venv/bin:$PATH" PYTHONUNBUFFERED=1
 WORKDIR /app
@@ -284,6 +284,8 @@ Nginx 同样能做但要手动管证书（certbot）+ 写更多配置。新项�
 
 ### 实战：把 Conduit + 聊天后端部署上线
 
+主线并未构建 Conduit；本实战的默认对象是你前面完成的 helpdesk 工单服务（`examples/helpdesk.py`）与 WebSocket/SSE 聊天后端，下面里程碑原样适用。只有你额外做过 Conduit 时才部署它。
+
 里程碑：
 1. `docker compose up -d` 本地一键起 api + worker + db + redis + caddy
 2. 写好 `.dockerignore`，镜像 ≤ 200MB
@@ -310,7 +312,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
-        with: { python-version: "3.13" }
+        with: { python-version: "3.12" }
       - run: pip install uv && uv sync
       - run: uv run pytest --cov=app
 
@@ -354,7 +356,19 @@ jobs:
 <summary>按需展开 · 部署到 Fly.io（实战）</summary>
 
 ```bash
+# macOS / Linux（Homebrew）
 brew install flyctl
+```
+
+Windows 在 PowerShell 里安装：
+
+```powershell
+iwr https://fly.io/install.ps1 -useb | iex
+```
+
+装好后两个平台执行同样的命令：
+
+```bash
 flyctl auth signup
 cd api
 flyctl launch --no-deploy   # 生成 fly.toml

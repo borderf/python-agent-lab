@@ -22,12 +22,12 @@ Function Calling 并不是“模型直接运行你的 Python 函数”，而是*
      - role="tool", tool_call_id="tool_call_2", content='{"ok":false,"reason":"需要主管审批"}'
         │
         ▼
-4. 把这 5 条（user + assistant(tool_calls) + 2条 tool 响应 + 历史）原样发回模型请求下一轮
+4. 把这 4 条新消息（user + assistant(tool_calls) + 2 条 tool 响应）连同已有历史原样发回模型请求下一轮
 ```
 
 **硬不变量：在一个 assistant 消息声明了 N 个 `tool_calls` 后，下一轮发给模型的消息序列里，这 N 个 `tool_call_id` 必须全部有对应的 `role: "tool"` 响应，一个不多一个不少。**
 
-这正好解释了为什么原课 08 W12 会出线上级 bug：它循环处理 `tool_calls` 时遇到 handoff 直接 `break` 跳出循环——第 1 个工具执行了，第 2 个工具没生成 tool 响应就 `break`；下一轮把历史发给模型 API 时，因为 `tool_call_2` 没有回答，接口直接返回 400 错误。正确做法：handoff/提前终止前，**为所有未执行的工具调用补齐一条 tool 消息**（例如 `content='{"skipped": true, "reason": "handoff_before_execution"}'`），维护协议完整性，再决定是否继续请求模型。
+这正好解释了为什么原课 08 W12 会出现协议级 bug（`tool_call` 配对缺失）：它循环处理 `tool_calls` 时遇到 handoff 直接 `break` 跳出循环——第 1 个工具执行了，第 2 个工具没生成 tool 响应就 `break`；下一轮把历史发给模型 API 时，因为 `tool_call_2` 没有回答，接口直接返回 400 错误。正确做法：handoff/提前终止前，**为所有未执行的工具调用补齐一条 tool 消息**（例如 `content='{"skipped": true, "reason": "handoff_before_execution"}'`），维护协议完整性，再决定是否继续请求模型。
 
 同理，如果某工具入参 JSON 解析失败或参数校验失败，**也要回一条对应 `tool_call_id` 的 tool 错误结果**（如 `{"error":"invalid_arguments","detail":"priority must be in ['low','normal','high']"}`），让模型下一轮修正参数，而不是直接抛异常让整轮会话崩掉。
 
@@ -89,10 +89,10 @@ assert safe_note_path(Path("/tmp/notes"), "vpn.md") == Path("/tmp/notes/vpn.md")
 
 一次不可靠的远程调用，失败率 1%，加上无限重试或疯狂重试，可能把下游 5% 的瞬间抖动放大成全系统 100% 过载。
 
-正确的重试函数要满足五个约束（`retry_with_budget` 已实现并被测试验证）：
+正确的重试函数要满足五个约束（`examples/principles_lab.py` 的 `retry_with_budget` 已实现异常过滤、次数上限、指数退避与截止时间预算并被测试验证；随机抖动和“写前查状态”仍需调用方补齐）：
 - **只重试特定异常**（网络连接错误、超时、429、部分 5xx）；参数校验失败（4xx 非 429）、权限拒绝 403、业务拒绝绝不重试。
 - **重试次数上限**（如最多额外重试 2 次，总尝试 3 次）。
-- **指数退避 + 随机抖动**：第 i 次失败等待 `min(cap, base * 2^i)`，再乘一个 `0.5 ~ 1.5` 的随机因子（jitter）。抖动的意义是打散同时失败的大量客户端，避免大家同步在第 1、2、4 秒一起重试撞车。
+- **指数退避，抖动是推荐增强**：第 i 次失败等待 `base * 2^i`。`retry_with_budget` 把这个间隔截到不超过剩余预算，即 `min(base * 2^i, deadline - now)`，**没有实现随机抖动**。生产环境建议再乘一个 `0.5 ~ 1.5` 的随机因子（jitter）：打散同时失败的大量客户端，避免大家同步在第 1、2、4 秒一起重试撞车。
 - **总墙钟截止时间预算（Deadline Budget）**：整个工具链只有 3 秒总预算，重试循环每次开始前检查 `deadline - now > 最小必要剩余时间` 才允许重试。例如预算只剩 100ms 了还启动一次 timeout=2s 的新尝试，纯粹浪费资源。
 - **非幂等写重试前必须先查状态**：如果工具没实现服务端幂等键，超时后第一步是调 `get_operation_status(request_id)` 查上次写到底成没成，而不是盲目重发。
 

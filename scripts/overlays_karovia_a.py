@@ -248,7 +248,7 @@ ENTRIES = {
         "principles": [
             "迭代协议：可迭代对象实现 `__iter__` 返回迭代器，迭代器实现 `__next__` 并在耗尽时抛 `StopIteration`；`for` 循环就是不断调用 `next()` 直到捕获 `StopIteration`。",
             "生成器函数调用时**不执行函数体**，只返回生成器对象；第一次 `next()` 才开始执行到第一个 `yield` 并挂起现场，因此生成器只能消费一次，重复遍历需重新创建。",
-            "`yield from` 把子生成器委托出去并把它的 `return` 值作为表达式结果；生成器表达式是惰性求值，且闭包变量是**晚绑定**（循环变量最终值），立即消费（`list(...)`）或默认参数可避免陷阱。",
+            "`yield from` 把子生成器委托出去并把它的 `return` 值作为表达式结果；生成器表达式是惰性求值，若其中嵌套的 lambda 引用循环变量会**晚绑定**（读到循环结束后的最终值），立即消费（`list(...)`）或改用带默认参数的 lambda（`lambda i=i: i`）可避免陷阱。",
         ],
         "task": [
             "跑 `python -m unittest tests.test_basics -v` 中生成器/迭代器用例，并手写一个带 `send()` 的累加生成器。",
@@ -497,7 +497,7 @@ ENTRIES = {
             "类型断言与类型守卫的差别是“编译期谎言 vs 运行时验证”；`satisfies` 校验表达式符合类型但不改变推断结果。",
         ],
         "errata": [
-            "TypeScript 7 计划移除部分旧编译配置项（如过时的 `target: es5`/旧模块解析选项）；新项目直接用现代 `moduleResolution: bundler/nodenext` 与 `strict: true`，以官方迁移文档为准。",
+            "TypeScript 7 转向 Go 原生编译器，`target: es5`、`moduleResolution: node/node10/classic`、`baseUrl` 等旧配置不再支持；新项目用现代 `moduleResolution: bundler/nodenext` 与 `strict: true`，具体生效版本与迁移以官方公告为准。",
         ],
         "task": [
             "运行 `node --test tests/test_web_principles.mjs`，阅读 `narrowReply` 实现，并补充测试拒绝“缺少 status”“source 为数字”等脏数据。",
@@ -717,7 +717,7 @@ ENTRIES = {
         "prereq": ["f:04", "k:04/W04"],
         "principles": [
             "前端路由是**把 URL 映射到 UI 状态**（History API 或 hash），刷新与直达链接必须能恢复同一页面状态；路由守卫只改善体验，真正的权限校验永远在服务端。",
-            "表单受控 vs 非受控：需要实时校验/联动用受控组件，简单表单可用非受控减少重渲染；提交前做前端校验提升体验，但服务端必须重复校验（`extra='forbid'` + 长度/枚举）。",
+            "表单受控 vs 非受控：需要实时校验/联动用受控组件，简单表单可用非受控减少重渲染；提交前做前端校验提升体验，但服务端必须重复校验（前端可用 Zod `.strict()`，后端 Pydantic 用 `extra='forbid'`，再加长度/枚举）。",
             "审批/删除等高风险交互要让用户确认**具体内容**：确认弹窗展示将要提交的关键字段，提交时带上草稿 id 与内容指纹，避免确认后内容被并发修改。",
         ],
         "errata": [

@@ -465,7 +465,7 @@ def rewrite(history, q):
 <details>
 <summary>按需展开 · 进阶技巧</summary>
 
-**14.1 HyDE（Hypothetical Document Embeddings）**
+**HyDE（Hypothetical Document Embeddings）**
 
 
 让模型先**假装回答**，用假答案去检索：
@@ -478,13 +478,13 @@ top = vector_search(emb(fake_answer))
 短问题 → 长假答案，向量更稳。
 
 
-**14.2 父子文档**
+**父子文档**
 
 
 切两套：小切片（精准查）+ 大切片（完整给）。查命中小，回填用大。
 
 
-**14.3 Contextual Retrieval（Anthropic 2024）**
+**Contextual Retrieval（Anthropic 2024）**
 
 
 每个 chunk 入库前，让 LLM 加一段**它在原文中的上下文摘要**再 embed：
@@ -496,13 +496,13 @@ chunk_with_context = "本节属于《员工手册》第 3 章请假流程，描�
 Anthropic 实测：召回错误率降 49%。配合 prompt cache 成本可控。
 
 
-**14.4 GraphRAG (Microsoft)**
+**GraphRAG (Microsoft)**
 
 
 把文档抽成知识图谱，问"X 与 Y 的关系"这类多跳问题特别准。重型方案。
 
 
-**14.5 多查询扩展**
+**多查询扩展**
 
 
 让 LLM 把用户问题改写成 3-5 个不同表述并行检索：
@@ -522,7 +522,7 @@ Anthropic 实测：召回错误率降 49%。配合 prompt cache 成本可控。
 这是接口骨架，仅适合用公开的模拟材料演示传输。上传、检索和返回来源前还需自行实现身份校验、文件限制与资料授权。需要自己提供 `pipeline`、配置模型客户端，并将同源 `/api/ask` 代理到 FastAPI。下文用单行 JSON 和 LF 换行发送 SSE 事件。仓库可直接运行的 `examples.helpdesk` 另有只读 `/ask` 接口，返回普通 JSON。
 
 
-**18.1 后端 FastAPI**
+**后端 FastAPI**
 
 
 ```python
@@ -570,7 +570,7 @@ def ask(body: Query):
 ```
 
 
-**18.2 前端 Next.js（关键片段）**
+**前端 Next.js（关键片段）**
 
 
 ```tsx

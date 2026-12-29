@@ -54,7 +54,7 @@ LLEN q
 
 #### Hash（对象）
 
-Hash 是一个 key 里存多个字段，`HINCRBY user:1 age 1` 只原子修改 `age` 字段，不用像 String 存 JSON 那样整段读出、反序列化、再写回——既省流量，也避免两个客户端同时改不同字段时互相覆盖。注意两个边界：TTL 只能设在 `user:1` 整个键上（不能单给某字段设过期）；`HGETALL` 返回字段顺序不要当固定顺序依赖。
+Hash 是一个 key 里存多个字段，`HINCRBY user:1 age 1` 只原子修改 `age` 字段，不用像 String 存 JSON 那样整段读出、反序列化、再写回——既省流量，也避免两个客户端同时改不同字段时互相覆盖。注意两个边界：TTL 传统上只能设在 `user:1` 整个键上，Redis 7.4+ 才新增 `HEXPIRE` 等命令支持给单个字段设过期；`HGETALL` 返回字段顺序不要当固定顺序依赖。
 
 ```bash
 HSET user:1 name alice age 30 city beijing
@@ -342,12 +342,12 @@ while True:
 
 #### 短链
 
-先纠示例笔误：函数头写 `def shorten(url):` 内部却 `await r.set`，直接跑会报 SyntaxError，复制时必须改成 `async def` 且调用处 `await shorten(url)`。原理是取 md5 原始字节前 6 字节（48 位）转 URL 安全 base64 得到约 8 位短码。生产上两点别漏：48 位仍可能碰撞，写入用 `SET NX` 或先查冲突防不同网址撞码；不设 `ex` 过期活动短链会永久占内存。
+短链函数必须是 `async def shorten(url):`——内部 `await r.set` 是异步调用，写成普通 `def` 会直接 SyntaxError，调用处也要 `await shorten(url)`。原理是取 md5 原始字节前 6 字节（48 位）转 URL 安全 base64 得到约 8 位短码。生产上两点别漏：48 位仍可能碰撞，写入用 `SET NX` 或先查冲突防不同网址撞码；不设 `ex` 过期活动短链会永久占内存。
 
 ```python
 import hashlib, base64
 
-def shorten(url):
+async def shorten(url):
     h = hashlib.md5(url.encode()).digest()[:6]
     code = base64.urlsafe_b64encode(h).decode().rstrip("=")
     await r.set(f"short:{code}", url)

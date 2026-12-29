@@ -80,7 +80,7 @@ ENTRIES = {
             "会话 Cookie 用 `HttpOnly` + `Secure` + `SameSite` 防脚本读取与部分 CSRF；localStorage 易被 XSS 读取；CORS 只放行明确来源，不要 `*` 配凭证。",
         ],
         "errata": [
-            "`passlib` 已长期缺乏维护且与新版本 bcrypt 存在兼容问题；新项目建议用 `pwdlib[argon2]` 或直接调用 `argon2-cffi`，不要再把 `passlib` 当默认推荐。",
+            "`passlib` 已长期缺乏维护且与新版本 bcrypt 存在兼容问题，新项目建议用 `pwdlib[argon2]` 或直接调用 `argon2-cffi`；`python-jose` 维护放缓且曝出过算法混淆漏洞（CVE-2024-33663），FastAPI 官方文档已改用 `PyJWT`。本课代码统一使用 `pwdlib` 与 `PyJWT`，不要再把 `passlib`/`python-jose` 当默认推荐。",
         ],
         "task": [
             "写一个认证依赖：从 `Authorization: Bearer` 解析并校验 JWT（固定算法、校验 `exp`/`aud`），返回 principal；写测试覆盖过期 token、错误算法、错误 aud。",
@@ -726,7 +726,7 @@ ENTRIES = {
         "time": "40 分钟",
         "prereq": ["k:09/02", "a:12"],
         "principles": [
-            "MVP 应按“可演示的垂直切片”推进：先做只读问答闭环（检索→生成→引用/拒答→前端展示→评测），再做写操作与审批恢复，最后加可观测性与部署；每个切片都带测试与验收，不要先铺一堆基础设施。",
+            "MVP 应按“可演示的垂直切片”推进：先做只读问答闭环（检索→生成→引用/拒答→前端展示→评测），再做写操作与审批恢复，最后完善部署；可观测性（请求号、阶段耗时、错误类型）从第一个切片就埋点，而不是留到最后补。每个切片都带测试与验收，不要先铺一堆与演示无关的基础设施。",
             "每完成一个切片就更新评测集与回归测试，防止后续改动破坏前面能力；用 feature flag/分支控制风险，出问题能回滚。",
         ],
         "task": [

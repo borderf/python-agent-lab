@@ -130,9 +130,9 @@ Tailwind 用原子类直接写在 HTML class 里，解决起名难、样式不�
 | 起名 | 想很久 | 不需要 |
 | 改样式 | 跳两个文件 | 改一行 |
 | 删除组件 | CSS 残留 | HTML 删掉就完事 |
-| 包大小 | 越写越大 | PurgeCSS 只打包用到的 |
+| 包大小 | 越写越大 | 只生成用到的类（v4 自动扫描模板） |
 
-> 你担心的"HTML 太长"在 VS Code 里有自动折行 + Tailwind 智能提示，写起来比传统 CSS 快 3 倍。
+> 你担心的"HTML 太长"在 VS Code 里有自动折行 + Tailwind 智能提示，改样式时不必在 HTML 与 CSS 两个文件间来回跳。
 
 <details>
 <summary>按需展开 · 任意值</summary>
@@ -169,7 +169,7 @@ Tailwind 用原子类直接写在 HTML class 里，解决起名难、样式不�
 </picture>
 ```
 
-**省 60%+ 流量**，**LCP 提升 30%+**。
+现代格式通常能明显减小图片体积、改善 LCP。下表比例是典型示意值，实际收益取决于原图内容与压缩参数，应以自己页面的实测（如 Lighthouse）为准。
 
 | 格式 | 体积 | 兼容 |
 |------|------|------|
@@ -311,7 +311,7 @@ import './index.css';
 <details>
 <summary>速查手册：间距类（spacing） · 用到再查，不必背</summary>
 
-**3.1 间距类（spacing）**
+**间距类（spacing）**
 
 
 每个数字 = `0.25rem` = `4px`。
@@ -339,7 +339,7 @@ import './index.css';
 <details>
 <summary>速查手册：颜色 · 用到再查，不必背</summary>
 
-**3.2 颜色**
+**颜色**
 
 
 ```html
@@ -355,7 +355,7 @@ import './index.css';
 <details>
 <summary>速查手册：排版 · 用到再查，不必背</summary>
 
-**3.3 排版**
+**排版**
 
 
 ```html
@@ -371,7 +371,7 @@ import './index.css';
 <details>
 <summary>速查手册：Flex / Grid 速写 · 用到再查，不必背</summary>
 
-**3.4 Flex / Grid 速写**
+**Flex / Grid 速写**
 
 
 ```html
@@ -554,31 +554,21 @@ SEO:            100
 <details>
 <summary>按需展开 · 自定义主题</summary>
 
-`tailwind.config.js`：
+v4 是 CSS-first 配置：主题直接写在 `src/index.css` 的 `@theme` 块里，不再需要 `tailwind.config.js`：
 
-```js
-export default {
-  theme: {
-    extend: {
-      colors: {
-        brand: {
-          50:  '#eff6ff',
-          500: '#2563eb',
-          900: '#1e3a8a',
-        },
-      },
-      fontFamily: {
-        sans: ['Inter', 'system-ui'],
-      },
-      borderRadius: {
-        '4xl': '2rem',
-      },
-    },
-  },
-};
+```css
+@import "tailwindcss";
+
+@theme {
+  --color-brand-50: #eff6ff;
+  --color-brand-500: #2563eb;
+  --color-brand-900: #1e3a8a;
+  --font-sans: "Inter", system-ui, sans-serif;
+  --radius-4xl: 2rem;
+}
 ```
 
-之后就能用 `bg-brand-500`、`rounded-4xl`。
+之后就能用 `bg-brand-500`、`font-sans`、`rounded-4xl`。
 
 </details>
 
@@ -619,7 +609,7 @@ export default {
 | **CLS** | 视觉稳定度（不抖） | < 0.1 |
 
 
-**14.1 Lighthouse**
+**Lighthouse**
 
 
 Chrome DevTools → Lighthouse → 跑分。
@@ -633,7 +623,7 @@ Chrome DevTools → Lighthouse → 跑分。
 目标：**95+ 全绿**。
 
 
-**14.2 DevTools**
+**DevTools**
 
 
 - **Performance** 面板：录制操作，查看哪一帧卡顿
@@ -647,8 +637,8 @@ Chrome DevTools → Lighthouse → 跑分。
 
 | 现象 | 原因 | 解决 |
 |------|------|------|
-| Tailwind 类名不生效 | content 没配 / 文件路径错 | 检查 `tailwind.config.js` 的 content |
-| 生产打包巨大 | 没用 PurgeCSS | Tailwind v3+ 默认开启 |
+| Tailwind 类名不生效 | 没引入 CSS / 类名拼错 / 动态拼接的类名未被扫描 | 确认已 `@import "tailwindcss"`；类名要完整出现在模板里，必要时用 `@source` 补充扫描路径 |
+| 生产打包巨大 | 沿用 v3 思路去找 PurgeCSS 开关 | v4 自动只生成用到的类，无需手动配置 |
 | 暗黑模式不切换 | 没在 `<html>` 加 `class="dark"` | 用 JS 切换 |
 | CLS 太高 | 图片没设 width/height | 都加上 |
 | LCP > 4s | 大图没优化 / 字体阻塞 | WebP + font-display:swap |
@@ -657,7 +647,7 @@ Chrome DevTools → Lighthouse → 跑分。
 </details>
 
 <details>
-<summary>速查 · 第 03 章总结（用到再查）</summary>
+<summary>速查 · 本课小结（用到再查）</summary>
 
 恭喜！你完成了 **HTML/CSS/响应式/动画/Tailwind/性能** 的完整学习。
 
@@ -733,7 +723,7 @@ Chrome DevTools → Lighthouse → 跑分。
 
 - [ ] 能用 Tailwind 不查文档写完整页面
 - [ ] 知道响应式前缀 sm/md/lg
-- [ ] 自定义过 tailwind.config 主题
+- [ ] 用 `@theme` 自定义过主题（v4 CSS-first）
 - [ ] 用过 shadcn/ui 安装组件
 - [ ] 能画浏览器渲染管线流程图
 - [ ] 知道哪些属性触发 layout/paint/composite

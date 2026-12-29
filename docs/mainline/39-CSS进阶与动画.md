@@ -80,7 +80,7 @@ transition: background 0.3s ease 0.1s;
 <details>
 <summary>按需展开 · 主题切换（暗黑模式）</summary>
 
-**2.1 系统偏好探测**
+**系统偏好探测**
 
 
 ```css
@@ -90,7 +90,7 @@ transition: background 0.3s ease 0.1s;
 ```
 
 
-**2.2 现代写法 light-dark()**
+**现代写法 light-dark()**
 
 
 ```css
@@ -106,7 +106,7 @@ body {
 一行解决浅色/深色，不用写媒体查询！
 
 
-**2.3 完整切换实战**
+**完整切换实战**
 
 
 ```html
@@ -114,6 +114,10 @@ body {
 <html lang="zh-CN" data-theme="light">
 <head>
 <meta charset="UTF-8">
+<script>
+  // 首屏渲染前就恢复主题，避免"闪一下白屏"；放在 body 末尾会先按默认主题画一帧
+  document.documentElement.dataset.theme = localStorage.getItem('theme') || 'light';
+</script>
 <style>
   :root {
     --bg: #ffffff;
@@ -157,8 +161,6 @@ body {
       html.dataset.theme = next;
       localStorage.setItem('theme', next);
     }
-    // 启动时读取
-    document.documentElement.dataset.theme = localStorage.getItem('theme') || 'light';
   </script>
 </body>
 </html>
@@ -281,7 +283,7 @@ transform: translate(50%, -50%) rotate(45deg) scale(1.2);
 <details>
 <summary>按需展开 · 选择器进阶</summary>
 
-**3.1 :has() —— 父选择器（终于来了）**
+**:has() —— 父选择器（终于来了）**
 
 
 ```css
@@ -296,7 +298,7 @@ li:has(input:checked) { background: yellow; }
 ```
 
 
-**3.2 :is() / :where()**
+**:is() / :where()**
 
 
 ```css
@@ -311,7 +313,7 @@ header :is(h1, h2, h3) { color: red; }
 ```
 
 
-**3.3 :not()**
+**:not()**
 
 
 ```css
@@ -324,13 +326,13 @@ button:not([disabled]):hover { background: blue; }
 <details>
 <summary>按需展开 · 容器查询 @container（新一代响应式）</summary>
 
-**4.1 痛点**
+**痛点**
 
 
 媒体查询基于**视口**，但卡片本身可能在侧栏 / 主区，宽度不同样式应不同。
 
 
-**4.2 写法**
+**写法**
 
 
 ```css
@@ -512,7 +514,7 @@ transition 和 keyframes 的差别则纯粹是“谁决定时间点”：transit
   font-weight: 500;
   cursor: pointer;
   box-shadow: 0 4px 16px rgba(0, 122, 255, 0.4);
-  transition: all .25s;
+  transition: transform .25s, box-shadow .25s;  /* 显式列出变化的属性，不用 all */
 }
 .apple-btn:hover {
   transform: translateY(-2px);
@@ -550,7 +552,7 @@ transition 和 keyframes 的差别则纯粹是“谁决定时间点”：transit
 <details>
 <summary>速查 · 滤镜 filter（用到再查）</summary>
 
-**9.1 基础滤镜**
+**基础滤镜**
 
 
 ```css
@@ -566,7 +568,7 @@ filter: blur(2px) brightness(0.8);
 ```
 
 
-**9.2 backdrop-filter（毛玻璃）**
+**backdrop-filter（毛玻璃）**
 
 
 ```css
@@ -606,7 +608,7 @@ background: linear-gradient(to right, red 0%, yellow 50%, green 100%);
 <details>
 <summary>速查 · 阴影（用到再查）</summary>
 
-**11.1 box-shadow**
+**box-shadow**
 
 
 ```css
@@ -624,7 +626,7 @@ box-shadow: inset 0 2px 4px rgba(0,0,0,.2);
 ```
 
 
-**11.2 text-shadow**
+**text-shadow**
 
 
 ```css
@@ -639,7 +641,7 @@ text-shadow:
 <details>
 <summary>速查 · 其他黑科技（用到再查）</summary>
 
-**12.1 clip-path 剪切**
+**clip-path 剪切**
 
 
 ```css
@@ -651,7 +653,7 @@ text-shadow:
 可视化：https://bennettfeely.com/clippy
 
 
-**12.2 mix-blend-mode**
+**mix-blend-mode**
 
 
 ```css
@@ -662,7 +664,7 @@ text-shadow:
 ```
 
 
-**12.3 scroll-snap**
+**scroll-snap**
 
 
 ```css

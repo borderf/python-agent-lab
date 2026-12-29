@@ -44,7 +44,7 @@ python -m pip --version
 @depth
 
 ## 重开终端，故意省掉一次激活
-先记下刚才的解释器路径。回到同一个文件夹打开另一个 PowerShell 窗口，在激活前后各运行一次第一层的三条命令。若路径始终相同，可能是编辑器已自动激活环境，不能据此断定激活没有作用。
+先记下刚才的解释器路径。回到同一个文件夹打开另一个 PowerShell 窗口，在激活前后各运行一次第 1 步的三条命令。若路径始终相同，可能是编辑器已自动激活环境，不能据此断定激活没有作用。
 @case
 现在用项目环境给出一个能核对的证据。运行 `python -c "import fastapi; print(fastapi.__file__)"`，观察包的位置。若解释器正确却只找不到 `examples`，先确认当前目录里是否真的有这个文件夹。
 @6
@@ -81,7 +81,7 @@ try {
 把 `Get-Content -LiteralPath $p` 的结果接到 `| Select-Object -First 1`。管道让下一步接收上一条命令的输出。现在把上游换成 `Get-ChildItem -File`，传下去的东西还是文字行吗？
 @4 5
 @depth
-下面先用 PowerShell 观察文件对象的两个属性。想对照 Bash 的文本管道，再展开示例。
+下面先用 PowerShell 观察文件对象的两个属性。
 在 PowerShell 试 `Get-ChildItem -File | Select-Object Name, Length`。本课中带 `grep`、`head` 的示例供 Bash 终端使用。
 
 # 00.02
@@ -118,7 +118,7 @@ git diff -- rules.txt
 @3
 
 ## 只交付第一条规则，第二条去哪了
-在这个独立练习里运行 `git commit -m "记录引用要求"`。`commit` 保存的不是你眼前编辑器的画面，而是“上一次暂存（`git add`）快照”的内容。用 `git show HEAD:rules.txt` 读刚提交进去的文件，再用 `Get-Content rules.txt` 读工作区磁盘上的文件。若两行都进了提交，回想一下你有没有第二次执行 `git add`；若第二行只留在工作区，运行 `git status --short` 看它前面的状态字母是 `M` 还是第二列的改动标记。
+在这个独立练习里运行 `git commit -m "记录引用要求"`。`commit` 保存的不是你眼前编辑器的画面，而是“上一次暂存（`git add`）快照”的内容。用 `git show HEAD:rules.txt` 读刚提交进去的文件，再用 `Get-Content rules.txt` 读工作区磁盘上的文件。若两行都进了提交，回想一下你有没有第二次执行 `git add`；若第二行只留在工作区，运行 `git status --short`，应看到第一列是空格、第二列是 `M`，表示这条改动只在工作区、还没暂存。
 @depth
 
 ## 让别人也能看懂这次提交
@@ -145,7 +145,7 @@ print(q == "VPN")
 
 ## 从一次暂停追到第一次不同
 @case
-在调试控制台比较 `len(q)` 和 `len(q.strip())`，分别为 5 和 3。在第二行前加入 `q = q.strip()`，重跑。现在第三行变成 True，变化发生在赋值时。
+在调试控制台比较 `len(q)` 和 `len(q.strip())`，分别为 5 和 3。在 `print(q.strip())` 之前加入一行 `q = q.strip()`，重跑。最后一行的相等比较变成 True，变化发生在赋值时。
 
 ## 让新输入检验修复
 若有人建议直接删除所有空格，换成 `" VPN 申请 "` 再试。两端空格应去掉，中间的空格要留下。

@@ -54,7 +54,7 @@ assert [f() for f in fixed] == [0, 1, 2]  # 默认参数在定义 lambda 时绑�
 2. wrapper 签名用 `*args, **kwargs` 透传，除非明确只服务固定签名；**返回值必须透传原函数结果**（本站旧版 `timer` 没坏返回值，但没计时；写装饰器时最常见的错是漏写 `return fn(...)`）。
 3. 重试装饰器必须区分**可重试异常**与**不可重试异常**（如参数校验 `ValueError` 重试三次仍是错，白白放大延迟和成本），且捕获 `Exception` 而不是 `BaseException`，让 `KeyboardInterrupt`/`SystemExit` 正常退出。
 
-类装饰器（如 `CountCall`）原理是实例化一个实现了 `__call__` 的对象。函数被装饰后，`greet = CountCall(greet)` 把模块里的名字指向该实例。注解里用了 `Any` 就必须 `from typing import Any`——Python 在模块加载执行函数定义语句时，若未开启延迟注解，就会立即求值注解里的名字。
+类装饰器（如 `CountCall`）原理是实例化一个实现了 `__call__` 的对象。函数被装饰后，`greet = CountCall(greet)` 把模块里的名字指向该实例。本站 `src/python_agent_lab/basics/basic_decorator.py` 里的 `CountCall` 把方法签名写成 `def __call__(self, *args: Any, **kwds: Any) -> Any`，注解里用了 `Any`，文件顶部就必须 `from typing import Any`——Python 在模块加载执行函数定义语句时，若未开启延迟注解，就会立即求值注解里的名字。
 
 ## 6. 为什么方法会自动收到 self
 

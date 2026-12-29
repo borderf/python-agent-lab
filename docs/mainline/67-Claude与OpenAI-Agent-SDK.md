@@ -425,7 +425,7 @@ print(Runner.run_sync(main, "调研：Anthropic 公司").final_output)
 - 调试：OpenAI 的 Traces 页直接看图，Claude 需自加 trace
 
 <details>
-<summary>按需展开 · 前六周小结</summary>
+<summary>按需展开 · 前六本课小结</summary>
 
 走完 第 62–67 课：
 

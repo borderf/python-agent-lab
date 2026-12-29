@@ -116,7 +116,7 @@ git diff -- rules.txt
 
 ## 第 3 步 · 只交付第一条规则，第二条去哪了
 
-在这个独立练习里运行 `git commit -m "记录引用要求"`。`commit` 保存的不是你眼前编辑器的画面，而是“上一次暂存（`git add`）快照”的内容。用 `git show HEAD:rules.txt` 读刚提交进去的文件，再用 `Get-Content rules.txt` 读工作区磁盘上的文件。若两行都进了提交，回想一下你有没有第二次执行 `git add`；若第二行只留在工作区，运行 `git status --short` 看它前面的状态字母是 `M` 还是第二列的改动标记。
+在这个独立练习里运行 `git commit -m "记录引用要求"`。`commit` 保存的不是你眼前编辑器的画面，而是“上一次暂存（`git add`）快照”的内容。用 `git show HEAD:rules.txt` 读刚提交进去的文件，再用 `Get-Content rules.txt` 读工作区磁盘上的文件。若两行都进了提交，回想一下你有没有第二次执行 `git add`；若第二行只留在工作区，运行 `git status --short`，应看到第一列是空格、第二列是 `M`，表示这条改动只在工作区、还没暂存。
 
 ### 原理推演 · 分支切回去，为什么改动也跟过去？
 
@@ -129,7 +129,7 @@ git diff -- rules.txt
 <details>
 <summary>按需展开 · 核心 10 命令场景手册</summary>
 
-**1. `git init` —— 创建仓库**
+**`git init` —— 创建仓库**
 
 
 > 场景：你写了一个新项目，想用 Git 管理。
@@ -142,7 +142,7 @@ git init
 会生成隐藏的 `.git` 目录（这就是仓库本体，别删）。
 
 
-**2. `git clone` —— 克隆别人的仓库**
+**`git clone` —— 克隆别人的仓库**
 
 
 > 场景：你想要别人在 GitHub 上的项目代码。
@@ -152,7 +152,7 @@ git clone https://github.com/torvalds/linux.git
 ```
 
 
-**3. `git add` —— 加入暂存区**
+**`git add` —— 加入暂存区**
 
 
 > 场景：改完文件，告诉 Git "这次提交要带上它们"。
@@ -163,7 +163,7 @@ git add .                   # 加全部改动
 ```
 
 
-**4. `git commit` —— 存档**
+**`git commit` —— 存档**
 
 
 > 场景：到了一个里程碑，存一下。
@@ -173,7 +173,7 @@ git commit -m "feat: 添加登录页面"
 ```
 
 
-**5. `git push` —— 推到远程**
+**`git push` —— 推到远程**
 
 
 > 场景：把本地存档传到 GitHub。
@@ -183,7 +183,7 @@ git push origin main
 ```
 
 
-**6. `git pull` —— 拉取远程更新**
+**`git pull` —— 拉取远程更新**
 
 
 > 场景：同事更新了代码，你要同步下来。
@@ -193,7 +193,7 @@ git pull origin main
 ```
 
 
-**7. `git branch` —— 分支管理**
+**`git branch` —— 分支管理**
 
 
 > 场景：你想在不影响主线的情况下试个新功能。
@@ -205,7 +205,7 @@ git branch -d old-branch    # 删除分支
 ```
 
 
-**8. `git checkout` / `git switch` —— 切换分支**
+**`git checkout` / `git switch` —— 切换分支**
 
 
 ```bash
@@ -214,7 +214,7 @@ git switch -c feature/signup    # 新建并切换
 ```
 
 
-**9. `git merge` —— 合并分支**
+**`git merge` —— 合并分支**
 
 
 > 场景：feature 分支测好了，合到 main。
@@ -225,7 +225,7 @@ git merge feature/login
 ```
 
 
-**10. `git log` —— 看历史**
+**`git log` —— 看历史**
 
 
 ```bash
@@ -252,13 +252,13 @@ git log
 <details>
 <summary>按需展开 · GitHub 注册 + SSH key 配置</summary>
 
-**1. 注册 GitHub**
+**注册 GitHub**
 
 
 去 [github.com](https://github.com) 注册，邮箱用之前 git config 设的那个。
 
 
-**2. 生成 SSH key**
+**生成 SSH key**
 
 
 **什么是 SSH key？** 一对密钥（公钥 + 私钥）。把公钥告诉 GitHub，以后传代码就不用每次输密码了。
@@ -270,7 +270,7 @@ ssh-keygen -t ed25519 -C "你的邮箱@example.com"
 一路回车（密码留空就行）。
 
 
-**3. 上传公钥到 GitHub**
+**上传公钥到 GitHub**
 
 
 ```bash
@@ -282,7 +282,7 @@ cat ~/.ssh/id_ed25519.pub
 打开 GitHub → Settings → SSH and GPG keys → New SSH key → 粘贴 → Save。
 
 
-**4. 测试**
+**测试**
 
 
 ```bash
@@ -292,7 +292,7 @@ ssh -T git@github.com
 看到 `Hi xxx! You've successfully authenticated.` 就成功了。
 
 
-**5. 装 gh CLI（GitHub 官方命令行）**
+**装 gh CLI（GitHub 官方命令行）**
 
 
 ```bash
@@ -411,7 +411,7 @@ git commit
 **detached HEAD（游离状态）**
 
 
-意思是你切到了某个具体的 commit，不在任何分支上。修了东西也保不下来。
+意思是你切到了某个具体的 commit，不在任何分支上。此时仍能提交，但提交不属于任何分支，切走之后很容易丢失。
 
 **解决：**
 
@@ -509,7 +509,7 @@ git push origin main
 <details>
 <summary>先自己做，再展开核对过程与结果</summary>
 
-用 `git switch -c practice/acceptance` 建分支。两行都准备好后再对该文件执行一次 `git add`，用 `git diff --cached` 核对两行都在，提交后用 `git show --stat` 核对文件范围。
+用 `git switch -c practice-acceptance` 建分支。两行都准备好后再对该文件执行一次 `git add`，用 `git diff --cached` 核对两行都在，提交后用 `git show --stat` 核对文件范围。
 
 </details>
 

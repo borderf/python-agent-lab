@@ -50,7 +50,7 @@ bus.on("login", user => console.log("welcome", user));
 bus.emit("login", { id: 1 });
 ```
 
-Stream 三种：Readable / Writable / Duplex（双工，如 Socket）/ Transform（边读边变）。
+Stream 四种：Readable / Writable / Duplex（双工，如 Socket）/ Transform（边读边变）。
 
 ## 3. 现代 Node 项目脚手架
 
@@ -177,6 +177,7 @@ const res = await client.articles.$post({ json: { title: "Hi", body: "..." } });
 
 ```ts
 import { jwt, sign } from "hono/jwt";
+import { HTTPException } from "hono/http-exception";
 
 const SECRET = process.env.JWT_SECRET!;
 
@@ -198,6 +199,10 @@ app.get("/me", c => {
 
 app.onError((err, c) => {
   console.error(err);
+  // jwt 等中间件抛出的 HTTPException 自带状态码（如 401），不能一律吞成 500
+  if (err instanceof HTTPException) {
+    return c.json({ error: { message: err.message } }, err.status);
+  }
   return c.json({ error: { message: err.message } }, 500);
 });
 ```
@@ -237,6 +242,7 @@ export const articles = pgTable("articles", {
 ```ts
 import { drizzle } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
+import * as schema from "./schema";
 
 const sql = postgres(process.env.DATABASE_URL!);
 export const db = drizzle(sql, { schema });

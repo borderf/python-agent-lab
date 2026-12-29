@@ -240,7 +240,7 @@ JS 的坑多来自设计早期想对初学者宽容（比如表单 input 拿到�
 
 ### `===` 严格相等
 
-`NaN` 按 IEEE 754 标准不等于任何值包括它自己（`NaN === NaN` 是 false），判断它不能写 `x === NaN`，要用 `Number.isNaN(x)`（全局 `isNaN('abc')` 会先转字符串再判，容易误报 true）。另外 `0 === -0` 为 true，要区分正负零（`1/0` 与 `1/-0` 结果不同）用 `Object.is(0, -0)` 得到 false。
+`NaN` 按 IEEE 754 标准不等于任何值包括它自己（`NaN === NaN` 是 false），判断它不能写 `x === NaN`，要用 `Number.isNaN(x)`（全局 `isNaN('abc')` 会先把参数转成数字再判，`Number('abc')` 是 NaN，容易误报 true）。另外 `0 === -0` 为 true，要区分正负零（`1/0` 与 `1/-0` 结果不同）用 `Object.is(0, -0)` 得到 false。
 
 ```javascript
 1 === '1'       // false  类型不同

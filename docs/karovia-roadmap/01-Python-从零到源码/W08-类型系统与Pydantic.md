@@ -67,7 +67,7 @@ def greet(name: str, times: int = 1) -> None:
         print(f"hi {name}")
 ```
 
-> ⚠️ Python 3.8 及之前要 `from typing import List, Dict, Tuple`，写 `List[int]`。3.9+ 推荐用小写内置 `list[int]`。**本教程默认 3.10+**。
+> ⚠️ Python 3.8 及之前要 `from typing import List, Dict, Tuple`，写 `List[int]`。3.9+ 推荐用小写内置 `list[int]`。**本教程默认 3.12**。
 
 ---
 
@@ -334,9 +334,9 @@ print(u2)
 
 ---
 
-## 11. 实战：用 Pydantic 重构 W3 的 cli-todo 🎯
+## 11. 实战：用 Pydantic 重构一个 todo 小程序 🎯
 
-W3 的 todo 是一个 list of dict，没校验，乱传值会出各种问题。我们用 Pydantic 重写：
+下面的 todo 示例用 list of dict 记录任务，没校验，乱传值会出各种问题。我们用 Pydantic 重写（选做练习，不依赖前面课程的项目）：
 
 ```python
 # todo.py
@@ -433,13 +433,13 @@ class Task(BaseModel):
 - [ ] 写过一个 `Protocol` 接口
 - [ ] 在项目里跑过 mypy 和 ruff
 - [ ] 用 Pydantic 写过一个 `BaseModel` 并触发过校验错误
-- [ ] 把 W03 的 cli-todo 用 Pydantic 重构了
+- [ ] 选做：把本课实战的 todo 示例用 Pydantic 重构一遍
 
 ## 🐛 常见错误集合
 
 | 错误 | 原因 | 解决 |
 |------|------|------|
-| `name 'list' is not subscriptable` | Python < 3.9 | 用 `from __future__ import annotations` 或 `from typing import List` |
+| `'type' object is not subscriptable` | Python < 3.9 | 用 `from __future__ import annotations` 或 `from typing import List` |
 | `Optional[int]` 还能传 None | 注解只是给工具看 | 用 mypy 检查 / Pydantic 运行时校验 |
 | Pydantic v1 用法在 v2 报错 | API 大改 | 看官方迁移指南：v1 `dict()` → v2 `model_dump()` |
 | `EmailStr` ImportError | 没装 | `pip install "pydantic[email]"` |

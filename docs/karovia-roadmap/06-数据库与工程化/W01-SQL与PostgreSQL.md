@@ -358,6 +358,9 @@ WHERE u.is_active GROUP BY u.id;
 CREATE MATERIALIZED VIEW mv_daily_stats AS
 SELECT date_trunc('day', created_at) AS d, count(*) FROM posts GROUP BY 1;
 
+-- CONCURRENTLY 的前提：视图已填充数据，且有一个覆盖所有行、不带 WHERE 的唯一索引，否则 PG 直接报错
+CREATE UNIQUE INDEX mv_daily_stats_d_idx ON mv_daily_stats (d);
+
 REFRESH MATERIALIZED VIEW CONCURRENTLY mv_daily_stats;
 ```
 

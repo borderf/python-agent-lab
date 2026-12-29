@@ -461,7 +461,7 @@ stretch (默认):       flex-start:        center:         flex-end:
 
 ```css
 .featured {
-  grid-column: 1 / 3;       /* 占 1-3 列 */
+  grid-column: 1 / 3;       /* 从线 1 到线 3：占第 1-2 列，共 2 列 */
   grid-row: span 2;          /* 跨 2 行 */
 }
 ```

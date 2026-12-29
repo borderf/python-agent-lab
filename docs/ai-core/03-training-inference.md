@@ -83,7 +83,7 @@ python -m unittest tests.test_ai_core_lab -v
 
 - **什么时候用 RAG、什么时候微调**：动态事实、要引用、要热更新 → RAG；稳定格式/任务范式/领域黑话且提示词教不会 → LoRA/SFT；偏好/安全风格 → 偏好对齐。微调不擅长注入精确事实（原理 18）。
 - **模型选型**：看上下文窗口、KV Cache 结构（GQA/MLA）、是否支持结构化输出/工具调用、价格、限流、部署方式（API vs 自托管）、量化后精度。不要只看榜单分数。
-- **自托管还是 API**：有数据合规/成本/定制需求且团队有 GPU 运维能力才自托管；自托管要算清 GPU 显存、并发、TTFT/TPOT、运维与弹性成本。推理引擎可选 vLLM（PagedAttention/连续批处理）、SGLang、Ollama（本地开发/小规模）。部署压测与故障演练见 [Java AI 与混合生产架构](../java-ai/02-hybrid-production.md)。
+- **自托管还是 API**：有数据合规/成本/定制需求且团队有 GPU 运维能力才自托管；自托管要算清 GPU 显存、并发、TTFT/TPOT、运维与弹性成本。推理引擎可选 vLLM（PagedAttention/连续批处理）、SGLang、Ollama（本地开发/小规模）。部署压测与故障演练在主线第 77 课（Java AI 与混合架构）展开。
 - **成本**：输出 token 通常比输入贵；思考 token 也计费；Agent 多次调用与重试放大成本。用“单次成功任务成本”而不是单次 API 价格做决策（原理 16）。
 
 ## 6. 闭卷自测

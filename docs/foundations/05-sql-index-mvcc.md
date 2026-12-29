@@ -77,7 +77,7 @@ PostgreSQL 的表数据存在堆表（Heap），索引叶子存指向堆行元�
 | REPEATABLE READ（PostgreSQL 用 MVCC 快照实现） | 不会 | 不会 | 快照层面不发生，但需防序列化异常（写偏斜） |
 | SERIALIZABLE | 不会 | 不会 | 不会（PG 用 SSI 检测危险结构并回滚其中一个事务） |
 
-**PostgreSQL 特别重要的一点**：PG 在 `READ COMMITTED` 下，每条 SQL 语句看到的是语句开始时的快照；执行 `UPDATE` 遇到其他事务已锁定的行会等待对方提交，然后**重新检查更新后的行版本是否仍满足 WHERE 条件**（必要时在新版本上重估）。这就是为什么本站 `practice/backend` 讲“`ON CONFLICT DO NOTHING` 后用新语句查回记录”是安全的，而“事务开头先 SELECT 一次，业务代码里隔了 5 行再 INSERT”在并发下会同时查到“不存在”。
+**PostgreSQL 特别重要的一点**：PG 在 `READ COMMITTED` 下，每条 SQL 语句看到的是语句开始时的快照；执行 `UPDATE` 遇到其他事务已锁定的行会等待对方提交，然后**重新检查更新后的行版本是否仍满足 WHERE 条件**（必要时在新版本上重估）。这就是为什么本站后端练习（`docs/practice/backend.md`）讲“`ON CONFLICT DO NOTHING` 后用新语句查回记录”是安全的，而“事务开头先 SELECT 一次，业务代码里隔了 5 行再 INSERT”在并发下会同时查到“不存在”。
 
 **写偏斜（Write Skew）经典反例**（值班医生保证至少一人在岗）：两名医生各看到自己和对方都在岗（各自读快照满足条件），然后各自把自己状态改为休假并提交——两个单独事务读到的快照都没问题，合在一起却破坏了“至少一人值班”的全局约束。唯一约束、行级锁（`SELECT ... FOR UPDATE` 锁同一个聚合根行）或 SERIALIZABLE 才能防住它。
 
@@ -108,7 +108,7 @@ WAL（预写日志，Write-Ahead Logging）原则：**任何脏数据页刷回�
 
 ## 7. 动手实验
 
-`examples/principles_lab.py` 提供了不依赖数据库的 `IdempotentStore`（原子“按键查重 + 冲突检测 + 原子写结果”）和 `OptimisticRecord`（版本号 CAS），并有 20 个线程并发提交的测试 `tests/test_principles_lab.py`。学完它们后，把同样思路改写成 PostgreSQL SQL：
+`examples/principles_lab.py` 提供了不依赖数据库的 `IdempotentStore`（原子“按键查重 + 冲突检测 + 原子写结果”）和 `OptimisticRecord`（版本号 CAS），并有 50 个线程用 `threading.Barrier(50)` 对齐后并发提交同一 key 的测试 `tests/test_principles_lab.py`（`test_idempotent_store_50_threads_once`）。学完它们后，把同样思路改写成 PostgreSQL SQL：
 
 ```sql
 -- 幂等落库模式：先插入唯一键，冲突时查回原结果并核对参数哈希

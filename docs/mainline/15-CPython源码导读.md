@@ -190,9 +190,9 @@ take_gil(PyThreadState *tstate)
 }
 ```
 
-每跑约 100 条字节码或遇到 IO，会调 `drop_gil` 让出。
+自 Python 3.2 起按时间切换：持有 GIL 的线程默认约每 5 毫秒（`sys.getswitchinterval()` 的默认值，可调）响应 eval breaker 的切换请求，调 `drop_gil` 让出；遇到阻塞 IO 时也会主动释放 GIL。
 
-> 🚀 **重大新闻**：PEP 703（3.13+ 实验性 `--without-gil` 编译选项）正在推进**移除 GIL**。未来几年 Python 多线程会真正能跑满多核。
+> 🚀 **重大新闻**：PEP 703（3.13+ 实验性 `--disable-gil` 编译选项）正在推进**移除 GIL**。未来几年 Python 多线程会真正能跑满多核。
 
 ## 第 3 步 · 对象没换，存放元素的空间够用吗
 
@@ -286,9 +286,9 @@ for i in range(40):
 
 CPython 用**伪随机探测**（`perturb` 变量），让冲突分布更均匀。
 
-#### PEP 468：dict 保持插入顺序
+#### dict 保持插入顺序（3.7 起的语言保证）
 
-Python 3.7+ dict 默认有序。秘密在于**两层结构**：
+自 Python 3.7 起，dict 保持插入顺序是语言保证（3.6 中只是 CPython 的实现细节）。秘密在于**两层结构**：
 
 ```c
 struct _dictkeysobject {
@@ -625,7 +625,7 @@ git log -p --follow src/core/index.ts | less
 GitHub 不只是代码托管，是**完整的工程教科书**。
 
 
-**7.1 找标星 PR**
+**找标星 PR**
 
 
 ```
@@ -639,7 +639,7 @@ https://github.com/<owner>/<repo>/pulls?q=is:pr+sort:reactions-+1
 - **多次提交**：作者怎么响应 review 改代码（学迭代）
 
 
-**7.2 看 Top Issue**
+**看 Top Issue**
 
 
 按 👍 排序找痛点 issue：
@@ -662,7 +662,7 @@ https://github.com/<owner>/<repo>/issues?q=is:issue+sort:reactions-+1
 **推荐 5 个适合"第一次读"的项目（按难度递增）**
 
 
-**1. karpathy/micrograd（150 行，）**
+**karpathy/micrograd（150 行，）**
 
 
 > Andrej Karpathy 用 150 行 Python 实现了一个能跑反向传播的微型框架。
@@ -670,7 +670,7 @@ https://github.com/<owner>/<repo>/issues?q=is:issue+sort:reactions-+1
 读完你会理解 PyTorch 的 autograd 在干什么。配套有作者亲讲的视频。**没有比它更适合作为第一个源码项目的了。**
 
 
-**2. pmndrs/zustand（约 1k 行，）**
+**pmndrs/zustand（约 1k 行，）**
 
 
 > 极简的 React 状态管理库，比 Redux 简单一个数量级。
@@ -678,7 +678,7 @@ https://github.com/<owner>/<repo>/issues?q=is:issue+sort:reactions-+1
 适合学 React 的人，能看到"hooks + 订阅模式"的优雅实现。
 
 
-**3. honojs/hono（中型，）**
+**honojs/hono（中型，）**
 
 
 > 跑在 Edge / Bun / Deno / Node 的超快 Web 框架。
@@ -686,7 +686,7 @@ https://github.com/<owner>/<repo>/issues?q=is:issue+sort:reactions-+1
 适合学过 Express 的人，看现代 Web 框架怎么写——TypeScript 类型体操、Trie 路由、中间件流式组合。
 
 
-**4. encode/starlette（中型，）**
+**encode/starlette（中型，）**
 
 
 > FastAPI 的底层 ASGI 框架，作者也是 Django REST Framework 的 Tom Christie。
@@ -694,7 +694,7 @@ https://github.com/<owner>/<repo>/issues?q=is:issue+sort:reactions-+1
 读完会理解 FastAPI 的 "魔法" 是怎么变出来的，对 Python async / 协议层有质的飞跃。
 
 
-**5. simonw/datasette（中型偏大，）**
+**simonw/datasette（中型偏大，）**
 
 
 > Simon Willison（Django 联合创建者）的个人项目：把任何 SQLite 一键变成可探索的 Web 应用。
@@ -801,7 +801,7 @@ cd cpython
 </details>
 
 <details>
-<summary>速查 · 第 01 章总结（用到再查）</summary>
+<summary>速查 · 本课小结（用到再查）</summary>
 
 恭喜你！你已经走过：
 

@@ -45,6 +45,7 @@ WEEK_RANGE = re.compile(r"(?<![\w/])W(\d{2})[–—-]W(\d{2})(?![\w-])")
 WEEK_ONE = re.compile(r"(?<![\w/])W(\d{2})(?![\w-])")
 ARCHIVE_HEADING = re.compile(r"前\s*\d+\s*周阶段小结|第\s*07\s*章总结")
 HEAD_NUM_PREFIX = re.compile(r"^(?:\d+|[一二三四五六七八九十]+)[.、]\s*")
+SECTION_NUM = re.compile(r"^(?:\d+(?:\.\d+)+[.、]?|\d+[.、])\s+")
 CHECKLIST_NAME = re.compile(
     r"(?:checklist|本周检查清单|本课检查清单|本周\s*checklist|本课\s*checklist|周末\s*checklist|周末检查|自测\s*checklist|我学完了吗？\s*✅?\s*checklist)",
     re.IGNORECASE,
@@ -188,7 +189,7 @@ def heading(title):
     return re.sub(r"^\d+[.、\s]*", "", title).strip()
 
 
-def in_context(line):
+def in_context(line, chapter=None):
     """原讲义的篇号在合编后不再指向同一课。就地说清所指的概念。"""
     line = re.sub(r"（(?:手算)?(?:见)?(?:原理 \d\d(?:/\d\d)?|第 \d\d 篇(?:详推|原理|公式|能力隔离)?)）", "", line)
     line = re.sub(r"，(?:见)?原理 (?:18|09|08/ai-core 02)(?=）)", "", line)
@@ -199,8 +200,6 @@ def in_context(line):
         ("（详见第 5 节）", ""),
         ("原课 08 W12", "原课的 mini-agent-sdk 示例"),
         ("原课 08 W05", "旧版 MCP 示例"),
-        ("原课 W09", "原课早期评测"),
-        ("原课 W10 未锁版本", "旧版示例未锁版本"),
         ("第 18 节演示前后端协议", "本课扩展示例演示前后端协议"),
         ("本站已把第 14 节替换为", "本课改用"),
         ("（详见 W05）", ""), ("详见 W03。", "工具调用课会展开这个例子。"),
@@ -247,6 +246,9 @@ def in_context(line):
         ("把前六节收成一套决策", "把上面几种容器收成一套决策"),
     ):
         line = line.replace(old, new)
+    if chapter == "08":
+        line = line.replace("原课 W09", "原课早期评测")
+        line = line.replace("原课 W10 未锁版本", "旧版示例未锁版本")
     return line
 
 
@@ -274,7 +276,7 @@ def intro_note(key, block):
     if not match:
         return ""
     chapter = chapter_of(key)
-    return "\n".join(LOCAL_LINK.sub(r"\1", map_weeks(in_context(line), chapter))
+    return "\n".join(LOCAL_LINK.sub(r"\1", map_weeks(in_context(line, chapter), chapter))
                      for line in match[1].strip().splitlines()
                      if line.strip() and not re.search(r"原文末尾|^\s*-\s*(?:下一章|下一站)|详见原理 14", line))
 
@@ -301,7 +303,7 @@ def split(key):
             if OLD_NAV.match(line):
                 continue
             line = line.replace("上周写完了 Next.js 全栈博客。这周给它", "本课用一个示例博客练习测试，给它")
-            line = map_weeks(in_context(line), chapter)
+            line = map_weeks(in_context(line, chapter), chapter)
             if line.startswith("## "):
                 sections.append((line[3:], []))
                 continue
@@ -341,7 +343,7 @@ def shift_headings(text: str, delta: int) -> str:
         if m:
             level, name = len(m.group(1)) + delta, clean_heading_name(m.group(2).strip())
             if level > 6:
-                out.extend(["", f"**{name}**", ""])
+                out.extend(["", f"**{SECTION_NUM.sub('', name)}**", ""])
             else:
                 out.append("#" * max(1, level) + " " + name)
         else:
@@ -364,7 +366,7 @@ def clean_text(text: str, chapter: str | None = None) -> str:
     for line, code in lines(text):
         if not code:
             line = clean_wiki(line)
-            line = LOCAL_LINK.sub(r"\1", map_weeks(in_context(line), chapter))
+            line = LOCAL_LINK.sub(r"\1", map_weeks(in_context(line, chapter), chapter))
         out.append(line)
     return "\n".join(out)
 
@@ -376,7 +378,7 @@ def topic_body(text):
         m = ATX_HEADING.match(line) if not code else None
         if m and len(m.group(1)) >= 2:
             name = clean_heading_name(m.group(2))
-            name = re.sub(r"^\d+(?:\.\d+)*[.、]?\s+", "", name)
+            name = SECTION_NUM.sub("", name)
             line = m.group(1) + " " + name
         out.append(line)
     return "\n".join(out)
@@ -390,6 +392,7 @@ def clean_h2_name(h: str) -> str:
     """去掉原课 H2 的 emoji、旧序号和“第 N 步”前缀（避免嵌套在主线“第 M 步”下撞号），保留知识点名称。"""
     name = re.sub(r"^[^\w`]*\s*(?:[一二三四五六七八九十\d]+[.、]\s*)?", "", display_h2(h)).strip()
     name = re.sub(r"^第\s*\d+\s*步\s*[：:]\s*", "", name).strip()
+    name = re.sub(r"第\s*\d+\s*章(?:总结|总复习)|本章总结|周小结", "本课小结", name)
     return clean_heading_name(name)
 
 
@@ -425,7 +428,7 @@ def fold_reference(label: str, body: str) -> str:
             continue
         line = clean_wiki(line)
         if line.lstrip().startswith("#"):
-            title = clean_heading_name(re.sub(r"^#+\s*", "", line.strip()))
+            title = SECTION_NUM.sub("", clean_heading_name(re.sub(r"^#+\s*", "", line.strip())))
             out.extend(["", "**" + title + "**", ""])
         else:
             out.append(line.rstrip())

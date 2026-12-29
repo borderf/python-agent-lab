@@ -65,7 +65,7 @@
 <details>
 <summary>速查手册：颜色表示法 · 用到再查，不必背</summary>
 
-**3.1 颜色表示法**
+**颜色表示法**
 
 
 ```css
@@ -132,7 +132,7 @@ img  { display: block; }   /* 去除图片底部莫名空隙 */
 <details>
 <summary>按需展开 · CSS 是什么？</summary>
 
-**1.1 一个比喻**
+**一个比喻**
 
 
 HTML 给你"素颜的人"，CSS 是化妆师。
@@ -148,7 +148,7 @@ HTML 给你"毛坯房"，CSS 是装修队。
 ```
 
 
-**1.2 三种引入方式**
+**三种引入方式**
 
 
 ```html
@@ -349,11 +349,11 @@ stretch (默认):       flex-start:        center:         flex-end:
 
 #### 项目跨多格
 
-`grid-column: 1 / 3` 两边是**网格线编号**不是格号：3 列的线号从左到右是 1、2、3、4，线 1 到线 3 之间夹着第 1、2 列**共 2 列宽**——原注释“占 1-3 列”极易误导！真跨 3 列写 `1 / 4` 或更直观的 `grid-column: span 3`（正如下面 `grid-row: span 2` 用 span 不用数线号）。跨格后周边格子默认会被挤到后面。
+`grid-column: 1 / 3` 两边是**网格线编号**不是格号：3 列的线号从左到右是 1、2、3、4，线 1 到线 3 之间夹着第 1、2 列**共 2 列宽**——把 `1 / 3` 误读成“占 1-3 列”极易误导！真跨 3 列写 `1 / 4` 或更直观的 `grid-column: span 3`（正如下面 `grid-row: span 2` 用 span 不用数线号）。跨格后周边格子默认会被挤到后面。
 
 ```css
 .featured {
-  grid-column: 1 / 3;       /* 占 1-3 列 */
+  grid-column: 1 / 3;       /* 从线 1 到线 3：占第 1-2 列，共 2 列 */
   grid-row: span 2;          /* 跨 2 行 */
 }
 ```
@@ -378,7 +378,7 @@ Grid 反过来先画轨道线：容器先定义几行几列、每条轨道多宽
 
 ### 案例推演 · 先预测结果，再看演示
 
-在网格里试 `grid-template-columns: minmax(0, 1fr) 16rem`，让正文轨道可以收缩。接着给内容加 `overflow-wrap: anywhere`，允许长编号换行。只做前一步，格子小了，字仍可能溢出。
+在网格里试 `grid-template-columns: minmax(0, 1fr) 10rem`，让正文轨道可以收缩。接着给内容加 `overflow-wrap: anywhere`，允许长编号换行。只做前一步，格子小了，字仍可能溢出。
 
 ## 第 3 步 · 允许缩窄之后，文字该往哪里去
 
@@ -413,7 +413,7 @@ Grid 反过来先画轨道线：容器先定义几行几列、每条轨道多宽
 <details>
 <summary>速查手册：常用断点 · 用到再查，不必背</summary>
 
-**9.2 常用断点**
+**常用断点**
 
 
 | 断点 | 设备 |
@@ -477,7 +477,7 @@ z-index: 1   ← 底层（header）
 <details>
 <summary>按需展开 · 本课大实战</summary>
 
-**10.1 复刻 GitHub 主页（简化版）**
+**复刻 GitHub 主页（简化版）**
 
 
 ```html
@@ -581,7 +581,7 @@ z-index: 1   ← 底层（header）
 保存为 `github.html` 双击打开看效果。
 
 
-**10.2 Frontend Mentor**
+**Frontend Mentor**
 
 
 去 [frontendmentor.io](https://www.frontendmentor.io) 注册，做 2 个 newbie 项目（免费）：
@@ -597,7 +597,7 @@ z-index: 1   ← 底层（header）
 <details>
 <summary>速查 · 选择器全集（用到再查）</summary>
 
-**2.1 基础选择器**
+**基础选择器**
 
 
 ```css
@@ -609,7 +609,7 @@ z-index: 1   ← 底层（header）
 ```
 
 
-**2.2 组合选择器**
+**组合选择器**
 
 
 ```css
@@ -620,7 +620,7 @@ h1 ~ p             /* h1 之后的所有 p */
 ```
 
 
-**2.3 伪类（状态）**
+**伪类（状态）**
 
 
 ```css
@@ -635,7 +635,7 @@ input:disabled
 ```
 
 
-**2.4 伪元素（虚构内容）**
+**伪元素（虚构内容）**
 
 
 ```css
@@ -647,7 +647,7 @@ p::first-line   { font-weight: bold; }  /* 段首行 */
 ```
 
 
-**2.5 现代选择器（必学）**
+**现代选择器（必学）**
 
 
 ```css
@@ -665,7 +665,7 @@ li:not(.active) { color: gray; }
 ```
 
 
-**2.6 优先级（specificity）计算**
+**优先级（specificity）计算**
 
 
 公式：`(行内, ID, 类/属性/伪类, 标签/伪元素)` 比大小，越左权重越高。
@@ -684,7 +684,7 @@ button.btn { color: blue; } /* 0,0,1,1 ← 赢 */
 ```
 
 
-**2.7 继承与级联**
+**继承与级联**
 
 
 **继承**：`color`/`font-*`/`line-height` 等会从父元素传给子元素，但 `border`/`margin` 不会。

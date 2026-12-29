@@ -114,9 +114,17 @@ TOOLS = {
     "get_expense":  {"fn": get_expense,  "desc": "查询某员工已报销金额",   "args": ["emp_id"]},
 }
 
-# 给模型看的工具 schema 描述（真实发给模型 API 的 tools 字段）
+# 给模型看的工具 schema：真实 API 的 tools.parameters 必须是 JSON Schema 对象，不是参数名列表
 TOOL_SPECS_FOR_LLM = [
-    {"name": name, "description": spec["desc"], "parameters": spec["args"]}
+    {
+        "name": name,
+        "description": spec["desc"],
+        "parameters": {
+            "type": "object",
+            "properties": {a: {"type": "string"} for a in spec["args"]},
+            "required": spec["args"],
+        },
+    }
     for name, spec in TOOLS.items()
 ]
 
@@ -161,7 +169,7 @@ System Prompt 放在消息列表最开头（`role="system"`），作用是写清
 
 - **瞬时性故障（网络超时、HTTP 429 限流、503 服务暂不可用）**：值得**指数退避重试**（第 1 次等 0.5s、第 2 次等 1s、第 3 次等 2s，再加一点随机抖动防一群请求同时重试形成“重试风暴”）。重试时记得给每次调用设 `timeout` 超时，没有超时的请求一旦下游卡死就会永久挂住你的 Agent。
 - **确定性错误（参数校验失败 `ValidationError`、资源不存在 404、权限不足 403）**：**不要原地盲重试**！原参数重试 100 次也是同样的错。把错误原因结构化地作为 tool result 返回给模型，让它自己修正参数重试（模型重试上限计入步数预算）；如果是权限/策略拒绝，直接终止该分支并告知用户。
-- **写操作超时后的特殊危险**：调用“创建工单”接口超时了——你到底建没建成？客户端只是没收到响应，服务端可能已经建好了！所以**写操作重试必须带幂等键（Idempotency-Key）**（第 21、23 课详讲），服务端凭幂等键识别出“这单我刚才建过了”并返回原单号，而不是再建一张。
+- **写操作超时后的特殊危险**：调用“创建工单”接口超时了——你到底建没建成？客户端只是没收到响应，服务端可能已经建好了！所以**写操作重试必须带幂等键（Idempotency-Key）**（第 61、65 课有专门实验），服务端凭幂等键识别出“这单我刚才建过了”并返回原单号，而不是再建一张。
 
 ## 第 4 步 · Agent 最容易失控的地方——给它装上五类“刹车”（有界循环核心）
 
@@ -169,14 +177,19 @@ System Prompt 放在消息列表最开头（`role="system"`），作用是写清
 
 ```python
 def mini_react_loop(ask_model, run_tool, user_msg, max_steps=8):
-    '''最小循环结构示意：只有「模型决定」与「工具结果回写」两件事。'''
+    '''最小循环结构示意：模型决定 → 回写 assistant 调用 → 回写带同一 call_id 的 tool 结果。'''
     messages = [{"role": "user", "content": user_msg}]
-    for _ in range(max_steps):
+    for step in range(max_steps):
         resp = ask_model(messages)            # resp = {"text": ..., "tool_call": (name, args) 或 None}
         if resp["tool_call"] is None:
             return resp["text"]               # 模型自己认为做完了
-        tool_result = run_tool(*resp["tool_call"])
-        messages.append({"role": "tool", "content": str(tool_result)})
+        name, args = resp["tool_call"]
+        call_id = f"call_{step}"
+        # 真实 API 要求先回写 assistant 的 tool_calls，再回写带同一 tool_call_id 的 tool 结果
+        messages.append({"role": "assistant", "content": resp.get("text", ""),
+                         "tool_calls": [{"id": call_id, "name": name, "arguments": args}]})
+        tool_result = run_tool(name, args)
+        messages.append({"role": "tool", "tool_call_id": call_id, "content": str(tool_result)})
     return "达到步数上限，停止。"
 
 print("示意循环自检：", mini_react_loop(lambda m: {"text": "完成", "tool_call": None}, lambda n, a: 1, "测试"))
@@ -271,13 +284,13 @@ def run_bounded_agent(user_msg, model, max_steps=6, max_repeat=2, token_budget=1
         for tr in batch_results:
             messages.append({"role": "tool", **tr})
 
-# 场景 A：模型原地打转反复搜同一个词 —— 第 3 轮重复调用被拦截
+# 场景 A：模型原地打转反复搜同一个词 —— 第 2 轮相同调用被拦截（max_repeat=1）
 model_a = ScriptedModel([
     {"type": "tool", "calls": [{"id": "c1", "name": "search", "args": {"q": "VPN"}}]},
     {"type": "tool", "calls": [{"id": "c2", "name": "search", "args": {"q": "VPN"}}]},  # 与 c1 参数相同
     {"type": "final", "text": "根据已查到的 F2，VPN 政策如下……"},
 ])
-print("场景 A：", run_bounded_agent("VPN 政策是什么", model_a))
+print("场景 A：", run_bounded_agent("VPN 政策是什么", model_a, max_repeat=1))
 
 # 场景 B：模型一直提新工具调用不停下来 —— 被 max_steps 硬刹车
 model_b = ScriptedModel([

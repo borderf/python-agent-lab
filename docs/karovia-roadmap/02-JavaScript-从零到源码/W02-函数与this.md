@@ -143,7 +143,7 @@ const user = {
 };
 user.hi();        // 'Tom'   this = user
 const fn = user.hi;
-fn();             // undefined  this 丢了！
+fn();             // this 丢了！非严格模式打印 undefined；严格模式（如 .mjs）抛 TypeError
 ```
 
 ### 规则 3：显式绑定（call / apply / bind）

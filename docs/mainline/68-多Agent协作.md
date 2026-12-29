@@ -126,7 +126,7 @@ Swarm 去中心谁合适谁接手，灵活但极易互踢死循环。注意局�
 <details>
 <summary>按需展开 · CrewAI 入门</summary>
 
-**3.1 安装**
+**安装**
 
 
 ```bash
@@ -135,7 +135,7 @@ export OPENAI_API_KEY=sk-xxx
 ```
 
 
-**3.2 四大核心概念**
+**四大核心概念**
 
 
 - **Agent**：扮演角色的 LLM（role / goal / backstory）
@@ -144,7 +144,7 @@ export OPENAI_API_KEY=sk-xxx
 - **Process**：sequential（串行）/ hierarchical（带 manager）
 
 
-**3.3 完整代码：模拟内容工作室**
+**完整代码：模拟内容工作室**
 
 
 ```python
@@ -224,7 +224,7 @@ print(result)
 ```
 
 
-**3.4 sequential vs hierarchical**
+**sequential vs hierarchical**
 
 
 - `sequential`：按 task 顺序，谁的 context 就拿前面 task 的输出
@@ -244,7 +244,7 @@ crew = Crew(
 <details>
 <summary>按需展开 · AutoGen v0.4 入门</summary>
 
-**4.1 背景**
+**背景**
 
 
 AutoGen 在 2025 年初做了重写，从同步 API 改为异步 + actor 模型，老代码（v0.2）大幅不兼容。本章基于 v0.4。
@@ -254,7 +254,7 @@ pip install "autogen-agentchat>=0.4" "autogen-ext[openai]>=0.4"
 ```
 
 
-**4.2 核心概念**
+**核心概念**
 
 
 - **AssistantAgent**：能调工具的 LLM Agent
@@ -263,7 +263,7 @@ pip install "autogen-agentchat>=0.4" "autogen-ext[openai]>=0.4"
 - **Termination**：停止条件（如关键词出现 / 轮数到）
 
 
-**4.3 完整代码：模拟产品需求评审会**
+**完整代码：模拟产品需求评审会**
 
 
 ```python
@@ -311,7 +311,7 @@ asyncio.run(main())
 ```
 
 
-**4.4 Code Execution Agent**
+**Code Execution Agent**
 
 
 AutoGen 自带本地 / Docker 沙箱执行：

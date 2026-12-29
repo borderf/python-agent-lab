@@ -65,7 +65,7 @@ Agent 评测的三大难点：
 | OSWorld | 桌面应用（VS Code / LibreOffice） | 视觉派 Agent 标尺 |
 
 
-**3.1 看 leaderboard 注意事项**
+**看 leaderboard 注意事项**
 
 
 - **数据污染**：训练集见过测试题 → 排行榜虚高。看 cut-off 日期
@@ -280,7 +280,7 @@ LLM judge 会偏向：
 <details>
 <summary>按需展开 · 评测框架</summary>
 
-**5.1 LangSmith Datasets + Evaluators**
+**LangSmith Datasets + Evaluators**
 
 
 ```python
@@ -307,7 +307,7 @@ evaluate(my_agent, data=ds.name, evaluators=[correctness], experiment_prefix="v1
 ```
 
 
-**5.2 Promptfoo（轻量）**
+**Promptfoo（轻量）**
 
 
 YAML 驱动，跨多模型一键跑：
@@ -329,7 +329,7 @@ npx promptfoo eval && npx promptfoo view
 ```
 
 
-**5.3 DeepEval**
+**DeepEval**
 
 
 `pytest` 风格，适合代码仓内 CI：
@@ -345,7 +345,7 @@ assert_test(case, [metric])
 ```
 
 
-**5.4 Inspect (UK AISI)**
+**Inspect (UK AISI)**
 
 
 英国 AI 安全研究所开源，对 safety / red-team eval 支持最好：
@@ -364,7 +364,7 @@ def refund_eval():
 `inspect eval refund_eval --model openai/gpt-4o`。
 
 
-**5.5 选哪个？**
+**选哪个？**
 
 
 - 个人 / 小项目：**Promptfoo**（最快）

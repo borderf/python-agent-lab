@@ -64,10 +64,11 @@ Promise 的两个本质特征：
 ```typescript
 interface Reply { status: "quote" | "unknown"; source: string }
 const raw: unknown = JSON.parse('{"status":"ok"}')
-// const reply = raw as Reply  // 错误示范：as 只是对编译器撒谎
+const reply = raw as Reply  // 错误示范：as 只是对编译器撒谎
+console.log(reply.source.toUpperCase())  // 运行时 TypeError：JSON 里没有 source
 ```
 
-`as` 是**类型断言**，意思是“我命令编译器别检查，把 `unknown` 当成 `Reply`”。它不会生成任何字段检查代码。正确做法是用 `unknown` 接收网络返回值，再通过**类型守卫（Type Guard）**检查运行时结构：
+最后一行抛 `TypeError: Cannot read properties of undefined (reading 'toUpperCase')`：`raw` 里根本没有 `source` 字段，断言却让它通过了编译。`as` 是**类型断言**，意思是“我命令编译器别检查，把 `unknown` 当成 `Reply`”。它不会生成任何字段检查代码。正确做法是用 `unknown` 接收网络返回值，再通过**类型守卫（Type Guard）**检查运行时结构：
 
 ```typescript
 type Status = "quote" | "unknown" | "unavailable";
@@ -102,7 +103,7 @@ TS 主要采用**结构化类型（鸭子类型）**：对象只要具备目标�
 ### 协变/逆变与 TS 7 配置变化
 
 - 数组/返回类型通常是“协变”直觉：`Cat` 能用在期待 `Animal` 的位置；而函数参数位置相反（逆变）：一个能处理 `Animal` 的函数才能安全替代期待 `Cat` 参数的回调（TS 对方法参数有双变兼容的宽松历史包袱，严格模式下注意 `strictFunctionTypes`）。
-- **TS 7 版本提示**（截至 2026-12，TS 7.0 于 2026-07 发布）：Go 原生编译器落地后，`target: es5`、`moduleResolution: node/node10/classic`、`baseUrl` 等旧配置已移除，`types` 默认变为 `[]`、`rootDir` 默认 `./`。现代 Vite 项目保持 `ES2022`/`ESNext` + `moduleResolution: "Bundler"` 的方向，新建项目用 `tsc --init` 生成基线后按官方升级指南核对，不要把十年前老项目的 `tsconfig` 原样拷过来。
+- **TS 7 版本提示**：TypeScript 7 转向 Go 原生编译器，`target: es5`、`moduleResolution: node/node10/classic`、`baseUrl` 等旧配置不再支持，`types` 默认变为 `[]`、`rootDir` 默认 `./`；具体从哪个版本起生效、如何迁移，以官方说明为准（[TypeScript 原生编译器公告](https://devblogs.microsoft.com/typescript/typescript-native-port/)、[tsconfig 参考](https://www.typescriptlang.org/tsconfig)）。现代 Vite 项目保持 `ES2022`/`ESNext` + `moduleResolution: "Bundler"` 的方向，新建项目用 `tsc --init` 生成基线后按官方升级指南核对，不要把十年前老项目的 `tsconfig` 原样拷过来。
 
 ## 6. 动手实验
 
@@ -111,7 +112,7 @@ node examples/principles_web.mjs
 node --test tests/test_web_principles.mjs
 ```
 
-打开 `examples/principles_web.mjs`，找到状态批处理模拟：同一个批次里连续三次 `setCount(1)` 和三次 `setCount(c => c + 1)` 结果为什么不同？用“每次渲染都看到一份状态快照”解释。
+打开 `examples/principles_web.mjs`，找到状态批处理模拟 `simulateStateQueue(initial, updates)`：同一批次里传入三个常量（`simulateStateQueue(0, [1, 1, 1])`，对应三次 `setCount(count + 1)`）和三个函数（`simulateStateQueue(0, [c => c + 1, c => c + 1, c => c + 1])`），结果分别是 1 和 3，为什么不同？用“每次渲染都看到一份状态快照”解释。
 
 ## 7. 闭卷自测
 

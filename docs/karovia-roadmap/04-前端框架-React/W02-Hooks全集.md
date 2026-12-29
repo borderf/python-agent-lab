@@ -285,7 +285,7 @@ const handle = useCallback(() => doThing(id), [id])
 
 ### 5.2 React Compiler（2026 趋势）
 
-React 19 配套的 **React Compiler**（实验稳定中）会**自动**给所有组件加 memo。装上后，你**几乎不用再写 useMemo/useCallback**。
+React 19 配套的 **React Compiler** 已于 2025 年 10 月发布 1.0（不再是实验特性），会在编译期**自动**为符合 Rules of React 的组件与值加 memo。装上后，多数场景**不用再手写 useMemo/useCallback**；但它修不了错误的 effect 依赖、竞态请求和不纯的渲染。
 
 ```bash
 pnpm add babel-plugin-react-compiler
@@ -395,14 +395,23 @@ return <SlowList q={deferredQuery} />
 
 ```tsx
 function User({ promise }: { promise: Promise<User> }) {
-  const user = use(promise)   // 自动 throw promise → Suspense 接住
+  const user = use(promise)   // 未 resolved 时 throw promise → Suspense 接住
   return <div>{user.name}</div>
 }
 
-<Suspense fallback="loading…">
-  <User promise={fetchUser()} />
-</Suspense>
+// promise 在渲染之外创建一次，引用保持稳定
+const userPromise = fetchUser()
+
+function App() {
+  return (
+    <Suspense fallback="loading…">
+      <User promise={userPromise} />
+    </Suspense>
+  )
+}
 ```
+
+⚠️ **不要写成 `<User promise={fetchUser()} />`**：每次渲染都新建 promise，`use` 会再次挂起，形成"渲染 → 挂起 → 再渲染"的无限循环。要按参数请求时，用 Map 按 id 缓存 promise（或交给 W04 的 TanStack Query），保证同一参数拿到同一个 promise。
 
 `use` 还可以读 Context，且**能写在 if 里**（破例！）。
 
