@@ -440,6 +440,8 @@ import time
 from functools import wraps
 
 def retry(times=3, delay=0.1):
+    if times < 1 or delay < 0:
+        raise ValueError("至少尝试一次，等待时间不能为负")
     def decorator(fn):
         @wraps(fn)
         def wrapper(*args, **kwargs):
@@ -470,7 +472,7 @@ print("返回值：", unstable(), "| 实际尝试次数：", attempts["n"])
 
 注意两个工程细节：
 
-1. 为什么这里只写 `except TimeoutError`？因为**只有瞬态超时值得原地重试**；参数格式错误（`ValueError`）直接往外抛，绝不会被这里吞掉重试三次。更不要写裸 `except:`——裸 `except` 连 `KeyboardInterrupt`（Ctrl+C）和 `SystemExit` 都会一起抓住，让你连程序都停不了。
+1. 这里只把示例约定的 TimeoutError 当成可恢复错误。ValueError 表示输入格式错误，继续使用同一个参数不会修好它。实际接入时要核对客户端库抛出的异常类型，避免用裸 except 捕获程序退出和中断信号。
 2. 判断“能不能重试”要看错误性质：网络超时、临时连接断开、HTTP 429/503 值得退避重试；参数校验失败、权限不足、余额不够，重试 100 次也是同样的结果。而且**带副作用的写操作（建单、扣款）重试前必须保证幂等**（同一个请求重复执行不会重复建单），这一点到第 61、65 课会反复讲。
 
 还有两种形态知道存在即可，不用硬背模板：
@@ -553,7 +555,7 @@ with managed_section("连接A") as r:
 
 1. **每次重试进入新的 `with open(...)`**：打开文件是在资源里拿一个全新的文件描述符和游标位置（位置 0），第一次异常离开 `with` 时文件已被 `__exit__` 关闭，下一次重试拿到的是干净的文件，而不是一个已经写到一半、游标在文件末尾的句柄。
 2. **写副作用要防重复**：如果文件里每条记录有唯一 ID，重试前先确认上次是不是其实已经写进去了（幂等去重），不能闭着眼睛把整批再 append 一遍。
-3. **原子替换（atomic write）保住旧文件**：不要直接往目标文件写。先在同目录写一个临时文件 `config.json.tmp`，全部写完、`flush` 并关闭后，用 `os.replace(tmp, target)` 一步替换。`os.replace` 在主流文件系统上是原子操作：要么替换前旧文件完好，要么替换后新文件完整，绝不会出现“旧文件被截断成 0 字节、新内容才写了一半”的中间态。
+3. **用临时文件再替换**。在目标目录里创建独立的临时文件，写完并成功关闭，再用 `os.replace(tmp, target)` 替换目标路径。替换成功时，重新按文件名打开会看到完整的新内容。替换前中断仍保留旧内容。这只说明文件名切换的原子性，不能保证突然断电后的持久性，也无法自动解决多个写入者之间的覆盖。
 
 把这三层和前面的装饰器组合起来：
 
@@ -1090,7 +1092,7 @@ t2 = time.perf_counter()
 print(f"CPU 密集 4 个任务：串行 {t1-t0:.2f}s，4 线程 {t2-t1:.2f}s（线程通常不更快，甚至因切换略慢）")
 ```
 
-结论写死在心里：**纯 Python 的 CPU 密集任务，多线程没用（抢 GIL）；IO 密集任务，多线程很有用（等的时候放了 GIL）。** 注意 numpy/PyTorch 的底层 C/C++ 矩阵运算在计算时会主动释放 GIL，那是 C 扩展自己争取来的例外，不是 Python 多线程突然能并行跑字节码了。
+先核对实验用的解释器。在本课默认开启 GIL 的 CPython 3.12 中，同一解释器里的多个线程需要轮流执行 Python 字节码。等待网络时，其他线程仍有机会做事。若大部分时间都在执行 Python 循环，增加线程通常无法让它们在多核上同时计算。部分 NumPy 和 PyTorch 运算可以在原生代码里释放 GIL，因此实际瓶颈要用同一批输入测量。
 
 ### 敌人二：竞态条件——`counter += 1` 不是一句话的事
 
@@ -1107,7 +1109,28 @@ print(f"CPU 密集 4 个任务：串行 {t1-t0:.2f}s，4 线程 {t2-t1:.2f}s（�
 
 这就是**竞态条件（race condition）**：结果取决于两个线程哪一步先跑、哪一步后跑，跑十次可能出十种结果，还极难复现。
 
-顺手纠正网上（包括很多 AI 回答里）流行的一个错误说法：“`list.append` 和 `dict[key] = value` 是单条字节码所以天然原子，别的才不安全。”**不对。** 在 CPython 3.12 里你可以自己跑一句验证：`dis.dis("lst.append(1)")` 会打出 `LOAD_NAME`、`LOAD_METHOD`、`LOAD_CONST`、`CALL` 等好几条字节码指令；GIL 可以在任意两条字节码之间切换去别的线程。所以**千万不要背“哪些操作原子、哪些不安全”的清单**。可靠的原则只有一条：**只要逻辑跨了两步以上（读出来再写回去、先 `if key not in d` 再 `d[key]=v`、查库存再扣库存），就要当作不原子来处理。**
+这里的时间线描述的是允许在读取与写回之间暂停的操作。直接去掉下面计数器的锁，在某个 CPython 版本上反复得到正确值也很常见。`dis` 能展示执行指令，不能告诉你线程一定会在哪里切换。与其碰运气，先用一个同步屏障固定顺序，观察两次写入如何覆盖。
+
+```python
+from concurrent.futures import ThreadPoolExecutor
+from threading import Barrier
+
+both_read = Barrier(2)
+state = {"count": 5}
+
+def update():
+    old = state["count"]
+    both_read.wait(timeout=5)  # 两个线程都读完才允许写
+    state["count"] = old + 1
+
+with ThreadPoolExecutor(max_workers=2) as pool:
+    jobs = [pool.submit(update) for _ in range(2)]
+    for job in jobs:
+        job.result()
+assert state["count"] == 6
+```
+
+两边都读到了 5，最终写入两次 6。屏障把可能发生的交错变成可以重复的演示。修复时要移除屏障，然后让所有写入者用同一把锁保护从读取到写回的整体。若把等待双方到齐的屏障放在互斥锁内，第二个线程进不来，双方就无法会合。
 
 解决办法是给临界区加锁：
 
@@ -1438,9 +1461,9 @@ asyncio.run(main())
 
 ### 4. 取消协程与定时周期任务
 
-取消一个协程的本质，是事件循环在它下一次 `await` 恢复时往它体内抛一个 `asyncio.CancelledError`。所以如果你写了 `try ... finally` 在协程里清理连接，取消时 `finally` 能跑；但如果你在 `except asyncio.CancelledError` 里吞掉异常不还（不 `raise`），就会让取消失效——**正确做法永远是清理完原样 `raise`**。
+`task.cancel()` 发出取消请求，事件循环在任务下一次有机会运行时向它抛出 `asyncio.CancelledError`。长时间占用事件循环的同步代码会推迟取消。把已经取得的资源放进 try/finally 管理。如果显式捕获取消异常，通常要在清理后重新抛出，否则 TaskGroup 或超时控制可能无法正常工作。可核对 [Python 3.12 任务取消说明](https://docs.python.org/3.12/library/asyncio-task.html#task-cancellation)。
 
-再解决原课里的定时周期任务问题：很多人写 `while True: do_job(); await asyncio.sleep(60)`，看起来对，但有两个毛病——每次任务本身花的时间会叠进间隔里（漂移），而且想停掉这个定时器时如果它正睡在 `sleep(60)` 里，得干等满 60 秒才能停。用 `asyncio.Event` 配合超时等待可以立刻唤醒停止：
+定时任务还有一种常见需求，主动通知它结束。下面的 Event 让正在等待的任务能被 stop.set() 唤醒。它仍然采用“干完一轮再等 interval”的方式，每轮工作耗时会累加。若需要固定频率，应该根据单调时钟计算下一次计划时间，并明确错过的轮次是跳过还是补跑。
 
 ```python
 import asyncio

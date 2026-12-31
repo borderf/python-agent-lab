@@ -127,13 +127,21 @@ def parse_pdf(path):
 
 ```python
 def fixed_chunks(text, size=500, overlap=50):
+    if type(size) is not int or type(overlap) is not int or not 0 <= overlap < size:
+        raise ValueError("要求整数参数且 0 <= overlap < size")
     out = []
-    for i in range(0, len(text), size - overlap):
-        out.append(text[i:i+size])
+    for start in range(0, len(text), size - overlap):
+        out.append(text[start:start + size])
+        if start + size >= len(text):
+            break
     return out
+
+assert fixed_chunks("", 4, 1) == []
+assert fixed_chunks("甲乙丙丁", 4, 1) == ["甲乙丙丁"]
+assert fixed_chunks("甲乙丙丁戊己庚", 4, 1) == ["甲乙丙丁", "丁戊己庚"]
 ```
 
-简单但会切断句子。
+拿掉 break 再试。最后一块已经覆盖了“庚”，循环仍可能从“庚”开始再生成一块。这样的短尾重复会占用召回名额。真实条款还要保留标题、例外和原文位置。
 
 ### 6.2 递归字符（最常用）
 
@@ -169,51 +177,48 @@ splitter = MarkdownHeaderTextSplitter(headers_to_split_on=[
 ])
 ```
 
-文档天然有结构时最准。
-
-**经验值**：chunk 500-800 字符，overlap 50-100。
+用同一份含标题与限制条件的制度，比较按标题和固定窗口两种切法。先检查问题所需的条件有没有被拆散，再量每块实际 token 数和检索结果。用 500 个字符、重叠 50 个作为首轮对照，按文档结构和评测结果调整。
 
 ---
 
 ## 7. 第 4 步：元数据
 
-每个 chunk 必须带：
+后面几节都以这条可见的 F2 为例。租户、适用范围和当前发布版本由可信的业务流程确定。这里约定 `org` 表示本租户内公开，`department` 表示只给列出的部门。
 
 ```python
-{
-    "id": "doc_123_p5_c2",
-    "text": "……",
-    "source": "员工手册.pdf",
-    "page": 5,
-    "section": "请假流程",
-    "created_at": "2026-03-01",
-    "doc_type": "policy",
+chunk = {
+    "id": "F2", "tenant_id": "demo", "release_id": "r3",
+    "doc_type": "policy", "access_mode": "org", "departments": [],
+    "text": "VPN 申请入口在服务门户，需直属主管审批。",
+    "source": "员工手册.pdf", "page": 5,
 }
 ```
 
-后续过滤、引用、时效性都靠它。
+在一次发布内，id 唯一标识一段原文。用租户、发布版本、片段号一起定位旧引用。页码指 PDF 文件的物理页序号，可能与纸面印刷页码不同。需要精确跳转时另存段落位置。
 
 ---
 
 ## 8. 第 5 步：向量化
 
-主流 embedding 模型（2026）：
+下面列出几种用于对照的编码器。建表前先核对实际输出长度，示例 SQL 采用 1024 维。
 
 | 模型 | 维度 | 适合 |
 |---|---|---|
-| **voyage-3** (Anthropic 推荐) | 1024 | 通用强 |
+| **voyage-3** | 1024 | 此处作为区分文档与查询输入的历史示例 |
 | **text-embedding-3-large** (OpenAI) | 3072 | 通用 |
 | **bge-m3** (BAAI) | 1024 | 多语言 + 开源 |
 | **Qwen3-Embedding** | 按具体模型和输出配置确定 | 用中文业务题做对照 |
 
 ```python
-import voyageai
-vo = voyageai.Client()
-vecs = vo.embed(texts, model="voyage-3", input_type="document").embeddings
-# 查询时 input_type="query"
+def embed_pair(client, chunk, q, model):
+    vector = client.embed([chunk["text"]], model=model, input_type="document").embeddings[0]
+    query_vector = client.embed([q], model=model, input_type="query").embeddings[0]
+    if len(vector) != 1024 or len(query_vector) != 1024:
+        raise ValueError("先匹配向量列维度")
+    return vector, query_vector
 ```
 
-注意：document 与 query 用**不同 input_type**，准确率明显提升。
+这是外部服务接入片段，client 需要提供上面的 embed 接口，model 选择实际可用且支持该输入协议的模型。生产中入库和查询分开执行，已经写入的正文不需要每次提问重新编码。离线学习可直接跳到混合检索的固定数据。
 
 ---
 
@@ -226,78 +231,107 @@ vecs = vo.embed(texts, model="voyage-3", input_type="document").embeddings
 | **LanceDB** | 嵌入式，零运维 |
 | **Milvus** | 超大规模 |
 
-pgvector 示例：
+先用单租户内的两种可见范围搭一张小表。这里假设数据库已安装 pgvector 扩展包，当前用户能启用扩展。以下演示依赖 PostgreSQL，仓库离线实验不需要启动数据库。
 
 ```sql
-CREATE EXTENSION vector;
+CREATE EXTENSION IF NOT EXISTS vector;
 CREATE TABLE chunks (
-    id text primary key,
-    text text,
-    embedding vector(1024),
-    source text, page int, meta jsonb
+    tenant_id text NOT NULL, release_id text NOT NULL, id text NOT NULL,
+    doc_type text NOT NULL, access_mode text NOT NULL CHECK (access_mode IN ('org','department')),
+    departments text[] NOT NULL, source text NOT NULL,
+    page integer NOT NULL CHECK (page > 0), body text NOT NULL,
+    embedding vector(1024) NOT NULL,
+    PRIMARY KEY (tenant_id, release_id, id)
 );
-CREATE INDEX ON chunks USING hnsw (embedding vector_cosine_ops);
 ```
 
+下面用 psycopg 风格的参数绑定。调用方管理事务，传入数据库游标和上节生成的文档向量。示例按不可变版本新增，重复写同一主键会报冲突。批量导入重放时应先比对内容和元数据，变化了就生成新版本。
+
 ```python
-import psycopg2
-cur.executemany("INSERT INTO chunks VALUES (%s,%s,%s,%s,%s,%s)",
-    [(c["id"], c["text"], c["vec"], c["source"], c["page"], json.dumps(c["meta"]))
-     for c in chunks])
+import json
+
+def insert_chunk(cur, chunk, vector):
+    params = dict(chunk, vec=json.dumps(list(vector), allow_nan=False))
+    cur.execute('''
+        INSERT INTO chunks
+          (tenant_id, release_id, id, doc_type, access_mode, departments, source, page, body, embedding)
+        VALUES (%(tenant_id)s, %(release_id)s, %(id)s, %(doc_type)s, %(access_mode)s,
+                %(departments)s, %(source)s, %(page)s, %(text)s, %(vec)s::vector)
+    ''', params)
 ```
 
 ---
 
 ## 10. 第 7 步：向量检索
 
-```sql
-SELECT id, text, source, page,
-       1 - (embedding <=> %s::vector) AS score
-FROM chunks
-WHERE doc_type = 'policy'
-ORDER BY embedding <=> %s::vector
-LIMIT 20;
+查询只返回当前租户、当前发布版本内的可见制度。这里把员工所属的任意一个部门与允许部门相交视为通过。三个权限参数和版本都由后端确定，不能由模型或浏览器自行指定。
+
+```python
+import json
+
+def visible_hits(cur, query_vector, *, tenant_id, release_id, departments):
+    cur.execute('''
+        SELECT id, body, source, page, 1 - (embedding <=> %(q)s::vector) AS score
+        FROM chunks
+        WHERE tenant_id = %(tenant)s AND release_id = %(release)s
+          AND doc_type = 'policy'
+          AND (access_mode = 'org' OR
+               (access_mode = 'department' AND departments && %(teams)s::text[]))
+        ORDER BY embedding <=> %(q)s::vector, id
+        LIMIT 20
+    ''', {"q": json.dumps(list(query_vector), allow_nan=False),
+          "tenant": tenant_id, "release": release_id, "teams": list(departments)})
+    return [dict(id=i, text=t, source=s, page=p, score=v)
+            for i, t, s, p, v in cur.fetchall()]
 ```
 
-`<=>` 是 cosine 距离。先取 top 20，留给后面重排。
+先用这份精确查询做对照，分数相同按 id 排序。乙部门可读组织公开的 F2 和专属 B1，甲部门只能读 F2。旧版 OLD 即使相似度最高，也不在本次发布内。片段撤回或权限变化时还需核对当前授权与文档状态，单靠历史版本不能表达紧急撤权。
+
+数据量大时再试 HNSW。SQL 中有过滤条件，不保证近似索引在遍历图之前就把所有不可见行物理排除。过滤可能让返回数量不足。对比精确查询的数量与命中，查看执行计划，并按安装版本评估扩大搜索、分区或迭代扫描。参见 [pgvector 过滤与近似搜索](https://github.com/pgvector/pgvector#filtering)。
 
 ---
 
 ## 11. 第 8 步：混合检索 (BM25 + 向量 + RRF)
 
-向量擅长**语义**，BM25 擅长**关键词**（产品 ID、错误码）。混合最稳。
+先固定两个检索器的输出，单独验证融合。两路都应基于同一份已授权的文档快照，以下用 F2 和另一条公开制度 F1 做离线例子。排名从 1 开始，每一路中的重复编号只计一次。
 
 ```python
-def rrf(lists, k=60):
-    """Reciprocal Rank Fusion"""
+def rrf(rankings, k=60):
     scores = {}
-    for lst in lists:
-        for rank, doc_id in enumerate(lst):
+    for ranking in rankings:
+        for rank, doc_id in enumerate(dict.fromkeys(ranking), start=1):
             scores[doc_id] = scores.get(doc_id, 0) + 1 / (k + rank)
-    return sorted(scores, key=scores.get, reverse=True)
+    return sorted(scores, key=lambda item: (-scores[item], item))
 
-vec_top = vector_search(q)
-bm25_top = bm25_search(q)
-fused = rrf([vec_top, bm25_top])[:20]
+q = "VPN 在哪申请"
+visible = {
+    "F1": {"id": "F1", "source": "手册", "page": 2, "text": "密码可自助重置。"},
+    "F2": {"id": "F2", "source": "手册", "page": 5, "text": "VPN 申请入口在服务门户。"},
+}
+vec_ids = ["F1", "F2"]
+lex_ids = ["F2"]
+ids = rrf([vec_ids, lex_ids])[:20]
+assert ids == ["F2", "F1"]
+fused = [visible[doc_id] for doc_id in ids]
+assert fused[0]["page"] == 5
 ```
 
-Postgres 也支持 `ts_rank` 做 BM25 的近似。
+F2 从两路分别得到 1/62 和 1/61，F1 只得到 1/61。融合函数返回编号，重排前才按本次可见集合取回记录。若找不到编号，应停止并核对权限或快照。PostgreSQL 自带的 [ts_rank](https://www.postgresql.org/docs/current/textsearch-controls.html#TEXTSEARCH-RANKING) 可以建立词法基线，其评分公式与 BM25 不同。第 56 课再把固定列表换成真实检索结果。
 
 ---
 
 ## 12. 第 9 步：重排 (Rerank)
 
-混合检索后剩 20 条，用一个**交叉编码器**对每条 (query, chunk) 打分：
+重排器通常接收问题和一组候选文本。它返回的索引指向这一次输入的列表。为便于复现，先用模拟分数代替服务端调用，沿用上一节的 fused。
 
 ```python
-import cohere
-co = cohere.Client()
-out = co.rerank(model="rerank-3.5", query=q,
-                documents=[c["text"] for c in fused], top_n=5)
-top = [fused[r.index] for r in out.results]
+scores = [0.94, 0.11]  # 演示用分数，顺序与 fused 一致
+ranked = sorted(zip(scores, fused, strict=True), key=lambda pair: -pair[0])
+top = [row for score, row in ranked[:5]]
+assert top[0]["id"] == "F2"
 ```
 
-或开源 `bge-reranker-v2-m3`。**重排是 RAG 提升幅度最大的一步**，能 +10-20% 命中率。
+这次排序没有改变，不能把 0.94 解读为答案有 94% 的概率正确。再把输入顺序和对应分数一起反转，第一条仍应指向 F2。上线前用相同候选对比有无重排的首条命中、遗漏和耗时，尤其检查正确文档从未进入候选的失败题。
 
 ---
 
@@ -347,11 +381,11 @@ top = vector_search(emb(fake_answer))
 chunk_with_context = "本节属于《员工手册》第 3 章请假流程，描述年假天数计算规则。\n\n" + chunk_text
 ```
 
-Anthropic 实测：召回错误率降 49%。配合 prompt cache 成本可控。
+给片段补充标题和上下文后，要复测召回率、输入长度和索引成本。上下文摘要若来自模型，引用仍应指向原文，并保留原有权限边界。
 
 ### 14.4 GraphRAG (Microsoft)
 
-把文档抽成知识图谱，问"X 与 Y 的关系"这类多跳问题特别准。重型方案。
+当问题需要跨多份材料追踪实体关系时，可以对比图检索和普通检索。先检查关系抽取是否可靠、跨文档路径是否满足访问范围，再看多跳问题有没有改善。
 
 ### 14.5 多查询扩展
 
@@ -378,18 +412,22 @@ def rewrite(history, q):
 
 ## 16. 缓存
 
-- **embedding 缓存**：text → vec 用 sqlite/redis 缓存，重复文档不重算
-- **检索缓存**：query → top-k 缓存 5 分钟，热门问题秒答
-- **LLM 缓存**：完全相同的 prompt 直接返回上次结果
+甲问“外包人员能申请吗”，乙也问相同问题。即便文本完全一样，两人有权查看的材料也可能不同。先验证当前身份和授权，再决定能否复用。
+
+- 文档向量按租户范围、原文内容和编码器版本区分，删除原文时同步处理派生数据。
+- 检索结果还要区分可见范围、权限版本、语料版本、检索配置与改写后的完整问题。命中时仍要排除撤回的片段。
+- 答案复用还要核对证据、会话条件、模型与提示版本。回答依赖实时工单状态时重新查询。提示前缀缓存只节省重复计算，不等同于复用历史答案。
 
 ---
 
 ## 17. 评测（详见 W05）
 
-- **召回率 Recall@k**：金标 chunk 是否在 top-k 里
-- **MRR**：金标排第几
-- **答案相关度**：用 LLM-as-Judge 打分
-- **忠实度 (Faithfulness)**：答案里的事实是否都能在 context 找到
+一题的金标是 A 和 B，前三条依次为 X、B、Y。先手算再决定要报告什么。
+
+- Hit@3 为 1，至少找到一条相关材料。
+- Recall@3 为 1/2，还缺 A。仅有一条金标时，这两个指标才会逐题相同。
+- 首个相关结果排第 2，这题的 RR@3 是 1/2。前三条未命中记零，同一组可答题的 RR@3 求平均得到 MRR@3。
+- 无依据题另算误答和拒答。即使在可答题上全部命中，仍需检查引用能否支持答案，以及有没有返回未授权材料。
 
 工具：**Ragas** 是 RAG 专用评测库。
 

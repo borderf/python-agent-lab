@@ -12,14 +12,14 @@
 **核心原理（先懂再写）**
 - CPython 执行链路：源码 → 词法/语法分析生成 AST → 编译为字节码（`co_code`）→ 解释器求值循环执行；函数对象持有代码对象、全局命名空间与闭包单元。
 - 引用计数是主要回收机制（对象头记录引用数，归零立即释放），循环引用靠分代 GC 兜底；`sys.getrefcount` 与 `gc` 模块可观察，但不要在生产依赖其内部细节。
-- GIL 保护 CPython 解释器内部状态：同一进程同一时刻只有一个线程执行字节码，I/O 与部分 C 扩展会释放 GIL；这正是 CPU 密集用多进程、I/O 密集用线程/异步的根因。3.13+ 的 free-threading 构建仍需按实验特性对待。
+- 在标准 CPython 3.12 的同一解释器中，同一时刻只有一个线程执行 Python 字节码。阻塞 I/O 与部分 C 扩展会释放 GIL。评估并行收益前先确定时间花在哪里。
 
 **勘误与版本边界**
 - 原文末尾“下一站：03 HTML/CSS 总纲”跳过了 JavaScript 章，已修正为指向 02 JavaScript 总纲；按系统主线先完成前端 JS 基础再学 React。
 
 **最小动手验收**
 - 用 `dis.dis` 反汇编一个简单函数，观察字节码指令；用 `sys.getrefcount` 验证列表引用计数变化。
-- 对照原理 02 的 GIL 小节，解释为什么 `time.sleep` 在线程里不阻塞其他线程而纯 Python 死循环会。
+- 对照原理 02，解释为什么多个线程可以重叠等待 I/O，而同一解释器中的纯 Python 循环通常只能轮流执行。
 
 **主线下一步**：[原课 02 总纲](../02-JavaScript-%E4%BB%8E%E9%9B%B6%E5%88%B0%E6%BA%90%E7%A0%81/02-JavaScript%E6%80%BB%E7%BA%B2.md) · [02　Python 对象模型、装饰器与异步事件循环](../../foundations/02-python-object-async.md) —— Python 章完成后进入 JavaScript 与 TypeScript
 :::
@@ -194,7 +194,7 @@ new_allocated = ((size_t)newsize + (newsize >> 3) + 6) & ~(size_t)3;
 new_allocated = (newsize + newsize // 8 + 6) & ~3      # ~3 = 对齐到 4 的倍数
 ```
 
-**展开**：每次扩容 `≈ newsize * 1.125 + 6`，再向上对齐到 4 的倍数。
+逐个 append 时，候选容量先按 `newsize + newsize // 8 + 6` 算出，再由 `& ~3` 清除最低两位，**向下**取整到 4 的倍数。例如长度 5 的候选容量为 11，取整后为 8。大批量扩展时还有另一条分支，详见 [CPython 3.12 的 list_resize](https://github.com/python/cpython/blob/3.12/Objects/listobject.c)。
 
 | 当前长度 | 扩容后空间 |
 |---------|----------|
@@ -204,9 +204,9 @@ new_allocated = (newsize + newsize // 8 + 6) & ~3      # ~3 = 对齐到 4 的倍
 | 16 → 17 | 24 |
 | 32 → 33 | 40 |
 
-**对比**：Java ArrayList 是 1.5 倍，C++ vector 是 2 倍。Python 选 1.125 倍是**省内存优先**——大量小列表加起来浪费空间会很可观。
+预留更多空间可以减少扩容次数，也会减少可用于其他对象的内存。不同实现可以采用不同增长策略。测量某一个版本时，先分清当前长度、已分配容量和进程总内存。
 
-> 💡 **均摊复杂度**：虽然单次扩容是 O(n)（要 memcpy），但每个元素被 copy 的总次数有上界，**均摊到每次 append 仍是 O(1)**。
+**均摊复杂度**。一次扩容可能要移动 O(n) 个引用。几何增长下，从空表连续追加 n 次，历次移动的引用总数为 O(n)，平均到每次追加就是 O(1)。
 
 ### 实际测试
 
@@ -285,7 +285,7 @@ print(d.get(tuple(key)))   # None
 
 ## 8. ceval.c：字节码执行循环 🔄
 
-`Python/ceval.c` 有 5000+ 行，核心是一个巨型 switch：
+可从 `Python/ceval.c` 的解释器主循环入手。下面用 switch 伪代码解释取指与分派，实际版本可能把指令处理代码放在生成文件中。
 
 ```c
 // 简化版
@@ -311,7 +311,7 @@ for (;;) {
 }
 ```
 
-3.11 引入 **specializing adaptive interpreter**——遇到稳定的类型（比如总是 int + int），自动把 `BINARY_OP` 替换成更快的专用版本。这是 3.11 比 3.10 快 25% 的核心原因。
+CPython 3.11 引入自适应特化机制，重复遇到相似类型时可以为某些操作选择专用实现。先重复调用一个简单的加法函数，再用 `dis.dis(函数名, adaptive=True)` 检查。能否触发、是否更快，都取决于输入与具体解释器版本。
 
 ---
 
@@ -334,9 +334,9 @@ take_gil(PyThreadState *tstate)
 }
 ```
 
-自 Python 3.2 起按时间切换：持有 GIL 的线程默认约每 5 毫秒（`sys.getswitchinterval()` 的默认值，可调）响应 eval breaker 的切换请求，调 `drop_gil` 让出；遇到阻塞 IO 时也会主动释放 GIL。
+上面是锁竞争流程的示意。`sys.getswitchinterval()` 返回解释器希望采用的线程切换间隔。它不承诺每个线程恰好运行这么久，也无法预测哪条字节码后会切换。对照实验时，先记录当前 Python 版本和这个值。
 
-> 🚀 **重大新闻**：PEP 703（3.13+ 实验性 `--disable-gil` 编译选项）正在推进**移除 GIL**。未来几年 Python 多线程会真正能跑满多核。
+本课针对标准 CPython 3.12。其他构建的 GIL 配置可另查 [Python 自由线程指南](https://docs.python.org/3/howto/free-threading-python.html)，不要把某个版本上的并发表现当成语言保证。
 
 ---
 

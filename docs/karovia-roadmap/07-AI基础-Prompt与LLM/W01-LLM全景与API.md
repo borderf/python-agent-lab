@@ -288,9 +288,7 @@ Claude 会把 PDF 当成"图 + 文"理解，长 PDF 自动分页。
 
 ### 7.1 BPE 速览
 
-LLM 不直接看字符，先把文本切成 **token**（一段子词）。Claude/GPT 用 BPE 算法：高频组合合并成一个 id。
-
-经验值（英文）：1 token ≈ 0.75 词；（中文）：1 字 ≈ 1.5-2 token。
+同一段文本经不同分词器处理，可能得到不同长度的 token 序列。先试“VPN 入口”，再试带订单编号的整行 JSON。空格、数字和标点都会参与编码。用目标模型的计数接口或匹配的分词器实测，两者与字符数没有固定换算比例。
 
 ### 7.2 算 token
 
@@ -305,18 +303,29 @@ print(n.input_tokens)
 
 ### 7.3 成本心算公式
 
-```
-成本 = input_tokens × 单价_in + output_tokens × 单价_out
-       - cached_tokens × (1 - 0.1)   # 命中缓存只收 10%
+假设某次请求有 1,200 个普通输入 token，另有 800 个缓存读取 token，输出 300 个。下面用虚构的每百万 token 单价练习计算，不代表任何厂商报价。
+
+```python
+from decimal import Decimal
+
+def usage_cost(ordinary, write, read, output):
+    counts = (ordinary, write, read, output)
+    rates = ("2", "2.5", "0.2", "8")
+    if any(type(n) is not int or n < 0 for n in counts):
+        raise ValueError("各类用量必须是非负整数")
+    return sum(n * Decimal(r) for n, r in zip(counts, rates)) / 1_000_000
+
+assert usage_cost(1200, 0, 800, 300) == Decimal("0.00496")
+assert usage_cost(2000, 0, 0, 300) == Decimal("0.0064")
 ```
 
-每次调用前估一估，月底就不会被账单吓到。
+普通输入 0.00240，缓存读取 0.00016，输出 0.00240，合计 0.00496 个计费货币单位。第一次写入前缀还要按写入价单独算。若接口的总输入已经包含缓存读取量，先拆成互斥计数再传入函数。若接口直接分项返回普通输入、缓存写入与缓存读取，就不要再扣一次。可对照 [Claude 提示缓存的用量字段](https://platform.claude.com/docs/en/build-with-claude/prompt-caching) 核对一次真实响应。
 
 ---
 
 ## 8. Prompt Caching 与实际命中成本
 
-如果你的 system prompt 很长（比如塞了一本说明书），每次都重传太浪费。Anthropic 让你**缓存前缀**：
+每轮都要用同一本手册时，可以尝试让服务端复用已处理的相同前缀。以下片段假设已初始化客户端，并将手册正文赋给 LONG_DOC。请求通常仍要包含完整前缀，节省的是重复计算。验证时看响应的实际命中量。
 
 ```python
 resp = client.messages.create(

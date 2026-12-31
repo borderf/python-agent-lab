@@ -35,11 +35,11 @@ React 组件每次渲染都会**重新调用组件函数**，产生一份新的�
 3. 浏览器渲染机会（请求动画帧、样式与布局绘制，视帧预算决定）。
 4. 取一个**宏任务/任务（macrotask/task）**：如 `setTimeout`、`setInterval`、网络回调或消息事件，执行完再回第 2 步排空微任务。
 
-Node.js 还有启动阶段和 `process.nextTick`（nextTick 队列在当前操作后比普通 Promise 微任务更优先），所以面试题里浏览器和 Node 的打印顺序不总是完全一样，面试作答前先确认运行环境。
+Node 中应区分模块格式与当前执行位置。在普通 CommonJS 顶层同时登记 nextTick 和 queueMicrotask，一般先运行 nextTick。ES 模块顶层的求值已经处于微任务处理中，顺序会反过来。
 
 Promise 的两个本质特征：
 - **状态不可逆**：一旦变为 fulfilled 或 rejected，就不会再次改变；之后 resolve/reject 多次只有第一次生效。
-- **`async/await` 只是 Promise 的语法糖**：`await p` 把后续代码放到微任务里等 `p` 兑现。**Promise 一旦创建就会开始执行且原生不可取消**，取消必须用外部的 `AbortController`（通过 `signal` 让底层 fetch 停止）或“忽略结果”的门禁机制配合。
+- **区分工作和表示结果的 Promise**。`new Promise(executor)` 会同步调用 executor，而网络请求何时启动取决于你何时调用 fetch。把一个尚未调用的函数放入 Promise.all，不会自动执行它。等待尚未落定的 Promise 时，后续代码要等到它落定才有机会作为微任务继续。Promise 没有通用的取消操作，需把 AbortSignal 交给支持取消的底层工作。
 
 ## 4. 竞态：为什么“后发的请求”不一定“后返回”
 
@@ -73,7 +73,7 @@ console.log(reply.source.toUpperCase())  // 运行时 TypeError：JSON 里没有
 ```typescript
 type Status = "quote" | "unknown" | "unavailable";
 
-function isReply(value: unknown): value is { status: Status } {
+function hasKnownStatus(value: unknown): value is { status: Status } {
   return (
     typeof value === "object" && value !== null &&
     "status" in value &&
@@ -83,13 +83,13 @@ function isReply(value: unknown): value is { status: Status } {
 }
 
 const parsed: unknown = JSON.parse('{"status":"quote"}');
-if (isReply(parsed)) {
+if (hasKnownStatus(parsed)) {
   // 在这个分支里，TS 把 parsed 收窄为 { status: Status }
   console.log(parsed.status);
 }
 ```
 
-`examples/principles_web.mjs` 提供了可运行的 `narrowReply`（连可选 `error_code` 与返回字段约束一起校验），并由 Node 原生测试覆盖。
+这里故意让缺少 source 的引用通过第一层检查。它只能证明状态名合法，不能据此显示链接。`examples/principles_web.mjs` 提供了可运行的 `narrowReply`（连可选 `error_code` 与返回字段约束一起校验），并由 Node 原生测试覆盖。
 
 ### 结构化类型与收窄
 

@@ -15,7 +15,7 @@
 - Server Actions 在服务端执行写操作，必须在函数内重新鉴权与校验，不能信任客户端传来的用户/租户信息。
 
 **勘误与版本边界**
-- 原文示例把 `fetch` 默认行为说成 SSG/force-cache：Next.js 15+ 起 `fetch` 默认不再缓存（no-store 语义），需显式 `{ cache: 'force-cache' }` 或 `{ next: { revalidate } }`；示例中重复声明 `const res` 已改为四个独立变量以便直接复制运行。
+- 本课以 App Router 未开启 Cache Components 的常规模式说明服务端请求。按 [Next.js fetch 文档](https://nextjs.org/docs/app/api-reference/functions/fetch) 区分默认行为、Data Cache 和路由是否在构建时预渲染。
 - Next 15+ 动态路由 `params`/`searchParams` 为 Promise，需要 `await params`。
 
 **最小动手验收**
@@ -128,7 +128,7 @@ export default async function Page({ params }: Props) {
 
 ## 四、Server Components vs Client Components（重点）
 
-**默认所有组件都是 Server Component**（在服务端渲染，不发 JS 到浏览器）。
+App Router 里的页面和布局默认是 Server Component。`"use client"` 声明客户端入口，该入口直接导入的模块会进入客户端依赖图。需要共享服务端生成的内容时，可以由父级服务端组件把子树作为 children 传入交互组件。
 要用 `useState` / `useEffect` / 浏览器 API，必须在文件**第一行**写：
 
 ```tsx
@@ -173,21 +173,23 @@ export default function Counter() {
 
 ## 五、数据获取（fetch 被增强了）
 
-Next 给原生 `fetch` 加了**缓存语义**：
+一个例子就能区分两种缓存。构建时生成公开帮助页，构建进程取了一次制度内容。之后访客能直接收到预渲染的页面，即使你没有让 fetch 把这次请求持久存入 Data Cache。反过来，请求时生成的个性化页面里也可以复用一份公开制度。页面何时生成和数据能否复用是两个问题。
+
+下面是服务端代码片段。四种调用分开试，以免同一次渲染中的复用影响判断。将 PUBLIC_NOTICE_URL 配置为自己的公开测试接口，并在源站记录收到请求的时间。
 
 ```tsx
-// 1. SSG（Next 15+ 需显式 force-cache；旧版本默认缓存）：构建时取一次，永远复用
-const cached = await fetch('https://api.example.com/posts', { cache: 'force-cache' })
-
-// 2. SSR：每次请求都重取（Next 15+ 默认即不缓存，显式写出更清晰）
+const url = process.env.PUBLIC_NOTICE_URL!
+const automatic = await fetch(url)
+const cached = await fetch(url, { cache: 'force-cache' })
 const fresh = await fetch(url, { cache: 'no-store' })
-
-// 3. ISR：60 秒后重新生成
-const revalidated = await fetch(url, { next: { revalidate: 60 } })
-
-// 4. 带 tag，便于按标签精确刷新
-const tagged = await fetch(url, { next: { tags: ['posts'] } })
+const revalidated = await fetch(url, {
+  next: { revalidate: 60, tags: ['notices'] }
+})
 ```
+
+默认行为要结合路由能否静态预渲染判断。force-cache 优先取可用的数据缓存，no-store 要求本次取数跳过该缓存。revalidate 设置重新验证周期，超过指定时间后的访问才可能触发更新，不能把它当作每分钟运行一次的定时器。tags 是供后续按标签失效的标识。
+
+用生产构建访问两遍，对照源站日志，再过一分钟访问。若第一次访问时源站已经有取数记录，检查它来自构建阶段还是请求阶段。个人工单必须在服务端验证身份，不能套用公开制度的共享策略。
 
 ### `generateStaticParams` —— 给动态路由预生成静态页
 
@@ -219,36 +221,42 @@ export async function generateMetadata({ params }): Promise<Metadata> {
 
 ---
 
-## 七、Server Actions（最革命的特性）
+## 七、Server Actions 如何处理一次写入
 
-**直接在组件里写一个标了 `"use server"` 的函数，前端可以当事件处理器调它**——Next 自动帮你做"前端 → API → 后端"那一段。
+把表单交给服务端函数可以省去手写请求封装。隐藏字段仍是用户输入。即使页面只给有权限的员工显示提交按钮，服务端函数也必须重新校验身份、目标和内容。见 [Next.js 的数据安全指南](https://nextjs.org/docs/app/guides/data-security)。
+
+下面是应用接线示意。requireUser 需要验证当前会话，addAuthorizedComment 需要在写入时按登录身份和组织检查文章权限，两个函数由你自己的服务端实现。
 
 ```tsx
 // app/blog/[slug]/Comment.tsx
-import { db } from '@/lib/db'
+import { requireUser, addAuthorizedComment } from '@/lib/comments'
 import { revalidatePath } from 'next/cache'
 
 async function addComment(formData: FormData) {
-  "use server"                                         // ← 关键
-  const text = formData.get('text') as string
-  await db.comment.create({ data: { text } })
-  revalidatePath(`/blog/${formData.get('slug')}`)      // 失效缓存，页面立刻更新
+  "use server"
+  const user = await requireUser()
+  const slug = formData.get('slug')
+  const text = formData.get('text')
+  if (typeof slug !== 'string' || !/^[a-z0-9-]{1,80}$/.test(slug))
+    throw new Error('文章编号无效')
+  if (typeof text !== 'string' || !text.trim() || text.length > 1000)
+    throw new Error('评论内容无效')
+  await addAuthorizedComment(user, slug, text.trim())
+  revalidatePath(`/blog/${slug}`)
 }
 
 export default function CommentForm({ slug }: { slug: string }) {
   return (
     <form action={addComment}>
       <input type="hidden" name="slug" value={slug} />
-      <textarea name="text" required />
+      <textarea name="text" required maxLength={1000} />
       <button>提交</button>
     </form>
   )
 }
 ```
 
-无需写 `/api/comment` 接口，无需 `fetch`，无需 `useState` 处理 loading——全部由框架处理。
-
----
+先用合法账号提交一条评论，再在隔离测试中改成无权评论的另一篇文章。即使编号格式正确，写入也应该被拒绝。需要显示待提交状态时可在表单内部的客户端子组件使用 useFormStatus，按钮文案和失败提示仍需由应用设计。
 
 ## 八、流式渲染 + Suspense
 
@@ -278,25 +286,25 @@ export default function Home() {
 
 ---
 
-## 十、中间件鉴权 `middleware.ts`
+## 十、请求进入页面前的引导
 
-放在项目根目录，每个请求先过它一遍：
+Next.js 16 将 middleware 文件约定改为 [Proxy](https://nextjs.org/docs/app/api-reference/file-conventions/proxy)。下面保存为 `proxy.ts`，与 app 目录同级。使用旧版教程时，Next.js 15 的对应约定是 `middleware.ts` 和导出函数 middleware。一次只选与你的版本匹配的一种。
 
 ```ts
 import { NextResponse } from 'next/server'
 import type { NextRequest } from 'next/server'
 
-export function middleware(req: NextRequest) {
-  const token = req.cookies.get('token')?.value
-  if (req.nextUrl.pathname.startsWith('/admin') && !token) {
+export function proxy(req: NextRequest) {
+  if (!req.cookies.get('token')?.value) {
     return NextResponse.redirect(new URL('/login', req.url))
   }
+  return NextResponse.next()
 }
 
 export const config = { matcher: ['/admin/:path*'] }
 ```
 
----
+matcher 只匹配管理路径。这段示例仅把没有凭证的访问者引导到登录页。有值的 Cookie 也可能已失效，不能据此认定是管理员。服务端页面、数据接口和写操作都要在读取或修改受保护资源前验证当前用户及权限。
 
 ## 十一、部署到 Vercel（5 分钟）
 
@@ -361,7 +369,7 @@ export async function renderMd(md: string) {
 - [ ] 用 `fetch` 三种缓存策略做对比实验
 - [ ] 写一个 Server Action 向 SQLite 写数据 + `revalidatePath`
 - [ ] 用 `Suspense` 做流式渲染
-- [ ] `middleware.ts` 做一个 `/admin` 鉴权
+- [ ] 核对当前版本使用 proxy.ts 或 middleware.ts，并在服务端读取和写入时独立验证权限
 - [ ] 部署到 Vercel，把链接发给朋友看
 - [ ] 实战：Markdown 博客 + 评论功能上线
 
@@ -373,7 +381,7 @@ export async function renderMd(md: string) {
 | `Functions cannot be passed directly to Client Components` | 把 server 函数当 prop 传给 client | 包成 Server Action 或挪到 client |
 | `Hydration failed` | 服务端 HTML ≠ 客户端首渲染 | 检查 `Date.now()`、随机数、`window` |
 | `params should be awaited` | Next 15 起 params 是 Promise | `const { slug } = await params` |
-| `fetch 一直返回旧数据` | Next 15+ 默认不缓存；旧版本默认 force-cache，或显式 force-cache/静态预渲染/CDN 缓存 | 加 `cache: 'no-store'` 或 `next: { revalidate }`，并逐层检查路由缓存/CDN |
+| `fetch 一直返回旧数据` | 可能来自数据缓存、静态页面、CDN 或开发环境的热更新缓存 | 先用生产构建记录每次访问是否到达源站，再决定需要失效哪一层 |
 
 ## 资源
 - 官方教程：https://nextjs.org/learn （强烈建议从头打一遍）

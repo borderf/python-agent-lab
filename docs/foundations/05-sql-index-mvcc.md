@@ -38,7 +38,7 @@ InnoDB / PostgreSQL 堆表索引以固定大小的页（Page，PG 默认 8KB）�
 - **数据/行指针集中在叶子节点**，叶子节点之间通过双向链表相连，方便范围扫描（`BETWEEN`、`ORDER BY`）；
 - 千万级行的表树高通常只有 3–4 层。查一行只需 3–4 次页定位（配合缓冲池，热点页在内存里，几乎零磁盘随机 I/O），全表扫描却要顺序读成千上万页。
 
-PostgreSQL 的表数据存在堆表（Heap），索引叶子存指向堆行元组的 TID（页号+行号）指针；**回表（Heap Fetch）**就是先查索引拿到 TID，再回堆表读整行的过程。若查询所需列都在索引里（覆盖索引 / `INCLUDE` 列），就可以避免回表（Index-Only Scan，视可见性映射表判断而定）。
+PostgreSQL 的普通 B-tree 索引叶子记录包含元组位置 TID。仅从索引能取到全部目标列，是采用 Index Only Scan 的先决条件之一。执行时若堆页的可见性映射还没有标记为“对所有事务可见”，仍要检查堆表。试着在 EXPLAIN ANALYZE 输出中同时找节点名和 Heap Fetches。即使节点叫 Index Only Scan，后者也可能大于零。详见 [PostgreSQL 覆盖索引说明](https://www.postgresql.org/docs/current/indexes-index-only-scans.html)。
 
 ### 复合索引最左前缀
 
@@ -63,29 +63,29 @@ PostgreSQL 的表数据存在堆表（Heap），索引叶子存指向堆行元�
 ## 3. ACID 与隔离级别：并发到底会出什么错
 
 事务四大特性：
-- **A 原子性**：要么全做，要么全不做（靠 Undo/WAL 保证回滚）。
+- **A 原子性**。事务内的数据库写入作为整体提交或撤销。已发送的邮件、外部 HTTP 请求和序列号分配等不能靠数据库回滚撤销。
 - **C 一致性**：事务前后满足所有约束和业务不变量（一部分由数据库约束保证，一部分由正确的业务逻辑保证）。
 - **I 隔离性**：并发事务互不干扰到破坏约定的程度（隔离级别由具体数据库实现，标准 SQL 隔离级别按异常现象定义，各数据库实现细节不同）。
 - **D 持久性**：提交后即使机器断电也不能丢（靠 WAL fsync 保证，前提是磁盘/配置诚实执行 fsync）。
 
-三种经典并发异常与隔离级别（按 SQL 标准定义理解）：
+下面按 PostgreSQL 的实际行为对比三类并发异常。SQL 标准规定的是最低保障，数据库可以提供更强的隔离。
 
 | 隔离级别 | 脏读（读到别人未提交的修改） | 不可重复读（同一事务两次读同一行值不同） | 幻读（同一事务两次范围查询多出符合条件的行） |
 | --- | --- | --- | --- |
-| READ UNCOMMITTED | 可能 | 可能 | 可能 |
+| READ UNCOMMITTED（PG 实际按 READ COMMITTED 执行） | 不会 | 可能 | 可能 |
 | READ COMMITTED（PostgreSQL 默认） | 不会 | **可能** | 可能 |
 | REPEATABLE READ（PostgreSQL 用 MVCC 快照实现） | 不会 | 不会 | 快照层面不发生，但需防序列化异常（写偏斜） |
 | SERIALIZABLE | 不会 | 不会 | 不会（PG 用 SSI 检测危险结构并回滚其中一个事务） |
 
 **PostgreSQL 特别重要的一点**：PG 在 `READ COMMITTED` 下，每条 SQL 语句看到的是语句开始时的快照；执行 `UPDATE` 遇到其他事务已锁定的行会等待对方提交，然后**重新检查更新后的行版本是否仍满足 WHERE 条件**（必要时在新版本上重估）。这就是为什么本站后端练习（`docs/practice/backend.md`）讲“`ON CONFLICT DO NOTHING` 后用新语句查回记录”是安全的，而“事务开头先 SELECT 一次，业务代码里隔了 5 行再 INSERT”在并发下会同时查到“不存在”。
 
-**写偏斜（Write Skew）经典反例**（值班医生保证至少一人在岗）：两名医生各看到自己和对方都在岗（各自读快照满足条件），然后各自把自己状态改为休假并提交——两个单独事务读到的快照都没问题，合在一起却破坏了“至少一人值班”的全局约束。唯一约束、行级锁（`SELECT ... FOR UPDATE` 锁同一个聚合根行）或 SERIALIZABLE 才能防住它。
+**写偏斜怎样破坏跨行条件？** 在同一班次，甲乙都看见有两人值班，各自更新自己的记录离岗。两人修改的是不同行，单行的唯一约束无法保证“至少一人值班”。一种办法是在 READ COMMITTED 下，让所有修改者先锁住同一条班次记录，再用下一条查询重新计数，确认仍有其他人值班后才允许离岗。另一种办法是用 SERIALIZABLE 保护相关事务，遇到 SQLSTATE 40001 时回滚，带着新快照从头重试整个事务。参见 [PostgreSQL 事务隔离](https://www.postgresql.org/docs/current/transaction-iso.html)。
 
 ## 4. MVCC 与锁：为什么读不阻塞写、写不阻塞读
 
 MVCC（多版本并发控制）核心：同一逻辑行的每次修改生成一个新元组版本（PG 里靠 `xmin`/`xmax` 事务 ID 与快照判断可见性），旧版本在被所有仍可能读它的快照不再需要后，由 autovacuum 清理。
 
-- 普通 `SELECT` 读可见快照版本，不等写锁；写 `UPDATE` 修改新版本，不等读锁。
+- 普通 SELECT 读快照，通常不会与修改同一行的 UPDATE 因行锁互相等待。SELECT FOR UPDATE 会主动锁行，申请强表锁的 DDL 也可能阻塞普通查询。
 - 写与写冲突时，后到的 `UPDATE` 会阻塞等锁。如果事务里先 `UPDATE` 表 A 再锁表 B，另一个事务先锁 B 再锁 A，就形成**死锁**：数据库死锁检测器会发现环并中止其中一个事务（报 deadlock detected），业务侧捕获后应**重试整个事务**而不是只重试最后一条 SQL。
 - **区分扫描范围与加锁范围**。PostgreSQL 可以通过顺序扫描找到待更新行。普通 `UPDATE` 对实际更新的行加行级锁，不会仅因扫描了整张表就把每一行都加上行锁。缺索引可能增加查找时间并延长事务。用执行计划看扫描量，用两个会话分别更新同一行和不同行来观察等待。参见 [PostgreSQL 行级锁](https://www.postgresql.org/docs/16/explicit-locking.html#LOCKING-ROWS)。
 - **乐观锁（CAS）**：更新时带版本号 `UPDATE docs SET version = version + 1, body = :body WHERE id = :id AND version = :expected_version`，影响行数为 0 说明别人已改过，返回 409 让前端提示用户重新核对（`examples/principles_lab.py` 的 `OptimisticRecord` 演示了这个机制）。
@@ -98,7 +98,7 @@ WAL（预写日志，Write-Ahead Logging）原则：**任何脏数据页刷回�
 - 已提交事务的 WAL 记录用于把崩溃前没来得及写回数据文件页的修改**重放（Redo）**恢复出来；
 - 未提交事务通过事务状态/WAL 信息保持未提交不可见，不会污染正式数据。
 
-这也是为什么 `fsync`、checkpoint、WAL 归档与基础备份（PG Base Backup + WAL 归档实现 PITR 时间点恢复）是 DBA 核心概念：**数据库副本只能恢复到最近的备份点，而归档的 WAL 能把备份之后提交的事务一笔笔重放到任意时间点。**
+崩溃恢复与误操作恢复要分开考虑。副本也会同步误删操作。若想恢复到误删之前，需要可用的基础备份，以及从该备份开始持续覆盖目标时刻的 WAL 归档。先在隔离环境恢复并核对数据，再决定如何修复线上记录。参见 [PostgreSQL 连续归档和时间点恢复](https://www.postgresql.org/docs/current/continuous-archiving.html)。
 
 ## 6. ORM 与 N+1、事务 Outbox
 

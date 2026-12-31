@@ -67,12 +67,11 @@ export function createSseParser() {
       return out
     },
     end() {
-      const tail = decoder.decode() // flush UTF-8 decoder 内部残留字节
       const out = []
-      if (tail) {
-        // 末尾残留字符没有换行符，按规范不构成完整字段行，不提前触发未闭合事件
-        textBuffer += tail
-      }
+      // feed 为判断 CRLF 暂存的末尾 CR 现在可以确定是独立换行。
+      // 若 CR 前没有内容，这就是一个真正的空行，须先派发完整事件。
+      if (textBuffer.endsWith("\r")) processLine(textBuffer.slice(0, -1), out)
+      decoder.decode() // 残留的不完整 UTF-8 字节不能构成换行
       // SSE 规范（WHATWG）：流结束时没有以空行终止的事件块必须丢弃，不能派发半截 JSON
       textBuffer = ""
       dataLines = []

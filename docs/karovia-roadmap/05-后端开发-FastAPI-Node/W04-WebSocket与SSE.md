@@ -15,7 +15,7 @@
 - POST SSE（带请求体的流式问答）不能用原生 `EventSource`（只支持 GET），要用 `fetch` + `ReadableStream` 手动解析；流式响应必须考虑客户端断开后的取消传播，避免后端继续烧模型 token。
 
 **最小动手验收**
-- 读 `node --test tests/test_web_principles.mjs` 中 SSE 三个测试，并手写一个 FastAPI `StreamingResponse` 的 `/ask/stream` 接口按 SSE 格式输出事件。
+- 读 `node --test tests/test_web_principles.mjs` 中 SSE 分帧测试，并手写一个 FastAPI `StreamingResponse` 的 `/chat/stream` 接口按 SSE 格式输出事件。
 - 用 `curl -N` 或浏览器验证：心跳注释行不触发事件、中文不因跨 chunk 乱码、断开连接后服务端停止生成。
 
 **主线下一步**：[原课 05 W05](W05-Node%E4%B8%8EHono.md) · [01　网络、HTTP 与浏览器安全边界](../../foundations/01-web-http-network.md) —— 对照 Node/Hono 理解另一种后端生态
@@ -27,8 +27,8 @@
 
 短轮询：每秒发一个 HTTP，浪费 + 实时性差。
 长轮询：服务端 hang 住直到有事。改善但仍每事一连。
-**WebSocket**：一次握手永久全双工。
-**SSE**：一次握手永久服务端→客户端单向流。
+**WebSocket** 建立连接后双方都能主动发送消息，连接也可能被网络或服务端关闭。
+**SSE** 在一个 HTTP 响应中连续下发事件。有限的问答流会正常结束，长期订阅则需要约定断线和恢复的行为。
 
 选型口诀：
 - 双向、低延迟、二进制 → **WebSocket**（聊天、协作、游戏）
@@ -155,7 +155,7 @@ async def chat(ws: WebSocket, room: str, token: str = Query(...)):
 
 ## 6. 心跳保活
 
-中间网关默认空闲超时会断连：Nginx 的 `proxy_read_timeout` 默认 60s，Cloudflare 的 WebSocket 空闲超时约 100s。两端都做 ping/pong：
+浏览器、反向代理和服务端各自可能设置空闲超时。读部署配置，找出链路中最短的超时，再留出网络抖动余量。下面发送的是应用层 JSON 消息。若要识别半开连接，还要记录最近一次收到 pong 的时间，超过约定期限就关闭连接。
 
 ```python
 # 服务端：定期发 ping
@@ -238,32 +238,91 @@ es.addEventListener("token", e => render(JSON.parse(e.data)));
 
 ## 9. 实战：AI 流式回复（SSE）
 
-调 Anthropic / OpenAI 的流式接口，把 token 转推到前端。下面用 Anthropic SDK 演示：
-
-```bash
-uv add anthropic
-```
+先用固定文本验证传输，排除模型速度和计费的干扰。下面是独立练习，仓库的 `examples.helpdesk` 仍然提供普通 JSON 的 `/ask`。先激活已安装项目依赖的 Python 环境。在仓库根目录把下面内容保存为 `stream_demo.py`，执行 `python -m uvicorn stream_demo:app --host 127.0.0.1 --port 8010`。
 
 ```python
-from anthropic import AsyncAnthropic
-client = AsyncAnthropic()  # 读 ANTHROPIC_API_KEY
+import asyncio
+import json
+from fastapi import FastAPI
+from fastapi.responses import StreamingResponse
+from pydantic import BaseModel, ConfigDict, Field
 
-@router.post("/chat/stream")
+app = FastAPI()
+
+class ChatIn(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True, extra="forbid")
+    prompt: str = Field(min_length=1, max_length=200)
+
+def frame(event, body):
+    return f"event: {event}\ndata: {json.dumps(body, ensure_ascii=False)}\n\n"
+
+@app.post("/chat/stream")
 async def chat_stream(body: ChatIn):
     async def gen():
-        async with client.messages.stream(
-            model="claude-sonnet-4-5",
-            max_tokens=1024,
-            messages=[{"role": "user", "content": body.prompt}],
-        ) as stream:
-            async for text in stream.text_stream:
-                yield f"event: token\ndata: {json.dumps({'text': text})}\n\n"
-            final = await stream.get_final_message()
-            yield f"event: done\ndata: {json.dumps({'usage': final.usage.model_dump()})}\n\n"
+        for text in ("收到问题", body.prompt):
+            yield frame("token", {"text": text})
+            await asyncio.sleep(0.2)
+        yield frame("done", {"complete": True})
     return StreamingResponse(gen(), media_type="text/event-stream")
 ```
 
-前端用 `EventSource` 或 fetch + ReadableStream（POST 用后者）。
+另开终端，在同一目录把下面内容保存成 `read_stream.mjs`，运行 `node read_stream.mjs`。浏览器原生 EventSource 无法携带这里的 POST 请求体，因此用 fetch。把原始字节交给第 32 课涉及的异步读取流程和仓库的增量解析器。
+
+```js
+import { createSseParser } from "./examples/principles_web.mjs"
+
+const response = await fetch("http://127.0.0.1:8010/chat/stream", {
+  method: "POST",
+  headers: {"Content-Type": "application/json"},
+  body: JSON.stringify({prompt: "VPN 在哪申请？"}),
+  signal: AbortSignal.timeout(5000)
+})
+if (!response.ok) throw Error("HTTP " + response.status)
+if (!response.body || !response.headers.get("content-type")?.startsWith("text/event-stream"))
+  throw Error("预期收到 SSE")
+
+const parser = createSseParser()
+let done = false
+function consume(events) {
+  for (const {event, data} of events) {
+    if (done) throw Error("完成后仍有数据")
+    const part = JSON.parse(data)
+    if (event === "token" && typeof part.text === "string") console.log(part.text)
+    else if (event === "done" && part.complete === true) done = true
+    else throw Error("无法识别的事件")
+  }
+}
+for await (const chunk of response.body) consume(parser.feed(chunk))
+consume(parser.end())
+if (!done) throw Error("响应中断，不能当作完整答复")
+console.log("接收完成")
+```
+
+应该依次看到“收到问题”、原始问题和“接收完成”。注释掉后端最后一个 yield，重启服务再跑一次。即使前两行文字都出现，也应得到“响应中断”。再把 prompt 换成空白串，应该在读取流之前看到 422。这里的 done 只证明传输协议完整，不能替代对答案和来源的核验。
+
+### 把模拟片段换成模型输出
+
+若已有可用的模型服务，可保留上面的路由、事件格式和客户端，只替换 gen 的内部逻辑。下面以已安装 Anthropic SDK、在服务端配置好密钥与可用模型名为前提，展示替换后的生成器片段。不要把密钥送到浏览器。
+
+```python
+import os
+from anthropic import AsyncAnthropic
+
+async def model_events(prompt):
+    async with AsyncAnthropic() as client:
+        async with client.messages.stream(
+            model=os.environ["CHAT_MODEL"],
+            max_tokens=1024,
+            messages=[{"role": "user", "content": prompt}],
+        ) as stream:
+            async for text in stream.text_stream:
+                yield frame("token", {"text": text})
+            final = await stream.get_final_message()
+            if final.stop_reason == "end_turn":
+                yield frame("done", {"complete": True})
+```
+
+路由中把 `StreamingResponse(gen(), …)` 的第一个参数改为 `model_events(body.prompt)`。本例只接受普通文本自然结束。达到输出上限等其他终止原因时，客户端不会收到成功标志。真实应用还应为截断和服务故障约定独立的错误事件，并在用户取消时释放上游资源。
 
 ## 10. WebSocket vs SSE vs Long Polling
 
@@ -274,7 +333,7 @@ async def chat_stream(body: ChatIn):
 | 偶尔有事（评论数刷新） | 短轮询 | 实现成本最低 |
 | 浏览器不支持 WS（极少） | Long Polling | fallback |
 
-SSE 优势常被低估：能复用 HTTP 中间件、CDN、鉴权；HTTP/2 下还能多路复用；Cloudflare / Nginx 默认放行。
+测试流式显示要经过实际代理链路。若直连时逐条到达，经代理后却一次性出现，先检查代理的响应缓冲和压缩，再测空闲时是否断连。HTTP/2 可以在同一连接上传输多个响应，但不能保证每次 yield 都立刻到达页面。
 
 ## 11. 文件上传 + 静态文件
 

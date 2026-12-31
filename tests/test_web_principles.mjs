@@ -40,6 +40,26 @@ test("SSE: 没有空行分隔的不完整尾事件绝不提前触发", () => {
   assert.deepEqual(parser.end(), [])
 })
 
+test("SSE: 流末 CR 是换行，但单个行尾不等于空行", () => {
+  for (const [text, complete] of [
+    ["data: ok\r", false],
+    ["data: ok\r\n", false],
+    ["data: ok\r\r", true],
+    ["data: ok\r\n\r", true],
+    ["data: ok\r\n\r\n", true],
+  ]) {
+    for (let cut = 0; cut <= text.length; cut++) {
+      const parser = createSseParser()
+      const got = [
+        ...parser.feed(text.slice(0, cut)),
+        ...parser.feed(text.slice(cut)),
+        ...parser.end(),
+      ]
+      assert.deepEqual(got, complete ? [{event: "message", data: "ok"}] : [])
+    }
+  }
+})
+
 test("RequestGate: R1 慢 R2 快时旧响应被忽略", () => {
   const gate = createRequestGate()
   let ui = ""

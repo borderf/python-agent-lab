@@ -67,7 +67,7 @@ React 协调（Reconciliation）靠元素的**类型 + key + 组件位置**判�
 
 很多初学者把 `useEffect` 当成“组件挂载/更新回调”，什么逻辑都往里塞，于是写出连环重渲染。
 
-正确心智模型是：**Effect 用于把 React 组件与外部系统（网络、WebSocket、浏览器存储、定时器、第三方 DOM 库）同步，并且要定义清理函数。**
+Effect 把已经提交的界面与网络、WebSocket、计时器等外部系统同步。若同步过程建立了连接、订阅或计时器，要返回对应的清理函数。像更新 document.title 这样的简单赋值，是否恢复旧值取决于页面要求，并非每个 effect 都需要清理。
 
 判断“该不该写 effect”的三问：
 1. 这个值能不能在渲染期间直接从已有 props/state 算出来？能就直接算（或 `useMemo` 缓存昂贵计算），不要 `useEffect` + `setState` 制造二次渲染。

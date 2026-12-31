@@ -25,7 +25,7 @@
 
 判断公式：**两个组件里有 ≥3 行 useEffect / useState 写得几乎一样** → 抽成 `useXxx`。
 
-类比：自定义 Hook = 「**逻辑乐高块**」。组件不再为"怎么订阅 / 怎么发请求 / 怎么读 storage"操心，调用一句 `useFetch(url)` 即可。
+类比：自定义 Hook = 「**逻辑乐高块**」。组件不再为"怎么订阅 / 怎么发请求 / 怎么读 storage"操心，通过 `useFetch(url, parse)` 指定数据地址和解析函数。
 
 **两条命名约定**：
 1. 必须以 `use` 开头（让 ESLint 能识别 Hook 规则）
@@ -36,7 +36,7 @@
 const [theme, setTheme] = useLocalStorage('theme', 'light')
 
 // 返回对象：字段多，按名字取（本课 useFetch 返回 { data, loading, error }）
-const { data, loading, error } = useFetch(url)
+const { data, loading, error } = useFetch(url, parse)
 ```
 
 ---
@@ -106,7 +106,8 @@ import { useState, useEffect } from 'react'
 
 interface State<T> { data: T | null; loading: boolean; error: Error | null }
 
-export function useFetch<T>(url: string) {
+// parse 放在组件外，或用稳定的函数引用，避免每次渲染都重新请求
+export function useFetch<T>(url: string, parse: (raw: unknown) => T) {
   const [state, setState] = useState<State<T>>({
     data: null, loading: true, error: null,
   })
@@ -119,7 +120,7 @@ export function useFetch<T>(url: string) {
     fetch(url, { signal: ctrl.signal })
       .then(r => {
         if (!r.ok) throw new Error(`HTTP ${r.status}`)
-        return r.json() as Promise<T>
+        return r.json().then((raw: unknown) => parse(raw))
       })
       .then(data => {
         if (active) setState({ data, loading: false, error: null })
@@ -133,13 +134,13 @@ export function useFetch<T>(url: string) {
       active = false
       ctrl.abort()
     }
-  }, [url])
+  }, [url, parse])
 
   return state
 }
 ```
 
-> 真实项目优先用 W04 的 **TanStack Query**，缓存、重试、并发都帮你处理了。这个 hook 是"懂原理"用的。
+先试一个最小解析函数 `function parseCount(x: unknown) { if (typeof x !== 'number') throw Error('需要数字'); return x }`，再用 `useFetch('/count', parseCount)`。让测试端点分别返回数字 3 和字符串 "3"，后者会进入错误分支。这个 Hook 只演示 GET。第 20 课的接口使用 POST，必须另传方法和请求体。第 45 课引入查询缓存后，解析步骤仍需保留。
 
 ---
 
@@ -502,14 +503,14 @@ export function RequireAuth({ children }: { children: React.ReactNode }) {
 
 ### ✅ Checklist
 - [ ] 写过 ≥3 个自定义 Hook
-- [ ] 知道 Context value 必须用 useMemo
+- [ ] 能解释 Context 值变化何时触发更新，并用测量决定是否稳定引用
 - [ ] 会拆分 Context 优化性能
 - [ ] 跑通 Theme + i18n + Auth 三件套
 - [ ] 理解"什么逻辑该抽 Hook，什么不该"
 
 ### 🐛 错误清单
 - "Cannot find Context" → 忘记用 Provider 包，或者 Provider 在子树外
-- 切主题时整个页面闪烁重渲 → value 没 useMemo
+- 切主题后出现意外重渲染，先区分主题值确实改变和无关状态导致的新对象。useMemo 只能避免后者的一部分开销。
 - 自定义 Hook 不工作 → 没以 use 开头，或写在条件里
 - 自定义 Hook 死循环 → 依赖数组里放了"每次新引用"的对象
 

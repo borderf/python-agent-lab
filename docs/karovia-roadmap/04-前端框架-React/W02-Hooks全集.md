@@ -190,9 +190,9 @@ useEffect(() => {
 ### 3.1 依赖数组三种写法
 
 ```tsx
-useEffect(() => { ... })          // 每次渲染都跑（几乎不用）
-useEffect(() => { ... }, [])      // 只在挂载时跑一次（StrictMode 会两次）
-useEffect(() => { ... }, [a, b])  // a 或 b 变就跑
+useEffect(() => { /* 同步 */ })          // 每次提交后
+useEffect(() => { /* 同步 */ }, [])      // 挂载时。开发环境根级 StrictMode 会额外执行一次 setup 和 cleanup 检查
+useEffect(() => { /* 同步 */ }, [a, b])  // 挂载后，以及 a 或 b 按 Object.is 比较发生变化时
 ```
 
 ### 3.2 清理函数
@@ -217,7 +217,7 @@ function Chat({ roomId }: { roomId: string }) {
 }
 ```
 
-如果忘写依赖，effect 里的 `roomId` 会**永远是第一次的值**——这是新人 80% bug 来源。
+把 `[roomId]` 换成 `[]`，组件从房间 A 切到房间 B 时不会为了 roomId 的变化重建订阅，仍然监听 A。若把整个依赖数组省略，效果正相反，每次提交后都会重新同步。保留 `[roomId]` 时，先用旧闭包断开 A，再用新闭包连接 B。参见 [React 对依赖和清理顺序的说明](https://react.dev/reference/react/useEffect)。
 
 ESLint 插件 `react-hooks/exhaustive-deps` 会自动报警。
 
@@ -433,6 +433,7 @@ export default function Search() {
   const [debounced, setDebounced] = useState('')
   const [list, setList] = useState<string[]>([])
   const [pending, startTransition] = useTransition()
+  const [loading, setLoading] = useState(false)
 
   // 防抖
   useEffect(() => {
@@ -441,10 +442,14 @@ export default function Search() {
   }, [q])
 
   useEffect(() => {
-    if (!debounced) { setList([]); return }
+    if (!debounced) { setList([]); setLoading(false); return }
+    setLoading(true)
     let cancelled = false
     fakeSearch(debounced).then(r => {
-      if (!cancelled) startTransition(() => setList(r))
+      if (!cancelled) {
+        setLoading(false)
+        startTransition(() => setList(r))
+      }
     })
     return () => { cancelled = true }
   }, [debounced])
@@ -452,12 +457,14 @@ export default function Search() {
   return (
     <div>
       <input value={q} onChange={e => setQ(e.target.value)} placeholder="搜水果" />
-      {pending && <span>搜索中…</span>}
+      <span role="status">{loading ? "搜索中…" : pending ? "更新列表…" : ""}</span>
       <ul>{list.map(x => <li key={x}>{x}</li>)}</ul>
     </div>
   )
 }
 ```
+
+这里的假请求只会成功，列表对应的是最后一次完成防抖的查询。loading 跟踪等待请求的时间，pending 跟踪 startTransition 包住的列表更新。请求完成之前还没有调用 startTransition，单独依赖 pending 会漏掉全部网络等待时间。真实请求的失败与清理见下一课。
 
 ### 🔧 动手 2：模态框
 
