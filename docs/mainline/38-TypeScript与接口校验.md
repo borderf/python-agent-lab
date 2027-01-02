@@ -1,6 +1,6 @@
 # 38 TypeScript 与接口校验
 
-> JavaScript 与浏览器　·　主课　·　本课焦点：拒绝伪造的引用结果　·　含验收约 4 小时
+> JavaScript 与浏览器　·　主课　·　本课焦点：拒绝伪造的引用结果　·　含验收约 4.5 小时
 
 ## 引子 · 编辑器保证有来源，用户却点开一个空链接。
 
@@ -302,7 +302,7 @@ console.log(reply.source.toUpperCase())  // 运行时 TypeError：JSON 里没有
 ```typescript
 type Status = "quote" | "unknown" | "unavailable";
 
-function isReply(value: unknown): value is { status: Status } {
+function hasKnownStatus(value: unknown): value is { status: Status } {
   return (
     typeof value === "object" && value !== null &&
     "status" in value &&
@@ -312,13 +312,13 @@ function isReply(value: unknown): value is { status: Status } {
 }
 
 const parsed: unknown = JSON.parse('{"status":"quote"}');
-if (isReply(parsed)) {
+if (hasKnownStatus(parsed)) {
   // 在这个分支里，TS 把 parsed 收窄为 { status: Status }
   console.log(parsed.status);
 }
 ```
 
-`examples/principles_web.mjs` 提供了可运行的 `narrowReply`（连可选 `error_code` 与返回字段约束一起校验），并由 Node 原生测试覆盖。
+这里故意让缺少 source 的引用通过第一层检查。它只能证明状态名合法，不能据此显示链接。`examples/principles_web.mjs` 提供了可运行的 `narrowReply`（连可选 `error_code` 与返回字段约束一起校验），并由 Node 原生测试覆盖。
 
 #### 结构化类型与收窄
 
@@ -461,25 +461,51 @@ node --test tests/test_web_principles.mjs
 
 ### 专项练习 · 把协议错误和业务结果分开
 
+第 20 课的 `POST /ask` 返回普通 JSON。用 `question` 作为请求字段，先检查 HTTP 状态，再读响应体。用空白问题触发的 422 是入参错误。相反，模型供应方返回 429 时，本仓库的服务台会把故障转换成 HTTP 200 的 `unavailable`，并保留 `rate_limited`。只判断 `response.ok` 会漏掉第二种情况。
+
+下面的解析器对应 `examples/helpdesk.py` 当前返回的完整 Answer 结构。先校验，再只把界面需要的字段交给显示层。可在单独的 TypeScript 文件中运行。
+
 ```ts
+type ErrorCode = "rate_limited" | "forbidden" | "timeout" | "invalid_output" | "upstream_error"
 type Reply =
   | {status: "quote", source: string, text: string}
-  | {status: "unknown" | "unavailable"}
+  | {status: "unknown"}
+  | {status: "unavailable", error_code: ErrorCode, retryable: boolean}
+
+function isErrorCode(x: unknown): x is ErrorCode {
+  return x === "rate_limited" || x === "forbidden" || x === "timeout" ||
+         x === "invalid_output" || x === "upstream_error"
+}
 
 function parseReply(value: unknown): Reply {
-  if (!value || typeof value !== "object" || !("status" in value))
-    throw Error("响应缺少状态")
-  if (value.status === "unknown" || value.status === "unavailable")
-    return {status: value.status}
-  if (value.status === "quote" &&
-      "source" in value && typeof value.source === "string" && value.source.trim() &&
-      "text" in value && typeof value.text === "string" && value.text.trim())
-    return {status: "quote", source: value.source, text: value.text}
-  throw Error("来源或原文缺失")
+  if (!value || typeof value !== "object" || Array.isArray(value) ||
+      !("status" in value) || !("source" in value) || !("text" in value) ||
+      !("error_code" in value) || !("retryable" in value))
+    throw Error("响应字段不完整")
+
+  const {status, source, text, error_code, retryable} = value
+  if (status === "quote" && typeof source === "string" && source.trim() &&
+      typeof text === "string" && text.trim() && error_code === null && retryable === false)
+    return {status, source, text}
+  if (source !== null || text !== "") throw Error("无效的引用数据")
+  if (status === "unknown" && error_code === null && retryable === false)
+    return {status}
+  if (status === "unavailable" && isErrorCode(error_code) && typeof retryable === "boolean")
+    return {status, error_code, retryable}
+  throw Error("状态与错误字段不匹配")
 }
+
+const sample = {
+  status: "unavailable", source: null, text: "",
+  error_code: "rate_limited", retryable: true
+}
+const reply = parseReply(sample)
+if (reply.status === "unavailable") console.log(reply.error_code, reply.retryable)
 ```
 
-为什么 `as Reply` 不够？它不会检查实际字节。试传 `{status:"quote",source:null}`。如果误显示“无资料”，接口故障就被统计成知识缺口，运营会去补一份已经存在的文档。
+这次应输出 `rate_limited true`。保留其他字段，只把状态改为 `quote`，解析应抛错。再把状态设为 `unknown`、错误码设为 null、可重试设为 false，才是一次有效的“无资料”。可以重试表示允许用户稍后再试，不能让页面立即无限循环重发。
+
+`examples/principles_web.mjs` 里的 narrowReply 演示了另一种边界，允许省略某些字段，并拒绝未知字段。这里为了检查完整后端响应，要求五个字段都出现，并对状态组合做更严格的检查。接入项目时要与后端共同决定是否允许新增字段。
 
 <details>
 <summary>速查 · 模板字面量类型（用到再查）</summary>

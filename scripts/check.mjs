@@ -39,7 +39,7 @@ function structureLines(md, label) {
 }
 
 const milestones = []
-let stageDeliveries = 0
+const deliveries = new Set()
 for (const [index, entry] of lessons.entries()) {
   const body = readFileSync("docs" + entry.link + ".md", "utf8")
   assert.ok(entry.link.startsWith("/mainline/" + String(index + 1).padStart(2, "0") + "-"))
@@ -83,12 +83,12 @@ for (const [index, entry] of lessons.entries()) {
   const acceptLine = vis.indexOf("## 本课验收")
   assert.ok(vis.slice(reviewLine, acceptLine).some(l => l.startsWith("**自测 1 · ")), entry.link + " 闭卷复盘缺少可见自测题")
 
-  const isDeep = /^> .*　·　深入　·　/.test(vis.slice(0, 5).join("\n"))
+  const isDeep = /^> .*　·　深入　·　/m.test(vis.slice(0, 5).join("\n"))
   const wantStage = postH2.includes("## 阶段交付")
   assert.deepEqual(postH2, ["## 闭卷复盘", "## 本课验收", ...(wantStage ? ["## 阶段交付"] : [])],
     entry.link + " 闭卷复盘之后的 H2 结构不符")
   if (wantStage) {
-    stageDeliveries += 1
+    deliveries.add(entry.link)
     assert.ok(!isDeep, entry.link + " 阶段交付不应放在深入选读课")
   }
 
@@ -115,7 +115,15 @@ for (const [index, entry] of lessons.entries()) {
     ...(lessons[index + 1] ? [local(lessons[index + 1])] : [])
   ], entry.link)
 }
-assert.equal(stageDeliveries, 8, "阶段交付必须恰好出现在 8 个主课里程碑课次上")
+const homepage = readFileSync("docs/index.md", "utf8")
+const stageRows = homepage.split(/\r?\n/).filter(line => /^\| \d+–\d+ \|/.test(line))
+assert.equal(stageRows.length, course.length, "首页应列出每个阶段")
+for (const [i, group] of course.entries()) {
+  const targets = group.items.filter(item => deliveries.has(item.link))
+  assert.equal(targets.length, 1, group.text + " 应有且仅有一次阶段交付")
+  const links = [...stageRows[i].matchAll(/\]\(\.(\/mainline\/[^)]+)\.md\)/g)].map(m => m[1])
+  assert.deepEqual(links, [group.items[0].link, targets[0].link], group.text + " 首页入口与交付课不一致")
+}
 const project = readFileSync("docs/project/index.md", "utf8")
 const plan = [...project.matchAll(/^\| (V\d\.\d) \| [^|]+ \| 第 (\d+) 课 \|/gm)]
   .map(([, version, lesson]) => [version, Number(lesson)])

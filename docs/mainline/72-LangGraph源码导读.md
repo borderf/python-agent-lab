@@ -1,6 +1,6 @@
 # 72 LangGraph源码导读
 
-> Agent、工具与可靠执行　·　深入　·　本课焦点：用源码解释重放　·　首轮约 1 小时，精读约 3 小时
+> Agent、工具与可靠执行　·　深入　·　本课焦点：用源码解释重放　·　首轮约 1 小时，精读约 2.5 小时
 
 ## 引子 · 从源码怎么判断一段代码会不会执行两次？
 
@@ -32,45 +32,22 @@ print(inspect.getsourcefile(interrupt), inspect.getsourcelines(interrupt)[1])
 
 ### 准备工作
 
-```bash
-git clone https://github.com/langchain-ai/langgraph.git
-cd langgraph
-git checkout v0.2.x  # 选个稳定 tag，避免主干太动
-code .  # VS Code 或 Cursor，方便跳转
+在本项目环境里安装的是 `langgraph==1.2.20`。先定位实际导入的实现，避免把旧版文件树当成当前源码。以下代码只读文件，不调用模型。
+
+```python
+import inspect
+from importlib.metadata import version
+from langgraph.graph import StateGraph
+from langgraph.pregel import Pregel
+from langgraph.types import interrupt
+from langgraph.checkpoint.memory import InMemorySaver
+
+print(version("langgraph"))
+for fn in (StateGraph.compile, Pregel.stream, interrupt, InMemorySaver.put):
+    print(fn.__qualname__, inspect.getfile(fn), inspect.getsourcelines(fn)[1])
 ```
 
-库结构（核心包 `libs/langgraph/langgraph/`）：
-
-```
-graph/
-  __init__.py
-  state.py      # StateGraph, CompiledStateGraph
-  graph.py      # 基类
-  message.py    # MessagesState 等便捷类
-pregel/
-  __init__.py
-  loop.py       # 主循环（PregelLoop）
-  read.py       # PregelRead（节点读 channel）
-  write.py      # PregelWrite（节点写 channel）
-  _runner.py    # 任务调度器
-  io.py         # 输入输出处理
-  algo.py       # superstep 算法
-channels/
-  base.py
-  last_value.py
-  topic.py
-  binop.py
-  context.py
-checkpoint/
-  base.py
-  memory.py
-  serde/
-prebuilt/
-  chat_agent_executor.py  # create_react_agent 的实现
-  tool_node.py
-```
-
-阅读心法：**先 demo 再源码**。先用框架跑通最小例子，再把那个例子的执行流程"在源码里走一遍"。
+先跑 `python -m examples.approval_lab`，再对照输出中的函数。记录哪里保存了状态、谁把决定送回节点，以及什么条件下业务才真的提交。公共入口可以在练习里使用，后面以下划线开头的内部模块只用作这个版本的阅读路标。
 
 <details>
 <summary>按需展开 · 为什么读源码</summary>
@@ -89,26 +66,9 @@ prebuilt/
 <details>
 <summary>按需展开 · 阅读路线推荐</summary>
 
-按这个顺序读最好懂：
+从第 3 节图的 `invoke` 开始，记下它如何进入流式执行入口。接着找 `pregel/_algo.py` 中的 prepare_next_tasks 和 apply_writes。一个读取本轮之前的状态，一个让更新对后续步骤可见。最后在检查点保存器中追踪 put 与 put_writes 各保存什么。
 
-1. `graph/state.py` 的 `StateGraph` 类（30 分钟）
-2. `pregel/__init__.py` 的 `Pregel` 类签名（10 分钟，先认识接口）
-3. `pregel/loop.py` 的 `tick`（重点，1 小时）
-4. `pregel/algo.py` 的 `prepare_next_tasks` 和 `apply_writes`（1 小时）
-5. `channels/last_value.py` + `topic.py`（30 分钟）
-6. `checkpoint/base.py` 和 `memory.py`（30 分钟）
-7. `prebuilt/chat_agent_executor.py`（看官方 ReAct 怎么写，0.5 小时）
-8. `pregel/_runner.py`（最难，留到最后）
-
-
-**关键 commit 推荐**
-
-
-- 加入 Pregel 模型的初版 commit（搜 commit message "pregel"）
-- 引入 interrupt 的 commit
-- v0.2 里 Send / Command 的引入
-
-不必每行都懂，**先看主线，跳过细枝末节**。
+若搜索不到某个内部文件，回到第 2 节用 inspect 定位。比起记目录结构，能把本地版本的调用路径与一次实验对应起来更有价值。
 
 </details>
 
@@ -118,56 +78,50 @@ prebuilt/
 
 #### add_node 做了什么
 
-打开 `graph/state.py` 找 `def add_node`：
+先不运行图，验证节点注册与业务执行发生在不同时间。
 
 ```python
-def add_node(self, node, action=None, *, metadata=None, input=None, retry=None):
-    if isinstance(node, str):
-        name, action = node, action
-    else:
-        action = node
-        name = getattr(action, "name", None) or action.__name__
-    self.nodes[name] = StateNodeSpec(
-        runnable=coerce_to_runnable(action),
-        metadata=metadata or {},
-        input=input or self.schema,
-        retry_policy=retry,
-    )
+from typing import TypedDict
+from langgraph.graph import StateGraph, START, END
+
+class State(TypedDict):
+    count: int
+
+entered = []
+def increment(state: State):
+    entered.append(state["count"])
+    return {"count": state["count"] + 1}
+
+builder = StateGraph(State)
+builder.add_node("increment", increment)
+assert entered == []
 ```
 
-关键：所有 node 被包成 `Runnable`（LangChain 的统一抽象，提供 invoke / batch / stream / astream）。
+在 `graph/state.py` 跟进 `add_node`，找出输入函数如何被转换为可调度对象、如何保存在构图器里。注册后 entered 仍为空，业务函数尚未运行。
 
 #### add_edge / add_conditional_edges
 
-`edges` 存 set 自动去重普通边；`branches[source][name] = Branch` 存条件边（同名分支再写会静默覆盖，名字别重）。Branch 含 `condition`（执行时才调的路径函数）、`ends`（返回键到节点名映射）和 `then`。只存拓扑的好处：编译期检查节点名拼错与入口缺失、`draw_mermaid()` 自动生成流程图、同一张拓扑兼容 invoke/ainvoke/stream。
+接着上一段代码，先把执行顺序写进图里。若需要根据输入决定路径，再读 `add_conditional_edges` 如何保存分支条件。
+
+普通边和条件边都先记录在构图器上。当前安装版本会检查同一来源节点下的分支名，重复注册同名条件分支会抛出 ValueError。用两个名称不同的路由函数，或者把选择逻辑合成一个明确的条件返回值。
 
 ```python
-self.edges.add((source, target))  # 普通边
-self.branches[source][name] = Branch(condition, ends, then)  # 条件边
+builder.add_edge(START, "increment")
+builder.add_edge("increment", END)
+assert entered == []
 ```
-
-存的是「图的拓扑」，没有任何执行逻辑。
 
 #### compile 的产物
 
 ```python
-def compile(self, checkpointer=None, interrupt_before=None, interrupt_after=None, ...):
-    self._validate()
-    return CompiledStateGraph(
-        builder=self,
-        nodes={k: PregelNode(...) for k, v in self.nodes.items()},
-        channels=self._build_channels(),
-        ...
-    )
+app = builder.compile()
+assert entered == []
+assert app.invoke({"count": 4})["count"] == 5
+assert entered == [4]
+print(type(app).__name__)
 ```
 
-`CompiledStateGraph` 才是真正可跑的对象，继承自 `Pregel`。它做了：
-
-- 把每个 node 变成 `PregelNode`（含 channels_in / channels_out / triggers / writers）
-- 把 state schema 变成 channels（每个字段一个 channel）
-- 把边变成 channel 订阅关系
-
-记住：**StateGraph 是搭积木，CompiledStateGraph / Pregel 才是引擎**。
+第一次变化发生在 invoke。沿着 compile 阅读时只找三件事，检查入口和边、将状态字段关联到通道、把节点与触发它们的条件交给运行时。它返回可执行图，编译过程本身不会替你跑一次查询。
 
 ### Pregel 模型简介
 
@@ -188,47 +142,30 @@ loop:
 
 - 同步屏障让并行执行可预测（不会出现"A 还没跑完，B 就读到一半数据"）
 - 容易做 checkpoint（每个 superstep 之间状态一致）
-- 容易做 streaming（一个 superstep 一个事件）
+- 流式事件和调度步骤粒度不同。例如同一步中两个节点分别返回更新，updates 模式就可能产生两条事件
 
 ### Pregel 在 LangGraph 中的实现
 
 #### 主循环 PregelLoop
 
-`pregel/loop.py`，简化伪代码：
+在本课版本中，从 `pregel/main.py` 的 stream 入口追到 `pregel/_loop.py` 和 `pregel/_runner.py`。下面把循环、调度器和通道三个对象的动作合在一起描述，方便画时序图。
 
-Pregel 一次 `tick()` 是一个超级步：按 channel 版本与 `versions_seen` 差异算本轮任务，无任务返回 False 让外层 while 自然退出；任务并发跑但写入先攒在 task.writes，步末统一 apply 再升版本存 checkpoint。统一写入保证结果不依赖先后完成顺序；因此同轮两个并行任务写同一默认 LastValue 字段会报 `InvalidUpdateError`（需配 reducer）。
+观察两个并行任务时，区分单个节点返回的更新与步骤边界的合并。同步边界决定可见性，合并规则决定冲突怎样处理。例如两个任务同时写默认 LastValue 字段，会出现 InvalidUpdateError。
 
-```python
-class PregelLoop:
-    async def tick(self) -> bool:
-        # 1. 选出本轮要跑的 task
-        self.tasks = prepare_next_tasks(
-            self.checkpoint, self.channels, self.nodes, self.step,
-        )
-        if not self.tasks:
-            return False  # 没活了，退出
-        # 2. 执行（可并发）
-        async for fut in run_with_retry(self.tasks):
-            await self.put_writes(fut.id, fut.writes)
-        # 3. 应用写入到 channels（同步屏障）
-        apply_writes(self.checkpoint, self.channels, self.tasks)
-        # 4. 持久化 checkpoint
-        if self.checkpointer:
-            await self.checkpointer.aput(self.config, self.checkpoint, ...)
-        self.step += 1
-        return True
+```text
+读取检查点或初始输入
+重复执行直到没有待调度的任务
+    根据当前通道状态与待派发动作选出任务
+    启动本轮任务，记录各自的写入
+    在步骤边界合并更新，安排后续步骤
+    若配置检查点，跟踪状态快照与待合并的任务写入
 ```
 
-外层：
-
-```python
-while await self.tick():
-    pass
-```
+检查点可采用不同持久化时机。图中某个任务结束、更新对下一步可见、写入已可靠保存，是三个需要分别验证的时点。
 
 #### PregelExecutableTask
 
-同一节点被 `Send` 扇出 5 次对应 5 个不同 `id`/`input` 的 task 实例。`writes` 缓冲本实例写入步末统一应用，`triggers` 用于更新 `versions_seen`。核心是确定性 `id`：已完成写入按 id 记入 checkpoint_writes，中途崩溃重启时凭它认出已完成的 3 个不重跑、只补剩余 2 个；`path` 区分嵌套子图命名空间。
+同一个节点收到五份 Send，可以产生五个输入不同的任务。恢复时要核对哪些任务写入已经留在保存器中。仅靠任务编号无法判断外部数据库是否提交成功，业务写入仍要单独去重。
 
 ```python
 @dataclass
@@ -247,7 +184,7 @@ class PregelExecutableTask:
 
 #### prepare_next_tasks
 
-`pregel/algo.py`：
+`pregel/_algo.py`：
 
 - 看每个节点 `triggers`（订阅的 channel）有没有"被更新过"
 - 有更新 → 该节点入选本轮 task
@@ -276,16 +213,28 @@ class LastValue(BaseChannel):
 
 #### Topic
 
-`channels/topic.py`：append 模式，所有写入都保留。`messages` 字段就是 Topic（叫 `add_messages`）。
+在本课版本中，Topic 默认只保留当前步骤传入的值。给它设置 `accumulate=True`，才能跨步骤累积。下面的实验同时比较两种行为。
 
-`update(values)` 返回 True 表示值变了，框架才 bump 版本触发订阅节点（乱返 False 会写了不更新）。`Topic` 纯 `extend` 追加。精确纠偏：messages 的 `add_messages` 底层其实是 `BinaryOperatorAggregate` 而非纯 Topic——它多做同 ID 消息更新和类型转换，而 Topic 重复值也照加两份。
+试着再调用一次 `channel.update([])`。默认模式会清掉上一步的值，累积模式保留此前记录。两者都不提供按消息 ID 更新的语义。
 
 ```python
-class Topic(BaseChannel):
-    def update(self, values):
-        self.values.extend(values)
-        return True
+from langgraph.channels import Topic
+from langgraph.graph.message import add_messages
+from langchain_core.messages import HumanMessage
+
+for accumulate in (False, True):
+    channel = Topic(str, accumulate=accumulate)
+    channel.update(["旧"])
+    channel.update(["新"])
+    print(channel.get())  # 分别得到 ['新']、['旧', '新']
+
+old = HumanMessage(id="q1", content="原问题")
+new = HumanMessage(id="q1", content="更正后的问题")
+merged = add_messages([old], [new])
+assert len(merged) == 1 and merged[0].content == "更正后的问题"
 ```
+
+MessagesState 使用 add_messages 归并消息。相同 ID 的更新会替换已有条目，新的 ID 才会追加。若把所有更新简单拼接，修订过的旧问题就会再次进入模型上下文。
 
 #### BinaryOperatorAggregate
 
@@ -295,6 +244,7 @@ class Topic(BaseChannel):
 
 ```python
 from operator import add
+from typing import Annotated
 counter: Annotated[int, add]   # 多个写入会被加起来
 ```
 
@@ -311,14 +261,11 @@ counter: Annotated[int, add]   # 多个写入会被加起来
 <details>
 <summary>按需展开 · 流式实现</summary>
 
-`Pregel.astream`：
+沿用第 3 节的单节点图，用相同输入运行两次，先逐条打印两种模式的结果。每次都会重新执行节点，因此这里限定为本地计数练习。
 
 ```python
-async def astream(self, input, config=None, *, stream_mode="values"):
-    async with PregelLoop(...) as loop:
-        while await loop.tick():
-            for chunk in loop.output(stream_mode):
-                yield chunk
+for mode in ("updates", "values"):
+    print(mode, list(app.stream({"count": 4}, stream_mode=mode)))
 ```
 
 stream_mode 几种：
@@ -359,29 +306,26 @@ def node(state):
 
 #### 数据模型
 
-`channel_values` 存各通道当前真实值，`channel_versions` 记各通道版本号，`versions_seen` 记每个节点上次消费时的版本表——调度就是对比“某节点订阅通道的当前版本 > 它见过的版本”则触发它，跑完更新它的 seen，普通边/分支/循环统一这一套规则。`pending_sends` 存未消费的分发任务防崩溃丢并行派发；配合另存的 checkpoint_writes 记录已完成任务写入，才能做到恢复不重不漏。
+在保存器里分别查看快照与 pending_writes。前者用于重建已保存的状态，后者可以保留同一轮中已经完成的任务写入。恢复时是否重复执行外部操作仍取决于持久化时点与业务幂等设计。
 
 ```python
-class Checkpoint(TypedDict):
-    v: int
-    id: str           # 当前 checkpoint id
-    ts: str           # ISO 时间
-    channel_values: dict
-    channel_versions: dict
-    versions_seen: dict[node, dict[channel, version]]
-    pending_sends: list
+from langgraph.checkpoint.base import Checkpoint, CheckpointTuple
+print(sorted(Checkpoint.__annotations__))
+print(CheckpointTuple._fields)
 ```
+
+先在 Checkpoint 中找内容、版本和已消费版本，再在保存器返回的 CheckpointTuple 里找 parent_config 与 pending_writes。不要把旧版的 pending_sends 字段硬套到当前类型上。
 
 #### 父子关系
 
-每个 checkpoint 通过 `parent_checkpoint_id` 指向上一个，形成链。同一个 thread 是一条链，分叉（fork）会产生子链——这就是 time-travel debugging 的基础。
+保存器可以通过父配置记录前一份快照。在有检查点的图上遍历 `app.get_state_history(config)`，对照快照的 config 和 parent_config，观察从同一个历史位置重新运行时产生的分支。外部业务数据不会随图状态一起回退。
 
 #### 存储后端
 
 - `MemorySaver`：内存（开发用）
 - `SqliteSaver` / `AsyncSqliteSaver`：单机持久化
 - `PostgresSaver`：生产
-- 字段：`checkpoints` 表 + `writes` 表（增量写入，避免每次复制全量 state）
+- 查看具体保存器的建表和写入实现，快照、任务写入以及序列化数据的存储布局因后端而异。
 
 #### 序列化
 
@@ -409,23 +353,19 @@ class Checkpoint(TypedDict):
 
 #### 加注释
 
-fork 一份 langgraph，在 `pregel/_runner.py` 的每个函数 / 关键分支加中文注释。例：
+先在 `pregel/_runner.py` 查找调用点，再定位处理重试的函数。用下列代码确认定义所在模块和参数，避免把调用方与实现方混为一谈。
 
 三条注释抓意图：指数退避给过载服务恢复时间；只重试超时/429 等瞬时错误（401 密钥错、参数错重试白花钱）；`GraphInterrupt` 永不重试——它是 `interrupt()` 故意抛出的“暂停存档等审批”控制流信号不是故障，若被笼统 except 当失败重试会反复中断永远进不了等待审批状态（CancelledError 同理不能吞）。读源码写注释用四问：谁调用我、我改哪状态、哪些分支提前抛/返回、崩了谁保证幂等。
 
 ```python
-async def arun_with_retry(task, retry_policy, ...):
-    """
-    带重试地跑一个 task。
-    设计点：
-    - 每次重试前 sleep 指数退避
-    - 只对 retry_policy.retry_on 中的异常重试
-    - GraphInterrupt 永远不重试（语义错误）
-    """
-    ...
+import inspect
+from langgraph.pregel._retry import arun_with_retry
+
+print(inspect.getfile(arun_with_retry))
+print(inspect.signature(arun_with_retry))
 ```
 
-PR 不一定能合并（项目主语为英文），但你的注释版可以放自己 GitHub 仓库。
+在阅读笔记中回答两件事。普通异常在哪一步决定是否重试？表示暂停的中断又在哪里交还给图的调度器？在本地练习上打断点即可。
 
 #### 写博客
 
@@ -444,7 +384,7 @@ PR 不一定能合并（项目主语为英文），但你的注释版可以放�
 2. 给一个最小 demo（2 个节点，1 条边）打断点，单步看 PregelLoop 是怎么跑的
 3. 自己实现一个最简版 LastValue Channel（10 行），跑通一个 toy 状态机
 4. 用 SqliteSaver 跑同一个 graph，停下来，重启进程恢复 → 观察 thread / checkpoint 表的变化
-5. 把你的注释版 fork push 到 GitHub，README 写阅读顺序
+5. 在本地 README 记录版本、源码路径与复现实验的命令
 
 ## 专题深化与配套实验
 

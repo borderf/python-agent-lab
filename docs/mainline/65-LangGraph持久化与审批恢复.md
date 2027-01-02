@@ -1,6 +1,6 @@
 # 65 LangGraph 持久化与审批恢复
 
-> Agent、工具与可靠执行　·　主课　·　本课焦点：从崩溃窗口推导幂等需求　·　含验收约 4 小时
+> Agent、工具与可靠执行　·　主课　·　本课焦点：从崩溃窗口推导幂等需求　·　含验收约 4.5 小时
 
 ## 引子 · 员工已经收到工单号，流程却显示还没完成。
 
@@ -24,11 +24,21 @@ Checkpointer 在图执行过程中保存状态快照。内存版仅适合当前�
 
 ```python
 from langgraph.checkpoint.memory import MemorySaver
+from langgraph.graph import StateGraph, MessagesState, START, END
+
+graph = StateGraph(MessagesState)
+graph.add_node("echo", lambda state: {
+    "messages": [{"role": "assistant", "content": state["messages"][-1].content}]
+})
+graph.add_edge(START, "echo")
+graph.add_edge("echo", END)
 app = graph.compile(checkpointer=MemorySaver())
 
 config = {"configurable": {"thread_id": "user-42"}}
-app.invoke({"messages": [...]}, config=config)
-# 同一 thread_id 再 invoke，会接着上次跑
+for question in ("去哪申请", "需要谁批准"):
+    result = app.invoke({"messages": [{"role": "user", "content": question}]}, config=config)
+assert len(result["messages"]) == 4
+# 已结束的图收到新输入，会沿用已有状态开启下一轮。恢复待审批节点则要发送 Command。
 ```
 
 #### SQLite（本地持久化）
@@ -40,7 +50,8 @@ from langgraph.checkpoint.sqlite import SqliteSaver
 import sqlite3
 
 saver = SqliteSaver(sqlite3.connect("agent.db", check_same_thread=False))
-app = graph.compile(checkpointer=saver)
+sqlite_app = graph.compile(checkpointer=saver)
+# 用完 sqlite_app 后关闭 saver.conn，释放数据库连接。
 ```
 
 #### Postgres（生产）
@@ -48,10 +59,14 @@ app = graph.compile(checkpointer=saver)
 `PostgresSaver` 存共享库供多实例读同一 `thread_id`，`setup()` 首次建表（幂等）。注意版本差异：`from_conn_string` 有的版本返回实例、新版是上下文管理器（或传 `ConnectionPool` 连接池防高并发抢单根连接）。密码走环境变量；checkpoints 表增长快需定期清理旧记录。
 
 ```python
+import os
 from langgraph.checkpoint.postgres import PostgresSaver
-saver = PostgresSaver.from_conn_string("postgresql://user:pwd@host/db")
-saver.setup()  # 首次建表
-app = graph.compile(checkpointer=saver)
+
+# 选做，需要额外安装 Postgres 保存器并配置隔离测试库。
+with PostgresSaver.from_conn_string(os.environ["DB_URI"]) as saver:
+    saver.setup()
+    pg_app = graph.compile(checkpointer=saver)
+    # 在连接有效期间调用 pg_app。
 ```
 
 #### 时间旅行
@@ -59,13 +74,11 @@ app = graph.compile(checkpointer=saver)
 `get_state_history` 返回从新到旧的历史快照（`[0]` 最新），挑一条的 `config` 传给 `invoke(None, config=...)` 表示不带新输入、从该历史点分叉重跑后面节点（不物理删旧记录）。核心边界：只能回滚图内状态，外部世界不倒带——重跑第 7 步退款节点会**再退一次钱**，已提交 SQL 和已发邮件也收不回，模型重采样结果也可能不同。调试回放须在测试环境 mock 副作用工具响应，或业务接口做幂等。
 
 ```python
-# 列出所有 checkpoint
-for snap in app.get_state_history(config):
-    print(snap.config["configurable"]["checkpoint_id"], snap.values)
-
-# 回到任意一个
-target = list(app.get_state_history(config))[3]
-app.invoke(None, config=target.config)  # 从那一步重跑
+# 用上面的内存图，在还有 echo 待执行的位置重放
+history = list(app.get_state_history(config))
+target = next(snap for snap in history if "echo" in snap.next)
+print(target.next, target.config["configurable"]["checkpoint_id"])
+app.invoke(None, config=target.config)
 ```
 
 恢复检查点能重建已保存的图状态。它无法把数据库、时钟或外部模型一起倒回去。调试时固定输入并回放保存的工具响应，写操作改用隔离的测试环境，同时记录哪些步骤再次执行。
@@ -91,7 +104,19 @@ app.invoke(None, config=target.config)  # 从那一步重跑
 复杂 Agent 经常嵌套：主图里某一步本身就是另一张图。
 
 ```python
-# 子图：研究小工
+from typing import TypedDict
+from langgraph.graph import StateGraph, START, END
+
+def search_node(state):
+    return {"answer": "F2" if "VPN" in state["question"] else ""}
+
+def summarize_node(state):
+    return {"answer": state["answer"] or "缺少依据"}
+
+def polish_node(state):
+    return {"final": "检索结果：" + state["answer"]}
+
+# 共享 question 和 answer，final 只在主图里出现
 class ResearchState(TypedDict):
     question: str
     answer: str
@@ -117,55 +142,74 @@ mg.add_edge(START, "research")
 mg.add_edge("research", "polish")
 mg.add_edge("polish", END)
 main_app = mg.compile()
+assert main_app.invoke({"question": "申请 VPN"})["final"] == "检索结果：F2"
 ```
 
-**状态自动按字段名映射**——主图和子图共有的字段会传递。如果字段名不同，用 `add_node("research", research_subgraph, input_keys=..., output_keys=...)` 显式映射。
+主图和子图可以通过共享字段传递状态。若主图使用 query 和 summary，而子图使用 question 和 answer，就用一个普通节点做输入与输出转换，再把这个节点注册到主图中。
+
+```python
+def adapt(state):
+    result = research_subgraph.invoke({"question": state["query"]})
+    return {"summary": result["answer"]}
+
+assert adapt({"query": "VPN"}) == {"summary": "F2"}
+```
 
 </details>
 
 <details>
 <summary>按需展开 · 并行节点（fan-out / fan-in）</summary>
 
-只要从一个节点连出**多条边到不同节点**，它们就并行执行。
+假设已有 split、三种翻译节点与 merge。先让 split 触发三个可以并行调度的分支。若合并依赖三个结果都已产生，在同一条边上列出全部前置节点。
 
 ```python
 g.add_edge("split", "translate_en")
 g.add_edge("split", "translate_jp")
 g.add_edge("split", "translate_es")
-# 三条边后再汇合
-g.add_edge("translate_en", "merge")
-g.add_edge("translate_jp", "merge")
-g.add_edge("translate_es", "merge")
+g.add_edge(["translate_en", "translate_jp", "translate_es"], "merge")
 ```
 
-`merge` 节点只会**等三个都跑完**才执行（同步屏障）。
+如果分别连三条到 merge 的边，同一个步骤结束的分支可能看起来恰好一起汇合。但某一路多了一个校验节点时，较短路径可能提前触发合并。让每个分支都能走到指定的前置节点，才能使用这个等待条件。
 
 </details>
 
 <details>
 <summary>按需展开 · Send API：动态 fan-out</summary>
 
-并行边数**写死**。如果运行时才知道要派多少个 worker，用 `Send`：
+如果运行时才知道有几份资料需要核对，把派发逻辑写成条件边的路由函数。普通节点返回状态更新，路由函数返回 Send 列表。下面的例子可以单独执行。
 
 ```python
+from operator import add
+from typing import Annotated, TypedDict
+from langgraph.graph import StateGraph, START, END
 from langgraph.types import Send
 
-def orchestrator(state):
-    # LLM 拆任务返回 N 个子任务，N 不定
-    subtasks = decompose(state["goal"])
-    # 关键：返回一个 list[Send]
-    return [Send("worker", {"task": t}) for t in subtasks]
+class Batch(TypedDict):
+    documents: list[str]
+    hits: Annotated[list[str], add]
+    result: list[str]
 
-g.add_node("orchestrator", orchestrator)
-g.add_node("worker", worker_node)
-g.add_node("merge", merge_node)
-g.add_edge(START, "orchestrator")
-g.add_conditional_edges("orchestrator", lambda s: "merge")  # 也可省
-g.add_edge("worker", "merge")  # 所有 worker 都汇到 merge
+def dispatch(state):
+    return [Send("worker", {"doc": d}) for d in state["documents"]] or "merge"
+
+def worker(state):
+    return {"hits": [state["doc"]]}
+
+def merge(state):
+    return {"result": sorted(set(state["hits"]))}
+
+g = StateGraph(Batch)
+g.add_node("worker", worker)
+g.add_node("merge", merge)
+g.add_conditional_edges(START, dispatch, ["worker", "merge"])
+g.add_edge("worker", "merge")
 g.add_edge("merge", END)
+batch = g.compile()
+assert batch.invoke({"documents": ["F2", "F1", "F2"], "hits": []})["result"] == ["F1", "F2"]
+assert batch.invoke({"documents": [], "hits": []})["result"] == []
 ```
 
-`Send(node_name, partial_state)` 表示"派一个 worker 实例，初始 state 是这个"。**这是 Orchestrator-Workers 模式的官方实现**。
+每个 worker 只接收它自己的 doc，返回一份增量。用 add 合并 hits，再在 merge 里去重并排序。空列表没有 worker 可以触发后续边，因此路由函数直接选择 merge。
 
 </details>
 
@@ -175,35 +219,43 @@ g.add_edge("merge", END)
 
 ### Human-in-the-Loop：interrupt
 
-危险操作前暂停等人：
+把中断前后的事件写入本地列表。这里仅记录模拟审批，不产生交易。先猜执行完成后列表里有几个“进入”。
 
-`interrupt` 靠中断存状态并在恢复时**从头重跑该节点**（这次 interrupt 返回 resume 值）。所以 interrupt 之前的代码会跑两遍——发短信、插库等副作用必须放在 interrupt 成功返回之后，前面只放幂等或只读操作。恢复传 `Command(resume="approve")` 配同一 `thread_id` 和 Checkpointer。
+恢复时会重新进入含 `interrupt` 的节点。第一次执行停在审批处，第二次在同一位置取得 `Command(resume=True)` 传来的布尔值。复用同一持久化存储与 `thread_id`，把外部写操作放到批准后，并在业务端按操作编号去重，防止写成功但回执丢失引起重复提交。
 
 ```python
+from typing import TypedDict
+from langgraph.graph import StateGraph, START, END
+from langgraph.checkpoint.memory import InMemorySaver
 from langgraph.types import interrupt, Command
 
+class Review(TypedDict):
+    amount: int
+    result: str
+
+entered = []
 def refund_node(state):
-    # 暂停，把待确认信息抛给上层
-    decision = interrupt({"action": "refund",
-                           "amount": state["amount"]})
-    if decision == "approve":
-        return {"result": "已退款"}
-    return {"result": "已拒绝"}
+    entered.append("进入")
+    decision = interrupt({"action": "模拟审批", "amount": state["amount"]})
+    return {"result": "通过" if decision is True else "拒绝"}
 
+g = StateGraph(Review)
 g.add_node("refund", refund_node)
-# ...
-app = g.compile(checkpointer=MemorySaver())
+g.add_edge(START, "refund")
+g.add_edge("refund", END)
+review = g.compile(checkpointer=InMemorySaver())
 
-# 跑到 interrupt 处暂停
-config = {"configurable": {"thread_id": "t1"}}
-result = app.invoke({"amount": 100}, config=config)
-print(result)  # 看到 __interrupt__ 字段
+for i, decision in enumerate([True, False, "false"]):
+    cfg = {"configurable": {"thread_id": f"review-{i}"}}
+    paused = review.invoke({"amount": 100}, config=cfg)
+    assert paused["__interrupt__"]
+    resumed = review.invoke(Command(resume=decision), config=cfg)
+    assert resumed["result"] == ("通过" if i == 0 else "拒绝")
 
-# 拿到用户决定后恢复
-app.invoke(Command(resume="approve"), config=config)
+assert len(entered) == 6
 ```
 
-**没有 Checkpointer 就没有 interrupt**——状态必须存得下才能暂停。
+一份申请先进入一次，恢复时再从节点开头进入一次。三个申请合计六次，不能在中断前直接执行写入。真实系统还要验证批准人、对象、版本和操作范围，恢复时继续使用同一个线程与保存器。
 
 ### 原理精讲 · 节点从头重放（Replay）原理：为什么 `interrupt()` 前的代码会再执行一遍
 
@@ -364,7 +416,7 @@ for kind, chunk in app.stream(input, config=cfg,
 
 ### 本课实战：客服 Agent
 
-把上面所有特性串起来：
+以下是客服练习的局部代码，需另建客服图 graph 并自行实现分类与路由。不要沿用前文只做回声测试的 graph。所有订单和退款均为模拟数据，真正的工具必须另外执行身份、订单归属、金额、审批范围和重复写入检查。
 
 #### 需求
 
@@ -404,22 +456,30 @@ START → classify → conditional:
 `tool_loop` 是子图（ReAct 模式），里面挂三个工具：
 
 ```python
+from langchain_core.tools import tool
+
 @tool
 def get_order(order_id: str) -> str:
+    """查询模拟订单。"""
     return f"订单 {order_id}: 已发货"
 
 @tool
 def refund(order_id: str, amount: float) -> str:
+    """模拟退款请求。"""
+    from math import isfinite
+    if not isfinite(amount) or amount <= 0:
+        return "无效金额"
     if amount > 500:
         decision = interrupt({"action": "refund_high",
                                 "order_id": order_id,
                                 "amount": amount})
-        if decision != "approve":
+        if decision is not True:
             return "用户拒绝退款"
     return f"已退款 {amount} 元"
 
 @tool
 def upgrade_vip(user_id: str) -> str:
+    """模拟等级变更。"""
     return f"{user_id} 已升级 VIP"
 ```
 
@@ -434,7 +494,7 @@ app = graph.compile(checkpointer=saver)
 
 #### 调用
 
-两坑：interrupt 暂停时 `stream` 循环**正常结束不抛错**，查 `__interrupt__` 或 `get_state(config).next` 非空确认还在等审批；恢复必须传 `Command(resume="approve")` 加**同一 `thread_id`**——传新消息 dict 会从 START 重跑。输入消息写普通 role/content 字典即可。
+流结束也可能表示正在等待审批。检查返回的 `__interrupt__` 或快照任务里的中断记录。用原 `thread_id` 和 `Command(resume=True)` 批准，再用另一笔请求传 `False` 验证拒绝分支没有建单。不要把字符串 `"false"` 当作布尔值。
 
 ```python
 config = {"configurable": {"thread_id": "user-42"}}
@@ -448,7 +508,7 @@ for c in app.stream(
     print(c)
 
 # 触发 interrupt 后
-app.invoke(Command(resume="approve"), config=config)
+app.invoke(Command(resume=True), config=config)  # 仅在用户已批准对应模拟申请后
 ```
 
 #### 用 Studio 调试
@@ -543,8 +603,10 @@ python -m examples.approval_lab
 
 ## 项目练习 · V1.0 LangGraph 审批、恢复、幂等
 
-- **目标**：Agent 写操作需要人工审批；等待/崩溃后可恢复；副作用恰好一次。
-- **不变量**：中断节点重放不重复执行已完成步骤；外部副作用有幂等键；重放使用日志中的 LLM 响应/随机数/时间。
+在业务库已经写入、图还没保存成功回执时模拟中断。恢复后，节点可能再次调用工具。让业务端在同一事务中按租户和申请号约束唯一性，核对申请内容并返回已有回执。若内容变了就报告冲突。比较工具调用次数和实际工单数，两者可以不同。
+
+- **目标**：Agent 写操作需要人工审批；等待/崩溃后可恢复；同一业务申请只产生一张有效工单。
+- **不变量**：中断节点恢复时可能从头执行；外部副作用有幂等键；重放使用日志中的 LLM 响应/随机数/时间。
 - **实现**：LangGraph checkpoint（SQLite/Postgres）或自写 `DurableWorkflow`（参考 `principles_lab.py`）；审批节点写 `WAITING_APPROVAL` 状态并释放 worker；审批回调带 `approval_id + payload_hash + approver`；写工具幂等表（业务键唯一）。
 - **验收**：审批前崩溃恢复后不重复写；拒绝审批不执行写；审批后重复回调只生效一次；trace 能看到中断与恢复。
 - **故障分析**：checkpoint 落盘前崩溃——靠外部业务幂等表兜底；恢复后权限已变更——重新校验；审批链接被重放——一次性 token + 绑定 payload hash。

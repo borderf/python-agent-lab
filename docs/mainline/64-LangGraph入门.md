@@ -322,17 +322,15 @@ LangGraph 把这件事做成了两个配合使用的核心机制：**Checkpointe
 
 ### `interrupt(payload)`：把流程停在这一行，像 `input()` 但跨天跨重启
 
-以前学过 Python 的 `input("请审批")` 能暂停程序等人输入，但那个暂停一旦进程退出就死了，而且不能序列化。LangGraph 1.x 的 `interrupt(value)`（从 `langgraph.types` 导入）是**为图执行专门设计的中断点**：
+想象用户关掉浏览器，隔天才回来确认。程序需要保存申请内容和停在哪一步，同时让本次 HTTP 请求结束。先看 [LangGraph 的 interrupt 与恢复](https://docs.langchain.com/oss/python/langgraph/interrupts) 在本例中的时间线。
 
-- 在节点函数里执行到 `ans = interrupt({"prompt": "确认创建工单？", "order": ...})` 时，LangGraph 不会傻等在原地——它会**立刻保存当前状态检查点，中断整个图调用并返回**，把中断信息放在返回结果的 `__interrupt__` 字段里。你的 Web 服务可以把任务状态设为“等待审批”存库，HTTP 请求正常返回，不占线程不耗内存；进程就算重启了也无所谓，因为状态已经存进 checkpointer 了。
-- 第二天审核员点了按钮，后端收到决定（比如 `"同意"` 或 `{"decision": "approve", "note": "预算内"}`），你调用 **`graph.invoke(Command(resume=...), config=config)`**（`Command` 从 `langgraph.types` 导入）。
-- 这时引擎从该 `thread_id` 的检查点恢复，**重新进入被中断的那个节点函数从头执行，但执行到同一个 `interrupt(...)` 那一行时，它不再抛新中断，而是直接返回你在 `Command(resume=...)` 里传进来的那个值给变量 `ans`**！于是 `ans` 拿到了 `"同意"`，函数从 `interrupt` 这行继续往下走完，后续节点接着执行。
+1. 第一次调用进入 `approval_gate`，计算摘要。执行到 `interrupt` 时，本例的图暂停，调用方从 `__interrupt__` 读出待确认内容。
+2. 服务端核对审批身份和申请内容后，用原来的 `thread_id` 及 `Command(resume=True)` 恢复。这里约定只接受布尔值 `True` 表示批准。传入 `False` 表示拒绝。
+3. 恢复时从节点开头重新执行，摘要会再算一次。到达相同的中断位置时，`interrupt` 返回这次传入的值。若此前发过邮件，用户就可能收到两封。因此把前半段留给可以重复的准备工作。
 
-**这里有一个极其重要的实现细节（90% 的人第一次用都会在这踩坑）**：因为恢复时 LangGraph 会**重新运行该中断节点函数的开头部分**，所以节点里写在 `interrupt()` **之前**的代码（如果有副作用，比如发邮件、写库、调外部接口）在恢复时**会再执行一次**！所以工程铁律是：
+**批准后才写入，能保证只写一次吗？** 假设工单库已经写完，进程却在保存下一份检查点之前退出。再次执行仍有机会重复调用建单工具。要防止重复写入，业务库必须识别同一份申请并返回原回执。把写入拆成单独节点有助于缩小重试范围，仍需做幂等处理。
 
-> **把副作用代码写在 `interrupt()` 之后（确认拿到 resume 值后再执行），写在 `interrupt()` 之前的只能是纯读取/无副作用的准备逻辑。** 如果必须在 `interrupt` 前写不可重复的操作，把它拆成独立的上游节点，依靠检查点“已完成节点不重跑”来避免重复副作用。
-
-下面这段代码在本机真实运行了这个“跨调用中断 → 修改审批意见恢复 → 只执行一次建单副作用”的完整流程（演示用 `MemorySaver`，同一进程多次 invoke；换成 `SqliteSaver` 即可跨进程重启）：
+下面用内存保存器，只验证同一进程里的暂停、恢复、批准和拒绝。先猜两条任务分别会往列表里追加几次记录。
 
 ```python
 from typing import TypedDict
@@ -350,23 +348,18 @@ executed_side_effects = []          # 模拟外部世界被改动的次数（用
 
 def retrieve(state: TicketState):
     # 纯查询节点：只跑一次
-    return {"evidence": "制度 F2：VPN 报销上限 800 元/月"}
+    return {"evidence": "制度 F2：VPN 申请需主管审批"}
 
 def approval_gate(state: TicketState):
     # 纯准备值（无副作用）放在 interrupt 之前没问题；恢复时节点从这里重跑一遍也只是算出同一个字符串
     summary = f"基于 {state['evidence']} 准备建单"
     decision = interrupt({"message": "是否批准创建工单？", "plan": summary})
     # interrupt 返回的值 = 下次 Command(resume=...) 传进来的值！
-    if decision != "approve":
+    if decision is not True:
         return {"approved": f"rejected:{decision}"}
-    # 副作用放在 interrupt 之后：只有拿到批准恢复时才执行，且只执行这一次
+    # 本例只模拟正常路径。第 65 课再加入业务库去重和崩溃恢复。
     executed_side_effects.append("已调用建单接口")
     return {"approved": "approved", "ticket_id": "T-20261225-001"}
-
-def finish(state: TicketState):
-    if state["ticket_id"]:
-        return {}
-    return {"ticket_id": ""}
 
 g = (StateGraph(TicketState)
      .add_node("retrieve", retrieve)
@@ -385,19 +378,19 @@ print("  中断里给审批人看的内容：", r1["__interrupt__"][0].value)
 print("  当前已执行的外部副作用列表（应为空）：", executed_side_effects)
 print("  已通过 get_state 查看暂停现场 evidence：", g.get_state(cfg).values["evidence"])
 
-# 第二天审核员点了「同意」：用同一个 thread_id + Command(resume=...) 恢复
-r2 = g.invoke(Command(resume="approve"), cfg)
+# 本进程内模拟审核员点击同意，复用原来的 thread_id
+r2 = g.invoke(Command(resume=True), cfg)
 print("第二次恢复后 ticket_id：", r2["ticket_id"], "| approved：", r2["approved"])
 print("最终外部副作用列表（恰好 1 次建单，没有重复）：", executed_side_effects)
 
 # 对照：另一条任务 thread_id 被审批拒绝，不会建单，各任务互不干扰
 cfg_other = {"configurable": {"thread_id": "ticket-002"}}
 g.invoke({"question": "其他问题", "evidence": "", "approved": "", "ticket_id": ""}, cfg_other)
-r3 = g.invoke(Command(resume="reject"), cfg_other)
+r3 = g.invoke(Command(resume=False), cfg_other)
 print("另一条任务被拒绝后 approved =", r3["approved"], "ticket_id =", repr(r3["ticket_id"]), "| 全局副作用仍只有 1 次：", executed_side_effects)
 ```
 
-跑一次这段代码，你对 LangGraph 的理解就超过了大多数只跑过 Hello World 的人：你亲眼看到了 `thread_id` 隔离、状态暂停保存、`Command(resume=...)` 把值送回 `interrupt` 返回值、以及“副作用放 `interrupt` 之后所以恢复时不重跑”的完整闭环。
+第一条任务批准后列表多出一项，第二条任务拒绝后没有增加。把第二次决定改成字符串 `"false"` 再跑，仍须拒绝。接着想一想，如果把 `decision is not True` 改为 `not decision`，非空字符串会走哪条分支？第 65 课再把这里的列表替换成可跨进程查询的业务记录。
 
 最后补充两点生产注意事项：一是**`MemorySaver` 只适合学习和单元测试**，进程退出状态就没了；跨重启恢复要换 `SqliteSaver`（单实例本地磁盘够用）或 `PostgresSaver`（多实例共享同一个数据库，多台 Web 服务器上任何一台都能接到审批回调恢复同一条线程——注意多实例部署时建表 `.setup()` 初始化一次，以及高并发下对同一 `thread_id` 的恢复请求要做串行化/幂等控制，别让两个并发点击同时恢复同一条线程）。二是如果一张图跑很久，想回看历史每一步状态快照，可以用 `graph.get_state_history(cfg)` 列出时间线上的所有 checkpoint，做“时间旅行（time travel）”调试（从某个历史 checkpoint 修改状态重新分叉运行）。
 
@@ -906,6 +899,8 @@ for m in result["messages"]:
 </details>
 
 ## 项目练习 · V0.9 Agent、Memory 与任务规划
+
+让查询工具连续两次返回相同的缺失信息。逐轮写下新得到的事实和剩余预算。若无法继续，给用户一个具体的补充问题。检查这次未确认的申请没有被长期记忆当成已办结事项。
 
 - **目标**：有界 Agent 循环、长期记忆、DAG 任务规划与重试。
 - **不变量**：循环有步数/墙钟/token/重复/连续错误五类终止；记忆写入门禁/冲突/租户隔离；DAG 无环、可重试、可暂停。

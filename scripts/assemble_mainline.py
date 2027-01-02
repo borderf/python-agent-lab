@@ -1,5 +1,6 @@
 """编排可直接阅读的 Markdown 主线。源讲义仍可独立维护，代码围栏内的文本按原样处理。"""
 import argparse
+import ast
 from collections import Counter
 from functools import cache
 from pathlib import Path
@@ -1263,16 +1264,23 @@ def contents():
     def lesson_link(k, prefix="第"):
         return link(k, f"{prefix} {number(k)} 课")
 
-    cp_nums = "、".join(number(k) for k in CHECKPOINT_KEYS)
     chunks = ["# 学习主线 · 从 Python 到 AI 应用与 Agent 开发",
               f"**{link(KEYS[0], '从第 01 课开始 →')}**　全书 {len(KEYS)} 课。你会从清洗一份制度文件开始，逐步做出能给原文、会拒答、经批准才能建单的 IT 服务台。",
               "拿“VPN 在哪申请”和“VPN 报销标准”试一遍。前者应该有出处，后者在示例资料中没有依据。配好第 02 课的环境后，在仓库根目录运行 `python -m examples.retrieval_lab` 观察候选，再运行 `python -m examples.helpdesk` 比较增加报销规则前后的结果。两项演示都可离线运行。",
               "**选一条起步路线**",
-              f"- **第一次写程序**　从第 01 课顺读。先练会导入制度，再把查询做成接口，到 {lesson_link('05.02')} 交付第一个只读版本。\n"
-              f"- **已有 Java 或 Web 后端经验**　先用第 07、10、12、13 课检查 Python 引用、重试与清理、并发和校验。用第 16–27 课的验收检查接口、事务与权限，能独立完成就进 {lesson_link('07.01')}。前端按下面两阶段的建议选读，做跨语言接入时回到 {lesson_link('java')}。\n"
-              f"- **已有可用的问答接口**　从 {lesson_link('07.04')} 起对照知识接入与基础引用，再到 {lesson_link('06.05')} 对照混合检索与重排。能解释拒答和越权后，到 {lesson_link('07.03')} 让模型调用工具。",
-              "每一课的结构完全统一：先看「引子」预测问题、确认学到什么程度，再按「第 1 步 … 第 N 步」逐步动手推演；配套讲义与实验在「专题深化与配套实验」按需展开；接着在「闭卷复盘」先合上资料自测，最后独立做「本课验收」再展开参考答案。标记「深入」的整课首轮可以先看引子、案例推演和验收。",
-              f"八个阶段各有一次「阶段交付」（第 {cp_nums} 课，全部是非深入主课，紧跟在该课验收之后）：里面有面试追问和跨课回炉自测，用来检查前面课次的机制有没有忘掉。原课的速查表、报错手册和原分节练习保留在课内折叠区，用到再展开。每次暂停记下最后一次输入、实际结果和还没试的条件，继续时从下一个步骤接着做。",
+              f"- **第一次写程序**　从第 01 课顺读。先练会导入制度，再把查询做成接口，到 {lesson_link('05.02')} 搭起可测试的服务骨架。\n"
+              f"- **已有 Java 或 Web 后端经验**　先做 {lesson_link('01.02')}、{lesson_link('01.05')}、{lesson_link('01.07')}、{lesson_link('01.08')} 的验收，检查对象引用、重试与清理、并发和输入校验。到 {lesson_link('05.02')} 建服务骨架，用 {lesson_link('05.07')} 验证错误路径。能独立完成就接入模型，页面联调前补接口校验和流式交互。\n"
+              f"- **已有可用的问答接口**　从 {lesson_link('07.04')} 核对版本与引用，到 {lesson_link('06.05')} 实验混合检索与重排。先在 {lesson_link('07.05')} 检查拒答和越权，再让模型调用工具。",
+              "**按项目问题找课**　每次只追一条请求。下表按开发问题串起不同阶段，完整版本要求见[项目路线表](../project/index.md)。",
+              "| 想解决的问题 | 按顺序回看 | 留下的证据 |\n"
+              "| --- | --- | --- |\n"
+              f"| 接口能跑，页面却显示错字段 | {lesson_link('05.02')} → {lesson_link('05.07')} → {lesson_link('02.09')} | V0.1 同一条坏响应的前后端测试 |\n"
+              f"| 流中断后留下了半条答案 | {lesson_link('05.04')} → {lesson_link('04.07')} → {lesson_link('07.02')} | V0.2–0.3 取消和刷新记录 |\n"
+              f"| 找到制度，引用却答非所问 | {lesson_link('07.04')} → {lesson_link('06.05')} → {lesson_link('07.05')} | V0.4–0.7 逐题候选、证据与拒答 |\n"
+              f"| 审批后重启，重复建单 | {lesson_link('07.03')} → {lesson_link('08.03')} → {lesson_link('08.04')} | V0.8–1.0 一次申请的两次投递与唯一回执 |\n"
+              f"| 跨服务调用找不到责任边界 | {lesson_link('08.05')} → {lesson_link('08.07')} → {lesson_link('java')} | V1.1–1.2 权限、超时和重试时序图 |\n"
+              f"| 速度变快了，能发布吗 | {lesson_link('09.03')} → {lesson_link('09.04')} → {lesson_link('job')} | V1.3–1.5 压测对照、回滚记录和答辩 |",
+              "**读到什么程度**　先读引子，遮住结果预测一次，改一个条件再运行。闭卷复盘后独立做本课验收，卡住时再看原理与折叠资料。标有「深入」的课首轮可以先读案例和验收。每阶段有一次「阶段交付」，位置见各阶段开头。",
               f"按每周 12 小时安排，深入课略读时约 **{first_total:g} 小时**（{round(first_total / 12):g} 周），全量精读与验收约 **{full_total:g} 小时**（{round(full_total / 12):g} 周）。估算按展开正文计算，不含折叠资料和独立项目耗时。",
               "每个项目版本留下一条失败输入、修复前后对比和复现命令。记录中分开写清仓库提供了什么、你独立实现了什么、还有什么没验证。"]
     for idx, (name, keys, goal) in enumerate(STAGES):
@@ -1280,7 +1288,7 @@ def contents():
         full_h = sum(est_hours(sizes[k]) for k in klist)
         first_h = sum(first_pass_hours(sizes[k], k in DEEP) for k in klist)
         cp = CHECKPOINT_KEYS[idx]
-        budget = f"本阶段首轮约 {first_h:g} 小时，精读约 {full_h:g} 小时。阶段交付在第 {number(cp)} 课（{title(cp)}）末尾。"
+        budget = f"本阶段首轮约 {first_h:g} 小时，精读约 {full_h:g} 小时。阶段交付在 {lesson_link(cp)}（{title(cp)}）末尾。"
         rows = [f"## {name}", goal + "\n\n" + budget]
         if name == "Python 与工程化":
             rows.append(f"拿一份包含空行、重复编号的制度文件贯穿这一阶段。每次改动前先预测哪些行会保留，再用输出验证。遇到副本一起变，回到第 {number('01.02')} 课画对象引用。遇到导入阻塞，回到第 {number('01.07')} 课画等待时间。")
@@ -1354,6 +1362,33 @@ def validate():
         assert sorted(ids) == list(range(first, len(split(key)))), key
 
 
+def check_python_snippets(name, markdown):
+    """只解析明确标为 Python 的片段，不执行讲义中的代码或嵌套在示例 README 里的围栏。"""
+    rows = markdown.splitlines()
+    opening = None
+    count = 0
+    for i, line in enumerate(rows):
+        marker = FENCE.match(line)
+        if not marker:
+            continue
+        if opening is None:
+            opening = marker
+            start = i + 1
+        elif marker[1].startswith(opening[1]) and not marker[2].strip():
+            if opening[2].strip().lower() in {"python", "py"}:
+                try:
+                    # Markdown 列表中的围栏会剥掉与起始标记等宽的缩进。
+                    indent = opening.start(1)
+                    code = "\n".join(re.sub(r"^ {0,%d}" % indent, "", row) for row in rows[start:i])
+                    ast.parse(code, filename=name)
+                except SyntaxError as exc:
+                    location = start + (exc.lineno or 1)
+                    raise ValueError(f"{name}:{location} Python 示例语法错误 {exc.msg}") from exc
+                count += 1
+            opening = None
+    return count
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--check", action="store_true")
@@ -1361,6 +1396,7 @@ def main():
     validate()
     files = {"index.md": contents(), **{filename(k): render(k) for k in KEYS}}
     verify_coaching_hits()
+    checked = sum(check_python_snippets(name, text) for name, text in files.items())
     stale = {p.name for p in OUT.glob("*.md")} - set(files)
     if stale:
         raise ValueError(f"目录存在计划外文件，请先检查：{sorted(stale)}")
@@ -1372,7 +1408,7 @@ def main():
             if args.check:
                 raise ValueError(f"{name} 有改动，请执行 npm run course")
             path.write_text(text, encoding="utf-8", newline="\n")
-    print(f"主线 {len(KEYS)} 课，原课 66 周、18 个原理专题和全部配套模块已核对。")
+    print(f"主线 {len(KEYS)} 课，{checked} 个 Python 示例通过语法检查，原课 66 周、18 个原理专题和全部配套模块已核对。")
 
 
 if __name__ == "__main__":

@@ -30,11 +30,11 @@ PyTorch 在这件事里的角色，就是帮你把这三件苦力活自动化：
 神经网络的输入只能是数字向量。第一步自然是把文字变成一串整数编号（token id）。怎么切？最直接的两种想法都有硬伤：
 
 - **按词切（word-level）**：英文按空格分，遇到没见过的生词（或中文/代码变量名）只能标成 `<unk>`（未知词），词表动辄几十万，越涨越大。
-- **按单个字符/字节切（char-level / byte-level）**：词表极小（256 个基础字节 + 少量特殊符号就永远不会遇到未知字！），但序列变得超长——一篇 1000 字的文档要切成 3000–5000 个字符，上下文窗口和计算量成倍增加，模型还得自己费劲把偏旁部首拼成词。
+- **按字符切还是按字节切？** `len("中A")` 是 2，`len("中A".encode("utf-8"))` 是 4。前者数 Unicode 码点，后者数编码后的字节。按字符建词表可能漏掉生僻字。若保留全部 256 种字节，任何 UTF-8 文本都能表示，但直接逐字节输入会拉长序列。
 
 主流的折中方案叫 **BPE（Byte Pair Encoding，字节对编码）**，核心思想一句话就能说清：**从最小的单位（字符或字节）开始，把语料里出现频率最高的相邻对反复合并成新词，直到词表大小达到目标（比如 5 万或 20 万）为止。**
 
-来亲手跑一遍这个合并过程，15 行纯 Python 就能实现：
+先训练一个小词表。跑之前猜一下，`tr` 和 `ra` 哪一对出现得更多？
 
 ```python
 from collections import Counter
@@ -43,12 +43,7 @@ from collections import Counter
 # 用贴近英文 BPE 的例子：train 系词频繁出现，t/r/a/i/n 逐步合成
 corpus = ["train"] * 6 + ["trains"] * 4 + ["trainee"] * 2 + ["rain"] * 1
 
-def to_vocab(texts):
-    return {tuple(t): n for t, n in ((w, c) for w, c in Counter(texts).items())}
-
-vocab_counts = Counter()
-for w in ["train"] * 6 + ["trains"] * 4 + ["trainee"] * 2 + ["rain"]:
-    vocab_counts[tuple(w)] += 1
+vocab_counts = Counter(tuple(w) for w in corpus)
 
 for step in range(4):
     # 统计所有相邻字符对的加权频次
@@ -74,10 +69,11 @@ for step in range(4):
     print(f"第 {step+1} 轮合并 {best_pair}（出现 {count} 次）→ 当前分词：", list(vocab_counts.keys())[:3])
 ```
 
-看懂这个过程，你就能明白工业界 tokenizer（GPT 系列用的 tiktoken、开源用的 HuggingFace `tokenizers`）的几个重要事实：
+第一轮 `tr` 出现 12 次，`ra` 在 `rain` 里还多出现 1 次，和 `ai`、`in` 同为 13 次。这里 `Counter.most_common` 按首次遇到的顺序打破平局，选中 `ra`。第二轮统计的是合并后的符号对。换一份语料或换一种平局规则，词表就可能变化。
 
-- 常见词（如 `" the"`、`"function"`）被合并成**1 个 token**，罕见词或拼错词会被拆成几个子词碎片——所以**永远不会 OOV（词表外未知词）**，遇到中文生僻字或 emoji 也能用字节级 BPE 兜底拆成字节。
-- **token ≠ 字数，也 ≠ 英文单词数**：中文常见字有的 1 个字 1 个 token（好的现代模型词表大甚至 1 个词 1 token），生僻汉字可能被拆成 2–3 个 token；英文单词平均约 1.3 个 token；代码里的空格缩进和换行符也会占 token。**API 计费（按输入/输出 token 收费）和上下文长度限制（如 128K tokens）算的都是 token 数，不是字符数**——所以生产里估算上下文预算要用对应模型的 tokenizer（`tiktoken` / `transformers.AutoTokenizer`）实测，不要拿 `len(text)` 直接当 token 数。
+**训练和使用要分开看。** 训练时学习合并顺序。编码一条新问题时，按已经学好的优先级合并，不会根据这条问题重新统计词频。试着输入 `train!`。本例的初始字符集里没有 `!`，只靠合并不能创造它。覆盖全部字节或启用字节回退才有办法兜底。
+
+**怎么估费用？** 同一个词在句首和前面带空格时，编码结果可能不同。用目标模型配套的 tokenizer 测量包含提示、历史和工具定义的完整输入，再拿服务端用量校准。回看第 53 课时，可以试着只删掉一段重复的检索材料，比较输入用量和答案引用是否变化。
 
 ## 第 3 步 · 整数编号只是门牌号，Embedding 才给词一张“意义坐标”
 
@@ -524,7 +520,7 @@ KV Cache 是**用显存换计算**：它让解码每一步省去重算历史前�
 
 ```text
 原始文本 "VPN 报销"
-  → Tokenizer 切成 id：[1532, 882, 41]（BPE 合并高频片段，永不出现未知词）
+  → Tokenizer 切成 id：[1532, 882, 41]（示意值，实际结果取决于所用词表和分词规则）
   → Embedding 查表 → [3, d_model] 向量矩阵（可加 RoPE 相对位置旋转在 Q/K 上）
   → 重复 N 层 Transformer Block：
        x = x + Attention(LayerNorm(x))     # 带因果掩码（未来分数=-inf）+ 缩放1/√d + 多头拼接
@@ -549,18 +545,19 @@ KV Cache 是**用显存换计算**：它让解码每一步省去重算历史前�
 
 理解了注意力之后，本节把现代 Decoder-only 大模型的结构补全：Tokenizer 的三种主流算法、Embedding 与 RoPE、MHA/GQA/MQA/MLA、RMSNorm/残差/SwiGLU、Dense 与 MoE，以及一条完整的数据流。学完你应该能看着模型配置（如 `hidden_size/layers/heads/kv_heads/intermediate_size`）估算参数量与 KV Cache。
 
-#### Tokenizer：BPE、WordPiece、SentencePiece
+#### Tokenizer 的切分算法和工具
 
-| 算法 | 合并/切分单位 | 训练目标 | 代表模型 | 特点 |
-| --- | --- | --- | --- | --- |
-| BPE | 字符/字节对，反复合并最高频相邻对 | 频率（出现次数） | GPT 系列、LLaMA（byte-level BPE） | 简单、可处理未登录词；词表大小可控 |
-| WordPiece | 子词，合并使语言模型似然提升最大的相邻对 | 似然增益（带 `##` 续接标记） | BERT、DistilBERT | 对词边界更敏感，常用于理解类模型 |
-| SentencePiece | 把句子当原始字节流（含空格 `▁`），BPE 或 Unigram 均可 | 频率或 Unigram 语言模型 | LLaMA 2/3、T5、Gemma | 不依赖预分词，中文/多语言友好 |
+拿到词表后，遇到可以有几种拆法的词，应该选哪一种？先区分三种算法。
 
-工程要点：
+| 算法 | 编码新输入时怎么选 | 读例子时看哪里 |
+| --- | --- | --- |
+| BPE | 优先应用训练得到的高优先级相邻合并规则 | 统计频次发生在训练阶段 |
+| WordPiece | 典型 BERT 实现从左到右取能匹配的最长片段 | `##` 表示接续，无法完整拆分时整词可能变为 `[UNK]` |
+| Unigram | 典型确定性编码选择整段概率最大的切分 | 局部最长片段未必属于最佳路径 |
 
-- **词表大小是权衡**：词表大，序列短、推理快、Embedding 参数多；词表小，序列长、单 token 语义弱、上下文更费 token。常见 32K–152K。
-- **byte-level BPE** 把字节作为初始单元，永远不会出现 `<unk>`；代价是某些 UTF-8 字符会被拆成多个 byte token，中文尤其明显。
+[SentencePiece](https://github.com/google/sentencepiece) 是支持 BPE 和 Unigram 等算法的工具。它可以直接处理未预先分词的句子，常用 `▁` 表示空格。看到这个标记还不能判断采用了哪种算法。需要检查模型配置中的规范化、切分和字节回退设置。
+
+若词表覆盖全部字节，[字节级 BPE](https://huggingface.co/docs/transformers/en/tokenizer_summary#byte-level-bpe) 即使没学过某个汉字，也能从它的 UTF-8 字节开始编码。词表增大有机会缩短序列，也会增加嵌入表参数。固定隐藏维度为 4096，多加 10000 个词条就多出 4096 万个嵌入参数。实际速度还受输出投影和运行硬件影响。
 - **特殊 token**（`<s>`、`</s>`、`<|im_start|>`、`<|eot_id|>`）必须在词表里并作为原子 token 处理；训练/推理时用 tokenizer 的 chat template，不要手动拼字符串再 encode，否则特殊 token 可能被拆碎。
 - **`apply_chat_template` 生成的是 token id 序列**，不是文本；SFT 掩码、loss 对齐都依赖它。
 - **Tokenizer 与模型绑定**：换 tokenizer 等于换 token id 语义，权重无法直接复用。
@@ -642,7 +639,7 @@ python -m unittest tests.test_ai_core_lab -v
 
 #### 闭卷自测
 
-1. BPE、WordPiece、SentencePiece 的核心区别是什么？为什么中文在 byte-level BPE 下 token 数可能偏多？
+1. BPE、WordPiece 和 Unigram 编码时各怎么选？知道模型使用 SentencePiece，能判断它是否会产生未知词吗？
 2. RoPE 为什么能让内积只依赖相对位置？长上下文外推时 `rope_theta` 起什么作用？
 3. 写出 GQA 的 KV Cache 公式，并计算 80 层、64 头、8 组 KV、head_dim=128、fp16 的每 token 缓存。
 4. RMSNorm 与 LayerNorm 的差异是什么？为什么现代 LLM 偏爱 Pre-RMSNorm？
@@ -651,7 +648,7 @@ python -m unittest tests.test_ai_core_lab -v
 
 ##### 自测参考
 
-1. BPE 按频率合并相邻对；WordPiece 按语言模型似然增益合并并用 `##` 标记续接；SentencePiece 直接在原始文本（含空格 `▁`）上训练，可 BPE 或 Unigram。byte-level BPE 以字节为初始单元，一个汉字通常 3 个 UTF-8 字节，可能被拆成多个 token，词表没覆盖的词尤其明显。
+1. BPE 按已学的合并优先级处理，典型 WordPiece 贪心取最长匹配，Unigram 可比较完整路径的概率。SentencePiece 支持多种算法，需另查字符覆盖和字节回退配置。
 2. 旋转矩阵使 `q_m·k_n` 展开后只含 `(m-n)` 的三角函数项；`rope_theta` 控制不同维度旋转频率的基，调大可缓解长距离旋转过快导致的周期冲突，但需配合长上下文训练/评测。
 3. `2×80×8×128×2 = 327,680 B = 320 KiB/token`；32K 上下文单条序列约 10 GiB，batch=8 约 80 GiB，必须靠 GQA/MLA、量化或分页管理。
 4. RMSNorm 不减均值、无偏置，只做均方根归一化再缩放；Pre-Norm 把归一化放在子层前，残差主干保持恒等路径，深层训练更稳定、对 warmup 不敏感。

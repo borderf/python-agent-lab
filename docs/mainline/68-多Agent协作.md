@@ -535,6 +535,8 @@ description: 核对 IT 工单状态与公开制度，生成有来源的说明草
 
 ## 项目练习 · V1.1 MCP、Skills、工具管理
 
+把本地工具改为经 MCP 调用。故意让客户端断开再提交，记录两次协议请求 ID 和同一业务申请号。协议 ID 用来配对本次响应，跨连接去重仍由业务库负责。保持 V1.0 的重复提交测试不变。
+
 - **目标**：把工具暴露为 MCP Server；Host 侧工具白名单/权限；Skills/子智能体按需加载。
 - **不变量**：MCP 请求/响应 id 配对；notification 无响应；业务错误 `isError:true` 而非协议错误；token `aud` 校验；stdio stdout 不污染。
 - **实现**：MCP Server（只读检索 + 需确认写工具）；Host 侧 allowlist 与审批；Skills 用按需加载说明/脚本而非全塞 system prompt；子智能体有独立预算与输出 Schema。

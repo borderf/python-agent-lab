@@ -475,9 +475,11 @@ python -m unittest discover -s tests -v
 
 ## 项目练习 · V0.1 项目初始化、目录、配置、日志、测试
 
+**给下一阶段留一个可替换的接口。** 跑通健康检查后，用固定数据给 `POST /api/ask` 写两个响应样本。问申请入口返回 `status=answered` 和来源编号，问报销返回 `status=insufficient`、空来源。状态名是项目约定，前后端要用同一份样本。第 24 课把它们写进测试，第 38 课用同一份 JSON 校验页面，第 47 课试着分段发送正文。到第 53 课再替换答案生成函数。
+
 - **目标**：一个能跑、能测、能配置的最小 Python 服务骨架。
 - **不变量**：密钥不进代码库；配置来自环境变量；日志不打印密钥/PII；测试不依赖外网。
-- **目录建议**：`app/`（API）、`rag/`（解析/检索）、`agent/`、`evaluation/`、`tests/`、`migrations/`；`pyproject.toml` 锁定依赖与 Python 版本。
+- **目录建议**：`app/`（API）、`rag/`（解析/检索）、`agent/`、`evaluation/`、`tests/`、`migrations/`；`pyproject.toml` 声明依赖和 Python 版本范围，使用 uv 时提交 `uv.lock` 固定解析结果。
 - **实现**：FastAPI `/health`；`Settings`（pydantic-settings）读取 `.env`；JSON 结构化日志含 `request_id`；`pytest`/`unittest` 一个健康检查测试；`.env.example`。
 - **验收**：`python -m unittest discover -s tests -v` 通过；`GET /health` 返回 `{"status":"ok"}`；日志含 request_id；密钥不出现在日志。
 - **故障分析**：启动时报配置缺失——区分“未设置”与“空字符串”；不要在 import 时连接数据库/模型。

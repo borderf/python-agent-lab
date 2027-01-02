@@ -1,6 +1,6 @@
 # 55 RAG 文档接入、版本与引用
 
-> 模型、检索与评测　·　主课　·　本课焦点：让每一条引用可追查　·　含验收约 6 小时
+> 模型、检索与评测　·　主课　·　本课焦点：让每一条引用可追查　·　含验收约 6.5 小时
 
 ## 引子 · 同一句“我能申请吗”，为什么换个部门就要换证据？
 
@@ -113,7 +113,7 @@ RAG = 给学霸一摞书 + 一个图书管理员
 | **pdfplumber** | 表格 PDF | 表抽得稳 | 慢 |
 | **MarkItDown** (微软) | 多格式→md | 简单 | 表格糙 |
 
-`fitz` 是 PyMuPDF 导入名；`enumerate` 从 0 数所以存 `"page": i+1` 转成真实 PDF 页码（存 i 引用全差一页）。三个实战坑：字典漏存 `source` 文件名，几十份 PDF 只报第 5 页不知道哪本，记得补 source；`get_text()` 遇双栏常左右行交错、遇表格丢列对应（换版面解析工具或转 Markdown）；扫描件没文字层返回空串不报错，入库前统计每页字符数，过少就 fallback 到 OCR 识别。
+`enumerate` 默认从零计数，保存 `i + 1` 能得到 PDF 文件的物理页序。若封面和目录没有印刷页码，文件的第 5 页与正文标出的第 5 页可能不同。用一份带封面的文档测试跳页。扫描件还要检查是否有文字层，空字符串不能直接当作解析成功。
 
 ```python
 # 简单版：PyMuPDF
@@ -132,17 +132,25 @@ def parse_pdf(path):
 
 #### 固定窗口
 
-步长 `size - overlap`（450）使每块尾 50 字和下块头 50 字重复缓冲断句；若 `overlap >= size` 步长 ≤0，`range` 报错或异常，须保证 `0 <= overlap < size`。另 `len(text)` 按 Python 字符数切不是 token 数，中英文比例差异大，要对照模型 token 上限估。
+步长是 `size - overlap`。等于零时 range 会报错。小于零时从 0 朝负方向走，到不了正的终点，可能静默返回空结果。先拒绝非法参数，再检查最后一块是否已经覆盖全文。这里按 Python 字符数切，送模型前还需按实际分词器计数。
 
 ```python
 def fixed_chunks(text, size=500, overlap=50):
+    if type(size) is not int or type(overlap) is not int or not 0 <= overlap < size:
+        raise ValueError("要求整数参数且 0 <= overlap < size")
     out = []
-    for i in range(0, len(text), size - overlap):
-        out.append(text[i:i+size])
+    for start in range(0, len(text), size - overlap):
+        out.append(text[start:start + size])
+        if start + size >= len(text):
+            break
     return out
+
+assert fixed_chunks("", 4, 1) == []
+assert fixed_chunks("甲乙丙丁", 4, 1) == ["甲乙丙丁"]
+assert fixed_chunks("甲乙丙丁戊己庚", 4, 1) == ["甲乙丙丁", "丁戊己庚"]
 ```
 
-简单但会切断句子。
+拿掉 break 再试。最后一块已经覆盖了“庚”，循环仍可能从“庚”开始再生成一块。这样的短尾重复会占用召回名额。真实条款还要保留标题、例外和原文位置。
 
 #### 递归字符（最常用）
 
@@ -184,9 +192,7 @@ splitter = MarkdownHeaderTextSplitter(headers_to_split_on=[
 ])
 ```
 
-文档天然有结构时最准。
-
-**经验值**：chunk 500-800 字符，overlap 50-100。
+用同一份含标题与限制条件的制度，比较按标题和固定窗口两种切法。先检查问题所需的条件有没有被拆散，再量每块实际 token 数和检索结果。用 500 个字符、重叠 50 个作为首轮对照，按文档结构和评测结果调整。
 
 ### 原理精讲 · 解析与切块：不是“按 500 字切一刀”这么简单
 
@@ -206,23 +212,20 @@ splitter = MarkdownHeaderTextSplitter(headers_to_split_on=[
 
 ### 元数据
 
-每个 chunk 必须带：
+后面几节都以这条可见的 F2 为例。租户、适用范围和当前发布版本由可信的业务流程确定。这里约定 `org` 表示本租户内公开，`department` 表示只给列出的部门。
 
-元数据各有分工：稳定可推导的 `id`（文档+页+序号）让重入库用 upsert 覆盖旧块防重复向量；`source`+`page` 支撑引用跳页；`created_at` 过滤过期版本防新旧制度打架；`doc_type` 用于检索前预过滤。落表提醒：下面建表只有 `source/page/meta` 列，若查 `WHERE doc_type = ...` 会报列不存在——要么把 doc_type 提成独立列加索引，要么写 `meta->>'doc_type'`。
+同一页可能有多块，不同版本也可能沿用相同页码。先把“哪个组织的哪次发布”与“其中哪一块”分开，再看标题和页码。新上传的旧文件也会有最新的创建时间，所以不能只靠上传日期判断制度是否有效。
 
 ```python
-{
-    "id": "doc_123_p5_c2",
-    "text": "……",
-    "source": "员工手册.pdf",
-    "page": 5,
-    "section": "请假流程",
-    "created_at": "2026-03-01",
-    "doc_type": "policy",
+chunk = {
+    "id": "F2", "tenant_id": "demo", "release_id": "r3",
+    "doc_type": "policy", "access_mode": "org", "departments": [],
+    "text": "VPN 申请入口在服务门户，需直属主管审批。",
+    "source": "员工手册.pdf", "page": 5,
 }
 ```
 
-后续过滤、引用、时效性都靠它。
+在一次发布内，id 唯一标识一段原文。用租户、发布版本、片段号一起定位旧引用。页码指 PDF 文件的物理页序号，可能与纸面印刷页码不同。需要精确跳转时另存段落位置。
 
 ### 原理精讲 · 版本发布：蓝绿索引与原子指针切换
 
@@ -234,18 +237,18 @@ splitter = MarkdownHeaderTextSplitter(headers_to_split_on=[
 **蓝绿发布（Blue-Green Index）思路**：
 1. **写影子空间**：新修订写入带 `release_version = v2`（或独立临时表/分区/索引别名指向的新集合）的完整数据，线上查询继续只查 `active_release = v1` 指针指向的版本，完全不受写入中状态影响。
 2. **上线前自动校验门禁**：检查源文档数 vs 入库文档数（有没有解析失败被跳过）、chunk 数、向量维度一致性、页码/表头抽样定位、固定探针查询（含越权负向探针，确认 A 部门文档对 B 部门返回为空）。
-3. **一次原子切换版本指针**：在一个数据库事务里把发布表 `active_release` 从 `v1` 改成 `v2`（或原子交换 alias）。查询端每条 SQL 通过 join 发布表/读取一致快照绑定到单一 `release_version`，**保证一次查询内部所有检索支路看到同一个语料快照**。
-4. **在飞请求处理**：已开始的流式回答绑定它发起时读到的快照版本继续完成（或记录版本号到 trace），**新发起的请求一律走新版本**；不要在回答生成到一半时悄悄换掉证据。
+3. **一次请求只解析一次发布指针**。设向量检索先读到 v1，管理员随后把指针原子切到 v2。若词法检索又查一次当前指针，它就可能读到 v2。PostgreSQL 默认的读已提交隔离允许同一事务内的两次查询看到不同快照。把第一次读到的 release_id 传给所有支路和引用查询，或者让它们共享符合要求的一致快照。可对照 [PostgreSQL 的事务隔离说明](https://www.postgresql.org/docs/current/transaction-iso.html#XACT-READ-COMMITTED)。
+4. **区分正常换版与紧急撤回**。正常换版时，在途请求可以继续读取仍允许访问的原快照，新请求读取新版本。若发生撤权，必须按当前授权决定是否中断后续输出。已经发出的内容无法靠切换版本收回。
 5. **撤权与删除是安全事件，不能等正常发布周期**：权限回收/文档删除时，除发布新索引版本外，必须在鉴权层立即生效（检索 SQL 实时查权限表或 `acl_version` 拦截），并且**缓存键含 `acl_version` 或立即清除相关缓存**——回滚索引绝不能把已撤销的权限复活回来。
 
 ### 原理精讲 · ACL 过滤的正确位置与粒度
 
-安全顺序从强到弱：
-1. **在存储与检索 SQL 层强制过滤**：`WHERE tenant_id = :principal_tenant AND acl_scope @> :principal_scope AND release_id = :active_release` 直接写进向量检索和全文检索 SQL。
+以下三次检查分别保护候选、对外发送和历史引用。
+1. **明确权限集合的语义**。若规则是“用户所在任一部门可读”，PostgreSQL 的两个非空部门数组用 `&&` 判断有无交集。若用户属于甲和乙，文档只允许乙，两者有交集。用 `文档部门 @> 用户部门` 却要求文档覆盖用户的全部部门。反过来，若文档同时要求多个资格，则应检查用户资格是否包含所有要求。租户和发布版本另用强制条件限制，公开范围需显式标记。详见 [数组运算符](https://www.postgresql.org/docs/current/functions-array.html)。
 2. **在任何外部处理（Rerank API、LLM Prompt、跨用户共享缓存）之前过滤**：把无权限文档发给外部 rerank 服务同样是数据泄露（数据出境/跨租户暴露给第三方处理链路），不是“反正最后不会展示给用户”。
 3. **展示引用前再验一次当前权限**：用户在长对话里挂着页面 2 小时，期间管理员撤了他的权限；当他点开 2 小时前缓存的引用原文链接时，引用详情接口必须按**当前时刻**权限重新鉴权（不能只看 chunk 在缓存里存在就返回全文）。
 
-多租户向量表设计：优先单表共享 schema + 强制 `tenant_id` 条件（配 RLS 行级安全策略做第二道防线，由数据库根据会话变量拒绝跨租户行）；高合规客户可用独立 schema/独立数据库物理隔离。RLS 的好处是即使某个开发者新写了一条 SQL 忘了手写 `WHERE tenant_id = ...`，数据库引擎也会兜底拦截——这正是“纵深防御”。
+在 PostgreSQL 中还可以给共享表启用行级安全策略（RLS）。请用应用实际使用的受限数据库角色验证，包括租户上下文缺失、复用连接后切换组织和跨租户同号记录。超级用户、具有 BYPASSRLS 属性的角色以及通常情况下的表所有者可以绕过行策略。只用建表账号做演示无法证明隔离生效。参见 [PostgreSQL 行安全策略](https://www.postgresql.org/docs/current/ddl-rowsecurity.html)。
 
 ### 原理推演 · 昨天能核对的引用，今天为什么跳到了另一段？
 
@@ -267,25 +270,27 @@ for scope in ("public", "org-a", "org-b"):
 
 ### 向量化
 
-主流 embedding 模型（2026）：
+下面列出几种用于对照的编码器。建表前先核对实际输出长度，示例 SQL 采用 1024 维。
 
 | 模型 | 维度 | 适合 |
 |---|---|---|
-| **voyage-3** (Anthropic 推荐) | 1024 | 通用强 |
+| **voyage-3** | 1024 | 此处作为区分文档与查询输入的历史示例 |
 | **text-embedding-3-large** (OpenAI) | 3072 | 通用 |
 | **bge-m3** (BAAI) | 1024 | 多语言 + 开源 |
 | **Qwen3-Embedding** | 按具体模型和输出配置确定 | 用中文业务题做对照 |
 
-Voyage 是非对称检索模型：入库传 `input_type="document"`、查询时传 `input_type="query"`，模型加不同指令前缀对齐检索意图，比全用默认值准确率更高。三条红线：入库与查询 `model` 必须完全一致（不同模型向量空间不通，维度一样也不能混）；建表 `vector(1024)` 与模型输出维度对齐；批量 embed 按每批几十条分片并限速重试，防单次超 token 限额或 429。
+先选定兼容的一对文档和查询编码方式。对区分用途的模型，入库用 document，提问用 query。用同一组问题比较前后召回，并检查输出维度。两个模型即使都输出 1024 维，也未必使用相同的坐标空间。
 
 ```python
-import voyageai
-vo = voyageai.Client()
-vecs = vo.embed(texts, model="voyage-3", input_type="document").embeddings
-# 查询时 input_type="query"
+def embed_pair(client, chunk, q, model):
+    vector = client.embed([chunk["text"]], model=model, input_type="document").embeddings[0]
+    query_vector = client.embed([q], model=model, input_type="query").embeddings[0]
+    if len(vector) != 1024 or len(query_vector) != 1024:
+        raise ValueError("先匹配向量列维度")
+    return vector, query_vector
 ```
 
-注意：document 与 query 用**不同 input_type**，准确率明显提升。
+这是外部服务接入片段，client 需要提供上面的 embed 接口，model 选择实际可用且支持该输入协议的模型。生产中入库和查询分开执行，已经写入的正文不需要每次提问重新编码。离线学习可直接跳到混合检索的固定数据。
 
 ### 向量库
 
@@ -296,80 +301,109 @@ vecs = vo.embed(texts, model="voyage-3", input_type="document").embeddings
 | **LanceDB** | 嵌入式，零运维 |
 | **Milvus** | 超大规模 |
 
-pgvector 示例：
+先用单租户内的两种可见范围搭一张小表。这里假设数据库已安装 pgvector 扩展包，当前用户能启用扩展。以下演示依赖 PostgreSQL，仓库离线实验不需要启动数据库。
 
-建表 `vector(1024)` 维度写死必须等于模型输出维度。HNSW 索引括号里的 `vector_cosine_ops` 是度量类：它只服务余弦距离运算符 `<=>`——查询若写 `<->`（欧氏距离）索引不匹配会退回全表扫描慢几个量级。写入用参数化批量防注入；pgvector 把 list 转向量常需注册适配器或传 `'[...]'` 字符串配 `%s::vector`。大批量灌数据建议先插完再建 HNSW 索引更快。
+先做能复查的精确搜索。`vector(1024)` 要与向量长度一致。将来若建余弦索引，应选择 `vector_cosine_ops`，再用执行计划核对真实查询路径。先保证检索和授权正确，数据规模需要时再加近似索引。
 
 ```sql
-CREATE EXTENSION vector;
+CREATE EXTENSION IF NOT EXISTS vector;
 CREATE TABLE chunks (
-    id text primary key,
-    text text,
-    embedding vector(1024),
-    source text, page int, meta jsonb
+    tenant_id text NOT NULL, release_id text NOT NULL, id text NOT NULL,
+    doc_type text NOT NULL, access_mode text NOT NULL CHECK (access_mode IN ('org','department')),
+    departments text[] NOT NULL, source text NOT NULL,
+    page integer NOT NULL CHECK (page > 0), body text NOT NULL,
+    embedding vector(1024) NOT NULL,
+    PRIMARY KEY (tenant_id, release_id, id)
 );
-CREATE INDEX ON chunks USING hnsw (embedding vector_cosine_ops);
 ```
 
+下面用 psycopg 风格的参数绑定。调用方管理事务，传入数据库游标和上节生成的文档向量。示例按不可变版本新增，重复写同一主键会报冲突。批量导入重放时应先比对内容和元数据，变化了就生成新版本。
+
 ```python
-import psycopg2
-cur.executemany("INSERT INTO chunks VALUES (%s,%s,%s,%s,%s,%s)",
-    [(c["id"], c["text"], c["vec"], c["source"], c["page"], json.dumps(c["meta"]))
-     for c in chunks])
+import json
+
+def insert_chunk(cur, chunk, vector):
+    params = dict(chunk, vec=json.dumps(list(vector), allow_nan=False))
+    cur.execute('''
+        INSERT INTO chunks
+          (tenant_id, release_id, id, doc_type, access_mode, departments, source, page, body, embedding)
+        VALUES (%(tenant_id)s, %(release_id)s, %(id)s, %(doc_type)s, %(access_mode)s,
+                %(departments)s, %(source)s, %(page)s, %(text)s, %(vec)s::vector)
+    ''', params)
 ```
 
 ### 向量检索
 
-先修和上节不一致的 bug：建表没有 `doc_type` 列（在 meta 里），直接 `WHERE doc_type='policy'` 报错，改 `meta->>'doc_type'` 或把该字段提成独立列。`<=>` 是余弦距离（越小越像，升序排），SELECT 里 `1 - (<=>)` 是相似度（越大越好，别搞混阈值不等号）。`%s` 出现两次参数元组必须传两份向量！`LIMIT 20` 先多召回候选供下一步重排提精度。
+查询只返回当前租户、当前发布版本内的可见制度。这里把员工所属的任意一个部门与允许部门相交视为通过。三个权限参数和版本都由后端确定，不能由模型或浏览器自行指定。
 
-```sql
-SELECT id, text, source, page,
-       1 - (embedding <=> %s::vector) AS score
-FROM chunks
-WHERE doc_type = 'policy'
-ORDER BY embedding <=> %s::vector
-LIMIT 20;
+`<=>` 计算余弦距离，越小越近。显示给调试人员的相似度用 1 减去距离，方向刚好相反。这里采用命名占位符，查询向量在两处复用，绑定字典里只需一个 q。先只换部门，再只换发布版本，观察哪些候选应消失。
+
+```python
+import json
+
+def visible_hits(cur, query_vector, *, tenant_id, release_id, departments):
+    cur.execute('''
+        SELECT id, body, source, page, 1 - (embedding <=> %(q)s::vector) AS score
+        FROM chunks
+        WHERE tenant_id = %(tenant)s AND release_id = %(release)s
+          AND doc_type = 'policy'
+          AND (access_mode = 'org' OR
+               (access_mode = 'department' AND departments && %(teams)s::text[]))
+        ORDER BY embedding <=> %(q)s::vector, id
+        LIMIT 20
+    ''', {"q": json.dumps(list(query_vector), allow_nan=False),
+          "tenant": tenant_id, "release": release_id, "teams": list(departments)})
+    return [dict(id=i, text=t, source=s, page=p, score=v)
+            for i, t, s, p, v in cur.fetchall()]
 ```
 
-`<=>` 是 cosine 距离。先取 top 20，留给后面重排。
+先用这份精确查询做对照，分数相同按 id 排序。乙部门可读组织公开的 F2 和专属 B1，甲部门只能读 F2。旧版 OLD 即使相似度最高，也不在本次发布内。片段撤回或权限变化时还需核对当前授权与文档状态，单靠历史版本不能表达紧急撤权。
+
+数据量大时再试 HNSW。SQL 中有过滤条件，不保证近似索引在遍历图之前就把所有不可见行物理排除。过滤可能让返回数量不足。对比精确查询的数量与命中，查看执行计划，并按安装版本评估扩大搜索、分区或迭代扫描。参见 [pgvector 过滤与近似搜索](https://github.com/pgvector/pgvector#filtering)。
 
 如果只做向量检索，先记录前三名。再把上节学过的关键词结果合进来，比较目标片段是否进入候选。最后才让重排器给这些候选重新打分。
 
 ### 混合检索 (BM25 + 向量 + RRF)
 
-向量擅长**语义**，BM25 擅长**关键词**（产品 ID、错误码）。混合最稳。
+先固定两个检索器的输出，单独验证融合。两路都应基于同一份已授权的文档快照，以下用 F2 和另一条公开制度 F1 做离线例子。排名从 1 开始，每一路中的重复编号只计一次。
 
-向量懂同义、BM25 擅长精确编号（如 ERR 码），两路结果用 RRF 按名次 `1/(k+rank)` 累加融合（`enumerate` 的 rank 从 0 起）：不直接加原始分是因为余弦相似度（0.5~0.85）和 BM25 分（几十）量纲不可比会被淹没；`k=60` 平滑头部分差防单路第 1 名碾压。输入坑：`lst` 元素被直接当 `doc_id` 存字典键，传进来的必须是 ID 字符串列表（字典列表要先取 `id`），融合后再按 ID 取回正文重排。
+两路检索的原始分数量纲不同。把每条记录在各路的名次转成倒数再相加，可以先做一组不依赖分数校准的对照。这里的 k 平滑名次差异，和最终截取几条无关。
 
 ```python
-def rrf(lists, k=60):
-    """Reciprocal Rank Fusion"""
+def rrf(rankings, k=60):
     scores = {}
-    for lst in lists:
-        for rank, doc_id in enumerate(lst):
+    for ranking in rankings:
+        for rank, doc_id in enumerate(dict.fromkeys(ranking), start=1):
             scores[doc_id] = scores.get(doc_id, 0) + 1 / (k + rank)
-    return sorted(scores, key=scores.get, reverse=True)
+    return sorted(scores, key=lambda item: (-scores[item], item))
 
-vec_top = vector_search(q)
-bm25_top = bm25_search(q)
-fused = rrf([vec_top, bm25_top])[:20]
+q = "VPN 在哪申请"
+visible = {
+    "F1": {"id": "F1", "source": "手册", "page": 2, "text": "密码可自助重置。"},
+    "F2": {"id": "F2", "source": "手册", "page": 5, "text": "VPN 申请入口在服务门户。"},
+}
+vec_ids = ["F1", "F2"]
+lex_ids = ["F2"]
+ids = rrf([vec_ids, lex_ids])[:20]
+assert ids == ["F2", "F1"]
+fused = [visible[doc_id] for doc_id in ids]
+assert fused[0]["page"] == 5
 ```
 
-Postgres 也支持 `ts_rank` 做 BM25 的近似。
+F2 从两路分别得到 1/62 和 1/61，F1 只得到 1/61。融合函数返回编号，重排前才按本次可见集合取回记录。若找不到编号，应停止并核对权限或快照。PostgreSQL 自带的 [ts_rank](https://www.postgresql.org/docs/current/textsearch-controls.html#TEXTSEARCH-RANKING) 可以建立词法基线，其评分公式与 BM25 不同。第 56 课再把固定列表换成真实检索结果。
 
 ### 重排 (Rerank)
 
-混合检索后剩 20 条，用一个**交叉编码器**对每条 (query, chunk) 打分：
+重排器通常接收问题和一组候选文本。它返回的索引指向这一次输入的列表。为便于复现，先用模拟分数代替服务端调用，沿用上一节的 fused。
 
 ```python
-import cohere
-co = cohere.Client()
-out = co.rerank(model="rerank-3.5", query=q,
-                documents=[c["text"] for c in fused], top_n=5)
-top = [fused[r.index] for r in out.results]
+scores = [0.94, 0.11]  # 演示用分数，顺序与 fused 一致
+ranked = sorted(zip(scores, fused, strict=True), key=lambda pair: -pair[0])
+top = [row for score, row in ranked[:5]]
+assert top[0]["id"] == "F2"
 ```
 
-或开源 `bge-reranker-v2-m3`。**重排是 RAG 提升幅度最大的一步**，能 +10-20% 命中率。
+这次排序没有改变，不能把 0.94 解读为答案有 94% 的概率正确。再把输入顺序和对应分数一起反转，第一条仍应指向 F2。上线前用相同候选对比有无重排的首条命中、遗漏和耗时，尤其检查正确文档从未进入候选的失败题。
 
 ## 第 4 步 · 检索命中以后，答案还可能错在哪里
 
@@ -429,16 +463,20 @@ resp = client.messages.create(
 
 ### 缓存
 
-- **embedding 缓存**：text → vec 用 sqlite/redis 缓存，重复文档不重算
-- **检索缓存**：query → top-k 缓存 5 分钟，热门问题秒答
-- **LLM 缓存**：完全相同的 prompt 直接返回上次结果
+甲问“外包人员能申请吗”，乙也问相同问题。即便文本完全一样，两人有权查看的材料也可能不同。先验证当前身份和授权，再决定能否复用。
+
+- 文档向量按租户范围、原文内容和编码器版本区分，删除原文时同步处理派生数据。
+- 检索结果还要区分可见范围、权限版本、语料版本、检索配置与改写后的完整问题。命中时仍要排除撤回的片段。
+- 答案复用还要核对证据、会话条件、模型与提示版本。回答依赖实时工单状态时重新查询。提示前缀缓存只节省重复计算，不等同于复用历史答案。
 
 ### 评测
 
-- **召回率 Recall@k**：金标 chunk 是否在 top-k 里
-- **MRR**：金标排第几
-- **答案相关度**：用 LLM-as-Judge 打分
-- **忠实度 (Faithfulness)**：答案里的事实是否都能在 context 找到
+一题的金标是 A 和 B，前三条依次为 X、B、Y。先手算再决定要报告什么。
+
+- Hit@3 为 1，至少找到一条相关材料。
+- Recall@3 为 1/2，还缺 A。仅有一条金标时，这两个指标才会逐题相同。
+- 首个相关结果排第 2，这题的 RR@3 是 1/2。前三条未命中记零，同一组可答题的 RR@3 求平均得到 MRR@3。
+- 无依据题另算误答和拒答。即使在可答题上全部命中，仍需检查引用能否支持答案，以及有没有返回未授权材料。
 
 工具：**Ragas** 是 RAG 专用评测库。
 
@@ -493,13 +531,13 @@ top = vector_search(emb(fake_answer))
 chunk_with_context = "本节属于《员工手册》第 3 章请假流程，描述年假天数计算规则。\n\n" + chunk_text
 ```
 
-Anthropic 实测：召回错误率降 49%。配合 prompt cache 成本可控。
+给片段补充标题和上下文后，要复测召回率、输入长度和索引成本。上下文摘要若来自模型，引用仍应指向原文，并保留原有权限边界。
 
 
 **GraphRAG (Microsoft)**
 
 
-把文档抽成知识图谱，问"X 与 Y 的关系"这类多跳问题特别准。重型方案。
+当问题需要跨多份材料追踪实体关系时，可以对比图检索和普通检索。先检查关系抽取是否可靠、跨文档路径是否满足访问范围，再看多跳问题有没有改善。
 
 
 **多查询扩展**
@@ -756,6 +794,8 @@ python -m unittest tests.test_rag_evolution_lab -v
 
 ## 项目练习 · V0.4 文档上传、解析、切片、向量化
 
+拿同一份制度上传两次，再只改第二段并上传第三次。前两次应能识别为同一内容，第三次要能定位到新版本。先用文档编号、版本、段落编号找回原文，再接向量检索。否则搜错时很难分清原文有没有入库。
+
 - **目标**：上传 PDF/Word/Markdown/HTML/Excel，解析、清洗、切分、向量化入库。
 - **不变量**：chunk 带 `source_id/revision/chunk_id/page/section/scope/acl/parser/embedding_model/active_release`；重复上传幂等；旧版本不覆盖新版本；入库前做权限与敏感信息检查。
 - **实现**：解析器按格式分派；标题路径前缀；表格行带表头；递归/父子切分；embedding 批量调用与缓存；写入 `chunks` 表（pgvector）与 `documents` 表；上传接口异步任务或同步小文件。
@@ -764,6 +804,8 @@ python -m unittest tests.test_rag_evolution_lab -v
 - **练习**：在 `examples/rag_evolution_lab.py` 的 `build_chunks` 里改切分策略，比较 Recall 与 chunk 数。
 
 ## 项目练习 · V0.5 基础 RAG 与来源引用
+
+把 V0.1 固定的来源编号换成 V0.4 实际查出的段落。用“申请入口”和“报销金额”各问一次，两题都可能搜到 VPN 文档。逐句圈出支持答案的原文，第二题圈不出来时就必须拒答。
 
 - **目标**：问题 → 检索 Top-k → 上下文组装 → 生成带引用回答；证据不足拒答。
 - **不变量**：检索前按租户/ACL/版本过滤；引用 id 必须来自候选集合；无证据返回 `unknown`；回答中的事实可追溯到原文片段。
@@ -807,7 +849,7 @@ python -m unittest tests.test_rag_evolution_lab -v
 2. 切表格时为什么不能只按固定字符长度切，而要把表头/字段名跟每一行数据放在一起？
 3. 蓝绿索引切换为什么要“一个事务里切 active_release 指针”，而不是先把旧表数据删掉再拷新数据？
 4. 检索前过滤权限和展示引用前再验一次权限，两次分别防的是什么时间窗口的攻击/事故？
-5. 金标 chunk 在向量召回 Top-50 排第 42，混合后掉到第 25，rerank 后进了 Top-2——这条 trace 说明哪个组件在工作、哪个参数可能要调？
+5. 金标在向量召回 Top-50 中排第 42，融合后升到第 25，重排后进入前两名。重排器最少需要收到多少条按融合顺序截取的候选？如果只传 20 条呢？
 
 <details>
 <summary>展开核对 · RAG 数据谱系、切片、版本与权限一致性 自测参考答案</summary>
@@ -816,7 +858,7 @@ python -m unittest tests.test_rag_evolution_lab -v
 2. 固定长度切会切断表头与行的绑定，或把否定词“否”放到上下两段中。行转 chunk 携带字段名和表头能保证每个片段自带完整语义单位与主谓宾对应关系。
 3. 删旧拷新有漫长的中间空窗期/半拷贝期，线上查询会查不到数据或只查到一半（混合检索两路还可能各看到一半）。原子切指针让所有新查询在瞬间看到完整的新快照，旧快照继续服务已在执行的请求，失败还可瞬间切回。
 4. 检索前过滤防止无权文档参与召回/重排/进入 Prompt（防越权泄露与召回名额被无权数据挤占）；展示引用前再验防用户在生成之后到点击引用之间权限被撤销（时间差越权），也防旧缓存继续泄露已撤权内容。
-5. 说明 Cross-Encoder 重排模型有效识别了相关性（把 25 名拉到第 2）；要调的是粗排融合（RRF k 值、两路权重或向量路候选深度 `ef_search`/Top-N 数量），避免强相关文档在进 rerank 前就被 Top-N 截断淘汰。
+5. 至少要把前 25 条传给重排器。只传 20 条时它根本见不到金标。这次融合和重排都让名次上升，单题无法断定哪个组件总体更好。固定原始候选，分别改变截取深度和重排开关，再比较同一批题的命中与耗时。
 
 </details>
 

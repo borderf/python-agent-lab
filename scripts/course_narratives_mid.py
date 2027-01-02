@@ -736,7 +736,7 @@ setTimeout(() => search("vp", 150), 50);
 import math
 from collections import Counter
 
-# 每篇文档是 (id, 文本) —— 中文演示用空格预分好词，工业界用 jieba 或 ES 中文分词器（IK 等）自动分
+# 独立的 BM25 练习语料，已用空格分词。D3 是人为设置的对照，不在服务台拒答题的资料库里。
 docs = [
     ("D1", "ERR-4091 网络 连接 超时 解决 方法 检查 代理 配置"),
     ("D2", "网络 异常 报错 通用 排查 指南 重启 路由 器"),

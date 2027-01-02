@@ -1,6 +1,6 @@
 # 73 写mini-agent-sdk
 
-> Agent、工具与可靠执行　·　主课　·　本课焦点：给最小运行时加验收边界　·　含验收约 2.5 小时
+> Agent、工具与可靠执行　·　主课　·　本课焦点：给最小运行时加验收边界　·　含验收约 3 小时
 
 ## 引子 · 几百行 SDK 代码从哪儿开始读？
 
@@ -22,10 +22,10 @@
 
 1. `@tool` 装饰器：自动从函数签名生成 JSON Schema
 2. `Agent(name, system, tools, model)`：声明式定义 Agent
-3. 同步 / 流式执行循环
+3. 同步执行循环，流式增量组装留作扩展
 4. 多 Agent **handoff**（Agent A 转交给 Agent B）
-5. **持久化**：基于 SQLite 的 checkpoint，可恢复
-6. **trace**：每步记录到 JSON / SQLite / Langfuse
+5. 基于 SQLite 保存已完成轮次的历史，下一次调用可读回
+6. 用嵌套事件记录每一步，按需导出 JSONL
 7. **人工审批 hook**：危险工具调用前 callback
 
 非目标（避免功能蔓延）：
@@ -85,40 +85,71 @@ assert not pending([("call", "c1"), ("error", "c1")])
 
 `tests/test_agent.py`：
 
-用 `FakeChat` 假模型跑真 Runtime 循环：首次返回 `tool_use`（调 add），第二次返回含 `"3"` 的最终文本；`monkeypatch` 替换模型入口（测完自动还原），`calls` 记录入参。断言除最终含 `"3"` 外，还要查调用次数为 2 且第二次入参 messages 含工具真实结果 `3`（证明循环真回填）。补测假模型永不收尾时 max_steps 兜底、工具异常处理。零 token 成本进 CI。
+先把代码小节中的八个模块保存到本地，再运行这里的测试。模拟模型通过 chat_fn 注入，不会构造真实客户端。第二次调用前读取工具消息，核对调用编号和结果。再换成未配置审批、返回字符串 false、转交与写工具混在一批，三种情况下都应保持写入次数为零。
 
 ```python
-from mini_agent import Agent, Runtime, tool
+import json
+from types import SimpleNamespace as Obj
+from mini_agent import Agent, Runtime, tool, dangerous, make_handoff_tool
 
-@tool
-def add(a: int, b: int):
-    "相加"
-    return a + b
+def simulated_chat(calls, seen):
+    def chat(client, model, messages, **kwargs):
+        seen.append(messages.copy())
+        if len(seen) == 1:
+            msg = Obj(content=None, tool_calls=calls)
+            msg.model_dump = lambda **_: {
+                "role": "assistant",
+                "tool_calls": [{"id": c.id, "type": "function",
+                    "function": vars(c.function)} for c in calls],
+            }
+            reason = "tool_calls"
+        else:
+            msg = Obj(content="done", tool_calls=[])
+            reason = "stop"
+        return Obj(choices=[Obj(message=msg, finish_reason=reason)], usage=None)
+    return chat
 
-def test_basic_tool(monkeypatch):
-    calls = []
-    class FakeChat:
-        def __init__(self): self.i = 0
-        def __call__(self, *_, **__):
-            self.i += 1
-            if self.i == 1:
-                return type("R", (), {"choices": [type("C", (), {
-                    "message": type("M", (), {"content": None, "tool_calls": [
-                        type("T", (), {"id": "1", "function": type("F", (), {
-                            "name": "add", "arguments": '{"a":1,"b":2}'})})
-                    ]})()})()], "usage": type("U", (), {"total_tokens": 10})})
-            return type("R", (), {"choices": [type("C", (), {
-                "message": type("M", (), {"content": "3", "tool_calls": []})()})()],
-                "usage": type("U", (), {"total_tokens": 5})})
+def call(cid, name, args):
+    return Obj(id=cid, function=Obj(name=name, arguments=json.dumps(args)))
 
-    from mini_agent import agent as agent_mod
-    monkeypatch.setattr(agent_mod, "chat", FakeChat())
-    rt = Runtime([Agent("calc", "你会算数", tools=[add])])
-    out = rt.run("t", "1+2", start_agent="calc")
-    assert "3" in out
+def test_basic_tool():
+    @tool
+    def add(a: int, b: int):
+        return a + b
+
+    seen = []
+    rt = Runtime([Agent("calc", "计算", tools=[add])],
+                 chat_fn=simulated_chat([call("c1", "add", {"a": 1, "b": 2})], seen))
+    assert rt.run("t", "1+2", start_agent="calc") == "done"
+    assert len(seen) == 2
+    assert seen[1][-1]["tool_call_id"] == "c1"
+    assert json.loads(seen[1][-1]["content"]) == {"result": 3}
+
+def test_approval_and_handoff():
+    writes = []
+
+    @tool
+    @dangerous
+    def submit():
+        writes.append("模拟写入")
+
+    agents = [Agent("a", "总台", tools=[submit, make_handoff_tool("b")]),
+              Agent("b", "查询")]
+    for approve in [None, lambda *_: "false", lambda *_: False]:
+        seen = []
+        rt = Runtime(agents, approval=approve,
+                     chat_fn=simulated_chat([call("c2", "submit", {})], seen))
+        rt.run("t", "模拟提交", "a")
+        assert "error" in json.loads(seen[1][-1]["content"])
+    seen = []
+    batch = [call("c3", "handoff_to_b", {}), call("c4", "submit", {})]
+    Runtime(agents, approval=lambda *_: True,
+            chat_fn=simulated_chat(batch, seen)).run("t", "转交", "a")
+    assert [msg["tool_call_id"] for msg in seen[1][-2:]] == ["c3", "c4"]
+    assert writes == []
 ```
 
-跑 `pytest -q`，绿了你就成了。
+在你创建的 SDK 项目根目录运行 `python -m pytest -q`。模型最后一句固定为 done，所以只看最后一句验证不了加法结果。第二次模型输入里的 c1 回执和模拟写入次数才是关键观察点。
 
 ### 原理推演 · 什么样的测试能把模型问题和循环问题分开？
 
@@ -133,7 +164,7 @@ def test_basic_tool(monkeypatch):
 <details>
 <summary>按需展开 · 完整代码（约 480 行）</summary>
 
-下面给出每个模块，逐段讲解。
+把下面八段代码按文件名放进 mini_agent 包，再回到测试小节。这里采用 Chat Completions 形状的模拟消息，默认测试不访问网络。在线示例另外需要安装 openai 并配置服务端凭证。示例只使用本地模拟订单，不连接真实交易系统。
 
 
 **tool.py（约 60 行）**
@@ -183,7 +214,7 @@ class ToolRegistry:
         try:
             return {"result": self.tools[name](**args)}
         except Exception as e:
-            return {"error": str(e)}
+            return {"error": type(e).__name__}  # 只返回受控错误类型
 ```
 
 讲解：
@@ -198,9 +229,9 @@ class ToolRegistry:
 
 ```python
 import os
-from openai import OpenAI
 
 def make_client():
+    from openai import OpenAI
     return OpenAI(
         api_key=os.environ.get("OPENAI_API_KEY"),
         base_url=os.environ.get("OPENAI_BASE_URL"),
@@ -214,7 +245,7 @@ def chat(client, model, messages, tools=None, stream=False):
     )
 ```
 
-讲解：故意做薄，所有"模型差异"都靠 `OPENAI_BASE_URL` 切（兼容 DeepSeek / Moonshot / 自部署 vLLM）。
+修改服务地址只能切换请求目标。仍需核对目标服务的工具参数、结束原因和消息格式。这个适配器仅演示兼容 Chat Completions 的同步接口。
 
 
 **trace.py（约 60 行）**
@@ -237,7 +268,9 @@ class Trace:
         self.events.append({"t": time.time(), "name": name, **kw})
     def __enter__(self):
         parent = _current.get()
-        if parent: parent.children.append(self)
+        if parent:
+            self.parent_id = parent.id
+            parent.children.append(self)
         self.tok = _current.set(self); return self
     def __exit__(self, *exc):
         self.end = time.time(); _current.reset(self.tok)
@@ -252,7 +285,7 @@ _writers = []  # 简单内存缓冲
 
 def dump_traces(path="traces.jsonl"):
     p = Path(path)
-    with p.open("a") as f:
+    with p.open("a", encoding="utf-8") as f:
         for t in _writers:
             f.write(json.dumps(t, ensure_ascii=False) + "\n")
     _writers.clear()
@@ -261,7 +294,7 @@ def current_trace():
     return _current.get()
 ```
 
-讲解：复刻 第 71 课 的迷你 OTEL，足以喂给 Langfuse / 自家面板。
+这里生成的是自定义的 JSONL 结构。父节点标识和 children 用于本地查看调用关系。若要接入观测平台，还需实现相应的导出格式。
 
 
 **checkpoint.py（约 60 行）**
@@ -332,6 +365,7 @@ def make_handoff_tool(target_agent_name: str):
         return {"__handoff__": target_agent_name, "reason": reason}
     handoff.__name__ = f"handoff_to_{target_agent_name}"
     handoff._tool_schema["function"]["name"] = handoff.__name__
+    handoff._target = target_agent_name
     return handoff
 ```
 
@@ -358,17 +392,18 @@ class Agent:
 
 class Runtime:
     def __init__(self, agents, checkpointer: SqliteCheckpoint = None,
-                 approval: ApprovalHook = None, max_steps=20):
+                 approval: ApprovalHook = None, max_steps=20, chat_fn=None):
         self.agents = {a.name: a for a in agents}
-        self.client = make_client()
+        self.client = make_client() if chat_fn is None else None
+        self.chat = chat if chat_fn is None else chat_fn
         self.checkpointer = checkpointer
         self.approval = approval
         self.max_steps = max_steps
 
     def _maybe_approve(self, agent, name, args):
         fn = agent.registry.tools.get(name)
-        if fn and getattr(fn, "_dangerous", False) and self.approval:
-            if not self.approval(name, args):
+        if fn and getattr(fn, "_dangerous", False):
+            if self.approval is None or self.approval(name, dict(args)) is not True:
                 return {"error": "user rejected"}
         return None
 
@@ -385,8 +420,12 @@ class Runtime:
             for step in range(self.max_steps):
                 with Trace(f"step.{step}", attrs={"agent": agent.name}) as st:
                     msgs = [{"role": "system", "content": agent.system}] + state["messages"]
-                    resp = chat(self.client, agent.model, msgs, tools=agent.schema())
-                    msg = resp.choices[0].message
+                    resp = self.chat(self.client, agent.model, msgs, tools=agent.schema())
+                    choice = resp.choices[0]
+                    msg = choice.message
+                    expected = "tool_calls" if msg.tool_calls else "stop"
+                    if choice.finish_reason != expected:
+                        return "[incomplete model response]"
                     st.event("llm", model=agent.model,
                              tokens=getattr(resp.usage, "total_tokens", 0))
                     if not msg.tool_calls:
@@ -396,29 +435,45 @@ class Runtime:
                         return msg.content
                     # 有 tool 调用
                     state["messages"].append(msg.model_dump(exclude_none=True))
+                    ids = [tc.id for tc in msg.tool_calls]
+                    if not all(ids) or len(ids) != len(set(ids)):
+                        return "[invalid call IDs]"
+                    next_agent = None
                     for tc in msg.tool_calls:
                         name = tc.function.name
-                        args = json.loads(tc.function.arguments or "{}")
-                        # handoff 拦截
-                        if name.startswith("handoff_to_"):
-                            target = name.replace("handoff_to_", "")
-                            state["active"] = target
-                            state["messages"].append({
-                                "role": "tool", "tool_call_id": tc.id,
-                                "content": json.dumps({"handoff": target})})
-                            agent = self.agents[target]
-                            st.event("handoff", to=target)
-                            break
-                        # 审批
-                        rej = self._maybe_approve(agent, name, args)
-                        if rej:
-                            state["messages"].append({"role": "tool",
-                                "tool_call_id": tc.id, "content": json.dumps(rej)})
-                            continue
-                        out = agent.registry.call(name, args)
-                        st.event("tool", name=name, ok="error" not in out)
+                        fn = agent.registry.tools.get(name)
+                        try:
+                            args = json.loads(tc.function.arguments)
+                            if not isinstance(args, dict):
+                                raise ValueError("expected object")
+                        except (ValueError, TypeError):
+                            out = {"error": "invalid arguments"}
+                        else:
+                            if fn is None:
+                                out = {"error": "unknown tool"}
+                            elif getattr(fn, "_target", None) is not None:
+                                target = fn._target
+                                if target not in self.agents or len(ids) != 1:
+                                    out = {"error": "handoff must be valid and isolated"}
+                                else:
+                                    next_agent = self.agents[target]
+                                    out = {"handoff": target}
+                            elif len(ids) > 1 and any(
+                                hasattr(agent.registry.tools.get(t.function.name), "_target")
+                                for t in msg.tool_calls
+                            ):
+                                out = {"error": "do not mix actions with handoff"}
+                            else:
+                                rejected = self._maybe_approve(agent, name, args)
+                                out = rejected or agent.registry.call(name, args)
+                        st.event("tool", tool_name=name, ok="error" not in out)
                         state["messages"].append({"role": "tool",
                             "tool_call_id": tc.id, "content": json.dumps(out, ensure_ascii=False)})
+                    if next_agent is not None:
+                        agent = next_agent
+                        state["active"] = agent.name
+                        st.event("handoff", to=agent.name)
+
                     if self.checkpointer:
                         ts = self.checkpointer.put(thread_id, state, parent_ts=ts)
             return "[max steps reached]"
@@ -426,8 +481,9 @@ class Runtime:
 
 讲解：
 
-- 单循环既处理工具又处理 handoff，handoff 通过特殊命名识别
-- 每步存一次 checkpoint，进程崩溃后 `latest` 即可恢复
+- 只允许已注册的转交工具指定目标，混合转交与普通调用时逐个返回拒绝结果。转交只切换执行者，实际系统还需按目标权限裁剪历史。
+- 只有危险工具的审批回调明确返回布尔真值才允许继续。本例仍缺少真实身份授权、严格参数类型校验和数据库幂等保护，工具注册表也不应对外开放。
+- 快照用于读回已存的消息。若工具刚执行、快照还没写入就崩溃，latest 无法推出真实业务结果。需要查询业务回执后再决定是否继续。
 - trace 用 `with` 嵌套，自然形成树
 - max_steps 兜底，防死循环
 
@@ -486,7 +542,7 @@ if __name__ == "__main__":
     dump_traces()
 ```
 
-跑一次，控制台会问你是否批准 refund，输入 y 后看到完整流程结束。
+若模型提出 refund，命令行会询问是否批准。这里的返回值只是模拟结果，必须另用固定脚本验证拒绝路径。
 
 </details>
 

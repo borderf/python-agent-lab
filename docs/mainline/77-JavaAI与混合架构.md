@@ -300,9 +300,11 @@ python -m unittest tests.test_ai_infra_lab -v
 
 ## 项目练习 · V1.2 Java 业务系统集成
 
+在 Java 写入成功后让 Python 等待回执超时。前端先显示“结果待核对”，随后用原申请号查 Java。若已有单号就展示它。用这条路径检查接入前后三处记录是否相符，包括 Python 的执行记录、Java 的业务行、页面上的回执。
+
 - **目标**：Spring Boot 业务系统 + Python AI 服务混合架构：认证透传、SSE 代理、Outbox、工单审批。
 - **不变量**：身份/租户只由 Java 认证签发；Python 不直接改业务表；写操作幂等；模型调用不在 DB 事务内。
-- **实现**：Java 登录/权限/工单/审批/计费；内部短时 JWT（`aud=python-ai`）或 mTLS；`/api/ask/stream` 用 WebFlux 代理 Python SSE；业务表 + outbox 同事务，worker 异步调用 AI 摘要/分类；审批通过后 Java 执行写操作。
+- **实现**：Java 登录/权限/工单/审批/计费；限定受众的内部短时令牌（`aud=python-ai`）传递用户上下文，mTLS 可另做服务身份认证；`/api/ask/stream` 用 WebFlux 代理 Python SSE；业务表 + outbox 同事务，worker 异步调用 AI 摘要/分类；审批通过后 Java 执行写操作。
 - **验收**：未认证/跨租户被拒；SSE 取消传播；Outbox 重试幂等；Python 故障时 Java 返回可读降级。
 - **故障分析**：在事务里调模型拖垮连接池；Java/Python 字段枚举不一致导致 422；重试放大（每层各自重试）。
 - **练习**：画时序图并标注每层超时/重试/幂等键；写一个故障注入测试（Python 返回 503）。

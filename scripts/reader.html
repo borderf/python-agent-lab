@@ -129,7 +129,7 @@ function outline(page) {
   contents.append(summary)
   for (const h of page.querySelectorAll(":scope > h2[id], :scope > h3[id]")) {
     const sub = h.tagName === "H3"
-    if (sub && !h.textContent.startsWith("原理 ·")) continue
+    if (sub && !/^(?:原理|原理精讲|原理推演|案例推演|工程实践|机制串讲|原理配套实验|配套实验)\s*·/.test(h.textContent.trim())) continue
     const anchor = document.createElement("a")
     anchor.href = "#" + encodeURIComponent(h.id)
     anchor.textContent = h.textContent

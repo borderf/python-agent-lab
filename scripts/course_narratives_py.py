@@ -475,16 +475,17 @@ print("返回值：", unstable(), "| 实际尝试次数：", attempts["n"])
 1. 这里只把示例约定的 TimeoutError 当成可恢复错误。ValueError 表示输入格式错误，继续使用同一个参数不会修好它。实际接入时要核对客户端库抛出的异常类型，避免用裸 except 捕获程序退出和中断信号。
 2. 判断“能不能重试”要看错误性质：网络超时、临时连接断开、HTTP 429/503 值得退避重试；参数校验失败、权限不足、余额不够，重试 100 次也是同样的结果。而且**带副作用的写操作（建单、扣款）重试前必须保证幂等**（同一个请求重复执行不会重复建单），这一点到第 61、65 课会反复讲。
 
+这段 `retry` 适用于同步函数。以后给 `async def` 写的模型客户端加重试时，先问一个问题，调用 `fn(...)` 的那一刻，请求真的发出去了吗？第 12 课会用一次超时演示为什么这里的 `try` 可能完全捕获不到它。
 还有两种形态知道存在即可，不用硬背模板：
 
-- **类当装饰器（被装饰的是类）**：在类定义后直接运行一次 `MyClass = decorator(MyClass)`，常用来给类统一加注册逻辑、包代理对象。
+- **给类加装饰器**。类定义完成后执行 `MyClass = decorator(MyClass)`。装饰器收到的是类对象，例如可以把它登记到注册表，再原样返回。
 - **带状态的装饰器用类实现**：不想写三层嵌套函数，就写一个类，在 `__init__` 里存配置和计数器，在 `__call__(self, *args, **kwargs)` 里写调用逻辑——实例能当函数调用，就是因为 Python 会去找它的 `__call__` 方法（这叫“协议”：不靠继承谁，靠实现特定魔术方法融入语法）。
 
-内置装饰器里最值得现在就用起来的是 `functools` 三件套：
+再看三个容易混淆的用法。先判断传进去的是什么对象，再看返回的对象将由谁调用。
 
 - `@lru_cache(maxsize=None)`（或 `@cache`）：缓存函数返回值，相同入参直接查缓存不重算。**前提是所有入参都可哈希**（第 7 课的知识立刻接上了：传 list 进去会报 `TypeError: unhashable type`），所以缓存一般只加在纯函数（同样输入永远同样输出、无副作用）上。
-- `functools.partial(fn, 固定参数...)`：预先填好几个参数，造一个参数更少的新函数，不用手写一层 `lambda`。
-- 类里的 `staticmethod` / `classmethod` / `property`：到第 9 课类的方法体系里再对照看，`@lru_cache` 贴在方法上要小心——它会把 `self` 也算进缓存键，导致实例被缓存拖着无法释放（内存泄漏的常见来源之一）。
+- `functools.partial(fn, timeout=3)` 先绑定部分参数，返回一个可调用对象。调用 `partial` 时函数体还没执行。它常用来生成带默认配置的回调。
+- 第 9 课的 `staticmethod`、`classmethod`、`property` 是内置装饰器。给普通实例方法加 `lru_cache` 还要考虑 `self`，它参与缓存键的计算，缓存条目也会保留对实例的引用，直到条目被淘汰或清空。
 
 @@PRINCIPLE:2.5@@
 
@@ -1270,16 +1271,48 @@ async def hello():
     print("  协程恢复执行")
     return 42
 
-# 规则 1：调用 async def 函数不会执行里面任何代码，只返回一个协程对象！
+# 先创建协程对象，此时 hello 的函数体还没执行
 c = hello()
 print("调用 hello() 后 c 的类型：", type(c).__name__)   # coroutine
 
 # 规则 2：要让协程真正跑起来，必须交给事件循环驱动（入口用 asyncio.run，内部用 await 或 create_task）
-result = asyncio.run(hello())
+result = asyncio.run(c)  # 运行刚才创建的对象，避免留下未等待的协程
 print("拿到返回值：", result)
 ```
 
-你可能在别的资料里背过“`await` 是 `yield from` 的语法糖”。这句话只对了一半，这里说清楚以免你理解偏差：Python 3.4 时期的早期协程确实是拿生成器实现的（`@asyncio.coroutine` + `yield from`），两者共享“在 `yield` 处暂停、靠外部 `send` 恢复”的底层机制；但从 Python 3.5 起有了独立的**原生协程对象**，靠实现 `__await__` 协议工作，**不再是生成器，也不能随便 `send()` 调试**。所以理解生成器能帮你理解“暂停与恢复”的直觉，但写现代代码请统一用 `async def` / `await`。
+`hello()` 创建对象，`asyncio.run(c)` 才开始驱动它。若在第二行又创建一个 `hello()` 交给事件循环，原来的 `c` 就没有被等待，回收时可能看到 `coroutine was never awaited`。再把 `await asyncio.sleep(0.01)` 换成等待一个立刻返回的协程。`await` 表示要拿到结果，只有在等待过程真的挂起时，当前任务才会把执行机会交回事件循环。
+
+### 工程实践 · 为什么第 10 课的重试捕获不到异步超时
+
+同步包装器执行 `return fn(...)` 时只拿到了协程对象。等调用方真正等待它，包装器里的 `try` 已经结束。把等待动作放进 `try`，再观察下面的只读查询会执行几次。
+
+```python
+import asyncio
+from functools import wraps
+
+def retry_once(fn):
+    @wraps(fn)
+    async def wrapper(*args, **kwargs):
+        try:
+            return await fn(*args, **kwargs)
+        except TimeoutError:
+            await asyncio.sleep(0.01)
+            return await fn(*args, **kwargs)
+    return wrapper
+
+@retry_once
+async def read_policy(attempts):
+    attempts.append("F2")
+    if len(attempts) == 1:
+        raise TimeoutError("第一次查询超时")
+    return "申请入口在服务门户"
+
+attempts = []
+print(asyncio.run(read_policy(attempts)))
+assert attempts == ["F2", "F2"]
+```
+
+把条件改成 `len(attempts) <= 2`，第二次超时会传给调用方。这里最多尝试两次，等待用 `asyncio.sleep`，给其他任务留下运行机会。以后换成建单接口，先核对第 61 课的幂等条件。
 
 把两个各等 0.5 秒的任务按两种写法放一起，立刻看清“顺序 await”和“并发等待”的差别：
 

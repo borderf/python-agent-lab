@@ -1,6 +1,6 @@
 # 19 ORM与迁移
 
-> 后端、数据库与部署　·　主课　·　本课焦点：识别隐藏的查询成本　·　含验收约 3 小时
+> 后端、数据库与部署　·　主课　·　本课焦点：识别隐藏的查询成本　·　含验收约 3.5 小时
 
 ## 引子 · 工单页只打开一次，数据库为什么忙了十一回？
 
@@ -12,34 +12,32 @@
 
 ### ORM 是什么
 
-**类比**：你在中国，对方在法国，ORM 是同声传译——你说 Python（对象），数据库听 SQL；它中间翻译。
+沿用下一节的 User 模型。假设用户已经存在，主键是 UUID，username 是映射到表里的列。在一个新会话内，观察修改对象后数据库何时收到更新。
 
 ```python
-# 你写：
-user = await session.get(User, 1)
-user.name = "alice"
-await session.commit()
-
-# ORM 翻译成：
-SELECT * FROM users WHERE id = 1;
-UPDATE users SET name = 'alice' WHERE id = 1;
+async def rename_user(session, user_id):
+    async with session.begin():
+        user = await session.get(User, user_id)
+        if user is None:
+            raise LookupError("用户不存在")
+        user.username = "alice"
+        await session.flush()
 ```
 
-**好处**：
-- 代码层面对象化，IDE 补全、类型检查
-- schema 改了，迁移工具自动生成 ALTER
-- 切数据库（PG ↔ MySQL）改一行配置
+假设旧名字不同、用户名未冲突，数据库收到的语句可以简化成下面两条。这里用命名参数标明输入，实际占位符取决于驱动。
 
-**坏处**：
-- 一不小心 N+1 查询，性能崩
-- 复杂 SQL 用 ORM 写得比裸 SQL 还啰嗦
-- 多一层抽象，调试时多一层堆栈
+```sql
+SELECT * FROM users WHERE id = :user_id;
+UPDATE users SET username = :name WHERE id = :user_id;
+```
 
-**结论**：日常 CRUD 用 ORM，复杂报表/性能瓶颈处用裸 SQL（ORM 都支持 `text()` 转写）。
+赋值时 ORM 先跟踪对象变化。flush 把尚未发送的修改同步到当前事务。正常退出 begin 才提交，发生异常则回滚。若本次操作还要写审计记录，把它放到同一个事务里。若外层服务已经开启事务，就把事务管理交给外层，避免重复 begin 或在内层提前提交。
+
+换数据库时，检查方言特有类型、默认值、索引和查询行为。迁移工具能生成候选脚本，能否保留旧数据还要人工检查。
 
 ### SQLAlchemy 2.0 新风格
 
-2.0 抛弃了老 `Query` API，全力推**Core + ORM 统一的 select() 风格**，也引入了 `Mapped[T]` 类型注解。
+SQLAlchemy 2.0 推荐用 `select()` 构造查询，用 `Mapped[T]` 表达属性类型。旧项目里的 `Query` 仍作为兼容接口保留。下面使用异步驱动，含 await 的独立语句都放在异步函数内执行。
 
 #### 安装
 
@@ -138,7 +136,7 @@ class PostTag(Base):
 | **one-to-many** | parent: `relationship(...)`；child: `ForeignKey + back_populates` |
 | **many-to-one** | 上面的反面 |
 | **many-to-many** | 中间表 + `secondary=` |
-| **one-to-one** | `relationship(uselist=False)` 或外键加 unique |
+| **one-to-one** | ORM 侧用标量关系，数据库侧给外键加 UNIQUE 防止并发写入多行 |
 
 上一课看一次查询要扫多少行。这里先固定每次查询都很快，换一个问题，打开一页究竟会发出多少次查询？ORM 把数据库记录映射成对象，读一个属性时可能顺便触发一条新查询。
 
@@ -210,37 +208,39 @@ const list = await db.select().from(users).where(eq(users.email, "a@x.com")).lim
 
 ### N+1 问题诊断与解决
 
-**问题代码**：
-
 N+1 是查 20 个用户 1 次、循环里取 `u.posts` 各查 1 次共 21 条 SQL。`selectinload` 改用一条 `WHERE user_id IN (...)` 批量拉取，总共只发 2 条 SQL，最稳。`joinedload` 一条 JOIN 搞定但一对多会重复用户行，用集合时必须写 `session.scalars(stmt).unique()` 去重。排查时开 `echo=True` 直接数打印出的 SQL 条数最直观。
 
-```python
-users = (await session.execute(select(User).limit(20))).scalars().all()
-for u in users:
-    print(u.username, len(u.posts))   # 每个 u.posts 触发一次 SQL！
-```
+#### 从日志区分逐条查询和隐式加载
 
-→ 1 + 20 次 SQL，慢。
+在同步 Session 中，若用默认的延迟加载查询 20 位用户，再逐人读取尚未加载的 posts 集合，可能出现 1 次列表查询加 20 次关系查询。在前文的 AsyncSession 中，直接读取尚未加载的 u.posts 可能因为隐式 I/O 抛出 MissingGreenlet。此时根本没有成功执行 21 次查询。
 
-**加载策略**：
-
-| 策略 | 行为 | 适合 |
-|---|---|---|
-| **lazy**（默认） | 用到才查 | 不一定用到 |
-| **select** | 同上 | 不推荐 |
-| **joined** | LEFT JOIN 一次拉到 | one-to-one 或子集小 |
-| **subquery** | 子查询 | 较老方案 |
-| **selectin** | `IN (id, id, ...)` 二次查询 | **one-to-many 推荐** |
+要在异步环境中稳定复现这个开销，先显式逐人查文章。下列函数都在同一轮事件循环内调用，分别使用新会话，预先导入 User、Post、select、selectinload 和 joinedload。
 
 ```python
-# 解决：selectinload
-stmt = select(User).options(selectinload(User.posts)).limit(20)
+async def per_user(session):
+    users = (await session.scalars(select(User).order_by(User.id).limit(20))).all()
+    counts = {}
+    for u in users:
+        rows = await session.scalars(select(Post).where(Post.author_id == u.id))
+        counts[u.id] = len(rows.all())
+    return counts
 
-# 或单查询 joinedload（注意会乘行数）
-stmt = select(User).options(joinedload(User.posts)).limit(20)
+async def batch(session):
+    stmt = select(User).order_by(User.id).limit(20).options(selectinload(User.posts))
+    users = (await session.scalars(stmt)).all()
+    return {u.id: len(u.posts) for u in users}
+
+async def joined(session):
+    stmt = select(User).order_by(User.id).limit(20).options(joinedload(User.posts))
+    users = (await session.scalars(stmt)).unique().all()
+    return {u.id: len(u.posts) for u in users}
 ```
 
-`echo=True` 启动看实际 SQL 是定位 N+1 的最快方法。
+准备 20 个测试账号，其中一位有三篇文章，一位没有文章。打开本地 SQL 日志，只统计 SELECT。固定数据时三个函数应给出相同结果。逐条查会发出 21 条，批量加载通常是 2 条，关联加载为 1 条。关联查询中三篇文章会让同一用户出现在三行，加载集合时需要 unique 合并同一主键的对象。用户很多时，批量加载可能把 IN 分成多批。
+
+若页面只显示文章数，回到上一节第 5 个查询，用外连接加 COUNT(Post.id) 直接在数据库聚合，没必要传输全部文章。迁移到“工单和申请人”练习时，注意多张工单可能指向同一人，会话的身份映射可能减少实际查询次数。
+
+延伸核对可看 [异步会话的隐式 I/O](https://docs.sqlalchemy.org/en/20/orm/extensions/asyncio.html#preventing-implicit-io-when-using-asyncsession) 和 [关系预加载策略](https://docs.sqlalchemy.org/en/20/orm/queryguide/relationships.html#joined-eager-loading)。
 
 ### 原理精讲 · ORM 与 N+1、事务 Outbox
 
@@ -256,45 +256,45 @@ stmt = select(User).options(joinedload(User.posts)).limit(20)
 
 ### 连接池与读写分离
 
-```python
-# 主库
-write_engine = create_async_engine(DATABASE_URL_WRITE, pool_size=20)
-# 只读库（多个）
-read_engine  = create_async_engine(DATABASE_URL_READ,  pool_size=40)
+#### 先判断哪种读取允许稍旧的数据
 
-class RoutedSession(AsyncSession):
-    async def get_bind(self, mapper=None, clause=None, **kw):
-        if self._flushing or self.in_transaction():
-            return write_engine.sync_engine
-        # SELECT 默认走只读
-        if clause is not None and clause.is_select:
-            return read_engine.sync_engine
-        return write_engine.sync_engine
+用户提交后立刻跳转到详情页，此时只读副本可能还没收到最新提交。详情页优先走主库，允许短暂延迟的历史报表才走副本。先显式选择不同的会话工厂，读库账号也只授予必要的读取权限。
+
+```python
+write_engine = create_async_engine(DATABASE_URL_WRITE, pool_size=5, max_overflow=2)
+read_engine = create_async_engine(DATABASE_URL_READ, pool_size=5, max_overflow=2)
+WriteSession = async_sessionmaker(write_engine, expire_on_commit=False)
+ReadSession = async_sessionmaker(read_engine, expire_on_commit=False)
+
+async def profile(user_id, *, fresh=True):
+    factory = WriteSession if fresh else ReadSession
+    async with factory() as session:
+        return await session.scalar(select(User.username).where(User.id == user_id))
 ```
 
-**连接池配置原则**：
-- `pool_size`：常驻连接数，CPU 核数 × 2 起步
-- `max_overflow`：突发额外连接，pool_size 的 50%
-- `pool_pre_ping=True`：防"中间网络断了"
-- `pool_recycle=1800`：30 分钟回收一次
+一个引擎进程内的连接池在此配置下最多允许同时借出 7 个连接。四个进程各自创建这一对引擎，理论上最多向主库和只读库各借出 28 个连接。还要乘以副本数量，给运维和其他服务留出预算。连接池按需创建连接，不会在启动时自动建立所有连接。
+
+`pool_pre_ping=True` 在借出时检查连接，无法保护已经进行到一半的事务。`pool_recycle=1800` 表示超过这个年龄的连接在下一次借出时更换。事务进行中断开，要先核对提交结果，再决定是否可以安全重试。
 
 ## 第 4 步 · 要把新字段加到这些工单上
 
 ### Alembic 迁移
 
 ```bash
-alembic init alembic
+alembic init -t async alembic
 ```
 
-改 `alembic.ini` 的 `sqlalchemy.url`，改 `env.py` 把 `target_metadata = Base.metadata`。
+以上使用 [Alembic 异步模板](https://alembic.sqlalchemy.org/en/latest/cookbook.html#using-asyncio-with-alembic)。只在新的练习项目初始化一次。配置测试库的 `sqlalchemy.url`，在 env.py 中导入模型及 Base，设置 `target_metadata = Base.metadata`。先审阅生成的 upgrade 和 downgrade，再在可重置的练习库演练。
 
 #### 自动生成
 
 ```bash
 alembic revision --autogenerate -m "create users and posts"
 alembic upgrade head
-alembic downgrade -1
 alembic current
+# 仅限可重置的练习库，验证回退后重新升级
+alembic downgrade -1
+alembic upgrade head
 alembic history
 ```
 

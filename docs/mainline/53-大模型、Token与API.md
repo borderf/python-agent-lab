@@ -299,9 +299,7 @@ if __name__ == "__main__":
 
 #### BPE 速览
 
-LLM 不直接看字符，先把文本切成 **token**（一段子词）。Claude/GPT 用 BPE 算法：高频组合合并成一个 id。
-
-经验值（英文）：1 token ≈ 0.75 词；（中文）：1 字 ≈ 1.5-2 token。
+同一段文本经不同分词器处理，可能得到不同长度的 token 序列。先试“VPN 入口”，再试带订单编号的整行 JSON。空格、数字和标点都会参与编码。用目标模型的计数接口或匹配的分词器实测，两者与字符数没有固定换算比例。
 
 #### 算 token
 
@@ -318,14 +316,25 @@ print(n.input_tokens)
 
 #### 成本心算公式
 
-官网单价按每百万 token（MTok）标，公式里别忘除 `1,000,000` 换算（漏了差百万倍）。输出单价比输入贵 3–5 倍，让模型少啰嗦很省钱；缓存命中读取约一折价，所以公式扣掉 `cached_tokens × 0.9` 多估的部分——但缓存首次写入约 1.25 倍溢价且默认 5 分钟有效期，连续多轮复用长前缀才划算。`max_tokens` 是给输出费用上的上限保险丝。
+假设某次请求有 1,200 个普通输入 token，另有 800 个缓存读取 token，输出 300 个。下面用虚构的每百万 token 单价练习计算，不代表任何厂商报价。
 
-```
-成本 = input_tokens × 单价_in + output_tokens × 单价_out
-       - cached_tokens × (1 - 0.1)   # 命中缓存只收 10%
+公式先做单位检查。用量是 token 数，单价是每百万 token 的费用。每一项都要先乘自己的单价再求和，最后统一除以一百万。只从金额里减去命中的 token 数，量纲就错了。
+
+```python
+from decimal import Decimal
+
+def usage_cost(ordinary, write, read, output):
+    counts = (ordinary, write, read, output)
+    rates = ("2", "2.5", "0.2", "8")
+    if any(type(n) is not int or n < 0 for n in counts):
+        raise ValueError("各类用量必须是非负整数")
+    return sum(n * Decimal(r) for n, r in zip(counts, rates)) / 1_000_000
+
+assert usage_cost(1200, 0, 800, 300) == Decimal("0.00496")
+assert usage_cost(2000, 0, 0, 300) == Decimal("0.0064")
 ```
 
-每次调用前估一估，月底就不会被账单吓到。
+普通输入 0.00240，缓存读取 0.00016，输出 0.00240，合计 0.00496 个计费货币单位。第一次写入前缀还要按写入价单独算。若接口的总输入已经包含缓存读取量，先拆成互斥计数再传入函数。若接口直接分项返回普通输入、缓存写入与缓存读取，就不要再扣一次。可对照 [Claude 提示缓存的用量字段](https://platform.claude.com/docs/en/build-with-claude/prompt-caching) 核对一次真实响应。
 
 ### 原理精讲 · 从 Logits 到采样：Temperature、Top-k、Top-p
 
@@ -429,7 +438,7 @@ M2/M3 Mac 16G 跑 8B 模型流畅，70B 需要 64G+。
 
 ### Prompt Caching 与实际命中成本
 
-如果你的 system prompt 很长（比如塞了一本说明书），每次都重传太浪费。Anthropic 让你**缓存前缀**：
+每轮都要用同一本手册时，可以尝试让服务端复用已处理的相同前缀。以下片段假设已初始化客户端，并将手册正文赋给 LONG_DOC。请求通常仍要包含完整前缀，节省的是重复计算。验证时看响应的实际命中量。
 
 ```python
 resp = client.messages.create(
@@ -645,11 +654,13 @@ python -m examples.helpdesk
 
 ## 项目练习 · V0.2 接入真实模型，实现简单聊天
 
+先在关闭网络的情况下跑 V0.1 的两条测试。把固定答案换成模拟客户端，再模拟一次上游超时。资料缺失时系统正常工作，超时时系统没能完成判断。若页面把两者都显示为“没有这条制度”，先拆开两条分支。最后才接真实模型，保留测试替身。
+
 - **目标**：`POST /api/ask` 能调用模型返回答案；模型可替换（fake/本地/云）。
 - **不变量**：超时/429/5xx/输出不合法有明确 `error_code` 与 `retryable`；密钥只在服务端；输出经过 Schema 校验。
 - **实现**：参考 `examples/helpdesk.py` 的错误分类；`ModelClient` 封装超时、重试预算、截断检查；结构化输出用 JSON Schema/工具调用；`/api/ask` 返回 `Answer{status, source, text, error_code, retryable}`。
 - **验收**：mock 测试覆盖 429/403/超时/非 JSON/截断；真实调用可用本地 Ollama 或云 API（`.env` 配置）；前端/curl 能拿到可读结果。
-- **故障分析**：模型输出被截断（`done_reason=length`）时不要当正常答案；重试不会让截断变好，应返回 `invalid_output` 或缩小输入。
+- **故障分析**：模型输出被截断（`done_reason=length`）时不要当正常答案；先核对输出上限和剩余上下文，再决定缩短答案、调整预算或返回 `invalid_output`。
 - **练习**：把 `temperature=0` 也测两次，观察是否逐字节一致，解释为什么不能依赖它做幂等。
 
 ## 闭卷复盘
